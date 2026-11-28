@@ -23,3 +23,17 @@ const frozen=Object.freeze({...prev});
 senseBallPlanes(frozen,Object.freeze(next));
 assert.deepEqual(frozen,prev);
 console.log('ordered spatial plane/ground observations pass; no rulings inferred');
+
+// The adjudicator consumes facts, not a goal-first endpoint if/else.
+import { heldBallBoundaryRuling } from '../engine/autonomous/carrier-rulings.js';
+for (const dir of [1,-1]) {
+  const goalX=dir===1?100*YD:0;
+  const before={x:goalX-dir*YD,y:FIELD_W-.1}, after={x:goalX+dir*YD,y:FIELD_W+.4};
+  const sideline=heldBallBoundaryRuling(before,after,dir);
+  assert.equal(sideline.reason,'out_of_bounds');
+  assert.ok(Math.abs(sideline.spot.x-(goalX-dir*.6*YD))<1e-8);
+  const td=heldBallBoundaryRuling({...before,y:FIELD_W-.4},{...after,y:FIELD_W+.1},dir);
+  assert.equal(td.reason,'touchdown'); assert.equal(td.spot.x,goalX);
+  assert.equal(heldBallBoundaryRuling({x:50*YD,y:2},{x:51*YD,y:2},dir),null);
+}
+console.log('held-ball goal/sideline adjudication in both directions passes');

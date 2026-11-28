@@ -15,6 +15,7 @@ import { routeOffsets } from '../routes.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
+import { heldBallBoundaryRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
 
@@ -1219,6 +1220,7 @@ export function simulatePassPlay(options = {}) {
     maxForward = { f: (catchX - cfg.los) * carrierDir, x: b.x, y: b.y, direction: carrierDir };
     lastCarrierX = catchX;
     pCarrierReset();
+    lastInBounds = { x: W.ball.x, y: W.ball.y };
     resolveAttempt = null;
     throwInfo = null;
     W.ball.thrower = null;
@@ -1332,6 +1334,7 @@ export function simulatePassPlay(options = {}) {
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
     lastCarrierX = W.ball.x / YD;
+    lastInBounds = { x: W.ball.x, y: W.ball.y };
     W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
@@ -1437,6 +1440,7 @@ export function simulatePassPlay(options = {}) {
           W.event('sack', { defender_id: d.id, quarterback_id: qb.id, time: W.t });
           sack = { defender: d, t0: W.t };
           carrier = qb;
+      lastInBounds = { x: W.ball.x, y: W.ball.y };
           const closing = Math.hypot(d.v.x - qb.v.x, d.v.y - qb.v.y) / YD;
           if (attemptForcedFumble(d, qb, closing)) return;
           d.pose = POSE.WRAP;
@@ -1919,6 +1923,7 @@ export function simulatePassPlay(options = {}) {
         W.event('sack', { defender_id: defender.id, quarterback_id: qb.id, time: W.t });
         sack = { defender, t0: W.t };
         carrier = qb;
+      lastInBounds = { x: W.ball.x, y: W.ball.y };
         const closing = Math.hypot(defender.v.x - qb.v.x, defender.v.y - qb.v.y) / YD;
         if (!attemptForcedFumble(defender, qb, closing)) {
           defender.pose = POSE.WRAP;
@@ -2022,17 +2027,11 @@ export function simulatePassPlay(options = {}) {
         maxForward = { f, x: W.ball.x, y: W.ball.y, direction: carrierDir };
       }
       const previousX = lastCarrierX ?? x;
-      if ((carrierDir > 0 && x >= 100) || (carrierDir < 0 && x <= 0)) {
-        const goalX = (carrierDir > 0 ? 100 : 0) * YD;
-        W.event('touchdown', { carrier_id: carrier.id, spot: { x: goalX / YD, y: W.ball.y / YD } });
-        finish('touchdown', { x: goalX, y: W.ball.y });
-        return;
-      }
-      if (W.ball.y < 0 || W.ball.y > FIELD_W_YD * YD) {
-        const boundaryY = W.ball.y < 0 ? 0 : FIELD_W_YD * YD;
-        const dy = W.ball.y - lastInBounds.y;
-        const fraction = Math.abs(dy) > 1e-9 ? clamp((boundaryY - lastInBounds.y) / dy, 0, 1) : 0;
-        finish('out_of_bounds', { x: lastInBounds.x + (W.ball.x - lastInBounds.x) * fraction, y: boundaryY });
+      const boundary = heldBallBoundaryRuling(lastInBounds, W.ball, carrierDir);
+      if (boundary) {
+        if (boundary.reason === 'touchdown') W.event('touchdown', { carrier_id: carrier.id,
+          spot: { x: boundary.spot.x / YD, y: boundary.spot.y / YD } });
+        finish(boundary.reason, boundary.spot);
         return;
       }
       lastInBounds = { x: W.ball.x, y: W.ball.y };
@@ -2089,6 +2088,7 @@ export function simulatePassPlay(options = {}) {
     // has become a run; subsequent decisions use the ordinary carrier path.
     if (cfg.assignments && received && !carrier && W.ball.holder === qb && fOf(qb) >= 0) {
       carrier = qb;
+      lastInBounds = { x: W.ball.x, y: W.ball.y };
       carrierSince = W.t;
       qb.ai.escape = null;
       qb.ai.quarterbackState = 'carry';

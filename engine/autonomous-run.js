@@ -6,6 +6,7 @@ import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
+import { heldBallBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
@@ -749,6 +750,7 @@ export function simulateInsideZone(options = {}) {
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
     lastCarrierX = W.ball.x / YD;
+    lastInBounds = { x: W.ball.x, y: W.ball.y };
     W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
@@ -1114,21 +1116,11 @@ export function simulateInsideZone(options = {}) {
       maxForward = { f, x: W.ball.x, y: W.ball.y, direction: carrierDir };
     }
     const previousX = lastCarrierX ?? x;
-    if ((carrierDir > 0 && x >= 100) || (carrierDir < 0 && x <= 0)) {
-      const goalX = (carrierDir > 0 ? 100 : 0) * YD;
-      const spot = { x: goalX, y: W.ball.y };
-      W.event('touchdown', { carrier_id: carrier.id, spot: { x: spot.x / YD, y: spot.y / YD } });
-      finish('touchdown', spot);
-      return;
-    }
-    if (W.ball.y < 0 || W.ball.y > FIELD_W_YD * YD) {
-      const boundaryY = W.ball.y < 0 ? 0 : FIELD_W_YD * YD;
-      const dy = W.ball.y - lastInBounds.y;
-      const fraction = Math.abs(dy) > 1e-9 ? clamp((boundaryY - lastInBounds.y) / dy, 0, 1) : 0;
-      finish('out_of_bounds', {
-        x: lastInBounds.x + (W.ball.x - lastInBounds.x) * fraction,
-        y: boundaryY,
-      });
+    const boundary = heldBallBoundaryRuling(lastInBounds, W.ball, carrierDir);
+    if (boundary) {
+      if (boundary.reason === 'touchdown') W.event('touchdown', { carrier_id: carrier.id,
+        spot: { x: boundary.spot.x / YD, y: boundary.spot.y / YD } });
+      finish(boundary.reason, boundary.spot);
       return;
     }
     lastInBounds = { x: W.ball.x, y: W.ball.y };
@@ -1171,6 +1163,7 @@ export function simulateInsideZone(options = {}) {
     }
     if (!handed && W.ball.holder === qb && W.t > 0.12 && d2(qb, rb) < 1.28) {
       handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
+      lastInBounds = { x: W.ball.x, y: W.ball.y };
       qb.hasBall = false; rb.hasBall = true; rb.mode = 'carry';
       W.ball.holder = rb; W.ball.hand = 'carry';
       W.event('handoff', { from: qb.id, to: rb.id });
