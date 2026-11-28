@@ -183,3 +183,72 @@ export function turnHeadingToward(current, target, maxTurnRadians) {
   const difference = angleDifference(target, current);
   return current + clamp(difference, -maxTurnRadians, maxTurnRadians);
 }
+
+
+/** Shared role-facing sensory interface. The world remains the authority for
+ * physical contact and officiating; decisions receive only delivered estimates.
+ * One bounded memory per observer/channel, with a 10 Hz capture cadence.
+ * Phase-specific channels prevent reuse of observations from a previous ball
+ * state. No RNG consumption or reads of another agent's private assignment. */
+export class RoleMemory {
+  constructor(world, { maxDistance = 50, sampleSeconds = 0.10 } = {}) {
+    this.world = world;
+    this.maxDistance = maxDistance;
+    this.sampleSeconds = sampleSeconds;
+    this.observers = new Map();
+  }
+
+  read(observer, target, channel = 'players', options = {}) {
+    if (!target || observer === target) return null;
+    const now = this.world.t;
+    let channels = this.observers.get(observer.id);
+    if (!channels) this.observers.set(observer.id, channels = new Map());
+    let entry = channels.get(channel);
+    if (!entry) {
+      const awareness = observer.R?.PRC ?? observer.R?.AWR ?? 60;
+      const delay = options.delay ?? clamp(0.34 - awareness * 0.0026, 0.12, 0.30);
+      entry = { memory: new ObservationMemory({ reactionDelaySeconds: delay }), captured: new Map() };
+      channels.set(channel, entry);
+    }
+    if (now + 1e-9 >= (entry.captured.get(target.id) ?? -Infinity) + this.sampleSeconds) {
+      entry.captured.set(target.id, now);
+      entry.memory.capture(observer, target, this.world.players, now, {
+        heading: options.heading ?? observer.h,
+        fieldOfView: options.fieldOfView ?? 190 * Math.PI / 180,
+        maxDistance: options.maxDistance ?? this.maxDistance,
+        ...(options.targetEyeHeight == null ? {} : { targetEyeHeight: options.targetEyeHeight }),
+      });
+    }
+    entry.memory.advance(now);
+    const raw = entry.memory.estimate(target.id, now);
+    const estimate = raw && raw.confidence >= 0.12 ? raw : null;
+    this.world.auditDecision?.('role_observation', { player_id: observer.id, target_id: target.id,
+      channel, reaction_delay_s: entry.memory.reactionDelaySeconds, estimate });
+    return estimate;
+  }
+
+  players(observer, candidates, channel = 'players', options = {}) {
+    return candidates.flatMap(player => {
+      const estimate = this.read(observer, player, channel, options);
+      return estimate && !estimate.down ? [{ player, estimate }] : [];
+    });
+  }
+
+  ball(observer, channel, options = {}) {
+    const b = this.world.ball;
+    return this.read(observer, { id: 'role-ball', p: { x: b.x, y: b.y },
+      v: { x: b.vx ?? 0, y: b.vy ?? 0 }, z: b.z, vz: b.vz ?? 0, r: 0.11 },
+      channel, { ...options, targetEyeHeight: Math.max(0.2, b.z) });
+  }
+}
+
+export function leadEstimate(estimate, seconds = 0) {
+  return { x: estimate.position.x + estimate.velocity.x * seconds,
+    y: estimate.position.y + estimate.velocity.y * seconds };
+}
+
+/** Search without an unseen target bearing. Existing momentum is not erased. */
+export function scanForObservation(player) {
+  player.dv = { x: player.v.x * 0.35, y: player.v.y * 0.35 };
+  player.face = player.h + 0.4;
+}

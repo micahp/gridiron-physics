@@ -191,21 +191,9 @@ assert.deepEqual(seed6Low.terminal, seed6High.terminal);
 const contactEvents = result => result.events.filter(e =>
   ['catch','tackle_attempt','broken_tackle','fumble','fumble_recovery','whistle'].includes(e.type));
 assert.deepEqual(contactEvents(seed6Low), contactEvents(seed6High));
-// Bounded development-only witness discovery for the positive recovery
-// contract. The first qualifying seed is reported; do not use this selected
-// fixture as frequency/calibration evidence. Pin the discovered seed next.
-let forcedFumble, protectedBall, fumbleWitnessSeed = null, tried = 0;
-for (let seed = 0; seed < 128; seed++) {
-  tried++;
-  const low = fumbleScenario(seed, 1);
-  if (low.fumble?.recovery_team !== 'D' || !(low.fumble.return_yards > 0)
-      || !low.events.some(e => e.type === 'catch')) continue;
-  const high = fumbleScenario(seed, 99);
-  if (high.fumble !== null) continue;
-  forcedFumble = low; protectedBall = high; fumbleWitnessSeed = seed; break;
-}
-console.log('FUMBLE_RECOVERY_WITNESS ' + JSON.stringify({seed:fumbleWitnessSeed,tried}));
-assert.ok(forcedFumble, 'bounded fixture discovery must exercise catch, defensive recovery and positive return');
+// CI 46163972557 established seed 27 as the positive legacy witness.
+const forcedFumble=fumbleScenario(27,1), protectedBall=fumbleScenario(27,99);
+assert.ok(forcedFumble.fumble,'pinned seed 27 must still produce a fumble');
 assert.equal(forcedFumble.fumble.recovery_team, 'D', 'a generated catch fumble can change possession');
 assert.ok(forcedFumble.fumble.return_yards > 0, 'the live recovery advances before the whistle');
 assert.equal(forcedFumble.fumble.return_yards,
