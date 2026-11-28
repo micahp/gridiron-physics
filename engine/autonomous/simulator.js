@@ -75,6 +75,7 @@ export function scenarioFromCall(call) {
   const common = {
     seed: call.seed,
     los: call.situation.yardline_100,
+    ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,
     ballY: call.situation.ball_lateral_yards,
     ratingOverrides,

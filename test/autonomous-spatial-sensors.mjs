@@ -37,3 +37,19 @@ for (const dir of [1,-1]) {
   assert.equal(heldBallBoundaryRuling({x:50*YD,y:2},{x:51*YD,y:2},dir),null);
 }
 console.log('held-ball goal/sideline adjudication in both directions passes');
+
+// Execute both actual scrimmage paths, not only the outer schema validator.
+import { simulateAutonomousPlay } from '../engine/autonomous/simulator.js';
+import { buildSampleCall } from './autonomous-fixtures.mjs';
+for (const family of ['run','pass']) for (const dir of [1,-1]) for (const los of [.5,99.5]) {
+  const call=buildSampleCall(family==='run'?{}:{family:'pass',concept:'slant_flat',snap_type:'shotgun'});
+  Object.assign(call.situation,{legal_placement_version:'exact-legal-placement-v1',yardline_100:los,offense_direction:dir,yards_to_go:.5});
+  const result=simulateAutonomousPlay(call);
+  assert.equal(result.situation.yardline_100,los);
+  assert.equal(result.situation.legal_placement_version,'exact-legal-placement-v1');
+  assert.ok(['complete','failed'].includes(result.status));
+  assert.ok(result.events.length>0,'actual simulation must execute');
+  delete call.situation.legal_placement_version;
+  assert.throws(()=>simulateAutonomousPlay(call),/yardline_100|yards_to_go/);
+}
+console.log('exact sub-yard snap reaches run and pass physics in both orientations');
