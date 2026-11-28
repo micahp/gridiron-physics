@@ -1242,6 +1242,7 @@ export function simulateInsideZone(options = {}) {
     if (W.ball.holder) W.ball.holder = null;
     W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
     W.event('whistle', { reason, ball_spot: terminal.spot });
+    if (cfg.assignments) W.livePlayEnded = true;
   }
 
   function trackForwardProgress() {

@@ -171,6 +171,7 @@ export class World {
     this.wraps = [];
     this.events = [];
     this.biggestHit = null;
+    this.livePlayEnded = false;
   }
 
   add(p) {
@@ -325,7 +326,9 @@ export class World {
             if (this.onContact) this.onContact(a, b, -vn);
           }
         }
+        if (this.livePlayEnded) return;
         if (a.team !== b.team && this.onTouch) this.onTouch(a, b);
+        if (this.livePlayEnded) return;
       }
     }
   }
@@ -362,14 +365,23 @@ export class World {
   }
 
   step(dt, brains, afterBrains = null) {
-    for (const p of this.players) brains(p);
+    if (this.livePlayEnded) return;
+    for (const p of this.players) {
+      if (this.livePlayEnded) return;
+      brains(p);
+    }
+    if (this.livePlayEnded) return;
     if (afterBrains) afterBrains();
+    // Arbitration can rule a sack dead before integration. No new physical
+    // contacts, movement, ball flight or clock advancement after that ruling.
+    if (this.livePlayEnded) return;
     this.engagementForces();
     this.wrapForces(dt);
     for (const p of this.players) p.locomote(dt);
     this.collide();
+    if (this.livePlayEnded) return;
     this.ballStep(dt);
-    this.t += dt;
+    if (!this.livePlayEnded) this.t += dt;
   }
 }
 

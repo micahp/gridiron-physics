@@ -2088,6 +2088,7 @@ export function simulatePassPlay(options = {}) {
       W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
     }
     W.event('whistle', { reason, ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD }, time: W.t });
+    if (cfg.assignments) W.livePlayEnded = true;
   }
 
   function trackLive(previousAir=null,previousPlayers=null) {
@@ -2259,7 +2260,7 @@ export function simulatePassPlay(options = {}) {
       }
     }
     if(!terminal)recoverFumble();
-    trackLive(priorAir,priorPlayers);
+    if (!terminal) trackLive(priorAir,priorPlayers);
     const liveActor = carrier ?? W.ball.holder;
     const livePosition = liveActor?.p ?? { x: W.ball.x, y: W.ball.y };
     const secondsWithoutProgress = progress.observe({ time: W.t, ...livePosition,
