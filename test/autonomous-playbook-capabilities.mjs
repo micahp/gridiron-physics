@@ -49,6 +49,7 @@ const call=buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun'
 call.assignments=exampleAssignments('rb_screen','man');
 assert.throws(()=>validatePlayInput(call),/research capability not admitted/);
 call.research_playbook_version='playbook-lab-v1';
+call.player_evaluation_mode='shared_snapshot';
 assert.throws(()=>validatePlayInput(call),/declared player position/);
 for(const [slot,id] of Object.entries(call.offense.lineup))call.player_profiles[id].personnel_position=personnelPosition(call.offense.formation,slot);
 call.player_evaluation_mode='shared_snapshot';
@@ -98,3 +99,10 @@ comboWorld.disengage(comboWorld.engagements.find(e=>e.a===first));
 assert.equal(first.engaged,null);assert.equal(second.engaged,dl);assert.equal(dl.engaged,second);
 comboWorld.disengage(comboWorld.engagements[0]);
 assert.equal(second.engaged,null);assert.equal(dl.engaged,null);
+
+import {withCombinationBlocking,exampleRunAssignments} from '../engine/autonomous/example-assignments.js';
+const ccall=buildSampleCall();
+ccall.assignments=withCombinationBlocking(exampleRunAssignments('right'),'right');
+assert.throws(()=>validatePlayInput(ccall),/research capability not admitted/);
+ccall.assignments.offense.RG.combination_with='LT';
+assert.throws(()=>validatePlayInput(ccall),/reciprocal adjacent/);

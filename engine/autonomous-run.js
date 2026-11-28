@@ -600,6 +600,7 @@ export function simulateInsideZone(options = {}) {
     return cfg.legalAlignment&&p.info.group==='OL'&&p.ai.playAssignment?.kind==='zone_block'&&
       d?.info.group==='DL'&&partner?.team==='O'&&partner.info.group==='OL'&&
       partner.ai.playAssignment?.kind==='zone_block'&&
+      p.ai.playAssignment.combination_with===partner.slot&&partner.ai.playAssignment.combination_with===p.slot&&
       Math.abs(lineOrder.indexOf(p.slot)-lineOrder.indexOf(partner.slot))===1&&
       Math.abs(p.ai.zoneL-partner.ai.zoneL)<=2.3&&
       W.engagements.filter(e=>e.b===d).length===1;

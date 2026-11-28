@@ -437,7 +437,7 @@ export function simulatePassPlay(options = {}) {
   let interceptionPossession = null;
   let dropDepth = -7.6;
   const rpo = cfg.assignments?.offense.QB.rpo_read;
-  let rpoChoice=null;
+  let rpoChoice=null,rpoKeyEstimate=null,rpoGaze=null;
   const rpoQbMesh=at(-5.1,side*.15), rpoRbMesh=at(-5.1,-side*.25);
   const catches = [];
 
@@ -482,7 +482,7 @@ export function simulatePassPlay(options = {}) {
         return roleMemory.players(p,defense,'rpo-zone-track',{maxDistance:10*YD})
           .filter(({player,estimate})=>{
             const f=(estimate.position.x/YD-cfg.los)*dir,l=(estimate.position.y/YD-cfg.ballY)*dir;
-            return ['DL','LB'].includes(player.info.group)&&f>=-2.5&&f<=3.7&&Math.abs(l-track)<=1.68;
+            return player.slot!==rpo.defender_slot&&['DL','LB'].includes(player.info.group)&&f>=-2.5&&f<=3.7&&Math.abs(l-track)<=1.68;
           }).sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id)).map(x=>x.player);
       }
       const threats = roleMemory.players(p, defense, 'protection', {maxDistance: 14*YD});
@@ -1621,7 +1621,7 @@ export function simulatePassPlay(options = {}) {
       if (rpo && rpoChoice===null) {
         p.dv=seek(p,rpoQbMesh,.7,9);
         const defender=get('D.'+rpo.defender_slot);
-        const gaze=lastSeenMemory.estimate(defender.id,W.t)?.position??at(3,0);
+        const gaze=rpoKeyEstimate?.position??at(3,0);
         p.face=Math.atan2(gaze.y-p.p.y,gaze.x-p.p.x);
         setIntent(p,'RPO mesh','hold ball at mesh and read designated defender');
         return;
@@ -2196,6 +2196,14 @@ export function simulatePassPlay(options = {}) {
     phase: W.ball.state, distance: 0.25 * YD });
   let failureReason = null;
   while (!terminal && (W.t < HARD_MAX_SECONDS || (tackle && W.t < HARD_MAX_SECONDS + 0.5))) {
+    if(rpo&&rpoChoice===null){
+      // Pre-snap and mesh read use an independent bounded head direction,
+      // never the key's hidden coordinates. Keep the read defender unblocked.
+      const key=get('D.'+rpo.defender_slot),point=rpoKeyEstimate?.position??at(3,0);
+      const heading=Math.atan2(point.y-qb.p.y,point.x-qb.p.x);
+      rpoGaze=turnHeadingToward(rpoGaze??qb.h,heading,PLAYER_GAZE_TURN_RATE*physicsDt);
+      rpoKeyEstimate=roleMemory.read(qb,key,'rpo-key',{maxDistance:18*YD,heading:rpoGaze});
+    }
     if (W.t >= MAX_SECONDS && !carrier && !fumble && W.ball.state !== 'air' && !tackle) {
       failureReason = 'simulation_time_cap';
       break;
@@ -2233,16 +2241,23 @@ export function simulatePassPlay(options = {}) {
       // Same live snap, same roster/world. Read only delivered defender memory,
       // and resolve the exchange outside per-player callbacks.
       const defender=get('D.'+rpo.defender_slot);
-      const estimate=roleMemory.read(qb,defender,'rpo-key',{maxDistance:18*YD});
+      const estimate=rpoKeyEstimate;
       const elapsed=W.t-W.ball.receivedAt;
       if(elapsed>=rpo.mesh_seconds && d2(qb,rb)<1.28) {
         const f=estimate?(estimate.position.x/YD-cfg.los)*dir:null;
         const l=estimate?(estimate.position.y/YD-cfg.ballY)*dir:null;
         // Authored control: a crashing key opens the pass; unseen key defaults give.
-        rpoChoice=estimate&&f<=2&&Math.abs(l)<=3?'pass':'give';
+        // Read the projected conflict at the mesh, not merely a static
+        // distance threshold from a delayed sample. Existing .35s bounded
+        // lead horizon; no seed- or outcome-dependent choice.
+        const projectedF=estimate?(estimate.position.x+estimate.velocity.x*.35)/YD*dir-cfg.los*dir:null;
+        const projectedL=estimate?(estimate.position.y+estimate.velocity.y*.35)/YD*dir-cfg.ballY*dir:null;
+        rpoChoice=estimate&&Math.min(f,projectedF)<=2&&Math.abs(projectedL)<=3?'pass':'give';
         W.event('rpo_read',{player_id:qb.id,defender_id:defender.id,choice:rpoChoice,
           source:estimate?'delivered_memory':'unseen_give_control',
           observed_forward_yards:f,observed_lateral_yards:l,observation_age_s:estimate?.ageSeconds??null,
+          projected_forward_yards:projectedF,projected_lateral_yards:projectedL,
+          key_engaged:!!defender.engaged,
           mesh_distance_m:d2(qb,rb)});
         if(rpoChoice==='give'){
           if(!transferHeldBall(W,qb,rb))throw Error('RPO mesh transfer violated held-ball ownership');

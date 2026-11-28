@@ -9,7 +9,7 @@ import {World} from '../engine/world.js';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';
 import {exampleAssignments,exampleRunAssignments,examplePowerAssignments,
-  exampleJetAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
+  exampleJetAssignments,examplePitchAssignments,withRunCoverage,withCombinationBlocking} from '../engine/autonomous/example-assignments.js';
 
 const manifest=JSON.parse(readFileSync(new URL('../test/fixtures/playbook-lab-v1.json',import.meta.url),'utf8'));
 const args=process.argv.slice(2);
@@ -18,6 +18,8 @@ if(existsSync(join(out,'manifest.json')))throw new Error('use a unique output di
 const value=key=>args.find(x=>x.startsWith(key+'='))?.slice(key.length+1);
 const seeds=args.includes('--extended')?manifest.extended_seeds:manifest.seeds;
 const only=value('--play'),onlyPackage=value('--package'),onlyCoverage=value('--coverage');
+const combination=args.includes('--combination');
+if(combination&&only!=='inside_zone')throw new Error('--combination requires --play=inside_zone');
 if(only&&!manifest.plays.some(p=>p.id===only))throw new Error('unknown play filter');
 if(onlyPackage&&!manifest.packages.some(p=>p.id===onlyPackage))throw new Error('unknown package filter');
 if(onlyCoverage&&!manifest.coverages.includes(onlyCoverage))throw new Error('unknown coverage filter');
@@ -28,7 +30,7 @@ const rows=[],cells=[],blocked=[];
 const runBuilders={inside_zone:exampleRunAssignments,power_o:examplePowerAssignments,jet_sweep:exampleJetAssignments,pitch:examplePitchAssignments};
 const save=(path,x)=>writeFileSync(join(out,path),JSON.stringify(x,null,2));
 save('manifest.json',{engine_commit:head,fixture_sha256:hash(manifest),fixture:manifest,seeds,
-  filters:{play:only??null,package:onlyPackage??null,coverage:onlyCoverage??null}});
+  filters:{play:only??null,package:onlyPackage??null,coverage:onlyCoverage??null,combination}});
 
 function build(play,pkg,coverage,dir,side,seed){
   const pass=play.family==='pass';
@@ -61,6 +63,7 @@ function build(play,pkg,coverage,dir,side,seed){
     call.behavior_mode='retro';
   }else{
     call.assignments=withRunCoverage(runBuilders[play.id](side),coverage,side);
+    if(combination)call.assignments=withCombinationBlocking(call.assignments,side);
     if(pkg.id==='21'){
       call.assignments.offense.WR3={kind:'block',target_slot:'MLB'};
       if(play.id==='power_o')call.assignments.offense[side==='left'?'LT':'RT'].target_slot=side==='left'?'LDT':'RDT';
@@ -152,6 +155,7 @@ function analyze(call,play,coverage,execution){
       (!mechanism.pass||eligibleFacts?.linemen_beyond_one_yard?.length===0));
     if(mechanism.pass&&(!eligibleFacts||eligibleFacts.linemen_beyond_one_yard.length))blockers.push('rpo_release_eligibility_requires_ruling');
     if(read&&read.source==='delivered_memory'&&read.observation_age_s==null)structural.push('rpo_memory_age_missing');
+    if(read?.key_engaged)structural.push('rpo_read_key_blocked_before_mesh');
     if(read&&read.choice==='give'&&!mechanism.give)structural.push('rpo_give_without_exchange');
   }else if(play.id==='power_o'){
     const guard=Object.entries(call.assignments.offense).find(([,t])=>t.kind==='pull_block')?.[0];
@@ -284,3 +288,10 @@ console.log('PLAYBOOK_LAB '+JSON.stringify({attempts:report.attempts,complete:re
 console.log('PLAYBOOK_BREAKDOWN '+JSON.stringify(Object.fromEntries(manifest.plays.map(p=>{const a=rows.filter(r=>r.play===p.id);return [p.id,{attempts:a.length,complete:a.filter(r=>r.status==='complete').length,witnesses:a.filter(r=>r.mechanism.witness&&!r.structural_problems.length).length,blockers:[...new Set(a.flatMap(r=>r.structural_problems))]}]}))));
 if(args.includes('--require-structural'))assert.equal(report.structurally_clean,report.attempts,'structural blockers remain');
 if(args.includes('--require-witnesses'))assert.ok(!report.missing_mechanism_cells.length&&(!rpo.length||report.rpo_branches.positive_give&&report.rpo_branches.positive_pass),'mechanism witnesses missing');
+
+if(combination){
+  const contacts=rows.reduce((n,r)=>n+(r.event_counts?.combination_block??0),0);
+  const climbs=rows.reduce((n,r)=>n+(r.event_counts?.combination_climb??0),0);
+  console.log('COMBINATION_LAB '+JSON.stringify({attempts:rows.length,contacts,climbs}));
+  assert.ok(contacts>0&&climbs>0,'explicit combination must demonstrate contact and second-level release');
+}

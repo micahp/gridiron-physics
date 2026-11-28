@@ -41,3 +41,19 @@ jobs:
         with:
           name: personnel-lab
           path: audit-output/personnel-lab/
+
+  combination:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Explicit combination blocking and second-level release
+        run: node scripts/verify-playbook-lab.mjs audit-output/combination-lab --play=inside_zone --combination --require-structural
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combination-lab
+          path: audit-output/combination-lab/

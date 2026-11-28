@@ -168,3 +168,16 @@ export function withRunCoverage(assignments,coverage,direction='right'){
   }
   return a;
 }
+
+/** Explicit authored center/playside guard combination responsibility.
+ * The pair may engage only a shared locally observed first-level threat.
+ * Neither contact nor successful second-level climb is prescribed. */
+export function withCombinationBlocking(assignments,direction='right'){
+  if(!['left','right'].includes(direction))throw new RangeError('invalid combination direction');
+  const a=structuredClone(assignments),guard=direction==='left'?'LG':'RG';
+  if(a.offense.C.kind!=='zone_block'||a.offense[guard].kind!=='zone_block')
+    throw new RangeError('combination requires zone-block roles');
+  a.offense.C.combination_with=guard;
+  a.offense[guard].combination_with='C';
+  return a;
+}

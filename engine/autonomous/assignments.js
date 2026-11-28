@@ -51,7 +51,14 @@ export function validateAssignments(input, { executable = false, family = 'pass'
           }
         } else {
           if (task.kind !== 'zone_block' || !RUN_GAPS.has(task.track_gap)) throw new TypeError(`${slot} needs a zone-block track gap`);
-          if (Object.keys(task).some((key) => !['kind', 'track_gap'].includes(key))) throw new TypeError(`unsupported ${slot} zone-block assignment field`);
+          if (Object.keys(task).some((key) => !['kind', 'track_gap','combination_with'].includes(key))) throw new TypeError(`unsupported ${slot} zone-block assignment field`);
+          if(task.combination_with!=null){
+            const order=['LT','LG','C','RG','RT'];
+            const partner=input.offense[task.combination_with];
+            if(!order.includes(task.combination_with)||Math.abs(order.indexOf(slot)-order.indexOf(task.combination_with))!==1||
+                partner?.kind!=='zone_block'||partner.combination_with!==slot)
+              throw new TypeError('combination block requires reciprocal adjacent zone-block assignments');
+          }
         }
       }
       if (concept === 'power_o' && ['LG','RG'].filter(slot => input.offense[slot].kind === 'pull_block').length !== 1)
