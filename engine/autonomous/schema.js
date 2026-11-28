@@ -124,9 +124,10 @@ export function validatePlayInput(input) {
   if (typeof defense.team !== 'string' || !defense.team.trim()) throw new TypeError('defense.team must be a team abbreviation');
   if (offense.team === defense.team) throw new TypeError('offense and defense must be different teams');
   if (!['singleback_11','singleback_12','two_back_21'].includes(offense.formation))
-    throw new RangeError('unsupported offensive formation/personnel package');
+    throw new RangeError('unsupported offensive formation/personnel package: singleback_11, singleback_12, two_back_21');
 
   const call = requireObject(offense.call, 'offense.call');
+  if(input.research_playbook_version!=null&&input.research_playbook_version!=='playbook-lab-v1')throw new RangeError('unknown research playbook version');
   if (offense.assignments != null || defense.assignments != null || call.assignments != null || defense.call?.assignments != null) {
     throw new RangeError('custom assignments must be provided at the top level');
   }
@@ -155,6 +156,14 @@ export function validatePlayInput(input) {
   }
   if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
   if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept });
+  const tasks=Object.values(input.assignments?.offense??{});
+  const defenseTasks=Object.values(input.assignments?.defense??{});
+  const research=offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
+    ||tasks.some(t=>t.rpo_read||t.screen_release||t.rpo_track!=null||['pull_block','mesh_runner'].includes(t.kind)||
+      ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
+    ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
+  if(research&&input.research_playbook_version!=='playbook-lab-v1')
+    throw new RangeError('research capability not admitted to gameplay: explicit playbook-lab-v1 required');
   if (['power_o','jet_sweep','pitch'].includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');

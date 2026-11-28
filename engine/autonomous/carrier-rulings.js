@@ -54,3 +54,17 @@ export function looseFumbleBoundaryRuling(previous,current,release,direction) {
     boundary:{kind:crossing.kind,fraction:crossing.fraction,x:crossing.at.x/YD,y:crossing.at.y/YD},
     legal_x_yards:placement/YD,impetus:'fumbler',restart_yardline_100:kind==='touchback'?80:null};
 }
+
+/** NFL 2026 Rule 8-7-2: a backward pass (unlike a fumble) out of bounds
+ * between goal lines is placed at the boundary spot, not capped at release.
+ * This is the existing loose-ball boundary proxy; deliberate batting and
+ * contact with out-of-bounds players require separate adjudication. */
+export function backwardPassBoundaryRuling(previous,current,direction){
+  if(![-1,1].includes(direction))throw new RangeError('invalid backward pass direction');
+  const crossing=boundaryCrossings(previous,current)[0];
+  if(!crossing)return null;
+  const own=direction===1?0:100*YD,goal=direction===1?100*YD:0;
+  const reason=(crossing.at.x-own)*direction<=0?'safety':(crossing.at.x-goal)*direction>=0?'touchback':'backward_pass_out_of_bounds';
+  return {reason,spot:{x:(reason==='safety'?own:reason==='touchback'?goal:crossing.at.x)/YD,y:crossing.at.y/YD},
+    boundary:{kind:crossing.kind,fraction:crossing.fraction,x:crossing.at.x/YD,y:crossing.at.y/YD},impetus:'backward_pass'};
+}

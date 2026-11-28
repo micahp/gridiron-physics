@@ -20,7 +20,7 @@ export function toResultRecord(call, run) {
     recovery_team: run.fumble.recovery_team === 'D' ? call.defense.team : call.offense.team,
   } : null;
   const turnover = TURNOVER_EVENTS.has(reason) || (run.possession_team === 'D' && call.offense.family === 'pass')
-    || fumble?.recovery_side === 'D';
+    || fumble?.recovery_side === 'D' || (run.backward_pass?.recovery?.team==='D' && run.possession_team==='D') || reason==='touchback'&&!!run.backward_pass;
   const result = completed ? {
     event: reason,
     possession_team: possessionTeam,
@@ -30,6 +30,8 @@ export function toResultRecord(call, run) {
     turnover,
     fumble,
     ...(run.loose_ball_ruling ? {loose_ball_ruling:run.loose_ball_ruling} : {}),
+    ...(run.backward_pass ? {backward_pass:run.backward_pass} : {}),
+    ...(call.assignments?.offense.QB.rpo_read ? {actual_family:run.events.some(e=>e.type==='handoff'&&e.kind==='rpo_give')?'run':'pass'} : {}),
     final_ball_spot: call.situation.legal_placement_version === 'exact-legal-placement-v1'
       ? {x_yards:spot.x,y_yards:spot.y}
       : { x_yards: round(spot.x), y_yards: round(spot.y) },
@@ -174,7 +176,7 @@ export function reconcileResult(record) {
   }
   if(result&&result.is_touchdown!==(result.event==='touchdown'))problems.push('touchdown flag disagrees with terminal');
   if(result?.is_touchdown&&!events.some(e=>e.type==='touchdown'))problems.push('touchdown result without scoring event');
-  const acquired=events.filter(e=>['catch','interception','fumble_recovery'].includes(e.type)).at(-1);
+  const acquired=events.filter(e=>['catch','interception','fumble_recovery','pitch_acquisition','backward_pass_recovery'].includes(e.type)).at(-1);
   if(result&&acquired&&!result.loose_ball_ruling&&result.carrier_id!==(acquired.recoverer_id??acquired.player_id))
     problems.push('last possession acquisition disagrees with result carrier');
   if(result?.carrier_id){
@@ -186,6 +188,17 @@ export function reconcileResult(record) {
   if (result?.event === 'tackle' && tackles.length === 0) problems.push('tackle result without a tackle event');
   if (result?.event === 'tackle' && tackles.length && !(result.carrier_id && tackles[0].on === result.carrier_id)) {
     problems.push('tackle event carrier disagrees with the result carrier');
+  }
+  if(result?.backward_pass){
+    const b=result.backward_pass,release=events.filter(e=>e.type==='pitch_release');
+    if(release.length!==1 || (release[0].aim.x-release[0].release.x)*record.situation.offense_direction>=0)
+      problems.push('backward pass release is missing or not backward');
+    if(b.recovery && b.boundary)problems.push('backward pass recovery and boundary both resolved');
+    if(!b.recovery&&!b.boundary)problems.push('backward pass unresolved');
+    if(b.recovery&&!events.some(e=>['pitch_acquisition','backward_pass_recovery'].includes(e.type)&&
+       (e.player_id??e.recoverer_id)===b.recovery.player_id))problems.push('backward pass recovery lacks acquisition evidence');
+    if(b.boundary&&(!events.some(e=>e.type==='backward_pass_boundary_ruling')||result.event!==b.boundary.reason))
+      problems.push('backward pass boundary ruling inconsistent');
   }
   if(result?.loose_ball_ruling){
     const fact=result.loose_ball_ruling;

@@ -6,10 +6,10 @@ import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './autonomous/carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './autonomous/contact-attempts.js';
-import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
+import { RoleMemory, leadEstimate, scanForObservation, estimateBallCatchPoint } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
 // A moving carrier remains live until a football terminal event. This ceiling
@@ -445,7 +445,8 @@ export function simulateInsideZone(options = {}) {
 
   const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5) : at(-3.05, side * 0.18);
   const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
-  let snapTime = 0, pitchFlight = null, exchangePressure = null;
+  let snapTime = 0, pitchFlight = null, pitchLoose = false, pitchRecovery = null, pitchBoundary = null;
+  const pitchContacts = new Set();
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
@@ -757,7 +758,8 @@ export function simulateInsideZone(options = {}) {
   }
 
   function recoverFumble() {
-    if (!fumble || fumbleRecovery || W.ball.state !== 'loose') return;
+    const backward = pitchLoose && !pitchRecovery && !fumble;
+    if ((!backward && (!fumble || fumbleRecovery)) || W.ball.state !== 'loose') return;
     if (W.ball.z > 0.24) { fumbleRecoveryAttempts.clear(); return; }
     const candidates = W.players.filter((p) => !p.down
       && d2(p, { p: { x: W.ball.x, y: W.ball.y } }) <= 0.86 * YD)
@@ -769,7 +771,10 @@ export function simulateInsideZone(options = {}) {
     const chance = clamp(0.58 + (awareness - 60) * 0.005, 0.28, 0.94);
     W.event('loose_ball_recovery_attempt', { player_id: p.id, chance });
     if (rand() >= chance) return;
-    fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y };
+    if (backward) {
+      pitchRecovery = {player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'ground_recovery'};
+      handed=true; pitchLoose=false;
+    } else { fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y }; }
     carrier = p; carrierSince = W.t;
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
@@ -778,7 +783,8 @@ export function simulateInsideZone(options = {}) {
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
     lastCarrierX = W.ball.x / YD;
     lastInBounds = { x: W.ball.x, y: W.ball.y };
-    W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
+    if(backward) W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:p.id,team:p.team,recovery_spot:pitchRecovery.spot});
+    else W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
 
@@ -812,11 +818,16 @@ export function simulateInsideZone(options = {}) {
   }
 
   W.onTouch = (a, b) => {
-    if(!handed&&W.ball.holder===qb&&(a===qb||b===qb)){
+    if(!handed&&W.ball.holder===qb&&(a===qb||b===qb)&&
+       (cfg.runConcept!=='inside_zone'||Object.values(cfg.assignments??{}).some(t=>t.pre_snap))){
       const d=a===qb?b:a;
-      if(d.team==='D'&&d.ai.playAssignment?.pre_snap?.kind==='rush'&&!d.engaged&&!exchangePressure){
-        exchangePressure={defender_id:d.id,quarterback_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}};
-        W.event('pre_exchange_pressure_contact',exchangePressure);
+      if(d.team==='D'&&!d.down&&!d.engaged&&!tackle&&(d.ai.missUntil??0)<=W.t){
+        W.event('pre_exchange_pressure_contact',{defender_id:d.id,quarterback_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}});
+        carrier=qb;carrierSince=W.t;lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+        startTackle(d);
+        // A broken tackle does not itself cancel a still-possible exchange.
+        if(!tackle&&!fumble){carrier=null;maxForward=null;}
+        return;
       }
     }
     if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
@@ -826,6 +837,22 @@ export function simulateInsideZone(options = {}) {
 
   function rbBrain(p) {
     if (!handed) {
+      if(pitch){
+        // The receiver knows his called exchange relationship, not the launch
+        // solution. Look back toward the QB's mesh landmark, independently of locomotion.
+        const heading=Math.atan2(qbMesh.y-p.p.y,qbMesh.x-p.p.x);
+        if(pitchFlight && W.ball.state==='air'){
+          const observed=roleMemory.ball(p,'pitch-flight',{heading});
+          if(observed){
+            const point=estimateBallCatchPoint(observed,AERO.spiral,1.1);
+            p.dv=seek(p,point,.92,10);
+            p.face=Math.atan2(p.dv.y,p.dv.x);
+            setIntent(p,'receive observed backward pass','adjust to observed ball flight');
+            W.auditDecision?.('pitch_receiver_read',{player_id:p.id,source:'delivered_ball_estimate',estimate:observed,target_m:point});
+            return;
+          }
+        }
+      }
       p.dv = seek(p, rbMesh, 0.82, 8);
       p.face = Math.atan2(rbMesh.y - p.p.y, rbMesh.x - p.p.x);
       setIntent(p, jet?'continue jet motion':pitch?'run pitch relationship':'press inside-zone aiming point',
@@ -917,6 +944,9 @@ export function simulateInsideZone(options = {}) {
   function offenseBrain(p) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? 0 : Math.PI; return; }
     if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
+    if (pitchLoose) { looseBallBrain(p); return; }
+    if (pitchRecovery && (pitchRecovery.kind==='ground_recovery'||carrier!==rb)) { fumbleReturnBrain(p); return; }
+    if(tackle&&carrier===qb){if(p===qb)p.dv={...p.v};return;}
     if (p === rb) { rbBrain(p); return; }
     if (p === qb) {
       if (!handed) {
@@ -992,6 +1022,9 @@ export function simulateInsideZone(options = {}) {
   function defenseBrain(p) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? Math.PI : 0; return; }
     if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
+    if (pitchLoose) { looseBallBrain(p); return; }
+    if (pitchRecovery && (pitchRecovery.kind==='ground_recovery'||carrier!==rb)) { fumbleReturnBrain(p); return; }
+    if(tackle&&carrier===qb){if(p===qb)p.dv={...p.v};return;}
     const assignedFit = p.ai.playAssignment?.kind === 'gap_fit';
     const shell=p.ai.playAssignment?.pre_snap;
     const seen = assignedFit || shell ? observedFrontRunner(p) : null;
@@ -1191,7 +1224,7 @@ export function simulateInsideZone(options = {}) {
     if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
     terminal = { reason, spot: { x: spot.x / YD, y: clamp(spot.y / YD, 0, FIELD_W_YD) }, time: W.t };
     if (reason === 'safety') {
-      W.event('safety', { carrier_id: carrier.id, team: carrier.team === 'O' ? 'D' : 'O',
+      W.event('safety', { carrier_id: carrier?.id ?? null, team: (carrier?.team??possession) === 'O' ? 'D' : 'O',
         spot: terminal.spot });
     }
     if (physicalReason === 'tackle' && tackle) {
@@ -1279,7 +1312,7 @@ export function simulateInsideZone(options = {}) {
       qb.hasBall = true;
       W.event('snap_receive', { quarterback_id: qb.id });
     }
-    if (!pitch && !handed && W.ball.holder === qb && W.t > snapTime + 0.12 && d2(qb, rb) < 1.28) {
+    if (!pitch && !handed && !tackle && !fumble && W.ball.holder === qb && W.t > snapTime + 0.12 && d2(qb, rb) < 1.28) {
       handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
       lastInBounds = { x: W.ball.x, y: W.ball.y };
       qb.hasBall = false; rb.hasBall = true; rb.mode = 'carry';
@@ -1290,7 +1323,7 @@ export function simulateInsideZone(options = {}) {
     if (pitch && !pitchFlight && !handed && W.ball.holder===qb && W.t-snapTime>=.3) {
       // The QB may only use a delivered estimate and his own release point.
       const seen=roleMemory.read(qb,rb,'pitch-target',{maxDistance:12*YD});
-      if (seen) {
+      if (seen && !tackle && !fumble) {
         const from={x:W.ball.x,y:W.ball.y,z:W.ball.z};
         const seconds=.36;
         const aim=leadEstimate(seen,seconds);
@@ -1333,36 +1366,54 @@ export function simulateInsideZone(options = {}) {
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
       for (const { a, b } of pendingEngagements.splice(0)) W.engage(a, b);
     } : null);
-    if(exchangePressure&&!handed){
-      failureReason='pre_exchange_quarterback_contact_adjudication_unsupported';
-      break;
-    }
-    if (previousPitch && !handed) {
-      // Body envelope is the existing contact approximation, not articulated hands.
-      // A missed/deflected pitch is live, not an incomplete forward pass.
+    if(previousPitch && !handed && !terminal){
+      // Sensor measures contact with EVERY player, not just the intended receiver.
       const hits=W.players.filter(p=>p!==qb&&!p.down).map(p=>({p,
         hit:sweptBodyBallContact(previousPitch,W.ball,p,previousPitchPlayers.get(p.id))}))
         .filter(x=>x.hit).sort((a,b)=>a.hit.fraction-b.hit.fraction||a.p.id.localeCompare(b.p.id));
-      const first=hits[0];
-      const contact=first?.p===rb?first.hit:null;
-      const seen=roleMemory.ball(rb,'pitch-flight');
-      if (first && (!contact || !seen || contact.z<.5 || contact.z>1.8)) {
-        W.event('pitch_deflection',{player_id:first.p.id,height_m:first.hit.z,
-          spot:{x:first.hit.x/YD,y:first.hit.y/YD}});
-        W.ball.state='loose';W.ball.holder=null;
-        failureReason='backward_pitch_deflection_adjudication_unsupported';
-        break;
+      for(const id of pitchContacts)if(!hits.some(h=>h.p.id===id))pitchContacts.delete(id);
+      const first=hits.find(h=>!pitchContacts.has(h.p.id));
+      if(first&&W.ball.state==='air'){
+        const {p,hit}=first;
+        pitchContacts.add(p.id);
+        const heading=p===rb?Math.atan2(qbMesh.y-p.p.y,qbMesh.x-p.p.x):p.h;
+        const seen=roleMemory.ball(p,'pitch-flight',{heading});
+        if(seen&&hit.z>=.5&&hit.z<=1.8&&!p.engaged){
+          // Same coarse physical catch envelope as the existing pitch probe.
+          // No forced acquisition at the aim coordinate or clock deadline.
+          handed=true;carrier=p;carrierSince=W.t;possession=p.team;
+          Object.assign(W.ball,{x:hit.x,y:hit.y,z:hit.z,state:'held',holder:p,hand:'carry'});
+          lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+          p.hasBall=true;p.mode='carry';
+          pitchRecovery={player_id:p.id,team:p.team,spot:{x:hit.x/YD,y:hit.y/YD},kind:'air_acquisition'};
+          W.event('pitch_acquisition',{player_id:p.id,from:qb.id,team:p.team,height_m:hit.z,
+            contact_distance_m:hit.planar_m,spot:pitchRecovery.spot,source:'memory'});
+        }else{
+          // Body deflection: ball remains loose, with dissipated momentum.
+          // No new possession, no incomplete pass and no fabricated fumble.
+          const n=unit(hit.x-p.p.x,hit.y-p.p.y);
+          const normal=W.ball.vx*n.x+W.ball.vy*n.y;
+          Object.assign(W.ball,{x:hit.x,y:hit.y,z:hit.z,state:'loose',holder:null,
+            vx:(W.ball.vx-1.4*Math.min(0,normal)*n.x)*.65,
+            vy:(W.ball.vy-1.4*Math.min(0,normal)*n.y)*.65,tumble:true});
+          pitchLoose=true;
+          W.event('pitch_deflection',{player_id:p.id,height_m:hit.z,spot:{x:hit.x/YD,y:hit.y/YD}});
+        }
       }
-      if (contact && seen && contact.z>=.5 && contact.z<=1.8 && W.ball.state==='air') {
-        handed=true;carrier=rb;carrierSince=W.t;
-        lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
-        rb.hasBall=true;rb.mode='carry';W.ball.state='held';W.ball.holder=rb;W.ball.hand='carry';
-        W.event('pitch_acquisition',{player_id:rb.id,from:qb.id,height_m:contact.z,
-          contact_distance_m:contact.planar_m,spot:{x:W.ball.x/YD,y:W.ball.y/YD},source:'memory'});
-      } else if (W.ball.state==='loose') {
+      if(!handed&&W.ball.state==='loose'&&!pitchLoose){
+        pitchLoose=true;
         W.event('pitch_loose_ball',{release_player_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}});
-        failureReason='backward_pitch_loose_ball_adjudication_unsupported';
-        break; // do not invent recovery, fumble attribution or dead-ball spot
+      }
+    }
+    // A backward pass remains live after ground contact or accidental deflection.
+    // Separate boundary/possession record; do not reuse the fumble spot restriction.
+    if(pitchLoose&&!pitchRecovery&&!terminal){
+      const ruling=backwardPassBoundaryRuling(previousLoose??previousPitch??pitchFlight.from,W.ball,dir);
+      if(ruling){
+        pitchBoundary=ruling;
+        W.event('backward_pass_boundary_ruling',ruling);
+        finish(ruling.reason,{x:ruling.spot.x*YD,y:ruling.spot.y*YD});
+        W.ball.state='dead';
       }
     }
     const liveActor = carrier ?? (W.ball.state === 'loose' ? null : W.ball.holder);
@@ -1465,6 +1516,7 @@ export function simulateInsideZone(options = {}) {
     terminal: terminal ? { ...terminal, yards_gained: yardsGained, touchdown: terminal.reason === 'touchdown' } : null,
     resolved: !!terminal, carrier_id: carrier?.id ?? null, possession_team: possession,
     ...(looseBallRuling ? {loose_ball_ruling:looseBallRuling} : {}),
+    ...(pitchFlight ? {backward_pass:{passer_id:qb.id,recovery:pitchRecovery,boundary:pitchBoundary}} : {}),
     fumble: fumble && fumbleRecovery ? {
       fumbler_id: fumble.fumbler.id, forced_by_id: fumble.forcedBy.id,
       fumble_spot: { x: fumble.spot.x / YD, y: fumble.spot.y / YD },

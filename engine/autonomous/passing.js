@@ -681,7 +681,7 @@ export function simulatePassPlay(options = {}) {
     : lastSeenMemory.estimate(p.id, W.t);
 
   function nearestObservedRusher() {
-    return defense.filter((player) => player.info.group === 'DL')
+    return defense.filter((player) => cfg.assignments?.defense[player.slot]?.kind==='rush' || player.info.group === 'DL')
       .map((player) => ({ player, estimate: observe(player) }))
       .filter((item) => item.estimate && !item.estimate.down && item.estimate.confidence > 0.08)
       .map((item) => ({ ...item, distance: Math.hypot(item.estimate.position.x - qb.p.x,
@@ -716,6 +716,7 @@ export function simulatePassPlay(options = {}) {
       const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
       const aim = { x: receiver.position.x + receiver.velocity.x * flight * 0.75,
         y: receiver.position.y + receiver.velocity.y * flight * 0.75 };
+      if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
         .map((player) => ({ player, estimate: observe(player) }))
         .filter((item) => item.estimate && !item.estimate.down && item.estimate.confidence > 0.08)
@@ -813,7 +814,7 @@ export function simulatePassPlay(options = {}) {
     // The current pass engine has no backward-pass loose-ball semantics.
     // A screen must not turn a backward throw into a fictional incompletion.
     if (cfg.assignments?.offense.RB?.route === 'rb_screen' && (to.x-from.x)*dir <= 0)
-      throw new RangeError('screen_backward_pass_semantics_unsupported');
+      return null;
     const flight = solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
     W.auditDecision?.('qb_launch',{player_id:qb.id,target_id:best.receiver.id,from,to,
       aim:best.aim,flight_s:best.flight,target_position_m:{...best.receiver.p},
@@ -887,6 +888,7 @@ export function simulatePassPlay(options = {}) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
         const prepared = preparePassLaunch(best);
+        if(!prepared){setIntent(qb,'hold ball','no legal forward release direction in this attempt');return;}
         if (sharedSnapshot) pendingPass = prepared;
         else launchPass(prepared);
         return;
@@ -1541,11 +1543,43 @@ export function simulatePassPlay(options = {}) {
     setIntent(p, 'pursue the returner', 'take the interception angle from the live carrier position');
   }
 
+  function leadRunBlock(p) {
+    if(p.engaged){
+      const d=p.engaged;
+      p.dv={x:dir*1.8,y:0};p.face=Math.atan2(d.p.y-p.p.y,d.p.x-p.p.x);
+      setIntent(p,'lead block','drive the engaged defender away from the carrier lane');
+      return;
+    }
+    const seen=roleMemory.read(p,carrier,'lead-carrier:'+carrierSince,{heading:p.h,maxDistance:18*YD});
+    if(!seen){scanForObservation(p);setIntent(p,'locate teammate carrier','acquire observed possession before lead block');return;}
+    const ahead={x:seen.position.x+dir*3*YD,y:seen.position.y+(p.ai.routeStart.l<0?-1:1)*YD};
+    const threats=roleMemory.players(p,defense,'lead-block-threat',{maxDistance:14*YD})
+      .filter(({estimate})=>(estimate.position.x-seen.position.x)*dir>=-.5*YD &&
+        dist(estimate.position,ahead)<7*YD)
+      .sort((a,b)=>dist(a.estimate.position,ahead)-dist(b.estimate.position,ahead)||a.player.id.localeCompare(b.player.id));
+    const threat=threats[0];
+    const target=threat?leadEstimate(threat.estimate,.18):ahead;
+    p.dv=seek(p,target,.9,12);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+    W.auditDecision?.('lead_block_read',{player_id:p.id,target_id:threat?.player.id??null,source:'delivered_memory',target_m:target});
+    if(threat&&!threat.player.engaged&&d2(p,threat.player)<=p.r+threat.player.r+.15){
+      // Same shared-snapshot arbitration used by existing support contact.
+      if(sharedSnapshot)pendingFumbleEngagements.set(p.id,{blocker:p,defender:threat.player});
+      else W.engage(p,threat.player);
+    }
+    setIntent(p,'lead block',threat?'close on observed pursuit threat':'advance to lead landmark');
+  }
+
   function offenseBrain(p) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? 0 : Math.PI; return; }
     if (carrier && p === carrier) { carrierBrain(p); return; }
     if (carrier && p.team !== carrier.team) { pursuerBrain(p); return; }
-    if (cfg.assignments && carrier && p.team === carrier.team) { fumbleReturnBrain(p, true); return; }
+    if (cfg.assignments && carrier && p.team === carrier.team) {
+      const task=cfg.assignments.offense[p.slot];
+      if(carrier.team==='O'&&!fumble&&(task?.screen_release&&p.ai.screenReleased || rpoChoice==='give'&&task?.rpo_track!=null)){
+        leadRunBlock(p);return;
+      }
+      fumbleReturnBrain(p, true); return;
+    }
     if (p === qb) {
       if (!received) { p.dv = { x: 0, y: 0 }; return; }
       if (W.ball.holder !== qb) { p.dv = { x: 0, y: 0 }; setIntent(p, 'follow the throw', 'watch the ball and stay available'); return; }

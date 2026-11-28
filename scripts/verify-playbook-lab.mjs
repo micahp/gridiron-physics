@@ -41,6 +41,7 @@ function build(play,pkg,coverage,dir,side,seed){
   call.situation.ball_lateral_yards=160/6;
   call.offense.formation=pkg.formation;
   call.player_evaluation_mode='shared_snapshot';
+  call.research_playbook_version='playbook-lab-v1';
   call.output_mode='full';
   if(pkg.id!=='11'){
     // WR3 is the explicit flex ALIGNMENT SLOT; a distinct TE2/FB player fills it.
@@ -142,7 +143,7 @@ function analyze(call,play,coverage,execution){
   }else if(play.id==='rpo'){
     mechanism={decision:read??null,give:!!(read?.choice==='give'&&handoff?.to===rb&&!throwEvent),
       pass:!!(read?.choice==='pass'&&throwEvent&&!handoff)};
-    mechanism.witness=!!(clean&&(mechanism.give||mechanism.pass));
+    mechanism.witness=!!(progress&&(mechanism.give||mechanism.pass));
     if(read&&read.source==='delivered_memory'&&read.observation_age_s==null)structural.push('rpo_memory_age_missing');
     if(read&&read.choice==='give'&&!mechanism.give)structural.push('rpo_give_without_exchange');
   }else if(play.id==='power_o'){
@@ -161,8 +162,10 @@ function analyze(call,play,coverage,execution){
   }else if(play.id==='pitch'){
     const backwards=pitch?(pitch.aim.x-pitch.release.x)*call.situation.offense_direction<0:null;
     mechanism={release:pitch??null,backwards,acquisition:acq??null,loose_ball:get('pitch_loose_ball')??get('pitch_deflection')??null,
+      recovery:get('backward_pass_recovery')??null,boundary:get('backward_pass_boundary_ruling')??null,
       witness:!!(progress&&backwards&&acq?.player_id===rb&&r?.carrier_id===rb)};
     if(pitch&&!backwards)structural.push('nonbackward_pitch');
+    if(pitch&&record.status==='complete'&&!acq&&!mechanism.recovery&&!mechanism.boundary)structural.push('backward_pass_unresolved');
     if(handoff)structural.push('pitch_replaced_with_handoff');
   }else if(play.family==='run'){
     mechanism={handoff:handoff??null,lane_reads:all('lane_read').length,witness:!!(progress&&handoff?.to===rb)};
@@ -253,7 +256,9 @@ const report={engine_commit:head,scope:manifest.scope,attempts:rows.length,compl
   structurally_clean:rows.filter(r=>!r.structural_problems.length).length,
   cells,unsupported_package_concepts:blocked,
   rpo_branches:{give:rpo.filter(r=>r.mechanism.give&&!r.structural_problems.length).length,
-    pass:rpo.filter(r=>r.mechanism.pass&&!r.structural_problems.length).length},
+    pass:rpo.filter(r=>r.mechanism.pass&&!r.structural_problems.length).length,
+    positive_give:rpo.filter(r=>r.mechanism.give&&r.mechanism.witness&&!r.structural_problems.length).length,
+    positive_pass:rpo.filter(r=>r.mechanism.pass&&r.mechanism.witness&&!r.structural_problems.length).length},
   missing_mechanism_cells:cells.filter(c=>!c.witnesses).map(c=>[c.play,c.package,c.coverage,c.direction,c.side]),
   full_playbook_acceptance:false,
   explanation:'This is an authored synthetic mechanism diagnostic. Package-concept gaps, unsupported loose pitch adjudication, named roster, RPO branch validity, run shell fidelity, play legality and full-game integration remain distinct gates.'};
@@ -268,5 +273,6 @@ const md=['# Playbook lab — '+head,'','Attempts: '+report.attempts+'; complete
 writeFileSync(join(out,'REPORT.md'),md.join('\n'));
 console.log('PLAYBOOK_LAB '+JSON.stringify({attempts:report.attempts,complete:report.complete,structurally_clean:report.structurally_clean,
   missing_mechanism_cells:report.missing_mechanism_cells.length,rpo_branches:report.rpo_branches,output:out}));
+console.log('PLAYBOOK_BREAKDOWN '+JSON.stringify(Object.fromEntries(manifest.plays.map(p=>{const a=rows.filter(r=>r.play===p.id);return [p.id,{attempts:a.length,complete:a.filter(r=>r.status==='complete').length,witnesses:a.filter(r=>r.mechanism.witness&&!r.structural_problems.length).length,blockers:[...new Set(a.flatMap(r=>r.structural_problems))]}]}))));
 if(args.includes('--require-structural'))assert.equal(report.structurally_clean,report.attempts,'structural blockers remain');
-if(args.includes('--require-witnesses'))assert.ok(!report.missing_mechanism_cells.length&&(!rpo.length||report.rpo_branches.give&&report.rpo_branches.pass),'mechanism witnesses missing');
+if(args.includes('--require-witnesses'))assert.ok(!report.missing_mechanism_cells.length&&(!rpo.length||report.rpo_branches.positive_give&&report.rpo_branches.positive_pass),'mechanism witnesses missing');
