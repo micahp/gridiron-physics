@@ -13,7 +13,7 @@ import {exampleAssignments,exampleRunAssignments,withRunCoverage} from '../engin
 import {simulateAutonomousPlay,simulateSplitScrimmage} from '../engine/autonomous/simulator.js';
 import {tracePlay} from './liquid-state-native-trace.mjs';
 import {specs} from './liquid-state-rare-fixtures.mjs';
-import {auditObservation,auditTransition} from './liquid-state-audit.mjs';
+import {auditObservation} from './liquid-state-audit.mjs';
 const [out,n='4']=process.argv.slice(2),count=Number(n);
 assert.ok(out&&!existsSync(out)&&Number.isInteger(count)&&count>=1&&count<=4,'fresh dir and 1..4 seeds');
 mkdirSync(join(out,'traces'),{recursive:true});
@@ -48,9 +48,10 @@ function inspect(t,expected){
    if(d.strategic_evaluation&&d.memory_start===d.memory_end&&d.reason_start===d.reason_end)gaps.push(d.id);
  }
  for(const m of t.memory.filter(m=>m.op==='estimate'&&m.result)){
-   if(m.visible_capture_available_at_s==null){causal.push({kind:'missing_visible_capture',memory:m});continue;}
-   const check=auditObservation({observed_time:m.observed_at_s,delivered_time:m.visible_capture_available_at_s,decision_time:m.at_s+1e-8,source:'local_memory'},['local_memory']);
-   if(check.status!=='verified')causal.push({kind:'memory_timing',memory:m,check});
+   if(m.visible_capture_available_at_s==null||m.delivered_at_s==null){causal.push({kind:'missing_visible_capture',memory:m});continue;}
+   const check=auditObservation({observed_time:m.observed_at_s,delivered_time:m.delivered_at_s,decision_time:m.at_s+1e-8,source:'local_memory'},['local_memory']);
+   if(check.status!=='verified'||m.delivered_at_s+1e-8<m.visible_capture_available_at_s)causal.push({kind:'memory_timing',memory:m,check});
+   if(m.active_actor!=null&&m.observer!=null&&m.active_actor!==m.observer)causal.push({kind:'cross_actor_memory_read',memory:m});
  }
  for(const a of t.reasons)if(['live_qb_truth','live_carrier_truth','live_receiver_truth','referee_truth'].includes(a.source??a.target_source))causal.push({kind:'declared_truth_source',reason:a});
  return {problems,causal,gaps};
@@ -82,10 +83,10 @@ function runArm(name,c,runner,reference=null){
       negative.transition=inspect({...t,decisions:[{...t.decisions[0],after:{...t.decisions[0].after,id:'bad-id'}},...t.decisions.slice(1)]},expected).problems.includes('invalid_actor_or_terminal_transition');
       negative.privileged=inspect({...t,reasons:[...t.reasons,{type:'test',source:'referee_truth'}]},expected).causal.some(x=>x.kind==='declared_truth_source');
     }
-    const m=t.memory.find(m=>m.op==='estimate'&&m.result&&Number.isFinite(m.visible_capture_available_at_s));
-    if(m&&!negative.premature)negative.premature=inspect({...t,memory:[...t.memory,{...m,at_s:m.visible_capture_available_at_s-1}]},expected).causal.some(x=>x.kind==='memory_timing');
+    const m=t.memory.find(m=>m.op==='estimate'&&m.result&&Number.isFinite(m.delivered_at_s));
+    if(m&&!negative.premature)negative.premature=inspect({...t,memory:[...t.memory,{...m,at_s:m.delivered_at_s-1}]},expected).causal.some(x=>x.kind==='memory_timing');
   }});
-  put({kind:'end',initial:trace.initial,final:trace.final_world,reasons:trace.outside_tick_reasons,record:trace.record});
+  put({kind:'end',initial:trace.initial,final:trace.final_world,reasons:trace.outside_tick_reasons,memory:trace.outside_tick_memory,record:trace.record});
  }finally{closeSync(fd);execFileSync('gzip',['-1',path]);}
  const actual=replay(trace.record);
  if(before!==hash(c))problems.push({problem:'input_mutation'});
@@ -97,7 +98,7 @@ function runArm(name,c,runner,reference=null){
  appendFileSync(join(out,'attempts.jsonl'),JSON.stringify(row)+'\n');
  for(const p of problems)appendFileSync(join(out,'transition-violations.jsonl'),JSON.stringify({name,...p})+'\n');
  for(const p of causal)appendFileSync(join(out,'information-boundary-violations.jsonl'),JSON.stringify({name,...p})+'\n');
- for(const [role,data] of Object.entries(roles))matrix.push({name,role,situation:c.situation??{kind:c.kind},assignment:c.assignments??null,classification:'observed_not_causally_certified',...data});
+ for(const [role,data] of Object.entries(roles))matrix.push({name,role,situation:c.situation??{kind:c.kind},classification:'observed_not_causally_certified',...data});
  if(problems.length)hard.push({name,problems});
  console.log('STATE_ARM '+JSON.stringify({name,ticks,problems:problems.length,causal:causal.length}));
  return trace.record;
@@ -123,5 +124,5 @@ for(const s of specs){
 for(const n of ['callback','transition','privileged','premature'])if(!negative[n])hard.push({negative_control_missing:n});
 writeFileSync(join(out,'role-state-coverage.json'),JSON.stringify({matrix,limitations:['States are actual observed controller fields, not a validated legal transition graph. Missing causal attribution is not verified.','Global scheduler wakeups are not local recognition.','Direct uninstrumented closure reads remain unresolved.']}));
 writeFileSync(join(out,'rare-event-witnesses.json'),JSON.stringify(rare,null,2));
-writeFileSync(join(out,'summary.json'),JSON.stringify({head,arms,hard,negative,causalFailures,wall_seconds:(performance.now()-started)/1000,causal_certified:false,full_game_valid:false},null,2));
+writeFileSync(join(out,'summary.json'),JSON.stringify({head,arms,hard,negative,causalFailures,wall_seconds:(performance.now()-started)/1000,causal_certified:false,unsupported_or_unobserved:['non-admitted unified concepts and personnel','goal_line','two_minute','clock_management','play_action','option','scramble_drill','onside','complete officiating'],full_game_valid:false},null,2));
 assert.deepEqual(hard,[]);

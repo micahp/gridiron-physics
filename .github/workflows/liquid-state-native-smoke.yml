@@ -1,0 +1,19 @@
+name: Liquid state native trace smoke
+on:
+  push:
+    branches: [research/liquid-ai-state-lab-2026-11-28]
+  workflow_dispatch:
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and auditor controls
+        run: |
+          for f in scripts/liquid-state-native-{trace,lab}.mjs scripts/liquid-state-rare-fixtures.mjs scripts/liquid-state-ratings.mjs scripts/liquid-playbook-witness-breakdown.mjs; do node --check "$f" || exit 1; done
+          node test/liquid-state-audit.mjs
+      - name: Native runtime trace smoke
+        run: node test/liquid-state-native-trace.mjs

@@ -42,11 +42,12 @@ function changed(before,after) {
 }
 const execute = call => call.schema_version === 'gridiron.autonomous-special-teams.v1' ? simulateAutonomousSpecialTeams(call) : simulateAutonomousPlay(call);
 export function tracePlay(call, runner=execute, {onTick=null, retainTicks=true, compactMemory=false}={}) {
-  const ticks=[], owners=new WeakMap(), memoryIds=new WeakMap(), visible=new WeakMap();
+  const ticks=[], owners=new WeakMap(), memoryIds=new WeakMap(), visible=new WeakMap(), deliveredAt=new WeakMap();
   let memorySerial=0, tickCount=0, previous=null, initial=null, actor=null;
   let tick=null, world=null;
   const memoryId=m=>{if(!memoryIds.has(m))memoryIds.set(m,++memorySerial);return memoryIds.get(m);};
-  const outsideTickReasons=[];
+  const outsideTickReasons=[],outsideTickMemory=[];
+  const memoryRow=row=>{if(tick)tick.memory.push(row);else outsideTickMemory.push(row);};
   const original=World.prototype.step;
   const priorAudit=World.prototype.auditDecision;
   World.prototype.auditDecision=function(type,data){ const row={type,t_s:this.t,active_actor:actor,...copy(data)}; if(tick) tick.reasons.push(row);else outsideTickReasons.push(row); };
@@ -57,12 +58,14 @@ export function tracePlay(call, runner=execute, {onTick=null, retainTicks=true, 
     owners.set(this,observer.id);
     const result=capture.call(this,observer,target,blockers,at,options);
     if(result.visible){if(!visible.has(this))visible.set(this,new Map());visible.get(this).set(JSON.stringify([target.id,at]),result.availableAt);}
-    if(tick) tick.memory.push({op:'capture',memory_id:memoryId(this),active_actor:actor,observer:observer.id,target:target.id,at_s:at,reaction_delay_s:this.reactionDelaySeconds,result:copy(result)});
+    memoryRow({op:'capture',memory_id:memoryId(this),active_actor:actor,observer:observer.id,target:target.id,at_s:at,reaction_delay_s:this.reactionDelaySeconds,result:copy(result)});
     return result;
   };
   ObservationMemory.prototype.advance=function(now) {
     const before=new Map(this.lastSeen);const result=advance.call(this,now);
-    if(tick) tick.memory.push({op:'advance',memory_id:memoryId(this),active_actor:actor,observer:owners.get(this)??null,at_s:now,
+    if(!deliveredAt.has(this))deliveredAt.set(this,new Map());
+    for(const [id,v] of this.lastSeen)if(before.get(id)!==v)deliveredAt.get(this).set(JSON.stringify([id,v.observedAt]),now);
+    memoryRow({op:'advance',memory_id:memoryId(this),active_actor:actor,observer:owners.get(this)??null,at_s:now,
       delivered:[...this.lastSeen].filter(([id,v])=>before.get(id)!==v).map(([id,v])=>({id,...copy(v)})),
       ...(compactMemory?{}:{state:memoryState(this)})});
     return result;
@@ -70,8 +73,8 @@ export function tracePlay(call, runner=execute, {onTick=null, retainTicks=true, 
   ObservationMemory.prototype.estimate=function(id,now) {
     const result=estimate.call(this,id,now);
     const available=result?visible.get(this)?.get(JSON.stringify([id,result.observedAt])):null;
-    if(tick) tick.memory.push({op:'estimate',memory_id:memoryId(this),active_actor:actor,observer:owners.get(this)??null,target:id,at_s:now,result:copy(result),
-      observed_at_s:result?.observedAt??null,available_at_s:this.lastSeen.get(id)?.availableAt??null,visible_capture_available_at_s:available??null});
+    memoryRow({op:'estimate',memory_id:memoryId(this),active_actor:actor,observer:owners.get(this)??null,target:id,at_s:now,result:copy(result),
+      observed_at_s:result?.observedAt??null,available_at_s:this.lastSeen.get(id)?.availableAt??null,visible_capture_available_at_s:available??null,delivered_at_s:result?deliveredAt.get(this)?.get(JSON.stringify([id,result.observedAt]))??null:null});
     return result;
   };
   World.prototype.step=function(dt,brain,afterBrains) {
@@ -106,18 +109,18 @@ export function tracePlay(call, runner=execute, {onTick=null, retainTicks=true, 
     World.prototype[name]=function(...args){
       const before=tick?worldState(this):null;
       const result=fn.apply(this,args);
-      if(tick&&before){const after=worldState(this);tick.contacts.push({kind:name,actor,changes:changed(before,after)});}
+      if(tick&&before){const after=worldState(this);const changes=changed(before,after);const players=after.players.flatMap((p,i)=>JSON.stringify(p)===JSON.stringify(before.players[i])?[]:[{id:p.id,before:before.players[i],after:p}]);delete changes.players;tick.contacts.push({kind:name,actor,players,changes,ball_before:before.ball,ball_after:after.ball});}
       return result;
     };
   }
   try {
     const record=runner(call);
     assert.ok(world && tickCount,'actual World.step must execute');
-    assert.ok(ticks.every(t=>t.decisions.length===22 && t.before.players.length===22
+    assert.ok(!retainTicks||ticks.every(t=>t.decisions.length===22 && t.before.players.length===22
       && new Set(t.decisions.map(d=>d.id)).size===22),'each tick must visit all 22 players exactly once');
     return {schema:'gridiron.liquid-ai-tick-audit.v1',call:copy(call),
       units:{position:'meters',velocity:'meters/second',heading:'radians',time:'seconds'},
-      ticks,tick_count:tickCount,initial,outside_tick_reasons:outsideTickReasons,final_world:worldState(world),record:copy(record)};
+      ticks,tick_count:tickCount,initial,outside_tick_reasons:outsideTickReasons,outside_tick_memory:outsideTickMemory,final_world:worldState(world),record:copy(record)};
   } finally {
     for(const [name,fn] of wrapped)World.prototype[name]=fn;
     World.prototype.step=original;
