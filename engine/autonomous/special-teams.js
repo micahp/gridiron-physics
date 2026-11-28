@@ -8,7 +8,7 @@ import { AERO, solveLaunch } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
 import { assertNoOutcomeFields } from './schema.js';
 import { retroDecisionInterval } from './retro-cadence.js';
-import { estimateBallCatchPoint, ObservationMemory } from './perception.js';
+import { estimateBallCatchPoint, ObservationMemory, RoleMemory, leadEstimate, scanForObservation } from './perception.js';
 import { statFieldSpot, serializeReturnGeometry, statReturnYards } from './field-geometry.js';
 import { nextRecoveryAttempt } from './contact-attempts.js';
 
@@ -17,6 +17,31 @@ import { nextRecoveryAttempt } from './contact-attempts.js';
 // to reach the returner's touchdown or the pursuit tackle.
 const MAX_SECONDS = 36;
 const MAX_PLAYERS_PER_SIDE = 11;
+const GROUND_RECOVERY_HEIGHT=0.24; // same ground-recovery envelope as scrimmage
+// Body contact proxy, not articulated hands or a probability of blocking.
+export function sweptKickBodyContact(from,to,player,previousPosition=player.p) {
+  const ax=from.x-previousPosition.x, ay=from.y-previousPosition.y;
+  const bx=to.x-player.p.x, by=to.y-player.p.y;
+  const dx=bx-ax,dy=by-ay;
+  const denom=dx*dx+dy*dy;
+  const t=denom>1e-12?clamp(-(ax*dx+ay*dy)/denom,0,1):0;
+  const planar=Math.hypot(ax+t*dx,ay+t*dy),z=from.z+t*(to.z-from.z);
+  const reach=player.r+0.11;
+  if(planar>reach||z<0||z>(player.height??player.info?.height??1.85)+0.11)return null;
+  return {fraction:t,planar_m:planar,reach_m:reach,z,
+    x:from.x+t*(to.x-from.x),y:from.y+t*(to.y-from.y)};
+}
+function nearestObserved(memory,p,targets,channel,maxDistance) {
+  return memory.players(p,targets,channel,{maxDistance})
+    .sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]??null;
+}
+function steerKnown(p,estimate,seek,lead=0,fraction=1,decel=7) {
+  if(!estimate){scanForObservation(p);return false;}
+  const target=leadEstimate(estimate,lead);
+  p.dv=seek(p,target,fraction,decel);
+  p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+  return true;
+}
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const kickoffTouchbackSpot = (kickSpotYardline100) =>
@@ -123,6 +148,7 @@ export function simulateAutonomousSpecialTeams(input) {
   if (cfg.kind === 'field_goal') return simulateAutonomousFieldGoal(cfg);
   const rand = rng(cfg.seed);
   const W = new World(rand);
+  const roleMemory=new RoleMemory(W,{maxDistance:110*YD});
   const sharedSnapshot = cfg.player_evaluation_mode === 'shared_snapshot';
   const originalEvent = W.event.bind(W);
   const originalEngage = W.engage.bind(W);
@@ -267,6 +293,8 @@ export function simulateAutonomousSpecialTeams(input) {
   let catchResolved = false;
   let catchAt = null;
   let fairCaught = false;
+  let fairSignal = false, fairDecisionMade=false;
+  let touchedGroundInLandingZone=false;
   let carrierDecision = 0;
   let selectedLaneY = null;
   let deadBall = null;
@@ -278,6 +306,7 @@ export function simulateAutonomousSpecialTeams(input) {
 
   function attemptRecovery() {
     if (W.ball.state !== 'loose') return;
+    if(W.ball.z>GROUND_RECOVERY_HEIGHT){recoveryAttempts.clear();return;}
     const candidates = [...W.players].filter((p) => !p.down
       && p.p.y >= 0 && p.p.y <= FIELD_W && p.p.x >= -10 * YD && p.p.x <= 110 * YD
       && dist(p.p, { x: W.ball.x, y: W.ball.y }) < 1.15)
@@ -346,7 +375,8 @@ export function simulateAutonomousSpecialTeams(input) {
       returnerBallMemory.advance(W.t);
       const estimate = returnerBallMemory.estimate('kick-ball', W.t);
       const seen = returnerBallMemory.lastSeen.get('kick-ball');
-      if (!estimate || !seen || estimate.confidence < 0.12) return seek(p, p.p, 0);
+      p.ai.kickRecognized=!!(estimate&&seen&&estimate.confidence>=0.12);
+      if (!p.ai.kickRecognized) {scanForObservation(p);return p.dv;}
       const landing = estimateBallCatchPoint({ position: seen.position, velocity: seen.velocity,
         z: seen.z, vz: seen.vz, ageSeconds: estimate.ageSeconds,
         uncertaintyMeters: estimate.uncertaintyMeters }, AERO.wobble);
@@ -354,16 +384,26 @@ export function simulateAutonomousSpecialTeams(input) {
         p.ai.kickObserved = true;
         W.event('kick_observed', { player_id: p.id, observation_age_seconds: estimate.ageSeconds });
       }
+      // Make the fair-catch decision while tracking an airborne punt, before
+      // contact. One decision per kick, based on delivered threat observations.
+      if(!kickoff&&!fairDecisionMade&&landing.flightSeconds<=1&&dist(p.p,landing)<5*YD){
+        const threat=nearestObserved(roleMemory,p,kickRoster.filter(q=>q!==specialist),'fair-catch-threat',12*YD);
+        if(threat&&dist(threat.estimate.position,p.p)<=5.5*YD){
+          fairDecisionMade=true;
+          const fairCatchSkill=clamp(0.35+((p.R.AWR??65)-65)*0.008,0.12,0.82);
+          if(rand()<fairCatchSkill){fairSignal=true;W.event('fair_catch_signal',{player_id:p.id});}
+        }
+      }
       return seek(p, { x: landing.x, y: landing.y }, 0.9, 8);
     }
-    if (b.state === 'loose') return seek(p, { x: b.x, y: b.y }, 0.88);
+    if (b.state === 'loose') {steerKnown(p,roleMemory.ball(p,'loose-kick'),seek,0,.88);return p.dv;}
     return seek(p, p.p, 0);
   }
 
   function chooseReturnLane(p) {
     const direction = p.team === 'K' ? 1 : -1;
-    const threats = (p.team === 'K' ? returnRoster : kickRoster)
-      .filter((q) => !q.down && q !== specialist);
+    const threats=roleMemory.players(p,(p.team==='K'?returnRoster:kickRoster).filter(q=>q!==specialist),'return-lane',{maxDistance:20*YD})
+      .map(x=>({p:x.estimate.position}));
     const candidates = [-8, -4, 0, 4, 8].map((offset) => {
       const y = clamp(p.p.y / YD + offset, 1.5, FIELD_W_YD - 1.5) * YD;
       const ahead = threats.filter((q) => direction > 0
@@ -380,6 +420,7 @@ export function simulateAutonomousSpecialTeams(input) {
   }
 
   function brain(p) {
+    if(p.down){p.dv={x:0,y:0};return;}
     const interval = retroDecisionInterval(clamp(p.R.AWR ?? 60, 1, 99));
     const stateChanged = p.ai.lastBallState !== W.ball.state || p.ai.lastCarrier !== (carrier?.id ?? null);
     if (!stateChanged && W.t + 1e-9 < p.ai.nextDecision) return;
@@ -391,7 +432,7 @@ export function simulateAutonomousSpecialTeams(input) {
       const engagement = W.engagements.find((row) => row.a === p || row.b === p);
       if (engagement) W.disengage(engagement);
       setIntent(p, 'recover loose kick', 'abandon the prior lane or block and pursue the live loose ball');
-      p.dv = seek(p, { x: W.ball.x, y: W.ball.y }, 0.98, 12);
+      steerKnown(p,roleMemory.ball(p,'loose-kick'),seek,0,.98,12);
       return;
     }
     if (p.engaged && carrier && p.team !== carrier.team) {
@@ -402,7 +443,6 @@ export function simulateAutonomousSpecialTeams(input) {
         p.ai.nextShed = W.t + clamp(1.25 - ((p.R.BSH ?? 60) - 50) * 0.009, 0.45, 1.7);
       }
     }
-    const ball = { x: W.ball.x, y: W.ball.y };
     if (carrier) {
       if (p === carrier) {
         if (W.t >= carrierDecision) {
@@ -417,22 +457,24 @@ export function simulateAutonomousSpecialTeams(input) {
           y: selectedLaneY ?? p.p.y }, 1, 5.6);
       } else if (p.team !== carrier.team) {
         setIntent(p, 'pursue kick carrier', 'close on the current carrier and attempt a wrap');
-        p.dv = seek(p, { x: carrier.p.x + carrier.v.x * 0.16,
-          y: carrier.p.y + carrier.v.y * 0.16 });
+        steerKnown(p,roleMemory.read(p,carrier,'return-carrier'),seek,.16);
       } else {
         const opponents = carrier.team === 'K' ? returnRoster : kickRoster;
-        const threat = nearest(p, opponents.filter((q) => !q.down && !q.engaged));
-        if (threat && dist(p.p, threat.p) < 8 * YD) {
+        const threatRead=nearestObserved(roleMemory,p,opponents,'return-block',12*YD);
+        const threat=threatRead?.player,threatPosition=threatRead?.estimate.position;
+        if (threat && dist(p.p, threatPosition) < 8 * YD) {
           setIntent(p, 'engage kick pursuit', 'protect the carrier and preserve the return lane');
-          p.dv = seek(p, { x: threat.p.x + (carrier.team === 'K' ? -0.55 : 0.55) * YD,
-            y: threat.p.y }, 0.9, 4.5);
+          p.dv = seek(p, { x: threatPosition.x + (carrier.team === 'K' ? -0.55 : 0.55) * YD,
+            y: threatPosition.y }, 0.9, 4.5);
           if (dist(p.p, threat.p) <= p.r + threat.r + 0.16 * YD) W.engage(p, threat);
         } else {
           const direction = carrier.team === 'K' ? 1 : -1;
+          const observed=roleMemory.read(p,carrier,'return-carrier');
+          if(!observed){scanForObservation(p);setIntent(p,'locate kick carrier','acquire teammate before escort');return;}
           const offset = (((p.ai.index ?? 0) % 5) - 2) * 1.2 * YD;
           setIntent(p, 'escort kick carrier', 'screen pursuit and keep the return lane open');
-          p.dv = seek(p, { x: clamp(carrier.p.x / YD - direction * 2, 0.5, 99.5) * YD,
-            y: clamp(carrier.p.y + offset, 1.5 * YD, (FIELD_W_YD - 1.5) * YD) }, 0.8);
+          p.dv = seek(p, { x: clamp(observed.position.x / YD - direction * 2, 0.5, 99.5) * YD,
+            y: clamp(observed.position.y + offset, 1.5 * YD, (FIELD_W_YD - 1.5) * YD) }, 0.8);
         }
       }
       return;
@@ -440,9 +482,11 @@ export function simulateAutonomousSpecialTeams(input) {
     if (p === specialist) { p.dv = seek(p, p.p, 0); return; }
     if (p.team === 'K') {
       if (W.ball.state === 'air' || W.ball.state === 'loose') {
-        const laneY = clamp(ball.y + (p.ai.lane - 4.5) * 0.42 * YD, 1.5 * YD, (FIELD_W_YD - 1.5) * YD);
-        setIntent(p, `cover lane ${p.ai.lane + 1}`, 'read current ball flight, then close the return lane');
-        p.dv = seek(p, { x: ball.x + (cfg.kind === 'punt' ? 4 : 2) * YD, y: laneY }, 0.96);
+        const seen=roleMemory.ball(p,'air-kick');
+        const laneY=seen?clamp(seen.position.y+(p.ai.lane-4.5)*.42*YD,1.5*YD,(FIELD_W_YD-1.5)*YD):yFor(p.ai.lane);
+        setIntent(p,`cover lane ${p.ai.lane+1}`,seen?'close from observed flight':'maintain assigned downfield lane');
+        const target={x:seen?seen.position.x+(cfg.kind==='punt'?4:2)*YD:p.p.x+5*YD,y:laneY};
+        p.dv=seek(p,target,.96);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       } else p.dv = seek(p, p.p, 0);
       return;
     }
@@ -453,12 +497,17 @@ export function simulateAutonomousSpecialTeams(input) {
     }
     if (p.role === 'blocker') {
       if (W.ball.state === 'air' || W.ball.state === 'loose') {
-        const threat = nearest(p, kickRoster, (q) => !q.down && !q.engaged);
-        if (threat && dist(p.p, threat.p) < 6 * YD) {
-          setIntent(p, 'protect the catch point', 'engage the nearest coverage player');
-          p.dv = seek(p, threat.p, 0.8);
+        const threatRead=nearestObserved(roleMemory,p,kickRoster,'return-block',12*YD);
+        const threat=threatRead?.player;
+        if (threat && dist(p.p, threatRead.estimate.position) < 6 * YD) {
+          setIntent(p, 'protect the catch point', 'engage the nearest observed coverage player');
+          p.dv = seek(p, threatRead.estimate.position, 0.8);
           if (dist(p.p, threat.p) <= p.r + threat.r + 0.16 * YD) W.engage(p, threat);
-        } else p.dv = seek(p, { x: returner.p.x - 2 * YD, y: returner.p.y }, 0.6);
+        } else {
+          const seen=roleMemory.read(p,returner,'returner');
+          if(seen)p.dv=seek(p,{x:seen.position.x-2*YD,y:seen.position.y},.6);
+          else p.dv=seek(p,{x:p.p.x-3*YD,y:p.p.y},.6);
+        }
       } else p.dv = seek(p, p.p, 0);
       return;
     }
@@ -467,6 +516,8 @@ export function simulateAutonomousSpecialTeams(input) {
   for (let step = 0; step < Math.ceil(MAX_SECONDS / DT); step++) {
     if (terminal != null) break;
     const previousBall = { x: W.ball.x, y: W.ball.y, state: W.ball.state };
+    // All currently modeled kick types use the same physical coordinates.
+    // Track landing-zone ground contact separately from an airborne end-line crossing.
     W.step(DT, (player) => {
       collectingBrains = true;
       try { brain(player); } finally { collectingBrains = false; }
@@ -504,7 +555,8 @@ export function simulateAutonomousSpecialTeams(input) {
         W.event('kick_out_of_bounds', { ball_spot: deadBall });
       }
     }
-    if (terminal == null && !catchResolved && W.ball.state === 'air' && W.ball.z <= 2.4
+    if(terminal==null&&kickoff&&previousBall.state==='air'&&W.ball.state==='loose'&&W.ball.x<100*YD)touchedGroundInLandingZone=true;
+    if (terminal == null && !catchResolved && W.ball.state === 'air' && W.ball.z <= 2.4 && W.ball.vz<0 && returner.ai.kickRecognized===true
         && returner.p.y >= 0 && returner.p.y <= FIELD_W
         && returner.p.x >= -10 * YD && returner.p.x <= 110 * YD) {
       const d = Math.hypot(W.ball.x - returner.p.x, W.ball.y - returner.p.y);
@@ -517,17 +569,12 @@ export function simulateAutonomousSpecialTeams(input) {
           returnStartXActual = W.ball.x / YD; returnStartYActual = W.ball.y / YD;
           receivingPossessionInField = returnStartXActual > 0 && returnStartXActual < 100;
           W.event('catch', { player_id: returner.id, ball_spot: { x: returnStartXActual, y: returnStartYActual } });
-          if (!kickoff) {
-            const nearestThreat = Math.min(...kickRoster.filter((p) => p !== specialist && !p.down)
-              .map((p) => dist(p.p, returner.p)));
-            const fairCatchSkill = clamp(0.35 + ((returner.R.AWR ?? 65) - 65) * 0.008, 0.12, 0.82);
-            if (nearestThreat <= 5.5 * YD && rand() < fairCatchSkill) {
-              fairCaught = true;
-              deadBall = { x: returnStartXActual, y: returnStartYActual };
-              deadReason = returnStartXActual >= 100 ? 'touchback' : 'fair_catch'; terminal = W.t;
-              W.event('fair_catch', { player_id: returner.id, ball_spot: deadBall });
-              if (deadReason === 'touchback') W.event('touchback', { player_id: returner.id, reason: 'fair_catch_in_end_zone' });
-            }
+          if (!kickoff && fairSignal) {
+            fairCaught=true;
+            deadBall={x:returnStartXActual,y:returnStartYActual};
+            deadReason=returnStartXActual>=100?'touchback':'fair_catch';terminal=W.t;
+            W.event('fair_catch',{player_id:returner.id,ball_spot:deadBall});
+            if(deadReason==='touchback')W.event('touchback',{player_id:returner.id,reason:'fair_catch_in_end_zone'});
           }
           if (terminal == null && kickoff && returnStartXActual >= 100) {
             deadBall = { x: 100, y: returnStartYActual }; deadReason = 'touchback'; terminal = W.t;
@@ -539,10 +586,11 @@ export function simulateAutonomousSpecialTeams(input) {
           W.ball.state = 'loose'; W.ball.holder = null;
           returner.hasBall = false;
           W.event('muff', { player_id: returner.id, ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
+          if(fairSignal){unsupportedRecoveryReason='signaled_punt_muff_protection_unmodelled';terminal=W.t;}
         }
       }
     }
-    if (terminal == null && W.ball.state === 'loose' && W.ball.x >= 110 * YD) {
+    if (terminal == null && (W.ball.state === 'loose'||W.ball.state==='air') && W.ball.x >= 110 * YD) {
       const dx = W.ball.x - previousBall.x;
       const fraction = dx > 1e-9 ? clamp((110 * YD - previousBall.x) / dx, 0, 1) : 0;
       const crossingY = previousBall.y + fraction * (W.ball.y - previousBall.y);
@@ -557,13 +605,28 @@ export function simulateAutonomousSpecialTeams(input) {
       deadReason = 'out_of_bounds'; terminal = W.t;
       W.event('kick_out_of_bounds', { ball_spot: deadBall });
     }
-    if (terminal == null && W.ball.state === 'air' && W.ball.x >= 100 * YD) {
-      deadBall = { x: 100, y: W.ball.y / YD }; deadReason = 'touchback'; terminal = W.t;
-    }
-    if (W.ball.state === 'loose' && !muffed && W.ball.z <= 0.11) {
-      // A ball that is not fielded is downed where the live ball settles.
-      deadBall = { x: clamp(W.ball.x / YD, 0, 100), y: clamp(W.ball.y / YD, 0, FIELD_W_YD) };
-      deadReason = W.ball.x >= 100 * YD ? 'touchback' : 'downed'; terminal = W.t;
+    // Crossing the goal plane in the air does not itself end a kick.
+    // Grounded untouched kicks require an actual fielding or downing contact.
+    if(terminal==null && W.ball.state==='loose'&&!muffed&&W.ball.z<=GROUND_RECOVERY_HEIGHT){
+      if(W.ball.x>=100*YD){
+        deadBall={x:100,y:clamp(W.ball.y/YD,0,FIELD_W_YD)};deadReason='touchback';terminal=W.t;
+      }else{
+        const candidates=W.players.filter(p=>!p.down&&dist(p.p,W.ball)<=p.r+0.55*YD)
+          .sort((a,b)=>dist(a.p,W.ball)-dist(b.p,W.ball)||a.id.localeCompare(b.id));
+        const contact=candidates[0];
+        if(contact?.team==='R'){
+          carrier=contact;contact.hasBall=true;contact.mode='carry';
+          W.ball.state='held';W.ball.holder=contact;W.ball.hand='carry';
+          catchAt=W.t;returnStartXActual=W.ball.x/YD;returnStartYActual=W.ball.y/YD;
+          receivingPossessionInField=returnStartXActual>0&&returnStartXActual<100;
+          W.event('grounded_kick_fielded',{player_id:contact.id,ball_spot:{x:returnStartXActual,y:returnStartYActual}});
+          if(!kickoff&&fairSignal){deadBall={x:returnStartXActual,y:returnStartYActual};deadReason='fair_catch';terminal=W.t;}
+        }else if(contact?.team==='K'){
+          if(kickoff||W.ball.x<=los*YD){unsupportedRecoveryReason='untouched_kick_recovery_rule_unmodelled';terminal=W.t;}
+          else{deadBall={x:W.ball.x/YD,y:W.ball.y/YD};deadReason='downed';terminal=W.t;
+            W.event('punt_downed_by_contact',{player_id:contact.id,ball_spot:deadBall});}
+        }
+      }
     }
     if (terminal == null && carrier) {
       const direction = carrier.team === 'K' ? 1 : -1;
@@ -701,13 +764,21 @@ export function simulateAutonomousSpecialTeams(input) {
     result = { result: 'return', possession_after: 'receiving_team',
       kick_spot_yardline_100: kickSpotY100, distance_yards: Math.round(distanceYards),
       return_start_yardline_100: Math.round(startSpot), dead_ball_yardline_100: Math.round(deadSpot),
-      return_yards: returnYards, returner_id: returner.id,
+      return_yards: returnYards, returner_id: carrier?.id??returner.id,
       scoring: deadReason === 'touchdown' ? 'touchdown' : deadReason === 'safety' ? 'safety' : null,
       scoring_team: deadReason === 'touchdown' ? 'receiving_team'
         : deadReason === 'safety' ? 'kicking_team' : null,
       return_start_at: { x: startX, y: returnStartYActual },
       dead_ball_at: { ...deadBall },
       fair_catch: false, out_of_bounds: deadReason === 'out_of_bounds' };
+  }
+  if(kickoff&&deadReason==='touchback'&&touchedGroundInLandingZone){
+    // Landing-zone restart facts are not encoded by the existing LP schema.
+    // Refuse the unsupported case rather than use the airborne touchback spot.
+    return {schema_version:'gridiron.autonomous-special-teams.v1',status:'failed',kind:cfg.kind,seed:cfg.seed,
+      failure:{reason:'grounded_kickoff_touchback_restart_unmodelled'},events:W.events,
+      trajectory:{roster,frames:frames.map(f=>Array.from(f)),stride,t0:0,hz:REC_HZ},
+      diagnostics:{assignments_executed:assignments.size,expected_assignments:22,outcome_inputs:[]}};
   }
   result.elapsed_seconds = terminal;
   result.catch_elapsed_seconds = catchAt;
@@ -740,6 +811,7 @@ export function simulateAutonomousSpecialTeams(input) {
 function simulateAutonomousFieldGoal(cfg) {
   const rand = rng(cfg.seed);
   const W = new World(rand);
+  const roleMemory=new RoleMemory(W,{maxDistance:110*YD});
   const sharedSnapshot = cfg.player_evaluation_mode === 'shared_snapshot';
   const originalEvent = W.event.bind(W);
   const originalEngage = W.engage.bind(W);
@@ -829,7 +901,7 @@ function simulateAutonomousFieldGoal(cfg) {
   const verticalSigma = (0.65 + distanceYards * 0.01) * accuracyScale;
   const target = {
     x: goalpostX,
-    y: ballY + rand.normal() * horizontalSigma,
+    y: center + rand.normal() * horizontalSigma,
     z: 3.75 + rand.normal() * verticalSigma,
   };
   let snapCaught = false;
@@ -863,34 +935,37 @@ function simulateAutonomousFieldGoal(cfg) {
   }
 
   function brain(p) {
+    if(p.down){p.dv={x:0,y:0};return;}
     if (blocked) {
       if (!recovery) {
         setIntent(p, 'recover the blocked kick', 'track the loose ball and secure possession');
-        p.dv = seekPlayer(p, { x: W.ball.x, y: W.ball.y }, 0.92, 5.5);
+        steerKnown(p,roleMemory.ball(p,'blocked-loose'),seekPlayer,0,.92,5.5);
         return;
       }
       if (p === carrier) {
         const direction = carrier.team === 'K' ? 1 : -1;
         setIntent(p, 'advance the recovered kick', 'protect the ball and take the open field');
-        p.dv = seekPlayer(p, { x: clamp(p.p.x + direction * 5 * YD, 0.5 * YD, 99.5 * YD),
+        p.dv = seekPlayer(p, { x: clamp(p.p.x + direction * 5 * YD, -1 * YD, 101 * YD),
           y: clamp(p.p.y + (center - p.p.y) * 0.18, 1.5 * YD, FIELD_W - 1.5 * YD) }, 0.96, 5.5);
         return;
       }
       if (p.team !== carrier.team) {
         setIntent(p, 'pursue the kick recovery', 'close on the current carrier and attempt a tackle');
-        p.dv = seekPlayer(p, { x: carrier.p.x + carrier.v.x * 0.14,
-          y: carrier.p.y + carrier.v.y * 0.14 }, 0.94, 5.0);
+        steerKnown(p,roleMemory.read(p,carrier,'blocked-carrier'),seekPlayer,.14,.94,5);
       } else {
-        const threat = nearestPlayer(p, W.players.filter((q) => q.team !== carrier.team));
-        if (threat && Math.abs(threat.p.x - carrier.p.x) < 7 * YD) {
+        const threatRead=nearestObserved(roleMemory,p,W.players.filter(q=>q.team!==carrier.team),'blocked-support',12*YD);
+        const threat=threatRead?.player;
+        const seenCarrier=roleMemory.read(p,carrier,'blocked-carrier');
+        if(!seenCarrier){scanForObservation(p);return;}
+        if (threat && Math.abs(threatRead.estimate.position.x - seenCarrier.position.x) < 7 * YD) {
           setIntent(p, 'protect the kick recovery', 'engage the nearest pursuit player');
-          p.dv = seekPlayer(p, { x: threat.p.x + (carrier.team === 'K' ? -0.5 : 0.5) * YD,
-            y: threat.p.y }, 0.82, 4.5);
+          p.dv = seekPlayer(p, { x: threatRead.estimate.position.x + (carrier.team === 'K' ? -0.5 : 0.5) * YD,
+            y: threatRead.estimate.position.y }, 0.82, 4.5);
           if (dist(p.p, threat.p) <= p.r + threat.r + 0.16 * YD) W.engage(p, threat);
         } else {
           setIntent(p, 'escort the kick recovery', 'stay ahead of the carrier and preserve the return lane');
-          p.dv = seekPlayer(p, { x: carrier.p.x + (carrier.team === 'K' ? 3 : -3) * YD,
-            y: carrier.p.y + ((p.ai.index ?? 0) % 3 - 1) * 1.1 * YD }, 0.78, 4.5);
+          p.dv = seekPlayer(p, { x: seenCarrier.position.x + (carrier.team === 'K' ? 3 : -3) * YD,
+            y: seenCarrier.position.y + ((p.ai.index ?? 0) % 3 - 1) * 1.1 * YD }, 0.78, 4.5);
         }
       }
       return;
@@ -901,12 +976,13 @@ function simulateAutonomousFieldGoal(cfg) {
       return;
     }
     if (p.team === 'K') {
-      const threat = nearestPlayer(p, rushers.filter((q) => !q.engaged));
+      const threatRead=nearestObserved(roleMemory,p,rushers,'fg-protection',10*YD);
+      const threat=threatRead?.player;
       if (threat) {
         setIntent(p, 'engage the assigned protection gap', 'meet the nearest rusher and preserve the kick lane');
-        p.dv = seekPlayer(p, { x: threat.p.x - 0.5 * YD, y: threat.p.y }, 0.72, 4.5);
+        p.dv = seekPlayer(p, { x: threatRead.estimate.position.x - 0.5 * YD, y: threatRead.estimate.position.y }, 0.72, 4.5);
         if (dist(p.p, threat.p) <= p.r + threat.r + 0.16 * YD) W.engage(p, threat);
-      }
+      } else p.dv=seekPlayer(p,p.p,0);
       return;
     }
     if (p.engaged) {
@@ -923,13 +999,15 @@ function simulateAutonomousFieldGoal(cfg) {
     }
     if (p === rushers[0]) {
       setIntent(p, 'rush the holder through the center gap', 'close on the live snap and attempt to block the kick');
-      p.dv = seekPlayer(p, { x: holder.p.x + 0.65 * YD, y: holder.p.y }, 0.94, 5.4);
+      const seen=roleMemory.read(p,holder,'fg-rush',{maxDistance:15*YD});
+      p.dv=seekPlayer(p,seen?leadEstimate(seen,.1):{x:(los-7)*YD,y:ballY},.94,5.4);
       return;
     }
-    const protector = nearestPlayer(p, protectors.filter((q) => !q.engaged));
+    const protectorRead=nearestObserved(roleMemory,p,protectors,'fg-rush',12*YD);
+    const protector=protectorRead?.player;
     const laneY = p.ai.index == null ? center : center + ((p.ai.index - 5) * 0.8 * YD);
-    const targetPoint = protector ? { x: protector.p.x + 0.25 * YD, y: protector.p.y }
-      : { x: los - 7.5, y: laneY };
+    const targetPoint = protector ? { x: protectorRead.estimate.position.x + 0.25 * YD, y: protectorRead.estimate.position.y }
+      : { x: (los - 7.5)*YD, y: laneY };
     setIntent(p, 'rush the assigned gap', 'close on the protection and affect the kick');
     p.dv = seekPlayer(p, targetPoint, 0.88, 5.2);
     if (protector && dist(p.p, protector.p) <= p.r + protector.r + 0.16 * YD) W.engage(p, protector);
@@ -950,7 +1028,8 @@ function simulateAutonomousFieldGoal(cfg) {
         vx: snap.vx, vy: snap.vy, vz: snap.vz, k: snap.k });
       W.event('long_snap', { snapper_id: snapper.id, holder_id: holder.id });
     }
-    const prior = { x: W.ball.x, y: W.ball.y, z: W.ball.z };
+    const prior = { x: W.ball.x, y: W.ball.y, z: W.ball.z,state:W.ball.state };
+    const priorRushers=kickLaunched&&!blocked?new Map(rushers.map(p=>[p.id,{...p.p}])):null;
     W.step(DT, (player) => {
       collectingBrains = true;
       try { brain(player); } finally { collectingBrains = false; }
@@ -965,9 +1044,9 @@ function simulateAutonomousFieldGoal(cfg) {
       for (const { a, b } of pendingEngagements.splice(0)) originalEngage(a, b);
     } : null);
 
-    if (!snapCaught && W.t >= snapAt) {
+    if (!snapCaught && W.t >= snapAt && snapStarted) {
       const d = dist(W.ball, holder.p);
-      if (d <= holder.r + 0.55 * YD) {
+      if (W.ball.state==='snap'&&W.ball.z>=0.2&&W.ball.z<=2.4&&d <= holder.r + 0.55 * YD) {
         snapCaught = true;
         snapper.hasBall = false;
         holder.hasBall = true;
@@ -980,29 +1059,10 @@ function simulateAutonomousFieldGoal(cfg) {
       }
     }
 
-    if (snapCaught && !kickLaunched && !blocked && W.t >= kickAt) {
-      const pressure = rushers.some((r) => !r.down
-        && dist(r.p, holder.p) <= r.r + holder.r + 1.25 * YD
-          + ((r.R.BSH ?? 60) - 60) * 0.008 * YD);
-      if (pressure) {
-        blocked = true;
-        resultName = 'blocked';
-        W.ball.state = 'loose'; W.ball.holder = null; holder.hasBall = false;
-        const blocker = nearestPlayer(holder, rushers);
-        if (blocker) {
-          const dx = W.ball.x - blocker.p.x, dy = W.ball.y - blocker.p.y;
-          const length = Math.hypot(dx, dy) || 1;
-          W.ball.vx = (dx / length) * 4.2 + blocker.v.x * 0.22;
-          W.ball.vy = (dy / length) * 3.0 + blocker.v.y * 0.18;
-          W.ball.vz = 2.2;
-          W.ball.k = 0.25;
-        }
-        W.auditDecision?.('field_goal_block_geometry', { player_id:blocker?.id??null,
-          ball_z_m:W.ball.z, ball_position_m:{x:W.ball.x,y:W.ball.y},
-          blocker_distance_m:blocker?dist(blocker.p,W.ball):null, kick_launched:kickLaunched });
-        W.event('kick_blocked', { blocker_id: blocker?.id ?? null,
-          ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
-      } else {
+    // A physical kick must be launched before it can be blocked.
+    // The minimum authored windup is retained; kick only within the modeled
+    // foot-placement proximity envelope, otherwise the cap reports failure.
+    if(snapCaught&&!kickLaunched&&!blocked&&W.t>=kickAt&&dist(kicker.p,W.ball)<=kicker.r+0.75*YD){
         kickLaunched = true;
         const from = { x: W.ball.x, y: W.ball.y, z: 0.55 };
         const distanceMeters = Math.max(1, goalpostX - from.x);
@@ -1025,11 +1085,31 @@ function simulateAutonomousFieldGoal(cfg) {
         kickModel = { power_rating: kickPower, accuracy_rating: kickAccuracy, distance_yards: distanceYards,
           horizontal_sigma_meters: horizontalSigma, vertical_sigma_meters: verticalSigma,
           launch_speed_mps: speed, power_limit_mps: powerLimit, power_sufficient: powerSufficient };
+
+    }
+    if(terminal==null&&kickLaunched&&!blocked&&prior.state==='air'&&prior.x<=los*YD&&priorRushers){
+      const contacts=rushers.filter(p=>!p.down).map(p=>({p,contact:sweptKickBodyContact(prior,W.ball,p,priorRushers.get(p.id))}))
+        .filter(x=>x.contact&&x.contact.x<=los*YD)
+        .sort((a,b)=>a.contact.fraction-b.contact.fraction||a.p.id.localeCompare(b.p.id));
+      const hit=contacts[0];
+      if(hit){
+        const {p:blocker,contact}=hit;
+        blocked=true;resultName='blocked';
+        const away=unit(contact.x-blocker.p.x,contact.y-blocker.p.y);
+        // Existing authored deflection, now conditioned on a physical contact.
+        Object.assign(W.ball,{state:'loose',holder:null,x:contact.x,y:contact.y,z:contact.z,
+          vx:away.x*4.2+blocker.v.x*.22,vy:away.y*3+blocker.v.y*.18,vz:2.2,k:.25});
+        W.auditDecision?.('field_goal_block_geometry',{player_id:blocker.id,ball_z_m:contact.z,
+          ball_position_m:{x:contact.x,y:contact.y},blocker_distance_m:contact.planar_m,
+          reach_m:contact.reach_m,kick_launched:true});
+        W.event('kick_blocked',{blocker_id:blocker.id,ball_spot:{x:contact.x/YD,y:contact.y/YD},
+          contact_height_m:contact.z,contact_distance_m:contact.planar_m});
       }
     }
 
-    if (blocked && recovery == null && W.ball.state === 'loose') {
-      const candidates = [...W.players].filter((p) => !p.down && dist(p.p, W.ball) <= 1.3 * YD)
+    if(blocked&&recovery==null&&W.ball.state==='loose'&&W.ball.z>GROUND_RECOVERY_HEIGHT)recoveryAttempts.clear();
+    if (blocked && recovery == null && W.ball.state === 'loose' && W.ball.z<=GROUND_RECOVERY_HEIGHT) {
+      const candidates = [...W.players].filter((p) => !p.down && p.p.y>=0&&p.p.y<=FIELD_W&&p.p.x>=-10*YD&&p.p.x<=110*YD&&dist(p.p, W.ball) <= 1.3 * YD)
         .sort((a, b) => dist(a.p, W.ball) - dist(b.p, W.ball) || a.id.localeCompare(b.id));
       const candidate = nextRecoveryAttempt(recoveryAttempts, candidates);
       const chance = candidate && clamp(0.55 + ((candidate.R.AWR ?? 60) - 60) * 0.004, 0.25, 0.9);
@@ -1061,22 +1141,26 @@ function simulateAutonomousFieldGoal(cfg) {
         tackleStarted = W.t;
         W.event('return_tackle', { tackler_id: opponent.id, returner_id: carrier.id });
       }
-      if ((carrier.team === 'R' && carrier.p.x <= 0.55 * YD)
-          || (carrier.team === 'K' && carrier.p.x >= 99.45 * YD)) {
-        deadReason = 'touchdown'; terminal = W.t;
-        deadBall = { x: carrier.team === 'K' ? 100 : 0, y: clamp(carrier.p.y / YD, 0, FIELD_W_YD) };
-        W.event('touchdown', { player_id: carrier.id, team: carrier.team });
-      } else if ((carrier.team === 'R' && carrier.p.x >= 99.45 * YD)
-          || (carrier.team === 'K' && carrier.p.x <= 0.55 * YD)) {
-        deadReason = 'safety'; terminal = W.t;
-        deadBall = { x: carrier.team === 'K' ? 0 : 100, y: clamp(carrier.p.y / YD, 0, FIELD_W_YD) };
-        W.event('safety', { player_id: carrier.id, team: carrier.team });
-      } else if (carrier.p.y < 0 || carrier.p.y > FIELD_W) {
-        deadReason = 'out_of_bounds'; terminal = W.t;
-        deadBall = { x: clamp(carrier.p.x / YD, 0, 100), y: clamp(carrier.p.y / YD, 0, FIELD_W_YD) };
-      } else if (tackleStarted != null && W.t - tackleStarted >= 0.3) {
-        deadReason = 'tackle'; terminal = W.t;
-        deadBall = { x: clamp(carrier.p.x / YD, 0, 100), y: clamp(carrier.p.y / YD, 0, FIELD_W_YD) };
+      const ballX=W.ball.x/YD;
+      const ownEnd=carrier.team==='R'?ballX>=100:ballX<=0;
+      const scored=carrier.team==='R'?ballX<=0:ballX>=100;
+      const left=W.ball.y<0||W.ball.y>FIELD_W;
+      const down=tackleStarted!=null&&W.t-tackleStarted>=.3;
+      const endLine=ballX<=-10||ballX>=110;
+      if(scored){
+        deadReason='touchdown';terminal=W.t;
+        deadBall={x:carrier.team==='K'?100:0,y:clamp(W.ball.y/YD,0,FIELD_W_YD)};
+        W.event('touchdown',{player_id:carrier.id,team:carrier.team});
+      }else if(left||down||endLine){
+        if(ownEnd&&(recoveryAt.x<=0||recoveryAt.x>=100)){
+          return {schema_version:'gridiron.autonomous-special-teams.v1',status:'failed',kind:cfg.kind,seed:cfg.seed,
+            failure:{reason:'blocked_kick_endzone_impetus_unmodelled'},events:W.events,
+            trajectory:{roster,frames:frames.map(f=>Array.from(f)),stride,t0:0,hz:REC_HZ},
+            diagnostics:{assignments_executed:assignments.size,expected_assignments:22,outcome_inputs:[]}};
+        }
+        deadReason=ownEnd?'safety':left?'out_of_bounds':'tackle';terminal=W.t;
+        deadBall={x:clamp(ballX,0,100),y:clamp(W.ball.y/YD,0,FIELD_W_YD)};
+        if(ownEnd)W.event('safety',{player_id:carrier.id,team:carrier.team});
       }
     }
 
@@ -1086,8 +1170,7 @@ function simulateAutonomousFieldGoal(cfg) {
       crossing = { x: goalpostX / YD, y: (prior.y + (W.ball.y - prior.y) * t) / YD,
         z: prior.z + (W.ball.z - prior.z) * t };
       const halfWidth = 2.82;
-      const made = kickModel.power_sufficient
-        && Math.abs(crossing.y * YD - ballY) <= halfWidth
+      const made = Math.abs(crossing.y * YD - center) <= halfWidth - 0.11
         && crossing.z >= 3.05 + 0.11;
       resultName = made ? 'made' : 'missed';
       terminal = W.t;
@@ -1140,6 +1223,7 @@ function simulateAutonomousFieldGoal(cfg) {
         dead_ball_yardline_100: deadSpot, dead_ball_at: { ...deadBall },
         receiving_team_touched_beyond_line: false,
         return_yards: statReturnYards(recoverySpot, deadSpot, recovery.team === 'K' ? -1 : 1),
+        return_displacement_yards:(deadBall.x-recoveryAt.x)*(recovery.team==='K'?1:-1),
         recoverer_id: recovery.id, returner_id: carrier?.id ?? recovery.id,
         post_block_returner_id: carrier?.id ?? recovery.id,
         scoring: deadReason === 'touchdown' ? 'touchdown' : deadReason === 'safety' ? 'safety' : null,
