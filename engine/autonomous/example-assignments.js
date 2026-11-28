@@ -47,8 +47,11 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     // RB is offset opposite the declared concept side in the existing shotgun alignment.
     const sign = direction === 'right' ? 1 : -1;
     const blockers = sign > 0 ? ['LG','LT'] : ['RG','RT'];
+    // Coordinate the pass progression with the linemen's release and RB route.
+    // Authored delayed screen timing, not a sampled completion or fitted rate.
+    offense.QB.decision_delay_seconds=.65;
     for (const [i,slot] of blockers.entries()) offense[slot].screen_release =
-      {after_seconds:0.45,forward:-1.0,lateral:sign*(4.0+i*2.0)};
+      {after_seconds:0.45,forward:-.5,lateral:sign*(6.0+i*2.0)};
   }
   const defense = Object.fromEntries(['LEDGE', 'LDT', 'RDT', 'REDGE'].map((slot) => [slot, { kind: 'rush' }]));
   defense.LEDGE.rush_lane = 'outside';

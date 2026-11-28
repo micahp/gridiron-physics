@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {World} from '../engine/world.js';
+import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';
 import {exampleAssignments,exampleRunAssignments,examplePowerAssignments,
   exampleJetAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
@@ -53,6 +54,7 @@ function build(play,pkg,coverage,dir,side,seed){
     call.player_profiles[id].physics.mass=112;
     if(pass)for(const k of ['IBL','BCV','TRK','CIT'])delete call.player_profiles[id].ratings[k];
   }
+  for(const [slot,id] of Object.entries(call.offense.lineup))call.player_profiles[id].personnel_position=personnelPosition(pkg.formation,slot);
   if(pass){
     call.assignments=exampleAssignments(play.id==='flat_first'?'slant_flat':play.id,coverage,side);
     if(play.id==='flat_first')call.assignments.offense.QB.read_order=['WR3','WR2','WR1','RB'];
@@ -113,6 +115,8 @@ function analyze(call,play,coverage,execution){
   if(ticks===0||tickFailures.length)structural.push('native_callback_coverage');
   if(assignedIds.size!==22||!roleIds.every(id=>assignedIds.has(id)))structural.push('assignment_identity_coverage');
   if(!snap||!receive||receive.t<snap.t)structural.push('snap_receive_order');
+  const alignment=get('snap_alignment');
+  if(!alignment?.legal||alignment.on_line_count!==7||alignment.eligible_end_slots?.length!==2)structural.push('legal_snap_alignment_not_demonstrated');
   if(transfer&&receive&&transfer.t<receive.t)structural.push('transfer_before_receive');
   if(whistle&&transfer&&whistle.t<transfer.t)structural.push('whistle_before_transfer');
   if(throwEvent&&handoff)structural.push('forward_throw_and_handoff_same_snap');
@@ -195,7 +199,7 @@ function analyze(call,play,coverage,execution){
     direction:call.situation.offense_direction,side:call.offense.call.direction,seed:call.seed,call_sha256:hash(call),
     assignment_sha256:hash(call.assignments),events_sha256:hash(events),status:record.status,
     result:r,failure:record.failure,structural_problems:[...new Set(structural)],mechanism_blockers:blockers,
-    mechanism,phases,air_yards:air,yards_after_catch:yac,positive_clean:!!progress,
+    mechanism,phases,snap_alignment:alignment??null,air_yards:air,yards_after_catch:yac,positive_clean:!!progress,
     ticks,tick_callback_failures:tickFailures,physical_warnings:record.diagnostics.physical_warnings,
     reconciliation:record.diagnostics.reconciliation,
     defense_assignment_counts:Object.fromEntries(['man','zone','rush','gap_fit','run_support'].map(k=>[k,Object.values(defTasks).filter(t=>t.kind===k).length])),

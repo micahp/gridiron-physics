@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {ballCatchGeometry,receiverAcquisitionChance} from '../engine/autonomous/contact-attempts.js';
+import {backwardPassBoundaryRuling} from '../engine/autonomous/carrier-rulings.js';
+import {legalLineOffsets,verifySnapAlignment,personnelPosition} from '../engine/autonomous/formation-alignment.js';
+import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
+import {validatePlayInput} from '../engine/autonomous/schema.js';
+import {exampleAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
+import {buildSampleCall} from './autonomous-fixtures.mjs';
+import {YD,FIELD_W} from '../engine/constants.js';
+const player={p:{x:0,y:0},r:.3,down:false,R:{CTH:70,AWR:70}};
+assert.ok(ballCatchGeometry(player,{x:1*YD,y:0,z:1.1}));
+assert.equal(ballCatchGeometry(player,{x:2*YD,y:0,z:1.1}),null);
+assert.equal(ballCatchGeometry(player,{x:0,y:0,z:3}),null);
+assert.equal(receiverAcquisitionChance(player,1.6),.9);
+assert.ok(receiverAcquisitionChance({...player,R:{CTH:50,AWR:50}},1.6)<.9);
+for(const dir of [1,-1]){
+  const r=backwardPassBoundaryRuling({x:45*YD,y:FIELD_W-.1,z:.1},{x:46*YD,y:FIELD_W+.1,z:.1},dir);
+  assert.equal(r.reason,'backward_pass_out_of_bounds');
+  assert.ok(Math.abs(r.spot.x-45.5)<.001,'backward pass has actual boundary spot, not fumble release cap');
+}
+const offsets={QB:{f:-5.2,l:0},RB:{f:-5.6,l:1.5},LT:{f:-.28,l:2.25},LG:{f:-.28,l:1.12},C:{f:-.28,l:0},RG:{f:-.28,l:-1.12},RT:{f:-.28,l:-2.25},TE:{f:-.35,l:-4},WR1:{f:-.65,l:17},WR2:{f:-.65,l:-17},WR3:{f:-.65,l:-6.6}};
+for(const formation of ['singleback_11','singleback_12','two_back_21']){
+ const a=structuredClone(offsets);
+ if(formation==='singleback_12')a.WR3={f:-.35,l:4};
+ if(formation==='two_back_21')a.WR3={f:-5.6,l:-1.5};
+ const aligned=legalLineOffsets(formation,a);
+ for(const dir of [1,-1]){
+   const players=Object.entries(aligned).map(([slot,{f,l}])=>({slot,id:slot,team:'O',p:{x:(45+dir*f)*YD,y:(26.67+dir*l)*YD}}));
+   assert.ok(verifySnapAlignment(players,{los:45,ballY:26.67,dir,formation}).legal);
+   players.find(p=>p.slot==='WR1').p.x=45*YD;
+   if(formation==='singleback_12')assert.equal(verifySnapAlignment(players,{los:45,ballY:26.67,dir,formation}).legal,false);
+ }
+}
+const call=buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun'});
+call.assignments=exampleAssignments('rb_screen','man');
+assert.throws(()=>validatePlayInput(call),/research capability not admitted/);
+call.research_playbook_version='playbook-lab-v1';
+assert.throws(()=>validatePlayInput(call),/declared player position/);
+for(const [slot,id] of Object.entries(call.offense.lineup))call.player_profiles[id].personnel_position=personnelPosition(call.offense.formation,slot);
+call.player_evaluation_mode='shared_snapshot';
+assert.equal(validatePlayInput(call).research_playbook_version,'playbook-lab-v1');
+const result=simulateAutonomousPlay(call);
+assert.ok(result.events.some(e=>e.type==='snap_alignment'&&e.legal));
+assert.throws(()=>validatePlayInput({...call,research_playbook_version:'unknown'}),/unknown research playbook version/);
+const wrong=structuredClone(call);wrong.offense.formation='singleback_12';
+assert.throws(()=>validatePlayInput(wrong),/declared player position/);
+const pitch=buildSampleCall({family:'run',concept:'pitch'});
+pitch.assignments=withRunCoverage(examplePitchAssignments('right'),'zone');
+assert.throws(()=>validatePlayInput(pitch),/research capability not admitted/);
+console.log('shared catch geometry, backward ruling, legal-line proxy and capability admission verified');

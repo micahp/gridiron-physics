@@ -8,8 +8,9 @@ import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
-import { nextRecoveryAttempt, sweptBodyBallContact } from './autonomous/contact-attempts.js';
-import { RoleMemory, leadEstimate, scanForObservation, estimateBallCatchPoint } from './autonomous/perception.js';
+import {legalLineOffsets,verifySnapAlignment} from './autonomous/formation-alignment.js';
+import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
+import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
 // A moving carrier remains live until a football terminal event. This ceiling
@@ -25,7 +26,7 @@ const unit = (x, y) => {
   return n > 1e-9 ? { x: x / n, y: y / n } : { x: 0, y: 0 };
 };
 const ALLOWED = new Set([
-  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation',
+  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation', 'legalAlignment',
   'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
 const RUN_GAP_LATERAL = {
@@ -116,6 +117,7 @@ function validateConfig(input) {
     runSide: input.runSide ?? 'left',
     runConcept: input.runConcept ?? 'inside_zone',
     formation: input.formation ?? 'singleback_11',
+    legalAlignment: input.legalAlignment ?? false,
     front: input.front ?? 'even',
     ratingOverrides: input.ratingOverrides ?? {},
     playerIds: input.playerIds ?? {},
@@ -216,6 +218,11 @@ function makeSpecs(cfg) {
     if(role==='WR3'&&actual==='TE'){f=-.35;l=-side*4.1;}
     if(role==='WR3'&&actual==='FB'){f=-3.1;l=side*1.5;}
     add('O', role, actual, f, l, actual);
+  }
+  if(cfg.legalAlignment){
+    const offsets=Object.fromEntries(specs.map(p=>[p.role,{f:p.f,l:p.l}]));
+    const legal=legalLineOffsets(cfg.formation,offsets);
+    for(const p of specs)Object.assign(p,legal[p.role]);
   }
   for (const [role, group] of DEFENSE[cfg.front]) {
     const pos = defensePosition(role, group, cfg.front, side);
@@ -446,7 +453,7 @@ export function simulateInsideZone(options = {}) {
   const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5) : at(-3.05, side * 0.18);
   const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
   let snapTime = 0, pitchFlight = null, pitchLoose = false, pitchRecovery = null, pitchBoundary = null;
-  const pitchContacts = new Set();
+  const pitchContacts = new Set(),pitchCatchAttempts=new Set();
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
@@ -842,9 +849,9 @@ export function simulateInsideZone(options = {}) {
         // solution. Look back toward the QB's mesh landmark, independently of locomotion.
         const heading=Math.atan2(qbMesh.y-p.p.y,qbMesh.x-p.p.x);
         if(pitchFlight && W.ball.state==='air'){
-          const observed=roleMemory.ball(p,'pitch-flight',{heading});
-          if(observed){
-            const point=estimateBallCatchPoint(observed,AERO.spiral,1.1);
+          const read=roleMemory.ballCatchPoint(p,'pitch-flight',{heading},1.1);
+          if(read){
+            const {estimate:observed,point}=read;
             p.dv=seek(p,point,.92,10);
             p.face=Math.atan2(p.dv.y,p.dv.x);
             setIntent(p,'receive observed backward pass','adjust to observed ball flight');
@@ -946,7 +953,7 @@ export function simulateInsideZone(options = {}) {
     if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
     if (pitchLoose) { looseBallBrain(p); return; }
     if (pitchRecovery && (pitchRecovery.kind==='ground_recovery'||carrier!==rb)) { fumbleReturnBrain(p); return; }
-    if(tackle&&carrier===qb){if(p===qb)p.dv={...p.v};return;}
+    if(tackle&&carrier===qb&&p===qb){p.dv={...p.v};return;}
     if (p === rb) { rbBrain(p); return; }
     if (p === qb) {
       if (!handed) {
@@ -1024,7 +1031,7 @@ export function simulateInsideZone(options = {}) {
     if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
     if (pitchLoose) { looseBallBrain(p); return; }
     if (pitchRecovery && (pitchRecovery.kind==='ground_recovery'||carrier!==rb)) { fumbleReturnBrain(p); return; }
-    if(tackle&&carrier===qb){if(p===qb)p.dv={...p.v};return;}
+    if(tackle&&carrier===qb&&p===qb){p.dv={...p.v};return;}
     const assignedFit = p.ai.playAssignment?.kind === 'gap_fit';
     const shell=p.ai.playAssignment?.pre_snap;
     const seen = assignedFit || shell ? observedFrontRunner(p) : null;
@@ -1292,6 +1299,11 @@ export function simulateInsideZone(options = {}) {
   let failureReason = null;
   while (!terminal && (W.t < snapTime + HARD_MAX_SECONDS || (tackle && W.t < snapTime + HARD_MAX_SECONDS + 0.5))) {
     if (!snapped) {
+      if(cfg.legalAlignment){
+        const alignment=verifySnapAlignment(W.players,{los:cfg.los,ballY:cfg.ballY,dir,formation:cfg.formation});
+        W.event('snap_alignment',alignment);
+        if(!alignment.legal){failureReason='illegal_offensive_snap_alignment';break;}
+      }
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
       const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
@@ -1373,24 +1385,40 @@ export function simulateInsideZone(options = {}) {
         .filter(x=>x.hit).sort((a,b)=>a.hit.fraction-b.hit.fraction||a.p.id.localeCompare(b.p.id));
       for(const id of pitchContacts)if(!hits.some(h=>h.p.id===id))pitchContacts.delete(id);
       const first=hits.find(h=>!pitchContacts.has(h.p.id));
-      if(first&&W.ball.state==='air'){
-        const {p,hit}=first;
-        pitchContacts.add(p.id);
-        const heading=p===rb?Math.atan2(qbMesh.y-p.p.y,qbMesh.x-p.p.x):p.h;
-        const seen=roleMemory.ball(p,'pitch-flight',{heading});
-        if(seen&&hit.z>=.5&&hit.z<=1.8&&!p.engaged){
-          // Same coarse physical catch envelope as the existing pitch probe.
-          // No forced acquisition at the aim coordinate or clock deadline.
-          handed=true;carrier=p;carrierSince=W.t;possession=p.team;
-          Object.assign(W.ball,{x:hit.x,y:hit.y,z:hit.z,state:'held',holder:p,hand:'carry'});
-          lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
-          p.hasBall=true;p.mode='carry';
-          pitchRecovery={player_id:p.id,team:p.team,spot:{x:hit.x/YD,y:hit.y/YD},kind:'air_acquisition'};
-          W.event('pitch_acquisition',{player_id:p.id,from:qb.id,team:p.team,height_m:hit.z,
-            contact_distance_m:hit.planar_m,spot:pitchRecovery.spot,source:'memory'});
-        }else{
-          // Body deflection: ball remains loose, with dissipated momentum.
-          // No new possession, no incomplete pass and no fabricated fumble.
+      if(W.ball.state==='air'){
+        const geometry=W.players.filter(p=>p!==qb&&!p.down&&!p.engaged)
+          .map(p=>({p,g:ballCatchGeometry(p,W.ball)})).filter(x=>x.g)
+          .sort((a,b)=>a.g.planar-b.g.planar||a.p.id.localeCompare(b.p.id));
+        for(const id of pitchCatchAttempts)if(!geometry.some(c=>c.p.id===id))pitchCatchAttempts.delete(id);
+        // A real body obstruction can preempt an arm-reach opportunity.
+        // Do not let a player catch through a closer physical obstruction.
+        const candidates=geometry.filter(c=>!first||first.p===c.p||c.g.planar<first.hit.planar_m/YD)
+          .map(c=>{
+            const heading=c.p===rb?Math.atan2(qbMesh.y-c.p.p.y,qbMesh.x-c.p.p.x):c.p.h;
+            return {...c,seen:roleMemory.ball(c.p,'pitch-flight',{heading})};
+          }).filter(c=>c.seen&&!pitchCatchAttempts.has(c.p.id));
+        const chosen=candidates[0];
+        if(chosen){
+          const {p,g,seen}=chosen;
+          pitchCatchAttempts.add(p.id);
+          const traffic=geometry.filter(c=>c.p.team!==p.team).reduce((best,c)=>Math.max(best,
+            clamp(1.8-d2(c.p,p)/YD,0,1.8)),0);
+          const chance=receiverAcquisitionChance(p,g.ball_z,traffic),draw=rand();
+          W.event('backward_pass_catch_attempt',{player_id:p.id,team:p.team,planar_yards:g.planar,
+            reach_yards:g.reach,height_m:g.ball_z,chance,draw,observation_age_s:seen.ageSeconds});
+          if(draw<chance){
+            handed=true;carrier=p;carrierSince=W.t;possession=p.team;
+            Object.assign(W.ball,{state:'held',holder:p,hand:'carry'});
+            lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+            p.hasBall=true;p.mode='carry';
+            pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'air_acquisition'};
+            W.event('pitch_acquisition',{player_id:p.id,from:qb.id,team:p.team,height_m:g.ball_z,
+              contact_distance_m:g.planar*YD,reach_m:g.reach*YD,spot:pitchRecovery.spot,source:'memory'});
+          }
+        }
+        if(!handed&&first){
+          const {p,hit}=first;
+          pitchContacts.add(p.id);
           const n=unit(hit.x-p.p.x,hit.y-p.p.y);
           const normal=W.ball.vx*n.x+W.ball.vy*n.y;
           Object.assign(W.ball,{x:hit.x,y:hit.y,z:hit.z,state:'loose',holder:null,
@@ -1411,6 +1439,7 @@ export function simulateInsideZone(options = {}) {
       const ruling=backwardPassBoundaryRuling(previousLoose??previousPitch??pitchFlight.from,W.ball,dir);
       if(ruling){
         pitchBoundary=ruling;
+        if(ruling.reason==='touchback')possession='D';
         W.event('backward_pass_boundary_ruling',ruling);
         finish(ruling.reason,{x:ruling.spot.x*YD,y:ruling.spot.y*YD});
         W.ball.state='dead';

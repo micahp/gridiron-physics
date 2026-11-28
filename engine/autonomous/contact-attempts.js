@@ -1,3 +1,4 @@
+import { YD } from '../constants.js';
 // A continuous contact is one opportunity. Leaving contact permits a new
 // attempt, and other players already in reach must not be starved by the
 // nearest player's failed attempt.
@@ -45,4 +46,20 @@ export function sweptBodyBallContact(from, to, player, previousPosition = player
   const t = lo, z = from.z + t * dz;
   return { fraction: t, planar_m: Math.hypot(ax + t * dx, ay + t * dy),
     reach_m: reach, z, x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) };
+}
+
+/** Existing forward-pass arm-reach proxy, shared by airborne transfers.
+ * Return measured reach evidence only. Eligibility, recognition and possession
+ * are decisions of the caller, not of this spatial sensor. */
+export function ballCatchGeometry(player,ball){
+  if(player.down)return null;
+  const planar=Math.hypot(player.p.x-ball.x,player.p.y-ball.y)/YD;
+  const reach=1.15+player.r/YD;
+  if(planar>reach||ball.z<.35||ball.z>2.75)return null;
+  return {planar,reach,ball_z:ball.z};
+}
+export function receiverAcquisitionChance(player,ballZ,traffic=0){
+  const skill=((player.R.CTH??player.R.CAR??70)*.7+(player.R.AWR??60)*.3);
+  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  return clamp(.9+(skill-70)*.005-traffic*.16-clamp(Math.abs(ballZ-1.6)*.12,0,.2),.35,.97);
 }

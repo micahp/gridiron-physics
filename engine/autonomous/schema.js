@@ -6,6 +6,7 @@
 // credited tackler, completion flag) is rejected rather than ignored, so a
 // caller cannot smuggle a predetermined result into the engine.
 import { validateAssignments } from './assignments.js';
+import {personnelPosition} from './formation-alignment.js';
 export const PLAY_SCHEMA = 'gridiron.autonomous-play.v1';
 export const RESULT_SCHEMA = 'gridiron.autonomous-result.v1';
 
@@ -188,6 +189,13 @@ export function validatePlayInput(input) {
   }
 
   const lineups = validateLineups(offense.lineup, defense.lineup, dcall);
+  if(input.research_playbook_version==='playbook-lab-v1'){
+    if(!['nickel_over','nickel'].includes(dcall.front))throw new RangeError('lab front must have actual nickel alignment; unimplemented front cannot be relabeled');
+    if(call.family==='run'&&call.snap_type!=='under_center')throw new RangeError('lab run snap must be under_center');
+    if(dcall.run_fit!=null&&dcall.run_fit!=='spill_force')throw new RangeError('lab run fit variation not implemented');
+    for(const [slot,id] of Object.entries(lineups.offense))if(input.player_profiles?.[id]?.personnel_position!==personnelPosition(offense.formation,slot))
+      throw new TypeError('declared player position incompatible with formation slot: '+slot);
+  }
   const profiles = validateProfiles(input.player_profiles, lineups);
   for (const [id, profile] of profiles) {
     if ('THA' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
@@ -203,6 +211,7 @@ export function validatePlayInput(input) {
   return {
     play_id: input.play_id,
     seed: String(input.seed),
+    ...(input.research_playbook_version?{research_playbook_version:input.research_playbook_version}:{}),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
       ...(exactPlacement ? { legal_placement_version: placement } : {}),

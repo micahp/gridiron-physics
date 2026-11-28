@@ -241,6 +241,17 @@ export class RoleMemory {
       v: { x: b.vx ?? 0, y: b.vy ?? 0 }, z: b.z, vz: b.vz ?? 0, r: 0.11 },
       channel, { ...options, targetEyeHeight: Math.max(0.2, b.z) });
   }
+
+  ballCatchPoint(observer,channel,options={},catchHeight=1.5){
+    const estimate=this.ball(observer,channel,options);
+    if(!estimate)return null;
+    const raw=this.observers.get(observer.id)?.get(channel)?.memory.lastSeen.get('role-ball');
+    if(!raw)return null;
+    // Flight integrator advances from the delivered RAW observation once.
+    // Passing an already extrapolated position and its age would double-count motion.
+    return {estimate,point:estimateBallCatchPoint({...raw,ageSeconds:estimate.ageSeconds,
+      uncertaintyMeters:estimate.uncertaintyMeters},AERO.spiral,catchHeight)};
+  }
 }
 
 export function leadEstimate(estimate, seconds = 0) {

@@ -12,12 +12,13 @@ import { Player, POSE, World } from '../world.js';
 import { createInsideZoneRoster } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
+import {legalLineOffsets,verifySnapAlignment} from './formation-alignment.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
-import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
+import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './contact-attempts.js';
 
 export function pruneExitedContactAttempts(attempted, activePlayerIds) {
   const active = new Set(activePlayerIds);
@@ -92,7 +93,7 @@ const DEFENSE_SLOT_MAP = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' 
 const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel' };
 
 const ALLOWED = new Set([
-  'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation',
+  'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
   'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz',
 ]);
@@ -109,6 +110,7 @@ function validateConfig(input) {
     ballY: input.ballY ?? FIELD_W_YD / 2,
     concept: input.concept ?? 'slant_flat',
     formation: input.formation ?? 'singleback_11',
+    legalAlignment:input.legalAlignment??false,
     direction: input.direction ?? 'right',
     front: input.front ?? 'nickel_over',
     coverage: input.coverage ?? 'cover_1',
@@ -243,6 +245,7 @@ export function simulatePassPlay(options = {}) {
     throw new Error(`unsupported defensive slot in the pass formation: ${rosterSlot}`);
   };
 
+  const legalOffsets=cfg.legalAlignment?legalLineOffsets(cfg.formation,Object.fromEntries(rosterInfo.filter(p=>p.team==='O').map(p=>[p.slot,formation(p)]))):null;
   const offense = [];
   const defense = [];
   const roster = [];
@@ -250,7 +253,7 @@ export function simulatePassPlay(options = {}) {
   for (const info of rosterInfo) {
     const p = W.add(new Player(info, info.team, info.slot));
     p.roleKey = info.roleKey;
-    const spot = formation(info);
+    const spot = info.team==='O'&&legalOffsets?legalOffsets[info.slot]:formation(info);
     p.ai.routeStart = spot;
     p.p = { x: at(spot.f, spot.l).x, y: at(spot.f, spot.l).y };
     p.h = info.team === 'O' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI : 0);
@@ -417,6 +420,7 @@ export function simulatePassPlay(options = {}) {
   const pendingBlockRequests = new Map();
   const pendingShedRequests = new Map();
   const pendingFumbleEngagements = new Map();
+  const pendingScreenReleases = new Map();
   let tickEngagementSnapshot = null;
   let fumbleRecoverySpot = null;
   let passInterference = null;
@@ -968,11 +972,9 @@ export function simulatePassPlay(options = {}) {
       if (p.down) continue;
       if (cfg.assignments && p.team === 'O' && !receivingAssignmentActive(cfg.assignments.offense[p.slot],
         p.ai.protectionReleased, !!p.engaged)) continue;
-      const planar = Math.hypot(p.p.x - b.x, p.p.y - b.y) / YD;
-      const reach = 1.15 + p.r / YD;
-      if (planar > reach) continue;
-      if (b.z < 0.35 || b.z > 2.75) continue;
-      out.push({ player: p, planar });
+      const geometry=ballCatchGeometry(p,b);
+      if(!geometry)continue;
+      out.push({player:p,planar:geometry.planar});
     }
     return out.sort(compareBallContact);
   }
@@ -1120,11 +1122,8 @@ export function simulatePassPlay(options = {}) {
       if (!attemptedReceiverContacts.has(receiver.player.id)) {
         attemptedReceiverContacts.add(receiver.player.id);
         currentPhysicalOpportunityId = receiver.player.id;
-        const skill = ((receiver.player.R.CTH ?? receiver.player.R.CAR ?? 70) * 0.7
-          + (receiver.player.R.AWR ?? 60) * 0.3);
         const traffic = defender ? clamp(1.8 - separation, 0, 1.8) : 0;
-        const chance = clamp(0.9 + (skill - 70) * 0.005 - traffic * 0.16
-          - clamp(Math.abs(ballZ - 1.6) * 0.12, 0, 0.2), 0.35, 0.97);
+        const chance=receiverAcquisitionChance(receiver.player,ballZ,traffic);
         W.event('catch_contest', {
           player_id: receiver.player.id, team: receiver.player.team, chance: Number(chance.toFixed(3)),
           separation_yards: Number(separation.toFixed(2)), ball_z: Number(ballZ.toFixed(2)),
@@ -1550,15 +1549,25 @@ export function simulatePassPlay(options = {}) {
       setIntent(p,'lead block','drive the engaged defender away from the carrier lane');
       return;
     }
-    const seen=roleMemory.read(p,carrier,'lead-carrier:'+carrierSince,{heading:p.h,maxDistance:18*YD});
-    if(!seen){scanForObservation(p);setIntent(p,'locate teammate carrier','acquire observed possession before lead block');return;}
+    const release=cfg.assignments?.offense[p.slot]?.screen_release;
+    const expected=release?at(release.forward-2,release.lateral):rpoRbMesh;
+    const gazePoint=p.ai.leadCarrierEstimate?.position??expected;
+    const desired=Math.atan2(gazePoint.y-p.p.y,gazePoint.x-p.p.x);
+    p.ai.leadGaze=turnHeadingToward(p.ai.leadGaze??p.h,desired,PLAYER_GAZE_TURN_RATE/DECISION_HZ);
+    const seen=roleMemory.read(p,carrier,'lead-carrier:'+carrierSince,{heading:p.ai.leadGaze,maxDistance:18*YD});
+    if(!seen){
+      if(release){p.dv=seek(p,at(release.forward,release.lateral),.82,9);}
+      else scanForObservation(p);
+      setIntent(p,'locate teammate carrier','continue called lead landmark until local possession cue');return;
+    }
+    p.ai.leadCarrierEstimate=seen;
     const ahead={x:seen.position.x+dir*3*YD,y:seen.position.y+(p.ai.routeStart.l<0?-1:1)*YD};
     const threats=roleMemory.players(p,defense,'lead-block-threat',{maxDistance:14*YD})
       .filter(({estimate})=>(estimate.position.x-seen.position.x)*dir>=-.5*YD &&
         dist(estimate.position,ahead)<7*YD)
       .sort((a,b)=>dist(a.estimate.position,ahead)-dist(b.estimate.position,ahead)||a.player.id.localeCompare(b.player.id));
     const threat=threats[0];
-    const target=threat?leadEstimate(threat.estimate,.18):ahead;
+    const target=threat?pursuitIntercept(p.p,p.vmax*.9,threat.estimate)?.target??leadEstimate(threat.estimate,.18):ahead;
     p.dv=seek(p,target,.9,12);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     W.auditDecision?.('lead_block_read',{player_id:p.id,target_id:threat?.player.id??null,source:'delivered_memory',target_m:target});
     if(threat&&!threat.player.engaged&&d2(p,threat.player)<=p.r+threat.player.r+.15){
@@ -1616,7 +1625,14 @@ export function simulatePassPlay(options = {}) {
       return;
     }
     const release = cfg.assignments?.offense[p.slot]?.screen_release;
-    if (release && received && !p.engaged && W.t - W.ball.receivedAt >= release.after_seconds) {
+    if (release && received && W.t - W.ball.receivedAt >= release.after_seconds) {
+      if(p.engaged){
+        const engagement=W.engagements.find(e=>e.a===p||e.b===p);
+        if(engagement){
+          if(sharedSnapshot)pendingScreenReleases.set(p.id,{p,engagement});
+          else W.disengage(engagement,p);
+        }
+      }
       if (!p.ai.screenReleased) {
         p.ai.screenReleased = true;
         W.event('screen_release', {player_id:p.id, role:p.roleKey,
@@ -1996,6 +2012,9 @@ export function simulatePassPlay(options = {}) {
       .localeCompare(stableEventValue([b.type, b.data])));
     for (const row of pendingCallbackEvents.splice(0)) originalEvent(row.type, row.data);
     resolveShedRequests();
+    for(const {p,engagement} of [...pendingScreenReleases.values()].sort((a,b)=>a.p.id.localeCompare(b.p.id)))
+      if(W.engagements.includes(engagement))W.disengage(engagement,p);
+    pendingScreenReleases.clear();
     resolveBlockRequests();
     resolveFumbleEngagements();
     if (!terminal && received && W.ball.holder === qb && pendingSackCandidates.size > 0) {
@@ -2149,6 +2168,11 @@ export function simulatePassPlay(options = {}) {
       break;
     }
     if (!snapped) {
+      if(cfg.legalAlignment){
+        const alignment=verifySnapAlignment(W.players,{los:cfg.los,ballY:cfg.ballY,dir,formation:cfg.formation});
+        W.event('snap_alignment',alignment);
+        if(!alignment.legal){failureReason='illegal_offensive_snap_alignment';break;}
+      }
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
       const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
