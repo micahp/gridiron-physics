@@ -9,6 +9,19 @@ assert.equal(call.offense.family, 'run');
 assert.equal(call.defense.frontKey, 'nickel_over');
 assert.equal(call.profiles.size, 22, 'every declared player needs a profile');
 
+const overtime = validatePlayInput({ ...sample, situation: { ...sample.situation,
+  quarter: 5, period_type: 'overtime' } });
+assert.equal(overtime.situation.quarter, 5);
+assert.equal(overtime.situation.period_type, 'overtime');
+assert.throws(() => validatePlayInput({ ...sample, situation: { ...sample.situation,
+  quarter: 5 } }), /period_type must explicitly match/);
+assert.throws(() => validatePlayInput({ ...sample, situation: { ...sample.situation,
+  quarter: 5, period_type: 'regulation' } }), /period_type must explicitly match/);
+assert.throws(() => validatePlayInput({ ...sample, situation: { ...sample.situation,
+  quarter: 4, period_type: 'overtime' } }), /period_type must explicitly match/);
+assert.throws(() => validatePlayInput({ ...sample, situation: { ...sample.situation,
+  quarter: 6, period_type: 'overtime' } }), /situation.quarter/);
+
 // 11 per side, unique ids, both teams present.
 const ids = [...Object.values(call.offense.lineup), ...Object.values(call.defense.lineup)];
 assert.equal(ids.length, 22);
@@ -25,6 +38,8 @@ assert.ok(PROHIBITED_FIELDS.includes('endX'));
 
 // Structural rejections.
 const mutate = (fn) => { const next = structuredClone(sample); fn(next); return next; };
+assert.throws(() => validatePlayInput(mutate((s) => { s.offense.call.assignments = {}; })), /custom assignments/);
+assert.throws(() => validatePlayInput(mutate((s) => { s.defense.call.assignments = {}; })), /custom assignments/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.schema_version = 'gridiron.autonomous-play.v0'; })), /schema_version/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.mode = 'historical'; })), /mode must be/);
 assert.throws(() => validatePlayInput(mutate((s) => { delete s.offense.lineup.WR3; })), /exactly 11/);
@@ -36,7 +51,8 @@ assert.throws(() => validatePlayInput(mutate((s) => { s.offense.call.concept = '
 assert.throws(() => validatePlayInput(mutate((s) => { s.defense.call.front = 'dime_stack'; })), /unsupported defensive front/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.defense.call.coverage = 'cover_0'; })), /unsupported coverage/);
 assert.throws(() => validatePlayInput(mutate((s) => { delete s.player_profiles[s.offense.lineup.TE]; })), /required for every declared player/);
-assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].physics.vmax = Number.NaN; })), /finite/);
+assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].physics.vmax = 8; })), /unsupported physical parameter/);
+assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].physics.mass = Number.NaN; })), /finite/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].physics.mass = 500; })), /50 to 200/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].ratings.SPD = 120; })), /1 to 99/);
 assert.throws(() => validatePlayInput(mutate((s) => { s.player_profiles[s.offense.lineup.TE].ratings.FAKE = 50; })), /unsupported rating/);
@@ -48,6 +64,8 @@ const pass = buildSampleCall({ family: 'pass', concept: 'slant_flat', snap_type:
 const passCall = validatePlayInput(pass);
 assert.equal(passCall.offense.family, 'pass');
 assert.equal(passCall.defense.coverage, 'cover_3');
+assert.throws(() => validatePlayInput({ ...sample, player_evaluation_mode: 'shared_snapshot' }), /assigned plays/);
+assert.throws(() => validatePlayInput({ ...pass, player_evaluation_mode: 'unknown' }), /assigned plays/);
 assert.throws(() => validatePlayInput({ ...pass, offense: { ...pass.offense, call: { ...pass.offense.call, snap_type: 'under_center' } } }), /shotgun/);
 assert.throws(
   () => validatePlayInput({ ...sample, offense: { ...sample.offense, call: { ...sample.offense.call, family: 'pass', concept: 'inside_zone' } } }),

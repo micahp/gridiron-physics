@@ -2,6 +2,10 @@
 
 **Read this before editing or launching an experiment.**
 
+## ACTIVE AUTONOMOUS BASELINE DECISION — 2026-11-28
+
+**Read the [normative autonomous simulation baseline](docs/AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative) before new Liquid AI, difficulty, tracking or calibration work.** Target neutral NFL Simulation; All-Pro is a qualitative reference only. Within-play perception/memory and plausible rating-dependent decisions are required; **between-play learning is OUT of the baseline** (no implementation or prerequisite). Tracking provides physical/behavioral reference distributions, not exact trajectory targets for autonomous plays. Preserve historical/conditional research tasks separately. Strict rules, causal information boundaries, reconciliation and full-game integration gates remain unchanged. Use difficulty as a controlled research instrument, not a pursuit of maximum AI intelligence. This supersedes older instructions below where they could imply exact trajectory matching or cross-play learning as autonomous acceptance requirements. No new preset implementation, engine repin, merge or production change.
+
 ## RIGGED CHARACTERS AND ANIMATION — 2026-11-20 (all character and animation work)
 
 Applies to the rigged players (`feat/rigged-animation-controller`,
@@ -163,5 +167,11 @@ Before future movement scoring, reconcile the reported **9,456 manifest rows / 9
 
 
 **Stop condition:** If no suitable full-play tracking is available, narrow explicitly to the published 2026 Big Data Bowl throw-to-arrival benchmark or deliver an access blocker. Do not claim a 20–50 full-play validation was performed without the data.
+
+## V1 Complete disk and runtime stewardship
+- Keep generated game outputs outside the repository and write them only after validation passes.
+- Do not persist full-resolution trajectories for batch runs; retain compact summaries and the minimum replay needed to reproduce a defect.
+- Reuse pinned input datasets and caches instead of copying them into each worktree. Check free disk and memory before seeded batches; run one bounded batch at a time.
+- Run Python with `/root/envs/lp-standard/bin/python` (`lp-python`) and never install packages.
 
 The [Roadmap](ROADMAP.md) records historical milestones. The [ratings-to-physics integration review](docs/research/RATINGS-TO-PHYSICS-INTEGRATION-REVIEW-2026-10-23.md) remains the frozen decision on prior experimental mappings.

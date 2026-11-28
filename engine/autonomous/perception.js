@@ -1,3 +1,6 @@
+import { AERO, dragK, flyStep } from '../ball.js';
+import { footballAwareness, ratedReactionDelay } from './retro-cadence.js';
+
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 function angleDifference(a, b) {
@@ -139,7 +142,114 @@ export function estimateBallLanding(observation, gravity = 9.80665) {
   };
 }
 
+/** Estimate the descending pass point at a catch height from the observed flight state. */
+export function estimateBallCatchPoint(observation, aero = AERO.spiral, catchHeight = 1.5) {
+  const ball = {
+    x: observation.position.x, y: observation.position.y, z: Math.max(0, observation.z),
+    vx: observation.velocity.x, vy: observation.velocity.y, vz: observation.vz,
+  };
+  const k = dragK(aero);
+  const step = 1 / 120;
+  let flightSeconds = 0;
+  let observationAge = 0;
+  while (observationAge < (observation.ageSeconds ?? 0)) {
+    const dt = Math.min(step, observation.ageSeconds - observationAge);
+    flyStep(ball, dt, k);
+    observationAge += dt;
+    if (ball.z <= 0 && ball.vz < 0) {
+      ball.z = 0;
+      ball.vz = 0;
+      break;
+    }
+  }
+  let previous = { ...ball };
+  while (flightSeconds < 5 && !(ball.z <= catchHeight && ball.vz <= 0)) {
+    previous = { ...ball };
+    flyStep(ball, step, k);
+    flightSeconds += step;
+  }
+  if (previous.z > catchHeight && ball.z <= catchHeight && ball.vz < 0) {
+    const fraction = (previous.z - catchHeight) / (previous.z - ball.z);
+    ball.x = previous.x + (ball.x - previous.x) * fraction;
+    ball.y = previous.y + (ball.y - previous.y) * fraction;
+    flightSeconds -= step * (1 - fraction);
+  }
+  return {
+    x: ball.x, y: ball.y, flightSeconds,
+    uncertaintyMeters: observation.uncertaintyMeters + flightSeconds * 0.8,
+  };
+}
+
 export function turnHeadingToward(current, target, maxTurnRadians) {
   const difference = angleDifference(target, current);
   return current + clamp(difference, -maxTurnRadians, maxTurnRadians);
+}
+
+
+/** Shared role-facing sensory interface. The world remains the authority for
+ * physical contact and officiating; decisions receive only delivered estimates.
+ * One bounded memory per observer/channel, with a 10 Hz capture cadence.
+ * Phase-specific channels prevent reuse of observations from a previous ball
+ * state. No RNG consumption or reads of another agent's private assignment. */
+export class RoleMemory {
+  constructor(world, { maxDistance = 50, sampleSeconds = 0.10 } = {}) {
+    this.world = world;
+    this.maxDistance = maxDistance;
+    this.sampleSeconds = sampleSeconds;
+    this.observers = new Map();
+  }
+
+  read(observer, target, channel = 'players', options = {}) {
+    if (!target || observer === target) return null;
+    const now = this.world.t;
+    let channels = this.observers.get(observer.id);
+    if (!channels) this.observers.set(observer.id, channels = new Map());
+    let entry = channels.get(channel);
+    if (!entry) {
+      const awareness = footballAwareness(observer, options.defensive ?? observer.team === 'D');
+      const delay = options.delay ?? clamp(ratedReactionDelay(awareness), 0.12, 0.30);
+      entry = { memory: new ObservationMemory({ reactionDelaySeconds: delay }), captured: new Map() };
+      channels.set(channel, entry);
+    }
+    if (now + 1e-9 >= (entry.captured.get(target.id) ?? -Infinity) + this.sampleSeconds) {
+      entry.captured.set(target.id, now);
+      entry.memory.capture(observer, target, this.world.players, now, {
+        heading: options.heading ?? observer.h,
+        fieldOfView: options.fieldOfView ?? 190 * Math.PI / 180,
+        maxDistance: options.maxDistance ?? this.maxDistance,
+        ...(options.targetEyeHeight == null ? {} : { targetEyeHeight: options.targetEyeHeight }),
+      });
+    }
+    entry.memory.advance(now);
+    const raw = entry.memory.estimate(target.id, now);
+    const estimate = raw && raw.confidence >= 0.12 ? raw : null;
+    this.world.auditDecision?.('role_observation', { player_id: observer.id, target_id: target.id,
+      channel, reaction_delay_s: entry.memory.reactionDelaySeconds, estimate });
+    return estimate;
+  }
+
+  players(observer, candidates, channel = 'players', options = {}) {
+    return candidates.flatMap(player => {
+      const estimate = this.read(observer, player, channel, options);
+      return estimate && !estimate.down ? [{ player, estimate }] : [];
+    });
+  }
+
+  ball(observer, channel, options = {}) {
+    const b = this.world.ball;
+    return this.read(observer, { id: 'role-ball', p: { x: b.x, y: b.y },
+      v: { x: b.vx ?? 0, y: b.vy ?? 0 }, z: b.z, vz: b.vz ?? 0, r: 0.11 },
+      channel, { ...options, targetEyeHeight: Math.max(0.2, b.z) });
+  }
+}
+
+export function leadEstimate(estimate, seconds = 0) {
+  return { x: estimate.position.x + estimate.velocity.x * seconds,
+    y: estimate.position.y + estimate.velocity.y * seconds };
+}
+
+/** Search without an unseen target bearing. Existing momentum is not erased. */
+export function scanForObservation(player) {
+  player.dv = { x: player.v.x * 0.35, y: player.v.y * 0.35 };
+  player.face = player.h + 0.4;
 }

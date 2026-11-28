@@ -1,10 +1,39 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createInsideZoneRoster, simulateInsideZone } from '../engine/autonomous-run.js';
+import { simulateAutonomousPlay } from '../engine/autonomous/simulator.js';
 import { scoreAutonomousTracking } from '../engine/tracking-eval.js';
+import { World } from '../engine/world.js';
 
 const base = { seed: 'inside-zone-1', front: 'even', runSide: 'left' };
 const a = simulateInsideZone(base);
 const b = simulateInsideZone(base);
+
+const longRunCall = JSON.parse(fs.readFileSync(new URL('./fixtures/run-over-12-seed-300022.json', import.meta.url), 'utf8'));
+const longRun = simulateAutonomousPlay(longRunCall);
+assert.equal(longRun.status, 'complete', JSON.stringify(longRun.failure));
+// The original exact >12s reproduction remains asserted against its immutable
+// policy in scripts/compare-liquid-run.mjs. A different controller may legally
+// produce an earlier tackle. Check the candidate's loop boundary independently.
+const originalStep=World.prototype.step;
+let injected=false,continued=false;
+World.prototype.step=function(dt,brains,afterBrains){
+  if(injected && this.t>12) continued=true;
+  const isFirstHandoffTick=!injected && this.ball.holder?.slot==='RB';
+  const result=originalStep.call(this,dt,brains,afterBrains);
+  if(isFirstHandoffTick){
+    // Test-only clock boundary injection: the real handoff changes the tracked
+    // live phase, so the progress tracker resets. This is not a motion sample.
+    this.t+=12;
+    injected=true;
+  }
+  return result;
+};
+try {
+  simulateAutonomousPlay(longRunCall);
+  assert.ok(injected && continued,'candidate must execute another physics tick after the old 12-second boundary');
+} finally {World.prototype.step=originalStep;}
+assert.ok(['tackle', 'touchdown', 'out_of_bounds', 'safety'].includes(longRun.result.event));
 
 assert.deepEqual(a, b, 'fixed seed and snap inputs reproduce the full play and every trajectory sample');
 assert.equal(a.schema_version, 'gridiron.autonomous-inside-zone.v1');
@@ -62,6 +91,29 @@ assert.notEqual(weakBlockRun.terminal.yards_gained, strongBlockRun.terminal.yard
   'offensive blocking ratings change the simulated result');
 assert.notEqual(weakBlockRun.blockers.filter((p) => p.won).length, strongBlockRun.blockers.filter((p) => p.won).length,
   'blocker wins are resolved from simulated engagement, shed, and penetration');
+
+const fumbleDefense = Object.fromEntries(['LDE', 'LDT', 'RDT', 'RDE', 'WILL', 'MIKE', 'SAM', 'LCB', 'RCB', 'SS', 'FS']
+  .map((role) => [`D.${role}`, { TAK: 99, STR: 99, PRC: 99 }]));
+const looseSecurity = simulateInsideZone({ seed: 21, front: 'even', resultOnly: true,
+  ratingOverrides: { 'O.RB': { CAR: 1 }, ...fumbleDefense } });
+const secureSecurity = simulateInsideZone({ seed: 21, front: 'even', resultOnly: true,
+  ratingOverrides: { 'O.RB': { CAR: 99 }, ...fumbleDefense } });
+assert.equal(looseSecurity.resolved, true, 'a forced fumble and return resolve through the live whistle');
+assert.equal(looseSecurity.fumble.recovery_team, 'D', 'the defense can recover a generated loose ball');
+assert.ok(looseSecurity.events.some((event) => event.type === 'fumble')
+  && looseSecurity.events.some((event) => event.type === 'fumble_recovery'));
+assert.ok(looseSecurity.events.some((event) => event.type === 'loose_ball_recovery_attempt'),
+  'run fumble recovery records its contact opportunity');
+assert.ok(looseSecurity.fumble.return_yards > 0, 'the recovery is advanced through live movement');
+assert.equal(looseSecurity.fumble.returner_id, looseSecurity.result?.carrier_id ?? looseSecurity.carrier_id,
+  'the returner is recorded separately from the recoverer');
+assert.ok(Number.isFinite(looseSecurity.fumble.return_displacement_yards),
+  'run fumbles preserve continuous return displacement separately');
+assert.equal(looseSecurity.fumble.return_yards,
+  Math.floor(100 - looseSecurity.fumble.dead_ball_spot.x + 0.5)
+    - Math.floor(100 - looseSecurity.fumble.recovery_spot.x + 0.5),
+  'run fumble box-score yards use the shared whole-yard endpoint convention');
+assert.equal(secureSecurity.fumble, null, 'ball-carrier carrying rating changes fumble exposure at the same seed');
 
 const observed = a.roster.flatMap((p) => [0.5, 1.0].map((t) => {
   const sample = a.trajectories[p.id].reduce((best, row) => Math.abs(row.t - t) < Math.abs(best.t - t) ? row : best);

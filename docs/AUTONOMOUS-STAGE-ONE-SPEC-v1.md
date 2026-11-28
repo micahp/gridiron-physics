@@ -7,6 +7,28 @@ Primary repository: micahp/gridiron-physics
 Initial scope: Autonomous 11-on-11 rushing and quick passing
 Primary deliverable: Browser-playable football simulation with independently determined play outcomes
 
+## 2026-11-28 autonomous simulation baseline decision (normative)
+
+**Objective:** Simulate plausible NFL football, not reconstruct the exact historical play and not maximize AI intelligence. This owner-approved baseline decision supersedes older language making trajectory reproduction or between-play adaptation a requirement for autonomous simulation. Historical reconstruction and conditional movement research retain their separate tasks and metrics.
+
+- **Difficulty target:** neutral, symmetric NFL Simulation. All-Pro is a qualitative Madden design reference, not a measured equivalence, a requirement to reproduce EA's algorithms, or a calibrated preset. Rookie, Pro and All-Madden are optional research controls, not successive milestones toward realism. The existing perception-aware implementation has authored, uncalibrated parameters; no named difficulty level has been demonstrated. The retro visual cutoff does not restrict which later Madden behavior ideas may be evaluated, but their inclusion is conditional on evidence of improved football realism.
+- **Required:** correct football rules, physically plausible player/ball movement and contact, role assignments and decisions based on allowed local information, existing within-play perception and memory across roles, player-specific physical abilities and plausible rating-dependent decision differences. Agents may make credible mistakes. No privileged play-call, hidden world-state or future-result knowledge; the physics/referee may resolve actual contacts and rules. Retain deterministic replay and reconciliation gates.
+- **Excluded from the baseline:** between-play learning/adaptation (including opponent tendency accumulation, repeated-play recognition, learning-driven pre-snap adjustments and persistent agent memory across snaps). Do not implement, schedule or require it for baseline acceptance. This is not a ban on ordinary legal game state, fixed pregame information, static team/player tendencies, or existing context-conditioned playcalling. Within-play memory remains required; start a fresh perceptual memory at each new play. Any future between-play learning experiment needs a separate explicit scope decision.
+- **Tracking is a reference, not a target script.** Use eligible tracking to constrain feasible movement, acceleration, reaction timing, spacing, separation, blocking/pursuit and other interaction distributions. Do not require identical player paths, coordinates, gap choices, tacklers, yardage or outcomes for each historical play. A different plausible play is not a failure just because it diverges from the observed trajectory. Historical coordinates and outcomes after the declared cutoff are evaluation-only, never policy inputs. Exact trajectory error remains valid for separately labeled historical/conditional movement prediction tasks; it is not an autonomous game acceptance gate.
+- **Evidence:** separate strict legality/causality/reconciliation gates, physical/behavioral plausibility, play/drive/game distribution fidelity, and held-out predictive skill. Compare observed timing, movement/interaction ranges, role decisions, rates and distributions against eligible NFL references and simple incumbent baselines, report uncertainty and coverage, and do not infer higher-level success from a component pass. Where tracking cannot resolve intent or decision parameters, document assumptions and test controlled sensitivity rather than invent exact ground truth.
+
+### Baseline and experiment order
+
+| ID | Scope |
+|---|---|
+| B0 | Frozen existing autonomous executor: [1cb375c6](https://github.com/micahp/gridiron-physics/commit/1cb375c6d95bdb24caea263f5d41801016ef173f); historical control, not accepted realism. |
+| B1 | Shared within-play perception/memory candidate: [49e1cf21](https://github.com/micahp/gridiron-physics/commit/49e1cf21bb37544659d8978bd9196328feb22ac2), with subsequent correctness repairs tracked in the [component sweep](research/LIQUID-AI-REMAINING-COMPONENT-SWEEP-2026-11-28.md). |
+| B2 | Verify plausible rating-dependent football decisions using existing abilities and perception; no new intelligence layer by default. |
+| B3 | Neutral NFL Simulation calibrated and evaluated on matched real NFL play/drive/game distributions and held-out forecasts against existing LP statistical models and market baselines where eligible. |
+| B4 | Optional difficulty sensitivity experiments: vary decision latency, retention and decision error independently; keep physical ratings, rules, lineups, calls and evaluation inputs fixed. Matched seeds aid comparison but do not imply identical RNG consumption after divergent events. |
+
+Before adding mechanisms, preregister a comparison, measurable success criteria, failure/stop conditions and a held-out evaluation. Prefer removing or simplifying a mechanism that adds complexity without material improvement. Do not interpret the strongest AI or the highest win rate against a human as the most realistic NFL simulator. Close the current causal/rules regressions and complete full-game integration before claiming a calibrated baseline. No new difficulty multipliers, tracking thresholds or learning implementation are authorized by this documentation decision.
+
 ## 2026-10-25 Phase 1 MVP clarification (normative)
 
 **Purpose.** Deliver one inspectable, deterministic, genuinely autonomous 11-on-11 snap in the supported inside-zone and slant/flat families. A user selects the supported play, matchup archetypes and seed; the 22 agents execute assignments, perception, movement and contact; the live ball and football rules produce a result. **No successful pass, tackle, turnover, yardage or scoring event may be supplied as a target outcome.** This clarification takes precedence if an older paragraph of this specification could be read as allowing omniscient player decisions, target-forced completions or fixed per-player release timers.
@@ -1413,7 +1435,7 @@ test:autonomous must execute without requiring the browser for deterministic eng
 
 ## 17. Real NFL movement comparison
 
-Stage One is primarily a product implementation milestone. Real tracking evaluation is still required before claiming NFL-level realism.
+Stage One is primarily a product implementation milestone. Use eligible real tracking as a behavioral and physical reference where available before making supported NFL-level realism claims. The 2026-11-28 baseline decision above governs: exact trajectory matching is not an autonomous acceptance criterion, and missing full-play tracking alone does not block distributional validation.
 
 Use the existing 2022 Big Data Bowl tracking joins and Gridiron trajectory inventory.
 
@@ -1429,7 +1451,7 @@ Track:
 - Defensive pursuit and nearest-defender separation.
 - Physical feasibility of acceleration and cutting.
 
-Where available, compare full-play trajectories and contacts, not merely the first second.
+Where available, inspect full-play trajectories and contacts as diagnostics of feasibility, timing and interaction patterns, not as required per-player coordinate targets. Compare distributions and role-conditioned behavior across multiple plausible simulations. Preserve exact trajectory metrics for explicitly separate movement-prediction benchmarks.
 
 Keep historical outcomes and post-snap tracking strictly separate from autonomous policy inputs.
 

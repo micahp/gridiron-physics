@@ -14,7 +14,13 @@ export function toResultRecord(call, run) {
   const reason = run.terminal?.reason ?? null;
   const spot = run.terminal?.spot ?? null;
   const possessionTeam = run.possession_team === 'D' ? call.defense.team : call.offense.team;
-  const turnover = TURNOVER_EVENTS.has(reason) || (run.possession_team === 'D' && call.offense.family === 'pass');
+  const fumble = run.fumble ? {
+    ...run.fumble,
+    recovery_side: run.fumble.recovery_team,
+    recovery_team: run.fumble.recovery_team === 'D' ? call.defense.team : call.offense.team,
+  } : null;
+  const turnover = TURNOVER_EVENTS.has(reason) || (run.possession_team === 'D' && call.offense.family === 'pass')
+    || fumble?.recovery_side === 'D';
   const result = completed ? {
     event: reason,
     possession_team: possessionTeam,
@@ -22,6 +28,7 @@ export function toResultRecord(call, run) {
     yards_gained: round(run.terminal.yards_gained),
     is_touchdown: reason === 'touchdown',
     turnover,
+    fumble,
     final_ball_spot: { x_yards: round(spot.x), y_yards: round(spot.y) },
     elapsed_seconds: round(run.terminal.time),
   } : null;
@@ -51,6 +58,7 @@ export function toResultRecord(call, run) {
       snap_type: call.offense.snap_type,
       front: call.defense.front,
       coverage: call.defense.coverage,
+      ...(call.assignments ? { assignments: call.assignments } : {}),
     },
     situation: call.situation,
     result,
@@ -70,10 +78,20 @@ export function toResultRecord(call, run) {
       hz: run.hz,
     },
     diagnostics: {
+      ...((run.failure_state ?? run.diagnostics?.failure_state)
+        ? { failure_state: run.failure_state ?? run.diagnostics.failure_state } : {}),
+      ...(call.assignments ? { behavior_mode: call.behavior_mode } : {}),
+      ...(call.player_evaluation_mode ? { player_evaluation_mode: call.player_evaluation_mode } : {}),
+      ...(run.diagnostics?.cadence ? { cadence: run.diagnostics.cadence } : {}),
+      ...(call.assignments ? {
+        assignments_executed: new Set(run.events.filter((event) => event.type === 'assignment_executed')
+          .map((event) => event.player_id)).size,
+        expected_assignments: 22,
+      } : {}),
       agent_decisions: run.events.filter((e) => e.type === 'decision').map((e) => ({
         t: e.t, player_id: e.player_id, role: e.role, assignment: e.assignment, decision: e.decision,
       })),
-      physical_warnings: physicalWarnings(run),
+      physical_warnings: run.frames === null ? null : physicalWarnings(run),
       ball_spots: ballSpots(run),
       result_provenance: 'generated_from_agent_actions_and_physics',
       outcome_inputs: [],
@@ -117,7 +135,8 @@ function ballSpots(run) {
 export function reconcileResult(record) {
   const problems = [];
   const { result, events, trajectory } = record;
-  if (record.status !== 'complete') return { ok: events.at(-1)?.type === 'simulation_failure', problems };
+  if (record.status !== 'complete') return { ok: false, problems: ['play did not complete'],
+    failure_record_consistent: events.at(-1)?.type === 'simulation_failure', scope: 'failed_record_only' };
   if (!result) problems.push('complete record without a result');
   const whistles = events.filter((e) => e.type === 'whistle');
   if (whistles.length !== 1) problems.push(`expected one whistle, found ${whistles.length}`);
@@ -126,29 +145,60 @@ export function reconcileResult(record) {
   if (result && (result.final_ball_spot.y_yards < 0 || result.final_ball_spot.y_yards > FIELD_W_YD)) {
     problems.push('final spot is outside the field of play');
   }
-  const frames = trajectory.frames.length;
+  if(result&&(!Number.isFinite(result.final_ball_spot?.x_yards)||result.final_ball_spot.x_yards < -10||result.final_ball_spot.x_yards > 110))problems.push('final spot is outside the modeled field/end zones');
+  if(result&&(!Number.isFinite(result.final_ball_spot?.y_yards)||!Number.isFinite(result.elapsed_seconds)||result.elapsed_seconds<0))problems.push('invalid final spot or elapsed time');
+  if(result&&![record.call.offense,record.call.defense].includes(result.possession_team))problems.push('unknown possession team');
+  const frames = trajectory.frames?.length ?? null;
   if (frames === 0) problems.push('no recorded frames');
   const last = trajectory.roster.map((p) => ({ id: p.id }));
   if (last.length !== 22) problems.push(`expected 22 recorded players, found ${last.length}`);
-  for (const frame of trajectory.frames) {
+  if(new Set(last.map(p=>p.id)).size!==last.length)problems.push('duplicate roster identities');
+  if(result?.carrier_id&&!last.some(p=>p.id===result.carrier_id))problems.push('unknown carrier identity');
+  for (const frame of trajectory.frames ?? []) {
     if (frame.length !== trajectory.stride) { problems.push(`frame stride ${frame.length} != ${trajectory.stride}`); break; }
   }
-  if (result) {
+  if (result && frames !== null) {
     const lastT = (frames - 1) / trajectory.hz + trajectory.t0;
     if (Math.abs(lastT - result.elapsed_seconds) > 0.5) problems.push('play duration disagrees with the recorded frames');
+  }
+  if(events.some((e,i)=>!Number.isFinite(e.t)||(i>0&&e.t+1e-8<events[i-1].t)))
+    problems.push('event clock is not monotonic');
+  if(result&&whistles[0]&&result.event!=='incomplete'){
+    const point=whistles[0].ball_spot;
+    if(!point||Math.abs(point.x-result.final_ball_spot.x_yards)>.002||Math.abs(point.y-result.final_ball_spot.y_yards)>.002)
+      problems.push('whistle spot disagrees with result spot');
+  }
+  if(result&&result.is_touchdown!==(result.event==='touchdown'))problems.push('touchdown flag disagrees with terminal');
+  if(result?.is_touchdown&&!events.some(e=>e.type==='touchdown'))problems.push('touchdown result without scoring event');
+  const acquired=events.filter(e=>['catch','interception','fumble_recovery'].includes(e.type)).at(-1);
+  if(result&&acquired&&result.carrier_id!==(acquired.recoverer_id??acquired.player_id))
+    problems.push('last possession acquisition disagrees with result carrier');
+  if(result?.carrier_id){
+    const actor=trajectory.roster.find(p=>p.id===result.carrier_id);
+    const expected=actor?.team==='D'?record.call.defense:actor?.team==='O'?record.call.offense:null;
+    if(expected&&expected!==result.possession_team)problems.push('carrier team disagrees with possession');
   }
   const tackles = events.filter((e) => e.type === 'tackle');
   if (result?.event === 'tackle' && tackles.length === 0) problems.push('tackle result without a tackle event');
   if (result?.event === 'tackle' && tackles.length && !(result.carrier_id && tackles[0].on === result.carrier_id)) {
     problems.push('tackle event carrier disagrees with the result carrier');
   }
+  if (result?.fumble) {
+    const forced = events.find((e) => e.type === 'fumble');
+    const recovered = events.find((e) => e.type === 'fumble_recovery');
+    if (!forced || !recovered) problems.push('fumble result lacks live fumble and recovery events');
+    if (forced && recovered && recovered.t < forced.t) problems.push('fumble recovery precedes the fumble');
+    if (result.fumble.recovery_team !== result.possession_team) problems.push('fumble recovery team disagrees with possession');
+    if (result.turnover !== (result.fumble.recovery_side !== 'O')) problems.push('fumble turnover flag disagrees with recovery team');
+  }
   // Never more than one holder in any frame.
-  for (const frame of trajectory.frames) {
+  for (const frame of trajectory.frames ?? []) {
     let holders = 0;
     for (let i = 0; i < trajectory.roster.length; i++) if (frame[i * 6 + 5] === 1) holders++;
     if (holders > 1) { problems.push('more than one player holds the ball in a frame'); break; }
   }
-  return { ok: problems.length === 0, problems };
+  return { ok: problems.length === 0, problems, scope: frames===null?'events_only_no_frame_checks':'events_and_frames',
+    complete: true, valid_full_game: false };
 }
 
 function round(x) {
