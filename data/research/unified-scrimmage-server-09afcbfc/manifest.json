@@ -1,0 +1,60 @@
+{
+  "head": "09afcbfce38d4e905db7c47bd16ba302d2836fba",
+  "seeds": [
+    10000,
+    10001,
+    10002,
+    10003,
+    10004,
+    10005,
+    10006,
+    10007,
+    10008,
+    10009,
+    10010,
+    10011,
+    10012,
+    10013,
+    10014,
+    10015,
+    10016,
+    10017,
+    10018,
+    10019,
+    10020,
+    10021,
+    10022,
+    10023,
+    10024,
+    10025,
+    10026,
+    10027,
+    10028,
+    10029,
+    10030,
+    10031
+  ],
+  "concepts": [
+    "inside_zone",
+    "slant_flat",
+    "rpo"
+  ],
+  "shells": [
+    "man",
+    "zone",
+    "man_blitz",
+    "zone_blitz"
+  ],
+  "directions": [
+    1,
+    -1
+  ],
+  "sides": [
+    "left",
+    "right"
+  ],
+  "paired_attempts": 1536,
+  "candidate_operation": "lab_play",
+  "control_operation": "lab_play_split",
+  "scope": "synthetic persistent server research only"
+}

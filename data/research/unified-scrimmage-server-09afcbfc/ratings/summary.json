@@ -1,0 +1,86 @@
+{
+  "head": "09afcbfce38d4e905db7c47bd16ba302d2836fba",
+  "pairs": 512,
+  "groups": {
+    "offensive_line": {
+      "low": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 5.805640624999999,
+        "catches": 0,
+        "throws": 0,
+        "sacks": 0,
+        "turnovers": 0
+      },
+      "high": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 17.59121874999999,
+        "catches": 0,
+        "throws": 0,
+        "sacks": 0,
+        "turnovers": 0
+      }
+    },
+    "running_back": {
+      "low": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 2.0097812500000005,
+        "catches": 0,
+        "throws": 0,
+        "sacks": 0,
+        "turnovers": 0
+      },
+      "high": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 11.075367187500014,
+        "catches": 0,
+        "throws": 0,
+        "sacks": 0,
+        "turnovers": 0
+      }
+    },
+    "quarterback": {
+      "low": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 11.454578124999998,
+        "catches": 48,
+        "throws": 128,
+        "sacks": 0,
+        "turnovers": 3
+      },
+      "high": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": -0.2706171875,
+        "catches": 0,
+        "throws": 128,
+        "sacks": 0,
+        "turnovers": 1
+      }
+    },
+    "defense": {
+      "low": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 6.1396875,
+        "catches": 34,
+        "throws": 128,
+        "sacks": 0,
+        "turnovers": 0
+      },
+      "high": {
+        "attempts": 128,
+        "complete": 128,
+        "mean_yards": 0.08978125,
+        "catches": 0,
+        "throws": 128,
+        "sacks": 0,
+        "turnovers": 2
+      }
+    }
+  }
+}

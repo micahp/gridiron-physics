@@ -69,3 +69,12 @@ node scripts/verify-unified-server.mjs audit-output/unified-server-smoke 2
 ````
 
 The latter exercises 1,536 matched calls, 3,072 measured server executions, plus boundary/replay warmups. Fixed disjoint seeds 10000–10031; retain all failures and first-seed event traces. Track structural reconciliation, mechanism coverage, both branches, yards, completions, turnovers, p50/p95/p99 engine latency, and Linux process peak RSS. No render, no DB or historical outcomes. This is not a full-game or realism acceptance gate; do not tune to these seeds or compare means alone.
+
+
+## Persistent server and rating comparisons
+
+At `09afcbfce38d4e905db7c47bd16ba302d2836fba`, Node 22 completed 1,536 matched play pairs with zero structural failures. Unified inside-zone gained 9.39 yards on average with 512/512 positive gains; slant-flat had 127 catches on 512 throws; RPO gave on 384/512 plays. Server peak RSS was 186,012 KiB and elapsed time was 128.16 seconds. These are synthetic play results, not NFL calibration or full-game evidence.
+
+A separate 512-pair sensitivity experiment changed ratings for one position group at a time, keeping calls and seeds matched. Stronger offensive line and running back ratings raised mean run gains (5.81 to 17.59 yards and 2.01 to 11.08 yards). Stronger quarterback ratings yielded 0 catches on 128 throws versus 48 for weaker ratings; this requires investigation. Quarterback awareness and accuracy changed together, so the cause is not isolated. Stronger defensive ratings reduced catches from 34 to zero. Each group contains 128 pairs.
+
+Manifests, summaries and all compact paired attempts are in `data/research/unified-scrimmage-server-09afcbfc/`. Representative server traces and full logs remain on the fast host under `/root/runs/week-12/unified-football-state-09afcbfc/`. The rating comparison can be reproduced using `node scripts/verify-unified-rating-perturb.mjs <new-output-directory>`.

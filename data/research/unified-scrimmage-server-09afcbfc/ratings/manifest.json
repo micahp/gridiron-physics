@@ -1,0 +1,56 @@
+{
+  "head": "09afcbfce38d4e905db7c47bd16ba302d2836fba",
+  "seeds": [
+    11000,
+    11001,
+    11002,
+    11003,
+    11004,
+    11005,
+    11006,
+    11007
+  ],
+  "ratings": {
+    "low": 40,
+    "high": 95
+  },
+  "fields": {
+    "offensive_line": [
+      "STR",
+      "AWR",
+      "RBK",
+      "IBL",
+      "PBK"
+    ],
+    "running_back": [
+      "SPD",
+      "ACC",
+      "AGI",
+      "STR",
+      "AWR",
+      "BCV",
+      "CAR",
+      "BTK",
+      "ELU",
+      "TRK"
+    ],
+    "quarterback": [
+      "AWR",
+      "THA"
+    ],
+    "defense": [
+      "SPD",
+      "ACC",
+      "AGI",
+      "STR",
+      "AWR",
+      "PRC",
+      "PUR",
+      "TAK",
+      "BSH",
+      "PMV",
+      "FMV"
+    ]
+  },
+  "scope": "synthetic paired rating perturbation; unchanged seed, assignment, environment, and other ratings"
+}
