@@ -1,0 +1,7 @@
+{
+  "plays": 192,
+  "no_callback_players": 0,
+  "limitations": [
+    "Callbacks do not establish correct assignments or state transitions."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "head": "fde5b2608cf6af64fb64e263daf906322ba15839",
+  "seeds": [
+    10000,
+    10001,
+    10002,
+    10003
+  ],
+  "concepts": [
+    "inside_zone",
+    "slant_flat",
+    "rpo"
+  ],
+  "shells": [
+    "man",
+    "zone",
+    "man_blitz",
+    "zone_blitz"
+  ],
+  "directions": [
+    1,
+    -1
+  ],
+  "sides": [
+    "left",
+    "right"
+  ],
+  "paired_attempts": 192,
+  "candidate_operation": "lab_play",
+  "control_operation": "lab_play_split",
+  "scope": "synthetic persistent server research only"
+}

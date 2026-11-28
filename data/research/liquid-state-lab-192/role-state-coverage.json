@@ -1,0 +1,30 @@
+{
+  "plays": 192,
+  "missing_callback_plays": 0,
+  "callback_error_plays": 0,
+  "audit_types": [
+    "role_observation",
+    "shared_run_block",
+    "man_coverage_tracking",
+    "rb_read",
+    "rb_steering",
+    "possession_search",
+    "rb_lane_scores",
+    "possession_pursuit",
+    "rb_switch_guard",
+    "forced_fumble_draw",
+    "pass_rush_read",
+    "check_release_read",
+    "protection_target",
+    "qb_receiver_input",
+    "qb_options",
+    "qb_launch",
+    "receiver_ball_read",
+    "coverage_ball_read",
+    "catch_candidates",
+    "contest_draw"
+  ],
+  "limitations": [
+    "Hooks do not expose complete player states, information ages, or every decision trigger."
+  ]
+}

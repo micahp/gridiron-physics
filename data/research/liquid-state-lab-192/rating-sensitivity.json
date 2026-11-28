@@ -1,0 +1,21 @@
+{
+  "status": "not_run",
+  "direct_consumers_found": [
+    "AWR",
+    "THA",
+    "BCV",
+    "CAR",
+    "CTH",
+    "PBK",
+    "RBK",
+    "BSH",
+    "PRC",
+    "PUR",
+    "KAC"
+  ],
+  "no_direct_property_consumers_found": [
+    "MCV",
+    "ZCV"
+  ],
+  "caveat": "Static search is not proof of per-role use or sensitivity."
+}

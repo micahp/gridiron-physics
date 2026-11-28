@@ -85,3 +85,10 @@ Manifests, summaries and all compact paired attempts are in `data/research/unifi
 At `cedea53e6226901ad37b83f64b8a375c46e11c15`, the Node 22 persistent server completed 1,536 matched pairs with no structural failures or missing cells. Unified inside-zone averaged 9.65 yards, with 489 positive plays, 23 losses and 11 turnovers in 512 attempts. The previous unified panel at `09afcbfc` averaged 9.39 yards with 512 positive plays and six turnovers. Slant-flat had 127 catches on 512 throws; RPO gave 384 times in 512 plays. The run took 131.86 seconds and peak server RSS was 204,480 KiB. These are synthetic play results and do not establish full-game validity or NFL calibration.
 
 The manifest, summary and all paired attempts are in `data/research/unified-scrimmage-server-cedea53/`. Representative traces remain on the fast host in `audit-output/post-rb-migration-server` under the experiment checkout.
+
+
+## Preliminary role-state audit
+
+A research-only instrumented persistent server audited 192 paired calls on base `fde5b2608cf6af64fb64e263daf906322ba15839`. All 22 player callbacks were observed in each unified call, with no callback coverage errors or structural failures. All 192 unified and 192 split replay hashes matched the uninstrumented `cedea53` baseline. The autonomous regression suite passed; the separate split-executor playbook lab completed 864 structurally clean plays but lacked 165 mechanism witnesses.
+
+The hooks do not expose all state transitions, triggers or observation ages; privileged-information checks and individual rating isolation remain unevaluated. Callback coverage is not proof of correct decisions. Unsupported situations are recorded explicitly. The tool and compact results are under `scripts/liquid-state-*.mjs` and `data/research/liquid-state-lab-192/`; decision-hook records are compressed. This preliminary lab does not constitute the requested complete state-machine or NFL realism audit.

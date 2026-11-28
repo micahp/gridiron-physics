@@ -1,0 +1,115 @@
+{
+  "head": "fde5b2608cf6af64fb64e263daf906322ba15839",
+  "summary": {
+    "inside_zone": {
+      "candidate": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 64,
+        "negative": 0,
+        "mean_yards": 11.626125,
+        "throws": 0,
+        "catches": 0,
+        "throwaways": 0,
+        "turnovers": 0,
+        "gives": 0,
+        "passes": 0,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      },
+      "control": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 64,
+        "negative": 0,
+        "mean_yards": 18.31565625,
+        "throws": 0,
+        "catches": 0,
+        "throwaways": 0,
+        "turnovers": 0,
+        "gives": 0,
+        "passes": 0,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      }
+    },
+    "slant_flat": {
+      "candidate": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 17,
+        "negative": 1,
+        "mean_yards": 4.367109375,
+        "throws": 64,
+        "catches": 12,
+        "throwaways": 0,
+        "turnovers": 6,
+        "gives": 0,
+        "passes": 0,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      },
+      "control": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 17,
+        "negative": 1,
+        "mean_yards": 4.5398281250000005,
+        "throws": 64,
+        "catches": 12,
+        "throwaways": 0,
+        "turnovers": 6,
+        "gives": 0,
+        "passes": 0,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      }
+    },
+    "rpo": {
+      "candidate": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 40,
+        "negative": 24,
+        "mean_yards": 2.5940625,
+        "throws": 16,
+        "catches": 16,
+        "throwaways": 0,
+        "turnovers": 0,
+        "gives": 48,
+        "passes": 16,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      },
+      "control": {
+        "attempts": 64,
+        "clean": 64,
+        "positive": 40,
+        "negative": 24,
+        "mean_yards": 5.506953124999999,
+        "throws": 16,
+        "catches": 16,
+        "throwaways": 0,
+        "turnovers": 0,
+        "gives": 48,
+        "passes": 16,
+        "p50_engine_ms": null,
+        "p95_engine_ms": null,
+        "p99_engine_ms": null
+      }
+    }
+  },
+  "paired_attempts": 192,
+  "server_requests": 388,
+  "wall_seconds": 41.739389999,
+  "peak_server_rss_kib": 225092,
+  "missing_cells": [],
+  "candidate_failures": 0,
+  "control_failures": 0,
+  "full_game_valid": false
+}

@@ -1,0 +1,17 @@
+{
+  "scope": "Three unified concepts only; other concepts and special teams require separate witnesses.",
+  "unsupported": [
+    "power_o",
+    "jet_sweep",
+    "pitch",
+    "screen",
+    "deep_pass",
+    "scramble",
+    "interception_response",
+    "fumble_recovery",
+    "goal_line",
+    "punt",
+    "kickoff",
+    "blocked_field_goal"
+  ]
+}

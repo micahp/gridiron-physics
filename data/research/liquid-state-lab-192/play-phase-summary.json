@@ -1,0 +1,27 @@
+{
+  "audit_type_play_counts": {
+    "role_observation": 192,
+    "shared_run_block": 128,
+    "man_coverage_tracking": 96,
+    "rb_read": 112,
+    "rb_steering": 112,
+    "possession_search": 146,
+    "rb_lane_scores": 112,
+    "possession_pursuit": 146,
+    "rb_switch_guard": 40,
+    "forced_fumble_draw": 146,
+    "pass_rush_read": 160,
+    "check_release_read": 64,
+    "protection_target": 128,
+    "qb_receiver_input": 80,
+    "qb_options": 80,
+    "qb_launch": 80,
+    "receiver_ball_read": 80,
+    "coverage_ball_read": 80,
+    "catch_candidates": 80,
+    "contest_draw": 44
+  },
+  "limitations": [
+    "Absence of recorded violations does not establish causal correctness."
+  ]
+}
