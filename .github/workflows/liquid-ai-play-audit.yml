@@ -16,6 +16,12 @@ jobs:
           node-version: '22'
       - name: Shared memory contracts
         run: node test/autonomous-role-memory.mjs
+      - name: Rating-dependent execution timing
+        if: always()
+        run: node test/autonomous-rated-timing.mjs
+      - name: Special-teams historical fixtures and bounded witness discovery
+        if: always()
+        run: node scripts/audit-special-team-fixtures.mjs
       - name: Candidate component sweep (same frozen calls)
         if: always()
         run: node scripts/verify-liquid-role-candidate.mjs audit-output
