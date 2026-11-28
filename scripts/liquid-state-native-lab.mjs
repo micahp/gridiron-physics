@@ -7,14 +7,19 @@ import {mkdirSync,writeFileSync,appendFileSync,readFileSync,existsSync,openSync,
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {performance} from 'node:perf_hooks';
-import {buildSampleCall} from '../test/autonomous-fixtures.mjs';
+import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
-import {exampleAssignments,exampleRunAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
+import {exampleAssignments,exampleRunAssignments,examplePowerAssignments,exampleJetAssignments,examplePitchAssignments,withCombinationBlocking,withRunCoverage} from '../engine/autonomous/example-assignments.js';
 import {simulateAutonomousPlay,simulateSplitScrimmage} from '../engine/autonomous/simulator.js';
 import {tracePlay} from './liquid-state-native-trace.mjs';
 import {specs} from './liquid-state-rare-fixtures.mjs';
 import {auditObservation} from './liquid-state-audit.mjs';
-const [out,n='4']=process.argv.slice(2),count=Number(n);
+const [out,n='4',...flags]=process.argv.slice(2),count=Number(n);
+const playbookPath=flags.find(x=>x.startsWith('--playbook-attempts='))?.slice('--playbook-attempts='.length);
+const playbookManifest=playbookPath?JSON.parse(readFileSync(new URL('../test/fixtures/playbook-lab-v1.json',import.meta.url),'utf8')):null;
+const playbookRows=playbookPath?readFileSync(playbookPath,'utf8').trim().split('\n').map(JSON.parse):null;
+const runBuilders={inside_zone:exampleRunAssignments,power_o:examplePowerAssignments,jet_sweep:exampleJetAssignments,pitch:examplePitchAssignments};
+const combination=false;
 assert.ok(out&&!existsSync(out)&&Number.isInteger(count)&&count>=1&&count<=4,'fresh dir and 1..4 seeds');
 mkdirSync(join(out,'traces'),{recursive:true});
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -24,7 +29,7 @@ const frozen=readFileSync('data/research/unified-scrimmage-server-cedea53/attemp
 const old=new Map(frozen.map(r=>[key(r),r]));assert.equal(old.size,1536);
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const concepts=['inside_zone','slant_flat','rpo'],shells=['man','zone','man_blitz','zone_blitz'];
-writeFileSync(join(out,'manifest.json'),JSON.stringify({head,frozen:'cedea53e6226901ad37b83f64b8a375c46e11c15',count,concepts,shells,expected_pairs:48*count,scope:'native research instrumentation; no policy changes'},null,2));
+writeFileSync(join(out,'manifest.json'),JSON.stringify({head,frozen:'cedea53e6226901ad37b83f64b8a375c46e11c15',count,concepts,shells,expected_pairs:playbookPath?0:48*count,expected_playbook_attempts:playbookRows?.length??0,scope:'native research instrumentation; no policy changes'},null,2));
 function build(concept,shell,dir,side,seed){
   const run=concept==='inside_zone';
   const call=buildSampleCall({family:run?'run':'pass',concept:run?'inside_zone':'assigned',direction:side,
@@ -36,6 +41,47 @@ function build(concept,shell,dir,side,seed){
   for(const [slot,player] of Object.entries(call.offense.lineup))call.player_profiles[player].personnel_position=personnelPosition(call.offense.formation,slot);
   return call;
 }
+
+function buildPlaybook(play,pkg,coverage,dir,side,seed){
+  const pass=play.family==='pass';
+  const call=buildSampleCall({family:play.family,concept:pass?'assigned':play.id,
+    direction:side,snap_type:pass?'shotgun':'under_center',coverage:coverage.startsWith('man')?'cover_1':'cover_3'});
+  call.seed=String(seed);
+  call.play_id=[play.id,pkg.id,coverage,dir,side,seed].join(':');
+  call.situation.legal_placement_version='exact-legal-placement-v1';
+  call.situation.offense_direction=dir;
+  call.situation.yardline_100=dir===1?45:55;
+  call.situation.ball_lateral_yards=160/6;
+  call.offense.formation=pkg.formation;
+  call.player_evaluation_mode='shared_snapshot';
+  call.research_playbook_version='playbook-lab-v1';
+  call.output_mode='full';
+  if(pkg.id!=='11'){
+    // WR3 is the explicit flex ALIGNMENT SLOT; a distinct TE2/FB player fills it.
+    const old=call.offense.lineup.WR3;
+    const id=pkg.id==='12'?'ne-te2':'ne-fb';
+    call.offense.lineup.WR3=id;
+    delete call.player_profiles[old];
+    call.player_profiles[id]=profileFor(pkg.id==='12'?'TE':'RB','O');
+    call.player_profiles[id].physics.mass=112;
+    if(pass)for(const k of ['IBL','BCV','TRK','CIT'])delete call.player_profiles[id].ratings[k];
+  }
+  for(const [slot,id] of Object.entries(call.offense.lineup))call.player_profiles[id].personnel_position=personnelPosition(pkg.formation,slot);
+  if(pass){
+    call.assignments=exampleAssignments(play.id==='flat_first'?'slant_flat':play.id,coverage,side);
+    if(play.id==='flat_first')call.assignments.offense.QB.read_order=['WR3','WR2','WR1','RB'];
+    call.behavior_mode='retro';
+  }else{
+    call.assignments=withRunCoverage(runBuilders[play.id](side),coverage,side);
+    if(combination)call.assignments=withCombinationBlocking(call.assignments,side);
+    if(pkg.id==='21'){
+      call.assignments.offense.WR3={kind:'block',target_slot:'MLB'};
+      if(play.id==='power_o')call.assignments.offense[side==='left'?'LT':'RT'].target_slot=side==='left'?'LDT':'RDT';
+    }
+  }
+  return call;
+}
+
 
 const hard=[],matrix=[],negative={},started=performance.now();let arms=0,causalFailures=0;
 const labelState=p=>JSON.stringify([p.mode,p.down,p.has_ball,p.engaged_with??null,p.ai.assignment??null,p.ai.runnerState??null,p.ai.quarterbackState??null,p.ai.runRecognized??null,p.ai.routeIndex??null,p.ai.protectionReleased??null]);
@@ -91,25 +137,25 @@ function runArm(name,c,runner,reference=null){
  const actual=replay(trace.record);
  if(before!==hash(c))problems.push({problem:'input_mutation'});
  if(plainHash!==actual)problems.push({problem:'instrumentation_parity'});
- if(reference&&(reference.call_sha256!==before||reference.replay_hash!==actual))problems.push({problem:'frozen_server_parity'});
+ if(reference&&(reference.call_sha256!==before||(reference.replay_hash!=null&&reference.replay_hash!==actual)||(reference.events_sha256!=null&&reference.events_sha256!==hash(trace.record.events))))problems.push({problem:'frozen_call_or_replay_parity'});
  if(trace.record.status!=='complete'||trace.record.diagnostics?.reconciliation?.ok===false)problems.push({problem:'structural_failure'});
  const row={name,call_sha256:before,replay_hash:actual,plain_hash:plainHash,expected_hash:reference?.replay_hash??null,result:trace.record.result,ticks,callbacks,problems,causal_count:causal.length,trace:path+'.gz',wall_ms:performance.now()-t0};
  arms++;causalFailures+=causal.length;
  appendFileSync(join(out,'attempts.jsonl'),JSON.stringify(row)+'\n');
  for(const p of problems)appendFileSync(join(out,'transition-violations.jsonl'),JSON.stringify({name,...p})+'\n');
  for(const p of causal)appendFileSync(join(out,'information-boundary-violations.jsonl'),JSON.stringify({name,...p})+'\n');
- for(const [role,data] of Object.entries(roles))matrix.push({name,role,situation:c.situation??{kind:c.kind},classification:'observed_not_causally_certified',...data});
+ for(const [role,data] of Object.entries(roles))matrix.push({name,role,kernel:trace.record.diagnostics?.scrimmage_kernel??(c.kind?'special_teams':'split'),concept:c.offense?.call?.concept??c.kind,formation:c.offense?.formation??null,coverage:c.defense?.call?.coverage??null,situation:c.situation??{kind:c.kind},classification:'observed_not_causally_certified',...data});
  if(problems.length)hard.push({name,problems});
  console.log('STATE_ARM '+JSON.stringify({name,ticks,problems:problems.length,causal:causal.length}));
  return trace.record;
 }
 function attempt(name,c,runner,reference){try{return runArm(name,c,runner,reference)}catch(e){hard.push({name,error:String(e)});appendFileSync(join(out,'exceptions.jsonl'),JSON.stringify(hard.at(-1))+'\n');return null}}
-for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(let seed=10000;seed<10000+count;seed++){
+if(!playbookPath)for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(let seed=10000;seed<10000+count;seed++){
  const c=build(concept,shell,dir,side,seed), row=old.get(key({concept,shell,dir,side,seed}));assert.ok(row);
  for(const [arm,runner] of [['candidate',simulateAutonomousPlay],['control',simulateSplitScrimmage]])attempt(c.play_id+'_'+arm,structuredClone(c),runner,{call_sha256:row.call_sha256,replay_hash:row[arm].replay_hash});
 }
 const rare=[];
-for(const s of specs){
+if(!playbookPath)for(const s of specs){
  const original={...structuredClone(s.input),seed:String(s.original)};attempt('rare_'+s.name+'_original',original,s.runner);
  let found=null;const discovery=[];
  for(let seed=0;seed<s.limit;seed++){
@@ -121,8 +167,20 @@ for(const s of specs){
  if(!found)hard.push({rare_witness_missing:s.name});
  if(found&&found.seed!==original.seed)attempt('rare_'+s.name+'_witness',found,s.runner);
 }
+if(playbookRows){
+ const seen=new Set();
+ for(const row of playbookRows){
+  const name=['playbook',row.play,row.package,row.coverage,row.direction,row.side,row.seed].join(':');
+  if(seen.has(name)){hard.push({name,error:'duplicate fixture row'});continue;}seen.add(name);
+  const play=playbookManifest.plays.find(p=>p.id===row.play),pkg=playbookManifest.packages.find(p=>p.formation===row.package||p.id===row.package);
+  if(!play||!pkg||!row.call_sha256||!row.events_sha256){hard.push({name,error:'missing original fixture or event evidence'});continue;}
+  const call=buildPlaybook(play,pkg,row.coverage,row.direction,row.side,row.seed);
+  attempt(name,call,simulateSplitScrimmage,{call_sha256:row.call_sha256,events_sha256:row.events_sha256});
+ }
+ if(arms!==playbookRows.length)hard.push({error:'playbook arm count mismatch',expected:playbookRows.length,actual:arms});
+}
 for(const n of ['callback','transition','privileged','premature'])if(!negative[n])hard.push({negative_control_missing:n});
 writeFileSync(join(out,'role-state-coverage.json'),JSON.stringify({matrix,limitations:['States are actual observed controller fields, not a validated legal transition graph. Missing causal attribution is not verified.','Global scheduler wakeups are not local recognition.','Direct uninstrumented closure reads remain unresolved.']}));
 writeFileSync(join(out,'rare-event-witnesses.json'),JSON.stringify(rare,null,2));
-writeFileSync(join(out,'summary.json'),JSON.stringify({head,arms,hard,negative,causalFailures,wall_seconds:(performance.now()-started)/1000,causal_certified:false,unsupported_or_unobserved:['non-admitted unified concepts and personnel','goal_line','two_minute','clock_management','play_action','option','scramble_drill','onside','complete officiating'],full_game_valid:false},null,2));
+writeFileSync(join(out,'summary.json'),JSON.stringify({head,arms,hard,negative,causalFailures,wall_seconds:(performance.now()-started)/1000,causal_certified:false,playbook_mode:!!playbookPath,unsupported_or_unobserved:['non-admitted unified concepts and personnel','goal_line','two_minute','clock_management','play_action','option','scramble_drill','onside','complete officiating'],full_game_valid:false},null,2));
 assert.deepEqual(hard,[]);

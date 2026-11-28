@@ -11,6 +11,7 @@ Use a clean checkout of this branch, Node 22, and Linux gzip. Do not run inside 
     node scripts/liquid-state-native-lab.mjs audit-output/state-native-192 4
     node scripts/liquid-state-ratings.mjs audit-output/state-ratings 8 /path/to/legendarypicks
     node scripts/liquid-playbook-witness-breakdown.mjs /path/to/playbook-lab/attempts.jsonl audit-output/playbook-witness-breakdown.json
+    node scripts/liquid-state-native-lab.mjs audit-output/state-native-playbook 4 --playbook-attempts=/path/to/playbook-lab/attempts.jsonl
 
 The first native panel has 48 pairs, the full panel 192. Each arm runs both uninstrumented and instrumented executors and compares against the frozen real-server hashes (all 1,536 rows). Retain compressed native traces on the host; do not commit bulk archives by default. Rare-event discovery preserves original attempts and bounded search results. A missing witness is a failure of evidence, not an instruction to change seeds or tune probabilities. Run the smoke before full panel; if it fails, preserve output and stop promotion.
 
@@ -24,3 +25,5 @@ The first native panel has 48 pairs, the full panel 192. Each arm runs both unin
 - Playbook breakdown separates a witnessed sequence without positive gain from partial/no observed sequence, but does not establish correct tactical intent. Existing strict positive gate remains unchanged.
 
 The diagnostic panel is not an NFL realism gate and no full-game acceptance is claimed. Record exact commit, complete reports, unsupported cases and defects before any gameplay migration.
+
+The optional playbook mode traces every row of the supplied existing split playbook run (including unsuccessful plays), validates exact original call and event hashes, and does not rerun the unified or rare-event panel. The copied fixture builder is deliberately frozen to the existing lab; parity checks expose drift. The 864-call full trace is potentially large; retain gzip archives on the host and record actual disk use and elapsed time. No split trace implies unified capability.
