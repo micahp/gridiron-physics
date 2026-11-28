@@ -854,16 +854,17 @@ function simulateAutonomousFieldGoal(cfg) {
   const holder = add(kicking.coverage[1], 'K', 'blocker', los - 7, ballY,
     'receive the snap and place the ball');
   const protectors = kicking.coverage.slice(2).map((id, i) => {
-    const y = center + ((i - 3.5) * 0.85 * YD);
+    const y = ballY + ((i - 3.5) * 0.85 * YD);
     return add(id, 'K', 'blocker', los - 0.7, y,
       'protect the kicker and hold the kick lane', i);
   });
   const rushers = [receiving.returner, ...receiving.blockers].map((id, i) => {
-    const y = center + ((i - 5) * 0.8 * YD);
+    const y = ballY + ((i - 5) * 0.8 * YD);
     return add(id, 'R', i === 0 ? 'returner' : 'coverage', los + 0.45, y,
       'rush the assigned gap and attempt to block the kick', i);
   });
 
+  const decisionCount = new Map(W.players.map(p => [p.id, 0]));
   const frames = [];
   const stride = roster.length * 6 + 6;
   const record = () => {
@@ -924,6 +925,7 @@ function simulateAutonomousFieldGoal(cfg) {
 
   function brain(p) {
     if(p.down){p.dv={x:0,y:0};return;}
+    decisionCount.set(p.id, decisionCount.get(p.id) + 1);
     if (blocked) {
       if (!recovery) {
         setIntent(p, 'recover the blocked kick', 'track the loose ball and secure possession');
@@ -985,20 +987,19 @@ function simulateAutonomousFieldGoal(cfg) {
         else if (rand() < shedChance) W.disengage(engagement, p);
       }
     }
-    if (p === rushers[0]) {
-      setIntent(p, 'rush the holder through the center gap', 'close on the live snap and attempt to block the kick');
-      const seen=roleMemory.read(p,holder,'fg-rush',{maxDistance:15*YD});
-      p.dv=seekPlayer(p,seen?leadEstimate(seen,.1):{x:(los-7)*YD,y:ballY},.94,5.4);
-      return;
-    }
-    const protectorRead=nearestObserved(roleMemory,p,protectors,'fg-rush',12*YD);
-    const protector=protectorRead?.player;
-    const laneY = p.ai.index == null ? center : center + ((p.ai.index - 5) * 0.8 * YD);
-    const targetPoint = protector ? { x: protectorRead.estimate.position.x + 0.25 * YD, y: protectorRead.estimate.position.y }
-      : { x: (los - 7.5)*YD, y: laneY };
-    setIntent(p, 'rush the assigned gap', 'close on the protection and affect the kick');
+    // Penetrate the assigned gap before converging on the known kick
+    // placement. Contact, not proximity to the holder, determines a block.
+    const laneY = ballY + ((p.ai.index - 5) * 0.8 * YD);
+    const throughLine = p.p.x < (los - 1.5) * YD;
+    const targetPoint = throughLine ? { x: (los - 7) * YD, y: ballY }
+      : { x: (los - 3) * YD, y: laneY };
+    const protectorRead = nearestObserved(roleMemory,p,protectors,'fg-rush',12*YD);
+    const protector = protectorRead?.player;
+    if (!p.engaged) setIntent(p, 'rush the assigned gap', 'penetrate the protection and close on the kick placement');
     p.dv = seekPlayer(p, targetPoint, 0.88, 5.2);
-    if (protector && dist(p.p, protector.p) <= p.r + protector.r + 0.16 * YD) W.engage(p, protector);
+    p.face = Math.atan2(targetPoint.y-p.p.y,targetPoint.x-p.p.x);
+    if (!p.engaged && protector && protector.p.x < p.p.x
+        && dist(p.p, protector.p) <= p.r + protector.r + 0.16 * YD) W.engage(p, protector);
   }
 
   // Seven seconds is sufficient for the snap and kick flight, but a blocked
@@ -1070,6 +1071,7 @@ function simulateAutonomousFieldGoal(cfg) {
         W.event('field_goal_kick', { kicker_id: kicker.id, distance_yards: distanceYards,
           kick_power: kickPower, kick_accuracy: kickAccuracy, launch_speed_mps: speed,
           power_limit_mps: powerLimit });
+        W.auditDecision?.('field_goal_launch_geometry',{ball:{x:from.x,y:from.y,z:from.z},rushers:rushers.map(p=>({id:p.id,x:p.p.x,y:p.p.y,engaged:!!p.engaged,down:p.down}))});
         kickModel = { power_rating: kickPower, accuracy_rating: kickAccuracy, distance_yards: distanceYards,
           horizontal_sigma_meters: horizontalSigma, vertical_sigma_meters: verticalSigma,
           launch_speed_mps: speed, power_limit_mps: powerLimit, power_sufficient: powerSufficient };
@@ -1230,7 +1232,7 @@ function simulateAutonomousFieldGoal(cfg) {
     events: W.events, trajectory: { roster, frames: frames.map((frame) => Array.from(frame)), stride, t0: 0, hz: REC_HZ },
     diagnostics: { assignments_executed: assignments.size, expected_assignments: 22,
       ...(cfg.player_evaluation_mode ? { player_evaluation_mode: cfg.player_evaluation_mode } : {}),
-      decision_counts: Object.fromEntries(W.players.map((p) => [p.id, 1])), outcome_inputs: [],
+      decision_counts: Object.fromEntries(decisionCount), outcome_inputs: [],
       player_execution: W.players.map((p) => ({ player_id: p.id, assignment: assignments.get(p.id),
         top_speed_yards_per_second: p.topSpeed / YD, distance_yards: p.dist / YD })),
       kick_model: kickModel, outcome: resultName, blocked, provenance: 'generated snap, protection, kick flight, and goal geometry' } };
