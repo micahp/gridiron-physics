@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { RoleMemory, leadEstimate, scanForObservation } from '../engine/autonomous/perception.js';
+import { RoleMemory, leadEstimate, pursuitIntercept, scanForObservation } from '../engine/autonomous/perception.js';
 const a={id:'a',p:{x:0,y:0},v:{x:2,y:0},h:0,r:.3,R:{AWR:70}};
 const b={id:'b',p:{x:3,y:0},v:{x:1,y:0},h:Math.PI,r:.3,R:{AWR:70}};
 const occluder={id:'c',p:{x:1.5,y:0},r:.4,height:1.9};
@@ -18,3 +18,11 @@ const stale=memory.read(a,b);assert.ok(stale.position.x<5,'unseen moved target m
 world.t=3;b.p.x=-30;assert.equal(memory.read(a,b),null,'memory expires');
 scanForObservation(a);assert.equal(a.dv.x,.7);assert.equal(a.face,.4);
 console.log('shared RoleMemory: delay, occlusion, observer/channel isolation and expiry passed');
+
+const lateral=pursuitIntercept({x:0,y:6},10,{position:{x:0,y:0},velocity:{x:6,y:0}});
+assert.ok(Math.abs(lateral.seconds-.75)<1e-9);
+assert.ok(Math.abs(lateral.target.x-4.5)<1e-9);
+assert.equal(lateral.reachableWithinHorizon,true);
+const beyond=pursuitIntercept({x:-10,y:0},5,{position:{x:0,y:0},velocity:{x:8,y:0}});
+assert.equal(beyond.seconds,1.5);assert.equal(beyond.reachableWithinHorizon,false);
+assert.deepEqual(pursuitIntercept({x:0,y:-6},10,{position:{x:0,y:0},velocity:{x:-6,y:0}}).target,{x:-4.5,y:0});

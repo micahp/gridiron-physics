@@ -10,7 +10,7 @@ import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
 import { createInsideZoneRoster } from '../autonomous-run.js';
-import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './perception.js';
+import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
@@ -1491,13 +1491,17 @@ export function simulatePassPlay(options = {}) {
       return;
     }
     const leadScale = clamp(0.22 + (p.R.PUR ?? awareness) * 0.0012, 0.24, 0.36);
-    const target = leadEstimate(visibleEstimate,leadScale);
+    // Post-catch pursuit needs an interception angle, not a fixed 0.3s
+    // chase point. Retain the old turn-over return policy as a separate control.
+    const intercept=phase==='post_catch'?pursuitIntercept(p.p,p.vmax*0.98,visibleEstimate):null;
+    const target = intercept?.target ?? leadEstimate(visibleEstimate,leadScale);
     p.dv = seek(p, target, 0.98, 20);
     p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
     W.auditDecision?.('possession_pursuit', { player_id: p.id, carrier_id: carrier.id,
       phase, carrier_since_s: carrierSince, reaction_delay_s: delay,
       target_source: 'delivered_carrier_estimate', estimate: visibleEstimate,
-      lead_seconds: leadScale, target_m: target });
+      lead_seconds: intercept?.seconds ?? leadScale, target_m: target,
+      pursuit_geometry:intercept?'bounded_kinematic_intercept':'fixed_lead' });
     setIntent(p, phase === 'turnover_return' ? 'pursue the returner' : phase==='fumble_return'?'pursue the fumble returner':'pursue the carrier',
       'close from the delayed observed carrier position');
   }

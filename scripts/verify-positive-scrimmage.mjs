@@ -18,9 +18,11 @@ const gainBand=y=>y<1?'nonpositive':y<10?'short':y<20?'medium':'explosive';
 const airBand=y=>y<0?'behind_los':y<10?'short':y<20?'medium':'deep';
 const passBase=bases.find(c=>c.offense.call.family==='pass');
 // Fixed matrix of existing executable diagrams, no changing ratings or terminal outcomes.
-const passCalls=['slant_flat','curls','four_verticals'].flatMap(concept=>['man','zone'].map(coverage=>{
+const passCalls=['slant_flat','curls','four_verticals','flat_first'].flatMap(concept=>['man','zone'].map(coverage=>{
   const call=structuredClone(passBase);call.defense.call.coverage=coverage==='man'?'cover_1':'cover_3';
-  call.assignments=exampleAssignments(concept,coverage);return {call,concept,coverage};
+  call.assignments=exampleAssignments(concept==='flat_first'?'slant_flat':concept,coverage);
+  if(concept==='flat_first')call.assignments.offense.QB.read_order=['WR3','WR2','WR1','RB'];
+  return {call,concept,coverage};
 }));
 function check(call,result){
   const r=result.result,ev=result.events;

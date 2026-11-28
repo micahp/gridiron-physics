@@ -248,6 +248,25 @@ export function leadEstimate(estimate, seconds = 0) {
     y: estimate.position.y + estimate.velocity.y * seconds };
 }
 
+/** A bounded constant-velocity intercept of a delivered observation. This is
+ * a desired steering point, not a physical hit prediction or an outcome.
+ * Uses the observer's own maximum speed and no unseen target state.
+ * A 1.5s horizon bounds extrapolation for a repeatedly re-evaluated decision.
+ */
+export function pursuitIntercept(position, speed, estimate, horizon = 1.5) {
+  const dx=estimate.position.x-position.x,dy=estimate.position.y-position.y;
+  const vx=estimate.velocity.x,vy=estimate.velocity.y;
+  const a=vx*vx+vy*vy-speed*speed, b=2*(dx*vx+dy*vy), c=dx*dx+dy*dy;
+  const roots=[];
+  if(c<=1e-12)roots.push(0);
+  else if(Math.abs(a)<1e-9){if(Math.abs(b)>1e-9)roots.push(-c/b);}
+  else {const discriminant=b*b-4*a*c;
+    if(discriminant>=0){const d=Math.sqrt(discriminant);roots.push((-b-d)/(2*a),(-b+d)/(2*a));}}
+  const feasible=roots.filter(t=>Number.isFinite(t)&&t>=0).sort((x,y)=>x-y)[0];
+  const seconds=Math.min(horizon,feasible??horizon);
+  return {target:leadEstimate(estimate,seconds),seconds,reachableWithinHorizon:feasible!=null&&feasible<=horizon};
+}
+
 /** Search without an unseen target bearing. Existing momentum is not erased. */
 export function scanForObservation(player) {
   player.dv = { x: player.v.x * 0.35, y: player.v.y * 0.35 };
