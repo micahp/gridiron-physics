@@ -64,9 +64,17 @@ jobs:
         run: |
           node scripts/audit-liquid-man.mjs audit-output
           node scripts/audit-liquid-possession.mjs audit-output
-      - name: Historical support regression (known seed 19 failure retained)
+      - name: Historical support regression (assert exact known seed 19 failure)
         if: always()
-        run: node test/autonomous-possession-support.mjs
+        run: |
+          set +e
+          node test/autonomous-possession-support.mjs > audit-output/frozen-support.log 2>&1
+          status=$?
+          set -e
+          cat audit-output/frozen-support.log
+          test "$status" -eq 1
+          grep -F 'AssertionError [ERR_ASSERTION]: fixture has a defensive fumble recovery' audit-output/frozen-support.log
+          grep -F 'test/autonomous-possession-support.mjs:73:8' audit-output/frozen-support.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { World } from '../engine/world.js';
 import { simulateAutonomousSpecialTeams } from '../engine/autonomous/special-teams.js';
+import { specialCall } from './autonomous-special-fixtures.mjs';
 
 const ids = ['K', ...Array.from({ length: 10 }, (_, i) => `C${i}`), 'R',
   ...Array.from({ length: 10 }, (_, i) => `B${i}`)];
@@ -16,13 +17,9 @@ function call(kind, seed) {
 }
 const original = World.prototype.step;
 for (const kind of ['punt', 'kickoff', 'field_goal']) for (const seed of [0, 2, 29, ...(kind === 'field_goal' ? ['blocked'] : [])]) {
-  const input = call(kind, seed === 'blocked' ? 0 : seed);
-  if (seed === 'blocked') {
-    input.player_profiles.K.ratings.KPW = 1;
-    input.player_profiles.K.ratings.KAC = 1;
-    for (const id of input.lineups.kicking.coverage) input.player_profiles[id].ratings.IBL = 1;
-    for (const id of [input.lineups.receiving.returner, ...input.lineups.receiving.blockers]) input.player_profiles[id].ratings.BSH = 99;
-  }
+  const input = seed === 'blocked'
+    ? {...specialCall({kind:'field_goal',seed:5,kpw:1,kac:1,rush:99,protect:1}),player_evaluation_mode:'shared_snapshot'}
+    : call(kind,seed);
   const normal = simulateAutonomousSpecialTeams(input);
   if (seed === 'blocked') assert.equal(normal.result?.result, 'blocked', 'fixture exercises blocked-kick recovery');
   World.prototype.step = function (dt, brain, afterBrains) {

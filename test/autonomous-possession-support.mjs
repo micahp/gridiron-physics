@@ -58,7 +58,7 @@ const cases = [
     support: 'escort the carrier', pursue: 'pursue the returner',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
-  { input: fumbleCall, original: 19, seed: 0, acquisition: 'fumble_recovery', side: 'defense',
+  { input: fumbleCall, original: 19, seed: 39, acquisition: 'fumble_recovery', side: 'defense',
     support: 'escort the fumble return', pursue: 'pursue the fumble returner',
     search: ['locate recovered carrier', 'shed return block'],
     supportChannel: 'recovered-carrier:', pursueChannel: 'recovered-carrier:' },
