@@ -52,3 +52,7 @@ parity, independent held-out seeds, named-player and LP reducer integration,
 rating perturbations, and matched NFL distribution evaluation. Current
 research scope deliberately does not adjudicate comprehensive penalties,
 under-center articulated exchanges or all missed-snap recoveries.
+
+## Initial fixed-panel result and independent control verification
+
+First candidate a0f4ce0360f2690aaf607a9597fc5ae87a05e940: [CI 46195778196](https://github.com/micahp/gridiron-physics/actions/runs/46195778196) ran all 192 pairs. Candidate and default control each completed and reconciled 192/192. No mechanism cells missing, 48 gives and 16 pass-branch releases for RPO. Inside-zone mean gain 15.675 control vs 12.011 candidate, slant-flat 4.825 both, RPO 4.446 vs 3.052. These are diagnostic outcomes, not estimates of NFL fidelity; pass release includes throwaway and does not imply completion. Initial panel compared current default entrypoint, not a separately checked-out frozen executable. This follow-up runs the actual parent in a clean detached worktree, compares exact result/event hashes against the current default, and fails on any drift. It also preregisters a disjoint four-seed holdout panel (7,23,67,311) with no candidate tuning between panels. No new engine behavior changes in this follow-up.

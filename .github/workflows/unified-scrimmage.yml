@@ -5,14 +5,26 @@ on:
 jobs:
   paired:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [initial, holdout]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/compare-unified-scrimmage.mjs audit-output/unified-scrimmage --strict
+      - run: git worktree add --detach "$RUNNER_TEMP/scrimmage-control" 2eb603552341868af78b2ce839d63b0c365fe8d1
+      - env:
+          PANEL: ${{ matrix.panel }}
+        run: |
+          args=()
+          if [ "$PANEL" = holdout ]; then args+=(--holdout); fi
+          node scripts/compare-unified-scrimmage.mjs "audit-output/unified-$PANEL" --strict "--frozen=$RUNNER_TEMP/scrimmage-control" "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: unified-scrimmage
-          path: audit-output/unified-scrimmage
+          name: unified-scrimmage-${{ matrix.panel }}
+          path: audit-output/unified-${{ matrix.panel }}
