@@ -7,21 +7,30 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     slant_flat: { WR1: 'go', WR2: 'slant', WR3: 'flat', RB: 'check' },
     curls: { WR1: 'curl', WR2: 'curl', WR3: 'out', RB: 'check' },
     four_verticals: { WR1: 'go', WR2: 'go', WR3: 'seam', TE: 'seam' },
+    rb_screen: { WR1: 'go', WR2: 'go', WR3: 'seam', RB: 'rb_screen' },
   }[concept];
   if (!routes) throw new RangeError(`unsupported example concept: ${concept}`);
-  if (!['man', 'zone'].includes(coverage)) throw new RangeError(`unsupported example coverage: ${coverage}`);
+  if (!['man', 'zone', 'man_blitz', 'zone_blitz'].includes(coverage)) throw new RangeError(`unsupported example coverage: ${coverage}`);
   if (!['left', 'right'].includes(direction)) throw new RangeError(`unsupported example direction: ${direction}`);
   const readOrder = {
     slant_flat: ['WR2', 'WR3', 'WR1', 'RB'],
     curls: ['WR2', 'WR1', 'WR3', 'RB'],
     four_verticals: ['WR3', 'TE', 'WR1', 'WR2'],
+    rb_screen: ['RB', 'WR1', 'WR2', 'WR3'],
   }[concept];
   const offense = { QB: { kind: 'quarterback', read_order: readOrder } };
   for (const slot of ['LT', 'LG', 'C', 'RG', 'RT', 'RB', 'TE', 'WR1', 'WR2', 'WR3']) {
-    offense[slot] = routes[slot] ? { kind: 'route', route: routes[slot], ...(slot === 'RB' ? { check_release: true } : {}) } : { kind: 'block' };
+    offense[slot] = routes[slot] ? { kind: 'route', route: routes[slot], ...(slot === 'RB' && concept !== 'rb_screen' ? { check_release: true } : {}) } : { kind: 'block' };
   }
   const protectionAreas = { LT: [0.8, 7], LG: [-0.3, 3], C: [-1.4, 1.4], RG: [-3, 0.3], RT: [-7, -0.8] };
   for (const [slot, protection_area] of Object.entries(protectionAreas)) offense[slot].protection_area = protection_area;
+  if (concept === 'rb_screen') {
+    // RB is offset opposite the declared concept side in the existing shotgun alignment.
+    const sign = direction === 'right' ? 1 : -1;
+    const blockers = sign > 0 ? ['LG','LT'] : ['RG','RT'];
+    for (const [i,slot] of blockers.entries()) offense[slot].screen_release =
+      {after_seconds:0.45,forward:-1.0,lateral:sign*(4.0+i*2.0)};
+  }
   const defense = Object.fromEntries(['LEDGE', 'LDT', 'RDT', 'REDGE'].map((slot) => [slot, { kind: 'rush' }]));
   defense.LEDGE.rush_lane = 'outside';
   defense.REDGE.rush_lane = 'outside';
@@ -35,9 +44,13 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     const bounds = direction === 'left'
       ? [originalBounds[0], originalBounds[1], -originalBounds[3], -originalBounds[2]] : originalBounds;
     const target = man[slot];
-    defense[slot] = coverage === 'man' && target && offense[target].kind === 'route'
+    defense[slot] = coverage.startsWith('man') && target && offense[target].kind === 'route'
       ? { kind: 'man', target_slot: target } : { kind: 'zone', bounds };
   }
+  // Five-man pressure retains the actual man/zone assignments for other defenders.
+  // This is an authored pressure variant, not a complete NFL blitz taxonomy.
+  if (coverage === 'man_blitz') defense.SS = {kind:'rush',rush_lane:'direct'};
+  if (coverage === 'zone_blitz') defense.MLB = {kind:'rush',rush_lane:'direct'};
   return { schema_version: ASSIGNMENT_SCHEMA, offense, defense };
 }
 
@@ -76,4 +89,23 @@ export function exampleRunAssignments(direction = 'right') {
     NB: 'force', LCB: 'corner', RCB: 'corner', SS: 'alley', FS: 'deep',
   })) defense[slot] = { kind: 'run_support', responsibility };
   return { schema_version: ASSIGNMENT_SCHEMA, offense, defense };
+}
+
+
+/** Authored Power O: backside guard pulls behind the line to kick out the edge.
+ * All other linemen have explicit down-block/second-level responsibilities.
+ * No force, yardage or blocking success is prescribed. */
+export function examplePowerAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const s = left ? 1 : -1;
+  const guard = left ? 'RG' : 'LG';
+  const targets = left ? {RT:'REDGE',C:'RDT',LG:'LDT',LT:'MLB'}
+                       : {LT:'LEDGE',C:'LDT',RG:'RDT',RT:'MLB'};
+  for (const [slot,target_slot] of Object.entries(targets)) a.offense[slot] = {kind:'block',target_slot};
+  a.offense[guard] = {kind:'pull_block',target_slot:left?'LEDGE':'REDGE',
+    waypoints:[[-1.6,-s*1.12],[-1.6,s*2.6],[-0.25,s*3.6]]};
+  a.offense.TE = {kind:'block',target_slot:'WLB'};
+  a.offense.RB.aiming_gap = 'play_side_b';
+  return a;
 }

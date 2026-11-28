@@ -25,7 +25,7 @@ const unit = (x, y) => {
   return n > 1e-9 ? { x: x / n, y: y / n } : { x: 0, y: 0 };
 };
 const ALLOWED = new Set([
-  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides',
+  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept',
   'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
 const RUN_GAP_LATERAL = {
@@ -112,6 +112,7 @@ function validateConfig(input) {
     dir: input.dir ?? 1,
     ballY: input.ballY ?? FIELD_W_YD / 2,
     runSide: input.runSide ?? 'left',
+    runConcept: input.runConcept ?? 'inside_zone',
     front: input.front ?? 'even',
     ratingOverrides: input.ratingOverrides ?? {},
     playerIds: input.playerIds ?? {},
@@ -129,6 +130,8 @@ function validateConfig(input) {
   if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
+  if (!['inside_zone','power_o'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
+  if (cfg.runConcept === 'power_o' && !cfg.assignments) throw new RangeError('power_o requires assignments');
   if (!['left', 'right'].includes(cfg.runSide)) throw new RangeError('runSide must be left or right');
   if (!Object.hasOwn(DEFENSE, cfg.front)) throw new RangeError(`unsupported defensive front: ${cfg.front}`);
   if (typeof cfg.seed !== 'string' && !Number.isInteger(cfg.seed)) throw new TypeError('seed must be a string or integer');
@@ -390,6 +393,11 @@ export function simulateInsideZone(options = {}) {
     } else if (task?.kind === 'runner') {
       p.ai.aimingLane = RUN_GAP_LATERAL[task.aiming_gap] * side;
       setIntent(p, `press ${task.aiming_gap} aiming gap`, 'read current daylight after securing the handoff');
+    } else if (task?.kind === 'pull_block') {
+      p.ai.blockTargetRole = task.target_slot;
+      p.ai.zoneL = task.waypoints.at(-1)[1];
+      p.ai.pullIndex = 0;
+      setIntent(p,'pull backside guard','cross behind line before engaging assigned edge');
     } else if (task?.kind === 'block') {
       p.ai.blockTargetRole = task.target_slot;
       p.ai.zoneL = lOf(p); // hold the assigned local area if named target is unavailable
@@ -481,7 +489,7 @@ export function simulateInsideZone(options = {}) {
     // One lineman spacing plus half-spacing is a deliberately simple local
     // responsibility envelope, not a fitted NFL blocking model.
     const task = p.ai.playAssignment;
-    if (task?.kind === 'block') {
+    if (task?.kind === 'block' || task?.kind === 'pull_block') {
       W.auditDecision?.('block_target', {player_id:p.id, responsibility:task.kind,
         declared_target:task.target_slot, selected_id:null, reason:'assigned_target_unavailable'});
       return null;
@@ -888,6 +896,23 @@ export function simulateInsideZone(options = {}) {
       return;
     }
     if (['LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'].includes(p.slot)) {
+      const task = p.ai.playAssignment;
+      if (task?.kind === 'pull_block' && p.ai.pullIndex < task.waypoints.length) {
+        const index = p.ai.pullIndex;
+        const target = at(...task.waypoints[index]);
+        if (d2(p,{p:target}) <= 0.45*YD) {
+          p.ai.pullIndex++;
+          W.event('pull_waypoint',{player_id:p.id,waypoint:index,position:{x:p.p.x/YD,y:p.p.y/YD}});
+        }
+        if (p.ai.pullIndex < task.waypoints.length) {
+          const next=at(...task.waypoints[p.ai.pullIndex]);
+          p.dv=seek(p,next,0.9,10);
+          p.face=Math.atan2(next.y-p.p.y,next.x-p.p.x);
+          setIntent(p,'pull backside guard','cross behind line before engaging assigned edge');
+          return;
+        }
+        W.event('pull_complete',{player_id:p.id,target_slot:task.target_slot});
+      }
       if (p.engaged) {
         const d = p.engaged;
         // Assigned blockers execute their own track, not the RB's private lane choice.
@@ -915,7 +940,7 @@ export function simulateInsideZone(options = {}) {
         setIntent(p, p.ai.assignment, p.ai.playAssignment ? 'hold assigned track until a local threat appears' : 'climb to the nearest unblocked level defender');
         return;
       }
-      p.ai.assignment = p.slot === 'TE' ? 'seal the play-side edge' : p.info.group === 'WR' ? 'stalk perimeter support' : `zone step ${p.slot}`;
+      p.ai.assignment = task?.kind === 'pull_block' ? 'kick out assigned edge' : cfg.runConcept === 'power_o' && task?.kind === 'block' ? 'power down block' : p.slot === 'TE' ? 'seal the play-side edge' : p.info.group === 'WR' ? 'stalk perimeter support' : `zone step ${p.slot}`;
       p.ai.blockOn = d;
       const target=seen?leadEstimate(seen,.32):lead(p,d);
       p.dv = seek(p, target, p.info.group === 'WR' ? 0.92 : 0.82, 10);
@@ -1160,7 +1185,7 @@ export function simulateInsideZone(options = {}) {
         vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
       });
       snapArrive = W.t + 0.12;
-      W.event('snap', { play_call: 'inside_zone', front: cfg.front, run_side: cfg.runSide, to: qb.id });
+      W.event('snap', { play_call: cfg.runConcept, front: cfg.front, run_side: cfg.runSide, to: qb.id });
     }
     if (W.ball.state === 'snap' && W.t >= snapArrive) {
       W.ball.state = 'held';
@@ -1290,7 +1315,7 @@ export function simulateInsideZone(options = {}) {
   const trajectories = Object.fromEntries([...samples].map(([id, path]) => [id, path]));
   const topSpeed = W.players.reduce((best, p) => p.topSpeed > best.speed ? { player_id: p.id, speed_mps: p.topSpeed } : best, { player_id: null, speed_mps: 0 });
   return {
-    schema_version: 'gridiron.autonomous-inside-zone.v1', mode: 'autonomous', play_call: 'inside_zone',
+    schema_version: 'gridiron.autonomous-inside-zone.v1', mode: 'autonomous', play_call: cfg.runConcept,
     seed: String(cfg.seed), front: cfg.front, run_side: cfg.runSide, direction: dir,
     line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: 0,
     stride: roster.length * 6 + 6, frames: cfg.resultOnly ? null : frames, trajectories,

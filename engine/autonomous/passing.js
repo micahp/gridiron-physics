@@ -800,6 +800,10 @@ export function simulatePassPlay(options = {}) {
       y: best.aim.y + rand.normal() * sigma * YD,
       z: 1.5,
     };
+    // The current pass engine has no backward-pass loose-ball semantics.
+    // A screen must not turn a backward throw into a fictional incompletion.
+    if (cfg.assignments?.offense.RB?.route === 'rb_screen' && (to.x-from.x)*dir <= 0)
+      throw new RangeError('screen_backward_pass_semantics_unsupported');
     const flight = solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
     W.auditDecision?.('qb_launch',{player_id:qb.id,target_id:best.receiver.id,from,to,
       aim:best.aim,flight_s:best.flight,target_position_m:{...best.receiver.p},
@@ -1551,6 +1555,19 @@ export function simulatePassPlay(options = {}) {
         p.dv = seek(p, { x: p.p.x + dir * 0.4 * YD, y: p.p.y + drift * 0.5 * YD }, 0.32, 6);
         p.face = dir > 0 ? 0 : Math.PI;
       }
+      return;
+    }
+    const release = cfg.assignments?.offense[p.slot]?.screen_release;
+    if (release && received && !p.engaged && W.t - W.ball.receivedAt >= release.after_seconds) {
+      if (!p.ai.screenReleased) {
+        p.ai.screenReleased = true;
+        W.event('screen_release', {player_id:p.id, role:p.roleKey,
+          landmark:{forward_yards:release.forward,lateral_yards:release.lateral}});
+      }
+      const target = at(release.forward,release.lateral);
+      p.dv = seek(p,target,0.82,9);
+      p.face = Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      setIntent(p,'release for screen','move to the assigned behind-line escort landmark');
       return;
     }
     if (cfg.assignments ? cfg.assignments.offense[p.slot].kind === 'block' || (cfg.assignments.offense[p.slot].check_release && p.engaged) : ['LT', 'LG', 'C', 'RG', 'RT', 'TE'].includes(p.slot)) {

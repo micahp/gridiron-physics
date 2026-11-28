@@ -8,12 +8,12 @@ const DEFENSE_KINDS = new Set(['man', 'zone', 'rush', 'read']);
 const RUN_GAPS = new Set(['backside_c', 'backside_b', 'backside_a', 'play_side_a', 'play_side_b', 'play_side_c']);
 const RUN_SUPPORT = new Set(['force', 'alley', 'deep', 'corner']);
 
-export function validateAssignments(input, { executable = false, family = 'pass' } = {}) {
+export function validateAssignments(input, { executable = false, family = 'pass', concept = 'inside_zone' } = {}) {
   assertNoOutcomeFields(input);
   if (!input || input.schema_version !== ASSIGNMENT_SCHEMA) throw new TypeError('unsupported assignment schema');
   if (!input.offense || !input.defense) throw new TypeError('both assignment sides are required');
   for (const [slot, task] of Object.entries(input.offense)) {
-    if (!OFFENSE_ROLES.includes(slot) || !task || !['route', 'block', 'quarterback', 'runner', 'zone_block'].includes(task.kind)) {
+    if (!OFFENSE_ROLES.includes(slot) || !task || !['route', 'block', 'quarterback', 'runner', 'zone_block', 'pull_block'].includes(task.kind)) {
       throw new TypeError(`unsupported offensive assignment: ${slot}`);
     }
     if (task.kind === 'route') routeOffsets(task.route, task.lateral ?? 1);
@@ -36,9 +36,23 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       if (Object.keys(input.offense.RB).some((key) => !rbKeys.includes(key))) throw new TypeError('unsupported run RB assignment field');
       for (const slot of ['LT', 'LG', 'C', 'RG', 'RT']) {
         const task = input.offense[slot];
-        if (task.kind !== 'zone_block' || !RUN_GAPS.has(task.track_gap)) throw new TypeError(`${slot} needs a zone-block track gap`);
-        if (Object.keys(task).some((key) => !['kind', 'track_gap'].includes(key))) throw new TypeError(`unsupported ${slot} zone-block assignment field`);
+        if (concept === 'power_o') {
+          if (!['block', 'pull_block'].includes(task.kind) || !DEFENSE_ROLES.includes(task.target_slot))
+            throw new TypeError(`${slot} needs a named power blocking target`);
+          const allowed = task.kind === 'pull_block' ? ['kind', 'target_slot', 'waypoints'] : ['kind', 'target_slot'];
+          if (Object.keys(task).some(key => !allowed.includes(key))) throw new TypeError('unsupported power blocking field');
+          if (task.kind === 'pull_block' && (!['LG','RG'].includes(slot) || !Array.isArray(task.waypoints)
+            || task.waypoints.length !== 3 || task.waypoints.some(p => !Array.isArray(p) || p.length !== 2
+              || !p.every(Number.isFinite) || p[0] > 0 || p[0] < -5 || Math.abs(p[1]) > 8))) {
+            throw new TypeError('pulling guard needs three bounded backfield landmarks');
+          }
+        } else {
+          if (task.kind !== 'zone_block' || !RUN_GAPS.has(task.track_gap)) throw new TypeError(`${slot} needs a zone-block track gap`);
+          if (Object.keys(task).some((key) => !['kind', 'track_gap'].includes(key))) throw new TypeError(`unsupported ${slot} zone-block assignment field`);
+        }
       }
+      if (concept === 'power_o' && ['LG','RG'].filter(slot => input.offense[slot].kind === 'pull_block').length !== 1)
+        throw new TypeError('power O requires exactly one pulling guard');
       for (const slot of ['TE', 'WR1', 'WR2', 'WR3']) {
         const task = input.offense[slot];
         if (task.kind !== 'block' || !DEFENSE_ROLES.includes(task.target_slot)) throw new TypeError(`${slot} needs a named run-block target`);
@@ -57,6 +71,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       for (const [slot, task] of Object.entries(input.offense)) {
         if (slot !== 'QB' && slot !== 'RB' && slot !== 'LT' && slot !== 'LG' && slot !== 'C' && slot !== 'RG' && slot !== 'RT'
             && slot !== 'TE' && slot !== 'WR1' && slot !== 'WR2' && slot !== 'WR3') throw new TypeError(`unsupported run assignment: ${slot}`);
+        if (task.kind === 'pull_block' && (concept !== 'power_o' || !['LG','RG'].includes(slot))) throw new TypeError('unexpected pull assignment');
         if (task.kind === 'route' || task.kind === 'runner' && slot !== 'RB' || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
           throw new TypeError(`assignment kind does not fit run role: ${slot}`);
         }
@@ -70,8 +85,18 @@ export function validateAssignments(input, { executable = false, family = 'pass'
     if (input.offense.QB.kind !== 'quarterback') throw new TypeError('QB needs quarterback assignment');
     for (const [slot, task] of Object.entries(input.offense)) {
       const allowed = task.kind === 'route' ? ['kind', 'route', 'check_release'] :
-        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order'] : task.kind === 'block' ? ['kind', 'protection_area'] : ['kind'];
+        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order'] : task.kind === 'block' ? ['kind', 'protection_area', 'screen_release'] : ['kind'];
       if (Object.keys(task).some((key) => !allowed.includes(key))) throw new TypeError(`unsupported offensive assignment field: ${slot}`);
+      if (task.kind === 'pull_block' || task.kind === 'runner' || task.kind === 'zone_block') throw new TypeError('run assignment in pass call');
+      if (task.screen_release != null) {
+        const r = task.screen_release;
+        if (task.kind !== 'block' || !['LT','LG','C','RG','RT'].includes(slot)
+          || !input.offense.RB || input.offense.RB.route !== 'rb_screen'
+          || !r || Object.keys(r).sort().join(',') !== 'after_seconds,forward,lateral'
+          || ![r.after_seconds,r.forward,r.lateral].every(Number.isFinite)
+          || r.after_seconds < 0 || r.after_seconds > 3 || r.forward > -0.5 || r.forward < -5 || Math.abs(r.lateral) > 10)
+          throw new TypeError('invalid behind-LOS screen release assignment');
+      }
       if (task.decision_delay_seconds != null && (!Number.isFinite(task.decision_delay_seconds) || task.decision_delay_seconds < 0 || task.decision_delay_seconds > 4)) throw new RangeError('decision delay must be from 0 to 4 seconds');
       if (task.protection_area != null && (!Array.isArray(task.protection_area) || task.protection_area.length !== 2
           || !task.protection_area.every(Number.isFinite) || task.protection_area[0] >= task.protection_area[1])) {

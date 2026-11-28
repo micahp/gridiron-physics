@@ -89,6 +89,7 @@ export function scenarioFromCall(call) {
       config: {
         ...common,
         runSide: call.offense.direction,
+        ...(call.offense.concept === 'power_o' ? { runConcept: 'power_o' } : {}),
         front: rosterFront,
         ratingOverrides: keep(translation(ratingOverrides, true, call.defense.front)),
         massOverrides: keep(translation(massOverrides, true, call.defense.front)),
