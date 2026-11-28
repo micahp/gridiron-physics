@@ -37,6 +37,8 @@ const muffedKickEndlineCall = JSON.parse(fs.readFileSync(
 const muffedKickEndline = simulateAutonomousSpecialTeams(muffedKickEndlineCall);
 assert.equal(muffedKickEndline.status, 'complete');
 assert.equal(muffedKickEndline.result.result, 'touchback');
+assert.equal(muffedKickEndline.result.dead_ball_yardline_100,20,'landing-zone muff precedes the touchback');
+assert.equal(muffedKickEndline.result.kick_contact.landing_zone_touched,true);
 assert.ok(muffedKickEndline.result.elapsed_seconds < 36);
 assert.ok(muffedKickEndline.events.some((event) => event.type === 'muff'));
 assert.ok(muffedKickEndline.events.some((event) => event.type === 'loose_kick_end_line'));
@@ -237,7 +239,9 @@ const safetyFreeTouchback = simulateAutonomousSpecialTeams({
   ...call({ kind: 'kickoff', seed: 12 }), yardline_100: 80,
 });
 assert.equal(safetyFreeTouchback.result.result, 'touchback');
-assert.equal(safetyFreeTouchback.result.dead_ball_yardline_100, 20);
+assert.equal(safetyFreeTouchback.result.dead_ball_yardline_100, 35,
+  '2026 Rule 6-1-5: direct end-zone safety kick touchback is at the 35');
+assert.equal(safetyFreeTouchback.result.kick_contact.landing_zone_touched,false);
 const eliteReturnRatings = {
   returner: { SPD: 99, ACC: 99, AGI: 99, STR: 90, AWR: 99, BSH: 99,
     CTH: 99, CAR: 99, BCV: 99, ELU: 99, TRK: 99, PRC: 99 },

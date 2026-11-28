@@ -287,6 +287,7 @@ export function simulateAutonomousSpecialTeams(input) {
   let landingZoneTouched=false, kickGrounded=false;
   let firstKickContact=null, lastKickTouch=null, clockStartedAt=null;
   const airRecoveryAttempts=new Set();
+  let pendingFairInterference=null;
   let carrierDecision = 0;
   let selectedLaneY = null;
   let deadBall = null;
@@ -341,7 +342,7 @@ export function simulateAutonomousSpecialTeams(input) {
     const other=a===returner?b:b===returner?a:null;
     if(other?.team==='K'&&!other.engaged&&!returner.engaged
        &&W.ball.z<=2.4&&dist(returner.p,W.ball)<=1.35*YD)
-      awardFairCatchInterference(other,returner.p);
+      pendingFairInterference={player:other,at:{...returner.p}};
   };
   function attemptProtectedAirRecovery(){
     if(terminal!=null||!muffed||!fairSignal||kickGrounded||W.ball.state!=='loose')return;
@@ -359,8 +360,9 @@ export function simulateAutonomousSpecialTeams(input) {
     returnStartXActual=recoveryAt.x;returnStartYActual=recoveryAt.y;
     p.hasBall=true;p.mode='carry';W.ball.state='held';W.ball.holder=p;W.ball.hand='carry';
     W.event('kick_recovery',{player_id:p.id,team:p.team,muff:true,at:{x:recoveryAt.x,y:recoveryAt.y},time:W.t,airborne:true});
+    const priorTouch=lastKickTouch;
     noteKickContact('catch',W.ball.x,W.ball.y,p);
-    if(lastKickTouch==='R')finishSignaledRecovery(p,true,recoveryAt);
+    if(priorTouch!=='K')finishSignaledRecovery(p,true,recoveryAt);
   }
   function attemptRecovery() {
     if (W.ball.state !== 'loose') return;
@@ -595,6 +597,10 @@ export function simulateAutonomousSpecialTeams(input) {
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
       for (const { a, b } of pendingEngagements.splice(0)) originalEngage(a, b);
     } : null);
+    if(pendingFairInterference&&terminal==null){
+      awardFairCatchInterference(pendingFairInterference.player,pendingFairInterference.at);
+      pendingFairInterference=null;
+    }
     // Find the first boundary and actual ground intersection on the same
     // physical segment. A muff's transition to loose is NOT a ground contact.
     if(terminal==null&&(previousBall.state==='air'||previousBall.state==='loose')){
@@ -868,6 +874,8 @@ export function simulateAutonomousSpecialTeams(input) {
   // the receiving restart convention used by the existing special-teams wire.
   result.kick_contact={first:firstKickContact,last_player_touch_team:lastKickTouch,grounded:kickGrounded,
     landing_zone_touched:landingZoneTouched};
+  result.dead_ball_at??={...deadBall};
+  result.clock_started_at=kickoff?clockStartedAt:0;
   if(muffed){result.muffing_returner_id=fumblerId;result.muffed=true;}
   if(deadReason==='out_of_bounds'&&!carrier&&kickoff)
     result.kickoff_oob_cause=lastKickTouch==='R'?'receiving_team_last_touched':'kicking_team_out_of_bounds';
