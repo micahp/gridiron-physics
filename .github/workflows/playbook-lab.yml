@@ -25,3 +25,19 @@ jobs:
         with:
           name: playbook-lab
           path: audit-output/playbook-lab/
+
+  personnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual offensive and defensive personnel execution
+        run: node scripts/verify-personnel-lab.mjs audit-output/personnel-lab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personnel-lab
+          path: audit-output/personnel-lab/

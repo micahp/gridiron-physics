@@ -8,7 +8,7 @@ const DEFENSE_KINDS = new Set(['man', 'zone', 'rush', 'read']);
 const RUN_GAPS = new Set(['backside_c', 'backside_b', 'backside_a', 'play_side_a', 'play_side_b', 'play_side_c']);
 const RUN_SUPPORT = new Set(['force', 'alley', 'deep', 'corner']);
 
-export function validateAssignments(input, { executable = false, family = 'pass', concept = 'inside_zone' } = {}) {
+export function validateAssignments(input, { executable = false, family = 'pass', concept = 'inside_zone',front=null } = {}) {
   assertNoOutcomeFields(input);
   if (!input || input.schema_version !== ASSIGNMENT_SCHEMA) throw new TypeError('unsupported assignment schema');
   if (!input.offense || !input.defense) throw new TypeError('both assignment sides are required');
@@ -61,12 +61,14 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         if (task.kind !== 'block' || !DEFENSE_ROLES.includes(task.target_slot)) throw new TypeError(`${slot} needs a named run-block target`);
         if (Object.keys(task).some((key) => !['kind', 'target_slot'].includes(key))) throw new TypeError(`unsupported ${slot} run-block assignment field`);
       }
-      for (const slot of ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB']) {
+      const gapRoles=['LEDGE','LDT','RDT','REDGE','MLB',...(front==='dime_41'?[]:['WLB'])];
+      const supportRoles=['NB','LCB','RCB','SS','FS',...(front==='dime_41'?['WLB']:[])];
+      for (const slot of gapRoles) {
         const task = input.defense[slot];
         if (task.kind !== 'gap_fit' || !RUN_GAPS.has(task.gap)) throw new TypeError(`${slot} needs a declared defensive gap fit`);
         if (Object.keys(task).some((key) => !['kind', 'gap','pre_snap'].includes(key))) throw new TypeError(`unsupported ${slot} gap-fit assignment field`);
       }
-      for (const slot of ['NB', 'LCB', 'RCB', 'SS', 'FS']) {
+      for (const slot of supportRoles) {
         const task = input.defense[slot];
         if (task.kind !== 'run_support' || !RUN_SUPPORT.has(task.responsibility)) throw new TypeError(`${slot} needs a declared run-support responsibility`);
         if (Object.keys(task).some((key) => !['kind', 'responsibility','pre_snap'].includes(key))) throw new TypeError(`unsupported ${slot} run-support assignment field`);
@@ -90,8 +92,8 @@ export function validateAssignments(input, { executable = false, family = 'pass'
             !shell.bounds.every(Number.isFinite)||shell.bounds[0]>=shell.bounds[1]||shell.bounds[2]>=shell.bounds[3]))
             throw new TypeError('invalid initial run zone');
         }
-        if (task.kind === 'gap_fit' && !['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB'].includes(slot)
-            || task.kind === 'run_support' && !['NB', 'LCB', 'RCB', 'SS', 'FS'].includes(slot)
+        if (task.kind === 'gap_fit' && !gapRoles.includes(slot)
+            || task.kind === 'run_support' && !supportRoles.includes(slot)
             || ['man', 'zone', 'rush', 'read'].includes(task.kind)) throw new TypeError(`assignment kind does not fit run role: ${slot}`);
       }
     } else {

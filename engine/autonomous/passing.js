@@ -9,10 +9,10 @@ import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
-import { createInsideZoneRoster } from '../autonomous-run.js';
+import { createInsideZoneRoster,defensePosition } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
-import {legalLineOffsets,verifySnapAlignment} from './formation-alignment.js';
+import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 import {transferHeldBall,receiverRestrictionFact} from './scrimmage-mechanics.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
@@ -91,7 +91,8 @@ export function coverageBallOpportunity({ task, estimate, position, los, ballY, 
 
 // Contract defensive slots -> the roster slots the physics front knows.
 const DEFENSE_SLOT_MAP = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' };
-const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel' };
+const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel',
+  ...Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS).map(([k,v])=>[k,v.roster])) };
 
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
@@ -134,7 +135,7 @@ function validateConfig(input) {
   if (!['slant_flat', 'assigned'].includes(cfg.concept)) throw new RangeError(`unsupported passing concept: ${cfg.concept}`);
   if ((cfg.concept === 'assigned') !== (cfg.assignments != null)) throw new RangeError('assigned concept requires assignments');
   if (cfg.assignments) validateAssignments(cfg.assignments, { executable: true });
-  if (!['singleback_11','singleback_12','two_back_21'].includes(cfg.formation)) throw new RangeError('unsupported pass formation');
+  if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported pass formation');
   if (cfg.assignments?.offense.QB.rpo_read && (cfg.formation!=='singleback_11'||cfg.playerEvaluationMode!=='shared_snapshot'))
     throw new RangeError('RPO requires assigned 11 shared snapshot');
   if (!['retro', 'detailed'].includes(cfg.behaviorMode)) throw new RangeError('unsupported behavior mode');
@@ -154,12 +155,12 @@ function validateConfig(input) {
 // The passing contract names defensive slots LEDGE/REDGE/MLB/WLB; the shared
 // physics roster aligns LDE/RDE/MIKE/WILL. Translate any per-slot input so the
 // caller keeps using one vocabulary.
-function toRosterKeys(map) {
+function toRosterKeys(map,front) {
   const out = {};
   for (const [key, value] of Object.entries(map)) {
     const [team, slot] = key.split('.');
     if (team === 'D') {
-      out[`D.${DEFENSE_SLOT_MAP[slot] ?? slot}`] = value;
+      out[`D.${LAB_DEFENSIVE_FRONTS[front]?defensivePhysicalSlot(front,slot):DEFENSE_SLOT_MAP[slot] ?? slot}`] = value;
     } else {
       out[key] = value;
     }
@@ -172,15 +173,15 @@ export function createPassRoster(options = {}) {
   const rosterFront = FRONT_TO_ROSTER[cfg.front];
   const roster = createInsideZoneRoster({
     seed: cfg.seed, front: rosterFront, runSide: cfg.direction, formation:cfg.formation,
-    ratingOverrides: toRosterKeys(cfg.ratingOverrides), massOverrides: toRosterKeys(cfg.massOverrides),
-    playerIds: toRosterKeys(cfg.playerIds),
+    ratingOverrides: toRosterKeys(cfg.ratingOverrides,cfg.front), massOverrides: toRosterKeys(cfg.massOverrides,cfg.front),
+    playerIds: toRosterKeys(cfg.playerIds,cfg.front),
   });
   // Re-key defensive identities onto the contract slots (LEDGE, MLB, ...).
-  const inverse = Object.fromEntries(Object.entries(DEFENSE_SLOT_MAP).map(([contract, rosterSlot]) => [rosterSlot, contract]));
+  const inverse = Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS[cfg.front]?.slots??DEFENSE_SLOT_MAP).map(([contract, rosterSlot]) => [rosterSlot, contract]));
   return roster.map((info) => {
     const slot = info.team === 'D' ? (inverse[info.slot] ?? info.slot) : info.slot;
     const roleKey = `${info.team}.${slot}`;
-    return { ...info, slot, roleKey, name: `${info.team === 'O' ? cfg.offenseTeam : cfg.defenseTeam} ${slot}` };
+    return { ...info, physical_slot:info.slot,slot, roleKey, name: `${info.team === 'O' ? cfg.offenseTeam : cfg.defenseTeam} ${slot}` };
   });
 }
 
@@ -218,6 +219,8 @@ export function simulatePassPlay(options = {}) {
   const formation = (info) => {
     const slot = info.slot;
     if (info.team === 'O') {
+      const alternate=alternatePackageOffset(cfg.formation,slot,side,true);
+      if(alternate)return alternate;
       if (slot === 'QB') return { f: -5.2, l: 0 };
       if (slot === 'RB') return { f: -5.6, l: -side * 1.5 };
       if (slot === 'LT') return { f: -0.28, l: 2.25 };
@@ -233,6 +236,9 @@ export function simulatePassPlay(options = {}) {
       return { f: -0.65, l: side * 6.6 }; // WR3 alignment slot
     }
     const rosterSlot = info.slot;
+    if(LAB_DEFENSIVE_FRONTS[cfg.front]&&!['LCB','RCB'].includes(rosterSlot)){
+      return defensePosition(info.physical_slot,info.group,FRONT_TO_ROSTER[cfg.front],side);
+    }
     if (['LDE', 'REDGE', 'LEDGE'].includes(rosterSlot)) return { f: 0.72, l: rosterSlot === 'LEDGE' || rosterSlot === 'LDE' ? -side * 3.6 : side * 3.6 };
     if (rosterSlot === 'LDT') return { f: 0.4, l: 1.15 };
     if (rosterSlot === 'RDT') return { f: 0.4, l: -1.15 };
@@ -272,7 +278,7 @@ export function simulatePassPlay(options = {}) {
     byRole.set(info.roleKey, p);
     (info.team === 'O' ? offense : defense).push(p);
     roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey,
-      ...(cfg.formation!=='singleback_11'?{personnel_position:info.role}: {}) });
+      ...(cfg.formation!=='singleback_11'||cfg.legalAlignment?{personnel_position:info.role,physical_slot:info.physical_slot}: {}) });
   }
   const get = (key) => byRole.get(key);
   const qb = get('O.QB'), rb = get('O.RB'), te = get('O.TE');

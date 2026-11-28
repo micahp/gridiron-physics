@@ -5,15 +5,18 @@ import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay } from './passing.js';
 import { validatePlayInput } from './schema.js';
 import { toResultRecord, reconcileResult } from './results.js';
+import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
 // Contract defensive slots -> the shared roster's alignment slots.
 const DEFENSE_SLOT_TO_ROSTER = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' };
 const OFFENSE_SLOTS = ['QB', 'RB', 'LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'];
 const DEFENSE_SLOTS = ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB', 'NB', 'LCB', 'RCB', 'SS', 'FS'];
 // The shared roster aligns nickel personnel for both nickel over and under.
-const RUSH_FRONT = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel', over: 'over', under: 'under', even: 'even', odd: 'odd', bear: 'bear' };
+const RUSH_FRONT = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel', over: 'over', under: 'under', even: 'even', odd: 'odd', bear: 'bear',
+  ...Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS).map(([k,v])=>[k,v.roster])) };
 
 function defenseSlotToRoster(slot, front) {
+  if(Object.hasOwn(LAB_DEFENSIVE_FRONTS,front))return defensivePhysicalSlot(front,slot);
   if (['even', 'over', 'under'].includes(front) && slot === 'NB') return 'SAM';
   return DEFENSE_SLOT_TO_ROSTER[slot] ?? slot;
 }
@@ -67,11 +70,17 @@ export function scenarioFromCall(call) {
     }
   }
   const rosterFront = RUSH_FRONT[call.defense.front];
-  if (call.offense.family === 'run' && ['odd', 'bear'].includes(rosterFront)) {
+  if (call.offense.family === 'run' && ['odd', 'bear'].includes(rosterFront)&&!Object.hasOwn(LAB_DEFENSIVE_FRONTS,call.defense.front)) {
     throw new RangeError(`run assignment role map is unsupported for ${rosterFront} front`);
   }
   const allowed = roleKeysForFront(rosterFront);
-  const keep = (map) => Object.fromEntries(Object.entries(map).filter(([key]) => allowed.has(key)));
+  const keep = (map) => {
+    if(call.research_playbook_version&&Object.keys(map).some(key=>!allowed.has(key)))
+      throw new Error('lab physical role mapping would discard a player or profile');
+    return Object.fromEntries(Object.entries(map).filter(([key]) => allowed.has(key)));
+  };
+  if(call.research_playbook_version&&new Set(Object.keys(translation(playerIds,true,call.defense.front))).size!==22)
+    throw new Error('lab role mapping is not bijective');
   const common = {
     seed: call.seed,
     ...(call.research_playbook_version==='playbook-lab-v1'?{legalAlignment:true}:{}),

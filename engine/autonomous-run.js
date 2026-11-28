@@ -8,7 +8,7 @@ import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
-import {legalLineOffsets,verifySnapAlignment} from './autonomous/formation-alignment.js';
+import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
 import {transferHeldBall,runPursuitTarget,carriedBallObservation} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
@@ -65,6 +65,10 @@ const DEFENSE = {
     ['LDE', 'DL'], ['LDT', 'DL'], ['RDT', 'DL'], ['RDE', 'DL'],
     ['WILL', 'LB'], ['MIKE', 'LB'],
     ['LCB', 'DB'], ['RCB', 'DB'], ['NB', 'DB'], ['SS', 'DB'], ['FS', 'DB'],
+  ],
+  dime: [
+    ['LDE','DL'],['LDT','DL'],['RDT','DL'],['RDE','DL'],
+    ['MIKE','LB'],['LCB','DB'],['RCB','DB'],['NB','DB'],['DIME','DB'],['SS','DB'],['FS','DB'],
   ],
   odd: [
     ['LDE', 'DL'], ['NT', 'DL'], ['RDE', 'DL'],
@@ -136,7 +140,7 @@ function validateConfig(input) {
   if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
-  if (!['singleback_11','singleback_12','two_back_21'].includes(cfg.formation)) throw new RangeError('unsupported run formation');
+  if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported run formation');
   if (cfg.formation!=='singleback_11'&&cfg.runConcept==='jet_sweep') throw new RangeError('jet requires third WR');
   if (!['inside_zone','power_o','jet_sweep','pitch'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
   if (cfg.runConcept !== 'inside_zone' && !cfg.assignments) throw new RangeError('research run requires assignments');
@@ -214,10 +218,11 @@ function makeSpecs(cfg) {
     if (cfg.runConcept === 'pitch' && role === 'RB') { f = -5.2; l = side * 2.6; }
     // Contract role is an alignment slot, not the player's position. The
     // explicitly declared extra TE/FB occupies the third skill slot.
-    const actual = role==='WR3' && cfg.formation==='singleback_12'?'TE':
-      role==='WR3' && cfg.formation==='two_back_21'?'FB':archetype;
+    const actual=personnelPosition(cfg.formation,role);
     if(role==='WR3'&&actual==='TE'){f=-.35;l=-side*4.1;}
     if(role==='WR3'&&actual==='FB'){f=-3.1;l=side*1.5;}
+    const alternate=alternatePackageOffset(cfg.formation,role,side,false);
+    if(alternate){f=alternate.f;l=alternate.l;}
     add('O', role, actual, f, l, actual);
   }
   if(cfg.legalAlignment){
@@ -232,7 +237,7 @@ function makeSpecs(cfg) {
   return specs;
 }
 
-function defensePosition(role, group, front, side) {
+export function defensePosition(role, group, front, side) {
   if (group === 'DL') {
     if (front === 'odd') {
       return { f: role === 'NT' ? 0.48 : 0.38, l: role === 'NT' ? 0 : role === 'LDE' ? 1.65 : -1.65 };
@@ -252,7 +257,9 @@ function defensePosition(role, group, front, side) {
       ? { LOLB: [-4.1, 3.0], ROLB: [4.1, 3.0], WILL: [-1.35, 3.1], MIKE: [1.15, 3.0] }
       : front === 'bear'
         ? { WILL: [-2.2, 3.0], MIKE: [2.2, 3.0] }
-        : front === 'nickel'
+        : front === 'dime'
+          ? { MIKE:[0,3.4] }
+          : front === 'nickel'
           ? { WILL: [-2.25, 3.0], MIKE: [1.75, 3.0] }
           : { WILL: [-2.4, 3.05], MIKE: [0, 3.05], SAM: [2.4, 3.05] };
     const [l, f] = slots[role];
@@ -261,6 +268,7 @@ function defensePosition(role, group, front, side) {
   if (role === 'LCB') return { f: 6.2, l: 15.6 };
   if (role === 'RCB') return { f: 6.2, l: -15.6 };
   if (role === 'NB') return { f: 4.8, l: 5.5 * side };
+  if(role==='DIME')return {f:5.0,l:-5.5*side};
   if (role === 'SS') return { f: 8.7, l: 5.5 * side };
   return { f: 11.2, l: -2.5 * side };
 }
@@ -353,7 +361,7 @@ export function simulateInsideZone(options = {}) {
     byRole.set(info.roleKey, p);
     (info.team === 'O' ? offense : defense).push(p);
     roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey,
-      ...(cfg.formation!=='singleback_11'?{personnel_position:info.role}: {}) });
+      ...(cfg.formation!=='singleback_11'||cfg.legalAlignment?{personnel_position:info.role,physical_slot:info.slot}: {}) });
   }
   const get = (key) => byRole.get(key);
   const jet = cfg.runConcept === 'jet_sweep', pitch = cfg.runConcept === 'pitch';

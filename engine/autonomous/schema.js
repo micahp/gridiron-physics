@@ -6,7 +6,7 @@
 // credited tackler, completion flag) is rejected rather than ignored, so a
 // caller cannot smuggle a predetermined result into the engine.
 import { validateAssignments } from './assignments.js';
-import {personnelPosition} from './formation-alignment.js';
+import {personnelPosition,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePersonnelPosition} from './formation-alignment.js';
 export const PLAY_SCHEMA = 'gridiron.autonomous-play.v1';
 export const RESULT_SCHEMA = 'gridiron.autonomous-result.v1';
 
@@ -33,6 +33,7 @@ export const FRONT_MAP = {
   even: 'even',
   odd: 'odd',
   bear: 'bear',
+  ...Object.fromEntries(Object.keys(LAB_DEFENSIVE_FRONTS).map(k=>[k,k])),
 };
 
 export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch']);
@@ -124,8 +125,8 @@ export function validatePlayInput(input) {
   if (typeof offense.team !== 'string' || !offense.team.trim()) throw new TypeError('offense.team must be a team abbreviation');
   if (typeof defense.team !== 'string' || !defense.team.trim()) throw new TypeError('defense.team must be a team abbreviation');
   if (offense.team === defense.team) throw new TypeError('offense and defense must be different teams');
-  if (!['singleback_11','singleback_12','two_back_21'].includes(offense.formation))
-    throw new RangeError('unsupported offensive formation/personnel package: singleback_11, singleback_12, two_back_21');
+  if (!OFFENSE_FORMATIONS.includes(offense.formation))
+    throw new RangeError('unsupported offensive formation/personnel package: '+OFFENSE_FORMATIONS.join(', '));
 
   const call = requireObject(offense.call, 'offense.call');
   if(input.research_playbook_version!=null&&input.research_playbook_version!=='playbook-lab-v1')throw new RangeError('unknown research playbook version');
@@ -156,10 +157,10 @@ export function validatePlayInput(input) {
     throw new RangeError('custom passing assignments require the assigned concept');
   }
   if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
-  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept });
+  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front });
   const tasks=Object.values(input.assignments?.offense??{});
   const defenseTasks=Object.values(input.assignments?.defense??{});
-  const research=offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
+  const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
     ||tasks.some(t=>t.rpo_read||t.screen_release||t.rpo_track!=null||['pull_block','mesh_runner'].includes(t.kind)||
       ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
     ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
@@ -190,11 +191,16 @@ export function validatePlayInput(input) {
 
   const lineups = validateLineups(offense.lineup, defense.lineup, dcall);
   if(input.research_playbook_version==='playbook-lab-v1'){
-    if(!['nickel_over','nickel'].includes(dcall.front))throw new RangeError('lab front must have actual nickel alignment; unimplemented front cannot be relabeled');
+    if(!['nickel_over','nickel',...Object.keys(LAB_DEFENSIVE_FRONTS)].includes(dcall.front))throw new RangeError('lab front must have actual physical alignment; unimplemented front cannot be relabeled');
+    if(input.player_evaluation_mode!=='shared_snapshot')throw new RangeError('playbook lab requires shared-snapshot execution');
     if(call.family==='run'&&call.snap_type!=='under_center')throw new RangeError('lab run snap must be under_center');
     if(dcall.run_fit!=null&&dcall.run_fit!=='spill_force')throw new RangeError('lab run fit variation not implemented');
     for(const [slot,id] of Object.entries(lineups.offense))if(input.player_profiles?.[id]?.personnel_position!==personnelPosition(offense.formation,slot))
       throw new TypeError('declared player position incompatible with formation slot: '+slot);
+    if(Object.hasOwn(LAB_DEFENSIVE_FRONTS,dcall.front)){
+      for(const [slot,id] of Object.entries(lineups.defense))if(input.player_profiles?.[id]?.personnel_position!==defensivePersonnelPosition(dcall.front,slot))
+        throw new TypeError('declared defensive position incompatible with front slot: '+slot);
+    }
   }
   const profiles = validateProfiles(input.player_profiles, lineups);
   for (const [id, profile] of profiles) {
