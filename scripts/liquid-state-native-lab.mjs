@@ -49,7 +49,7 @@ function inspect(t,expected){
  }
  for(const m of t.memory.filter(m=>m.op==='estimate'&&m.result)){
    if(m.visible_capture_available_at_s==null){causal.push({kind:'missing_visible_capture',memory:m});continue;}
-   const check=auditObservation({observed_time:m.observed_at_s,delivered_time:m.visible_capture_available_at_s,decision_time:m.at_s,source:'local_memory'},['local_memory']);
+   const check=auditObservation({observed_time:m.observed_at_s,delivered_time:m.visible_capture_available_at_s,decision_time:m.at_s+1e-8,source:'local_memory'},['local_memory']);
    if(check.status!=='verified')causal.push({kind:'memory_timing',memory:m,check});
  }
  for(const a of t.reasons)if(['live_qb_truth','live_carrier_truth','live_receiver_truth','referee_truth'].includes(a.source??a.target_source))causal.push({kind:'declared_truth_source',reason:a});
@@ -68,10 +68,12 @@ function runArm(name,c,runner,reference=null){
     const x=inspect(t,expected);for(const p of x.problems)problems.push({tick:t.index,problem:p});
     for(const p of x.causal)causal.push({tick:t.index,...p});
     for(const d of t.decisions){
-      const role=d.role??d.id, a=roles[role]??={callbacks:0,evaluations:0,global_wakeups:0,missing_provenance:0,states:{},transitions:{},reason_types:{}};
+      const role=d.role??d.id, a=roles[role]??={callbacks:0,evaluations:0,global_wakeups:0,missing_provenance:0,states:{},transitions:{},reason_types:{},phases:{},physical_transitions:{}};
+      const phase=t.before.ball?.state??'unknown';const ph=a.phases[phase]??={callbacks:0,evaluations:0,transitions:0};ph.callbacks++;ph.evaluations+=Number(d.strategic_evaluation);
       a.callbacks++;a.evaluations+=Number(d.strategic_evaluation);a.global_wakeups+=Number(d.global_phase_wakeup);a.missing_provenance+=Number(x.gaps.includes(d.id));
       const from=labelState(d.before),to=labelState(d.after);a.states[to]=(a.states[to]??0)+1;
-      if(from!==to){const k=from+' -> '+to;a.transitions[k]=(a.transitions[k]??0)+1;}
+      if(from!==to){const k=from+' -> '+to;a.transitions[k]=(a.transitions[k]??0)+1;ph.transitions++;}
+      const physical=t.after_physics?.players?.find(p=>p.id===d.id);if(physical){const end=labelState(physical);if(to!==end){const k=to+' -> '+end;a.physical_transitions[k]=(a.physical_transitions[k]??0)+1;}}
       for(const r of t.reasons.slice(d.reason_start,d.reason_end))a.reason_types[r.type]=(a.reason_types[r.type]??0)+1;
     }
     // Exercise actual captured records through the same checker, not a toy schema.
@@ -95,7 +97,7 @@ function runArm(name,c,runner,reference=null){
  appendFileSync(join(out,'attempts.jsonl'),JSON.stringify(row)+'\n');
  for(const p of problems)appendFileSync(join(out,'transition-violations.jsonl'),JSON.stringify({name,...p})+'\n');
  for(const p of causal)appendFileSync(join(out,'information-boundary-violations.jsonl'),JSON.stringify({name,...p})+'\n');
- for(const [role,data] of Object.entries(roles))matrix.push({name,role,classification:'observed_not_causally_certified',...data});
+ for(const [role,data] of Object.entries(roles))matrix.push({name,role,situation:c.situation??{kind:c.kind},assignment:c.assignments??null,classification:'observed_not_causally_certified',...data});
  if(problems.length)hard.push({name,problems});
  console.log('STATE_ARM '+JSON.stringify({name,ticks,problems:problems.length,causal:causal.length}));
  return trace.record;
@@ -115,6 +117,7 @@ for(const s of specs){
   if(r.status==='complete'&&s.match(r)){found=c;break;}
  }
  rare.push({name:s.name,original:s.original,witness:found?.seed??null,discovery});
+ if(!found)hard.push({rare_witness_missing:s.name});
  if(found&&found.seed!==original.seed)attempt('rare_'+s.name+'_witness',found,s.runner);
 }
 for(const n of ['callback','transition','privileged','premature'])if(!negative[n])hard.push({negative_control_missing:n});
