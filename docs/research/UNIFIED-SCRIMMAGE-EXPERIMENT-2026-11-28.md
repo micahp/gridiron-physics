@@ -1,0 +1,54 @@
+# Unified scrimmage experiment v0 — 2026-11-28
+
+Objective: test whether a single live 22-player kernel can execute designed
+inside-zone handoffs, slant-flat dropbacks and RPO give/pass decisions. Preserve
+the split baseline at 2eb603552341868af78b2ce839d63b0c365fe8d1. No LP repin,
+promotion, between-play learning, new playbook breadth or calibration.
+
+## Implementation
+
+`simulateUnifiedScrimmage(input)` validates the unchanged original play
+contract and executes the existing passing kernel generalized to accept run
+assignments. It does not call the rushing executor. The latter still owns the
+default rushing control; the default passing path is also preserved. The
+candidate uses a shared World, native 22-player callback scheduler, snap
+reception, mesh/exchange, route/coverage logic, contact arbitration, carrier
+pursuit and terminal processing. Under-center alignment is taken from the
+existing inside-zone geometry. Zone tracks and named blocks use the same
+controller before/after the exchange; RPO can transition from track blocking to
+pass protection after a pull. Designed gives use the authored aiming gap;
+RPO uses the playside A-gap as its initial aiming landmark. This is an authored
+policy choice, not an inferred NFL distribution. No actual outcome is supplied.
+Return and loose-ball handling use existing code; unresolved cases fail closed.
+
+This is an incremental candidate, not a claim that the legacy split source
+has been removed. Mesh duration and authored alignment differ by snap type;
+the existing RPO key read and unseen-key give control remain. We have not
+demonstrated identical run and RPO blocking geometry, genuine read-option
+recognition by defenders, or a general defender phase machine. Existing
+perception, body contact, tackle/ball control and officiating proxies remain.
+Only 11 personnel, nickel, exact placement and shared-snapshot calls supported.
+Combination blocks and screen release are rejected on this path.
+
+## Preregistered test and stopping rule
+
+Run `node scripts/compare-unified-scrimmage.mjs audit-output/unified-scrimmage --strict`.
+Fixed 192 paired pre-snap calls: three concepts × four shells × two field
+directions × two play sides × four fixed seeds (0,5,19,1042). Compare the same
+call bytes, not a normalized RPO substituted for the run control. Keep every
+attempt, failure, phase time, result, replay hash, and fixed-seed event trace.
+Repeat candidate first seed in every cell. This is a diagnostic panel, not an
+independent holdout and not a statistical rate estimate.
+
+Acceptance requires one World, all 22 callbacks per tick, no input mutation,
+reproducibility, valid ordering, reconciliation and all attempts complete;
+at least one observed intended mechanism in each cell, and both RPO branches
+globally. A legal failed gain or incompletion is not a mechanism failure.
+Report positive yards and completion distributions separately; do not tune
+probabilities to pass. Any structural failure stops promotion. If the
+candidate cannot match baseline structural reliability, diagnose earliest
+failure before adding new concepts. Before adoption, run frozen regression
+parity, independent held-out seeds, named-player and LP reducer integration,
+rating perturbations, and matched NFL distribution evaluation. Current
+research scope deliberately does not adjudicate comprehensive penalties,
+under-center articulated exchanges or all missed-snap recoveries.

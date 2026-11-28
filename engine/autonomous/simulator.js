@@ -141,3 +141,23 @@ export function simulateAutonomousPlay(input) {
   record.diagnostics.reconciliation = reconcileResult(record);
   return record;
 }
+
+
+/** Research-only alternate executor. Same validated pre-snap call, one World,
+ * one controller scheduler and one adjudication loop for all three concepts.
+ * Default simulateAutonomousPlay remains the split-executor control.
+ */
+export function simulateUnifiedScrimmage(input) {
+  const call=validatePlayInput(input);
+  if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
+      (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
+      (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
+    throw new RangeError('unified experiment accepts assigned inside zone or assigned quick pass/RPO only');
+  // Reuse the contract-slot scenario conversion, never dispatch to run loop.
+  const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
+  const execution=simulatePassPlay({...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type});
+  const record=toResultRecord(call,execution);
+  record.diagnostics.scrimmage_kernel='unified-scrimmage-v0';
+  record.diagnostics.reconciliation=reconcileResult(record);
+  return record;
+}

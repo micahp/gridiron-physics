@@ -30,10 +30,10 @@ const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation', 'legalAlignment',
   'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
-const RUN_GAP_LATERAL = {
+export const RUN_GAP_LATERAL = Object.freeze({
   backside_c: -2.65, backside_b: -1.68, backside_a: -0.58,
   play_side_a: 0.58, play_side_b: 1.68, play_side_c: 2.65,
-};
+});
 const RATING_NAMES = new Set([
   'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'THA',
   'FMV', 'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT',
@@ -287,6 +287,12 @@ function ratingProfile(spec, cfg) {
     alat: base.alat * (0.82 + 0.0036 * (r.AGI ?? 60)),
   };
   return { r, physics };
+}
+
+// Alignment facts shared with the experimental scrimmage kernel. No execution.
+export function insideZoneInitialOffsets(options = {}) {
+  const cfg = validateConfig({...options,legalAlignment:false});
+  return Object.fromEntries(makeSpecs(cfg).map(p=>[p.roleKey,{f:p.f,l:p.l}]));
 }
 
 export function createInsideZoneRoster(options = {}) {
