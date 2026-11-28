@@ -4,7 +4,9 @@
 
 **Status: ACTIVE, supersedes previous "next task" guidance in older roadmaps, handoffs and research reports.** Historical results and safety rules remain valid. Applies to Gridiron Physics and Legendary Picks simulation, NFL movement, ratings and evaluation research.
 
-**North star:** Starting with *only allowed information available at a declared decision time*, generate plausible player movement and football decisions, resolve or estimate interactions using the **simplest sufficient established mechanism**, and reproduce **observed NFL trajectories, play outcomes, possessions, and game distributions** better than strong, cheaper baselines. A convincing replay is not a predictive result.
+**North star (updated 2026-11-28):** Starting with *only allowed information available at a declared decision time*, generate plausible player movement and football decisions, resolve or estimate interactions using the **simplest sufficient established mechanism**, and evaluate **NFL physical/behavioral reference distributions, play outcomes, possessions, and game distributions** against strong, cheaper baselines. A convincing replay is not a predictive result. Exact historical trajectories are not required in prospective autonomous simulation.
+
+> **2026-11-28 autonomous baseline clarification:** Follow the [normative baseline decision](AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative). Within-play perception and memory remain required; between-play learning is excluded. Neutral NFL Simulation is the target, with All-Pro only a qualitative reference. The tracking benchmarks and exact-coordinate metrics below remain valid for their separately labeled historical/conditional movement research; they are not mandatory autonomous game acceptance gates. Preserve historical evidence and all no-leakage, legality and integration guardrails.
 
 ## Direction change
 

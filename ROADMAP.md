@@ -7,6 +7,10 @@
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
+## Autonomous baseline decision — 2026-11-28
+
+The [normative Stage One baseline](docs/AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative) controls new autonomous football work: target neutral NFL Simulation (All-Pro qualitative reference), retain within-play perception and memory, exclude between-play learning, and evaluate tracking-derived plausibility/distributions rather than require exact historical paths. B0 frozen executor → B1 shared perception candidate → B2 rating-dependent decisions → B3 calibrated NFL Simulation → optional B4 difficulty sensitivity. Close open causal/legality regressions and verify real game integration before calibration claims. Older motion-research milestones and their trajectory scores are preserved as separate research evidence, not prerequisites for a plausible autonomous game.
+
 ## Latest E1/OOB decisions — 2026-10-24
 
 - **E1 research viewer checkpoint accepted:** [Gridiron `f2a00a09`](https://github.com/micahp/gridiron-physics/commit/f2a00a0973e901c7590220cd569dde80cdf6245c) now pins LP `641e1b2e` and validates the `clock_clamped_plays` summary; agent reports 25 Node passes, E0a regression and 10 headless fixture renders. LP defects A/B/C + play IDs remain and must be fixed before final research-contract acceptance; then Gridiron repins to **new repair SHA**. No complete-game or 3D claim.

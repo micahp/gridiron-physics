@@ -2,6 +2,10 @@
 
 Scope: source-reviewed Gridiron research `1e69031d018889c69874043ee7698c69e5d727f0`, LP integration `f766b5550f6174636ff1fc1d135a3cd86237e07b`, LP dev model handbook `eb6774794fe6a20319caa5352a890f30306cf0f9`. No policy fixes during sweep; no LP repin, host batch or production work. Latest CI [46163972557](https://github.com/micahp/gridiron-physics/actions/runs/46163972557): broad passing regression passed (fumble witness seed 27, 28 attempts); possession support fails on original run seed 19 at line 73, not the pass/interception contracts. Man audit 369 exact-truth steering decisions, 34 occluded, no delivered receiver estimates; zero zone negative-control decisions. Keep all original failures and pin witnesses only in closure stage.
 
+## Baseline scope decision — 2026-11-28
+
+Apply the [normative autonomous simulation baseline](../AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative) to Q1–Q15. Between-play learning is excluded, not a new closure item. Within-play perception/memory and rating-dependent plausible decisions remain in scope. All-Pro is a qualitative reference; neutral NFL Simulation is the calibrated target. Q15 evaluates plausible physical/behavioral distributions and real play/drive/game outcomes, not exact historical trajectory matching. Preserve the original failure evidence, strict P0 legality/causality requirements, and Q14 full-game integration gates. This scope change closes no existing findings and is not evidence of a calibrated preset.
+
 ## Consolidated closure queue
 
 P0 is game legality or broken causal contract; P1 behavior realism/information boundary; P2 calibration/completeness. Source-confirmed does not mean runtime-reproduced.
