@@ -16,7 +16,7 @@ import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, retroDecisionInterval } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
 import { makeLiveProgressTracker } from './live-progress.js';
-import { nextRecoveryAttempt } from './contact-attempts.js';
+import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
 
 export function pruneExitedContactAttempts(attempted, activePlayerIds) {
   const active = new Set(activePlayerIds);
@@ -34,11 +34,10 @@ export function receivingAssignmentActive(task, released, engaged = false) {
   return task?.kind === 'route' && !engaged && (!task.check_release || released === true);
 }
 
-// Coverage defenders cannot intentionally play a pass before their controller
-// has recognized it. Rushers retain the existing separate line-tip path;
-// accidental body impacts are not yet modeled by this eligibility check.
+// Any assigned defender needs a delivered flight cue to intentionally
+// contest. Accidental body impacts are handled separately by physics.
 export function coverageContestActive(task, recognized) {
-  return !task || task.kind === 'rush' || recognized === true;
+  return !task || recognized === true;
 }
 
 export function compareBallContact(a, b) {
@@ -396,6 +395,7 @@ export function simulatePassPlay(options = {}) {
   let activePhysicalOpportunities = new Map();
   let attemptedReceiverContacts = new Set();
   let attemptedDefenderContacts = new Set();
+  const attemptedBodyTips=new Set();
   let currentPhysicalOpportunityId = null;
   let physicalOpportunitySequence = 0;
   const contestDiagnostics = cfg.contestDiagnostics ? { throws: [], by_player: {} } : null;
@@ -559,7 +559,7 @@ export function simulatePassPlay(options = {}) {
     const e = W.engagements.find((x) => x.a === d || x.b === d);
     if (!e) return;
     const blocker = e.a === d ? e.b : e.a;
-    if (blocker.team === d.team) return;
+    if (cfg.assignments ? blocker.team===d.team : blocker.team!=='O') return;
     if (!sharedSnapshot) {
       if (cfg.assignments) {
         if (shedDue(d, e, blocker)) W.disengage(e, d);
@@ -746,6 +746,7 @@ export function simulatePassPlay(options = {}) {
     resolveAttempt = null;
     attemptedReceiverContacts = new Set();
     attemptedDefenderContacts = new Set();
+    attemptedBodyTips.clear();
     activeContactOpportunities = new Map();
     activePhysicalOpportunities = new Map();
     currentPhysicalOpportunityId = null;
@@ -995,7 +996,7 @@ export function simulatePassPlay(options = {}) {
     const geometricCandidates = catchCandidates();
     const candidates = geometricCandidates.filter(({player:p,planar}) => {
       const eligible = !cfg.assignments || (p.team === 'O'
-        ? p.ai.receiverBallRecognized === true : p.ai.ballContestRecognized === true);
+        ? p.ai.receiverBallRecognized === true : coverageContestActive(cfg.assignments.defense[p.slot],p.ai.ballContestRecognized));
       if (!eligible) W.auditDecision?.(p.team==='D'?'coverage_contact_rejected':'receiver_contact_rejected',{player_id:p.id,role:p.roleKey,
         planar_yards:planar,ball_z:W.ball.z,reason:'pass_not_recognized'});
       return eligible;
@@ -1425,7 +1426,8 @@ export function simulatePassPlay(options = {}) {
         setIntent(d, 'contain the passer', 'rush while preserving outside leverage');
       }
       d.dv = seek(d, target, 1, 22);
-      d.face = Math.atan2(target.y - d.p.y, target.x - d.p.x);
+      const faceTarget=cfg.assignments?target:qb.p;
+      d.face = Math.atan2(faceTarget.y - d.p.y, faceTarget.x - d.p.x);
       if (d2(d, qb) < d.r + qb.r + 0.2) {
         if (sharedSnapshot) {
           // Resolve a same-tick sack after all player decisions, before the
@@ -1489,7 +1491,7 @@ export function simulatePassPlay(options = {}) {
       phase, carrier_since_s: carrierSince, reaction_delay_s: delay,
       target_source: 'delivered_carrier_estimate', estimate: visibleEstimate,
       lead_seconds: leadScale, target_m: target });
-    setIntent(p, phase === 'turnover_return' ? 'pursue the returner' : 'pursue the carrier',
+    setIntent(p, phase === 'turnover_return' ? 'pursue the returner' : phase==='fumble_return'?'pursue the fumble returner':'pursue the carrier',
       'close from the delayed observed carrier position');
   }
 
@@ -1563,7 +1565,8 @@ export function simulatePassPlay(options = {}) {
         p.ai.blockOn = d;
         const target = observed ? leadEstimate(observed,0.12) : lead(p,d,0.12);
         p.dv = seek(p, target, 0.9, 14);
-        p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
+        const faceTarget=cfg.assignments?target:d.p;
+        p.face = Math.atan2(faceTarget.y - p.p.y, faceTarget.x - p.p.x);
         engageBlocker(p, d);
       } else {
         const area = cfg.assignments?.offense[p.slot]?.protection_area;
@@ -1988,9 +1991,28 @@ export function simulatePassPlay(options = {}) {
     W.event('whistle', { reason, ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD }, time: W.t });
   }
 
-  function trackLive() {
+  function trackLive(previousAir=null,previousPlayers=null) {
     const b = W.ball;
     if (b.state === 'air') {
+      if(cfg.assignments){
+        const from=previousAir??{x:b.x,y:b.y,z:b.z};
+        const hits=W.players.filter(p=>!p.down&&p!==b.thrower)
+          .map(p=>({p,hit:sweptBodyBallContact(from,b,p,previousPlayers?.get(p.id)??p.p)}))
+          .filter(x=>x.hit);
+        pruneExitedContactAttempts(attemptedBodyTips,new Set(hits.map(x=>x.p.id)));
+        const tip=hits.filter(({p})=>!attemptedBodyTips.has(p.id)&&
+          (p.team==='O'?p.ai.receiverBallRecognized!==true||!receivingAssignmentActive(cfg.assignments.offense[p.slot],p.ai.protectionReleased,!!p.engaged)
+            :p.ai.ballContestRecognized!==true))
+          .sort((a,b)=>a.hit.fraction-b.hit.fraction||a.p.id.localeCompare(b.p.id))[0];
+        if(tip){
+          attemptedBodyTips.add(tip.p.id);
+          const hit=tip.hit;
+          Object.assign(b,{x:hit.x,y:hit.y,z:hit.z});
+          W.event('pass_body_tip',{player_id:tip.p.id,contact_height_m:hit.z,contact_distance_m:hit.planar_m});
+          knockDown(tip.p);
+          return;
+        }
+      }
       recordAirborneReachability();
       if (!resolveAttempt && b.z <= 2.4 && b.vz < 0) resolveAttempt = true;
       if (resolveAttempt) resolveContest();
@@ -2091,13 +2113,15 @@ export function simulatePassPlay(options = {}) {
       collectingCallbackEvents = true;
       try { brains(player); } finally { collectingCallbackEvents = false; }
     } : brains;
+    const priorAir=cfg.assignments&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
+    const priorPlayers=priorAir?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     W.step(physicsDt, tickBrains, resolveTickActions);
     for (const row of activeBlock.values()) {
       row.minDefF = Math.min(row.minDefF, fOf(row.defender));
       row.maxDefF = Math.max(row.maxDefF, fOf(row.defender));
     }
     recoverFumble();
-    trackLive();
+    trackLive(priorAir,priorPlayers);
     const liveActor = carrier ?? W.ball.holder;
     const livePosition = liveActor?.p ?? { x: W.ball.x, y: W.ball.y };
     const secondsWithoutProgress = progress.observe({ time: W.t, ...livePosition,

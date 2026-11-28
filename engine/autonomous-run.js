@@ -562,6 +562,21 @@ export function simulateInsideZone(options = {}) {
     if (rand() < rate * DT) W.disengage(e, d);
   }
 
+  // Keep the named responsibility; move its center with observed adjacent
+  // blockers. Missing or inconsistent sightlines retain the authored gap.
+  function observedGapCenter(lane) {
+    if(!cfg.assignments)return lane;
+    const pairs=lane>0?(lane<1?['C','LG']:lane<2?['LG','LT']:['LT','TE'])
+      :(lane>-1?['C','RG']:lane>-2?['RG','RT']:['RT','TE']);
+    const inner=roleMemory.read(rb,get('O.'+pairs[0]),'rb-front',{maxDistance:12*YD});
+    const outer=pairs[1]==='TE'&&Math.sign(lane)!==side?null:
+      roleMemory.read(rb,get('O.'+pairs[1]),'rb-front',{maxDistance:12*YD});
+    if(!inner||!outer)return lane;
+    const l=(inner.position.y/YD-cfg.ballY)*dir,other=(outer.position.y/YD-cfg.ballY)*dir;
+    if((other-l)*Math.sign(lane)<=0)return lane;
+    return clamp((l+other)/2,lane-.55,lane+.55);
+  }
+
   function laneScores() {
     const currentL = lOf(rb);
     // Read the spaces between linemen (A/B/C tracks), not the blocker centers.
@@ -570,12 +585,13 @@ export function simulateInsideZone(options = {}) {
     const seenOffense=cfg.assignments?roleMemory.players(rb,offense.filter(q=>q!==rb&&q!==qb),'rb-front',{maxDistance:12*YD}).map(x=>({p:x.estimate.position,down:x.estimate.down})):offense;
     const auditScores = W.auditDecision ? [] : null;
     const scored = lanes.map((lane) => {
+      const center=observedGapCenter(lane);
       let threat = 0, support = 0;
       for (const q of seenDefense) {
         if (q.down) continue;
         const forward = fOf(q) - fOf(rb);
         if (forward < -0.65 || forward > 4.4) continue;
-        const lateral = Math.abs(lOf(q) - lane);
+        const lateral = Math.abs(lOf(q) - center);
         if (lateral > 2.2) continue;
         const blockFactor = q.engaged?.team === 'O' ? 0.24 : 1;
         threat += Math.max(0, 1 - lateral / 2.2) * Math.max(0.18, 1 - Math.max(0, forward - 2.2) / 3.8) * blockFactor;
@@ -587,14 +603,14 @@ export function simulateInsideZone(options = {}) {
         const supported=cfg.assignments?seenDefense.some(d=>d2(q,d)<1.0):q.engaged?.team==='D';
         if(!supported)continue;
         const forward = fOf(q) - fOf(rb);
-        if (forward >= -0.5 && forward <= 3.5 && Math.abs(lOf(q) - lane) < 2.0) support += 1;
+        if (forward >= -0.5 && forward <= 3.5 && Math.abs(lOf(q) - center) < 2.0) support += 1;
       }
-      const cutCost = Math.abs(lane - currentL) * (0.60 - (rb.R.AGI ?? 60) * 0.0021);
+      const cutCost = Math.abs(center - currentL) * (0.60 - (rb.R.AGI ?? 60) * 0.0021);
       const readSkill = 0.78 + (rb.R.BCV ?? 60) * 0.003;
       const playsideBias = -side * lane * 0.16;
       const aimingCost = rb.ai.aimingLane == null ? 0 : Math.abs(lane - rb.ai.aimingLane) * 0.55;
       const score = threat * 1.9 * readSkill - support * 0.58 + cutCost + playsideBias + aimingCost;
-      if (auditScores) auditScores.push({ lane, gap: auditGap(lane, side), threat, support,
+      if (auditScores) auditScores.push({ lane, observed_center_yards:center, gap: auditGap(lane, side), threat, support,
         cutCost, readSkill, playsideBias, aimingCost, score });
       return { lane, score };
     }).sort((a, b) => a.score - b.score || Math.abs(a.lane - side * 1.15) - Math.abs(b.lane - side * 1.15));
@@ -695,7 +711,7 @@ export function simulateInsideZone(options = {}) {
     const seenCarrier=cfg.assignments?roleMemory.read(p,carrier,'recovered-carrier:'+carrierSince):null;
     if(cfg.assignments&&!seenCarrier){scanForObservation(p);setIntent(p,'locate recovered carrier','acquire visible possession cue');return;}
     if (p.team !== carrier.team) {
-      if(p.engaged){tryShed(p);if(p.engaged){const local=unit(p.engaged.p.x-p.p.x,p.engaged.p.y-p.p.y);
+      if(cfg.assignments&&p.engaged){tryShed(p);if(p.engaged){const local=unit(p.engaged.p.x-p.p.x,p.engaged.p.y-p.p.y);
         p.dv={x:local.x*1.65,y:local.y*1.65};setIntent(p,'shed return block','resolve local contact');return;}}
       p.dv = seek(p, seenCarrier?leadEstimate(seenCarrier,.18):lead(p, carrier, 0.18), 0.96, 18);
       setIntent(p, 'pursue the fumble returner', 'close on the current carrier and attempt a tackle');
@@ -834,13 +850,14 @@ export function simulateInsideZone(options = {}) {
     }
     const lane = cfg.assignments ? (p.ai.lane ?? p.ai.aimingLane ?? side * 0.58)
       : legacyLane;
-    const target = {x:p.p.x+dir*(press?1.25:2.1)*YD,y:(cfg.ballY+dir*lane)*YD};
+    const gapCenter=observedGapCenter(lane);
+    const target = {x:p.p.x+dir*(press?1.25:2.1)*YD,y:(cfg.ballY+dir*gapCenter)*YD};
     const dv = seek(p,target,1,6.6);
     p.dv = dv;
     W.auditDecision?.('rb_steering', { player_id: p.id, phase: press ? 'press' : 'cut_read',
       assigned_gap: p.ai.playAssignment?.aiming_gap ?? null,
       selected_lane: p.ai.lane ?? null, selected_gap: auditGap(p.ai.lane ?? lane, side),
-      applied_lane: lane, applied_gap: auditGap(lane, side), target_m: { ...target },
+      applied_lane: lane, observed_center_yards:gapCenter, applied_gap: auditGap(lane, side), target_m: { ...target },
       desired_velocity_mps: { ...dv }, forward_yards: forward, near_defender_id: threat?.id ?? null });
     setIntent(p, 'run through selected inside-zone lane', `press ${cfg.assignments ? auditGap(lane,side).replaceAll('_',' ') : laneLabel(p.ai.lane ?? lane,side)} and react to the nearest fit`);
   }
@@ -896,7 +913,8 @@ export function simulateInsideZone(options = {}) {
       p.ai.blockOn = d;
       const target=seen?leadEstimate(seen,.32):lead(p,d);
       p.dv = seek(p, target, p.info.group === 'WR' ? 0.92 : 0.82, 10);
-      p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
+      const faceTarget=cfg.assignments?target:d.p;
+      p.face = Math.atan2(faceTarget.y - p.p.y, faceTarget.x - p.p.x);
       setIntent(p, p.ai.assignment, `target live ${d.slot} at current leverage`);
       engageBlocker(p, d);
     }
