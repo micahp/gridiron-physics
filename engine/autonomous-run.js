@@ -6,7 +6,7 @@ import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling } from './autonomous/carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
@@ -426,6 +426,7 @@ export function simulateInsideZone(options = {}) {
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
   const fumbleRecoveryAttempts = new Set();
+  let looseBallRuling = null;
   let lastInBounds = { x: ballAtSnap.x, y: ballAtSnap.y };
   let lastCarrierX = null;
   let maxForward = null;
@@ -1178,6 +1179,7 @@ export function simulateInsideZone(options = {}) {
       setIntent(rb, 'press inside-zone aiming point', 'secure handoff and read the first-level front');
     }
     tickRunnerLane = rb.ai.lane ?? null;
+    const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     W.step(DT, (p) => {
       collectingBrains = true;
       try {
@@ -1211,7 +1213,18 @@ export function simulateInsideZone(options = {}) {
       row.minDefF = Math.min(row.minDefF, fOf(row.defender));
       row.maxDefF = Math.max(row.maxDefF, fOf(row.defender));
     }
-    recoverFumble();
+    // Detect a loose-ball exit before any recovery attempt at the endpoint.
+    if(cfg.exactLegalPlacement && !terminal && fumble && !fumbleRecovery &&
+        fumble.fumbler.team==='O' && W.ball.state==='loose') {
+      const ruling=looseFumbleBoundaryRuling(previousLoose??fumble.spot,W.ball,fumble.spot,dir);
+      if(ruling){
+        looseBallRuling={...ruling,fumbler_id:fumble.fumbler.id,forced_by_id:fumble.forcedBy.id};
+        W.event('loose_ball_boundary_ruling',looseBallRuling);
+        finish('fumble_out_of_bounds',{x:ruling.boundary.x*YD,y:ruling.boundary.y*YD});
+        W.ball.state='dead';
+      }
+    }
+    if(!terminal)recoverFumble();
     trackForwardProgress();
     if (!terminal && !tackle && carrier) {
       for (const tackler of W.players) {
@@ -1284,6 +1297,7 @@ export function simulateInsideZone(options = {}) {
     events: W.events,
     terminal: terminal ? { ...terminal, yards_gained: yardsGained, touchdown: terminal.reason === 'touchdown' } : null,
     resolved: !!terminal, carrier_id: carrier?.id ?? null, possession_team: possession,
+    ...(looseBallRuling ? {loose_ball_ruling:looseBallRuling} : {}),
     fumble: fumble && fumbleRecovery ? {
       fumbler_id: fumble.fumbler.id, forced_by_id: fumble.forcedBy.id,
       fumble_spot: { x: fumble.spot.x / YD, y: fumble.spot.y / YD },

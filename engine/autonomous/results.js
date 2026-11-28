@@ -29,6 +29,7 @@ export function toResultRecord(call, run) {
     is_touchdown: reason === 'touchdown',
     turnover,
     fumble,
+    ...(run.loose_ball_ruling ? {loose_ball_ruling:run.loose_ball_ruling} : {}),
     final_ball_spot: call.situation.legal_placement_version === 'exact-legal-placement-v1'
       ? {x_yards:spot.x,y_yards:spot.y}
       : { x_yards: round(spot.x), y_yards: round(spot.y) },
@@ -173,7 +174,7 @@ export function reconcileResult(record) {
   if(result&&result.is_touchdown!==(result.event==='touchdown'))problems.push('touchdown flag disagrees with terminal');
   if(result?.is_touchdown&&!events.some(e=>e.type==='touchdown'))problems.push('touchdown result without scoring event');
   const acquired=events.filter(e=>['catch','interception','fumble_recovery'].includes(e.type)).at(-1);
-  if(result&&acquired&&result.carrier_id!==(acquired.recoverer_id??acquired.player_id))
+  if(result&&acquired&&!result.loose_ball_ruling&&result.carrier_id!==(acquired.recoverer_id??acquired.player_id))
     problems.push('last possession acquisition disagrees with result carrier');
   if(result?.carrier_id){
     const actor=trajectory.roster.find(p=>p.id===result.carrier_id);
@@ -184,6 +185,15 @@ export function reconcileResult(record) {
   if (result?.event === 'tackle' && tackles.length === 0) problems.push('tackle result without a tackle event');
   if (result?.event === 'tackle' && tackles.length && !(result.carrier_id && tackles[0].on === result.carrier_id)) {
     problems.push('tackle event carrier disagrees with the result carrier');
+  }
+  if(result?.loose_ball_ruling){
+    const fact=result.loose_ball_ruling;
+    const releases=events.filter(e=>e.type==='fumble');
+    const rulings=events.filter(e=>e.type==='loose_ball_boundary_ruling');
+    if(result.event!=='fumble_out_of_bounds'||result.carrier_id!==null||result.fumble||
+       releases.length!==1||rulings.length!==1||events.some(e=>e.type==='fumble_recovery')||
+       releases[0].fumbler_id!==fact.fumbler_id||rulings[0].kind!==fact.kind)
+      problems.push('loose fumble boundary evidence inconsistent');
   }
   if (result?.fumble) {
     const forced = events.find((e) => e.type === 'fumble');

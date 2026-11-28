@@ -64,3 +64,19 @@ for(const dir of [1,-1]){
  assert.equal(establishedOffenseDeadBallRuling('tackle',b,dir).reason,'tackle');
  assert.equal(establishedOffenseDeadBallRuling('sack',a,dir).reason,'safety');
 }
+
+import { looseFumbleBoundaryRuling } from '../engine/autonomous/carrier-rulings.js';
+for(const dir of [1,-1]){
+ const x=y=>(dir===1?y:100-y)*YD;
+ const release={x:x(50),y:FIELD_W-1};
+ const before={x:x(52),y:FIELD_W-.1};
+ const after={x:x(54),y:FIELD_W+.1};
+ let r=looseFumbleBoundaryRuling(before,after,release,dir);
+ assert.equal(r.kind,'retained');assert.equal(r.legal_x_yards,50);
+ r=looseFumbleBoundaryRuling({x:x(48),y:FIELD_W-.1},{x:x(46),y:FIELD_W+.1},release,dir);
+ assert.equal(r.kind,'retained');assert.ok(Math.abs(r.legal_x_yards-(dir===1?47:53))<1e-8);
+ r=looseFumbleBoundaryRuling({x:x(109),y:2},{x:x(111),y:2},release,dir);
+ assert.equal(r.kind,'touchback');assert.equal(r.restart_yardline_100,80);
+ r=looseFumbleBoundaryRuling({x:x(-9),y:2},{x:x(-11),y:2},release,dir);
+ assert.equal(r.kind,'safety');
+}

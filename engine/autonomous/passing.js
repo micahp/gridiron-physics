@@ -15,7 +15,7 @@ import { routeOffsets } from '../routes.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling } from './carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
 
@@ -404,6 +404,7 @@ export function simulatePassPlay(options = {}) {
   const contestDiagnostics = cfg.contestDiagnostics ? { throws: [], by_player: {} } : null;
   let sack = null, tackle = null, terminal = null, fumble = null, fumbleRecovery = null;
   const fumbleRecoveryAttempts = new Set();
+  let looseBallRuling = null;
   let pendingPass = null, pendingThrowaway = false;
   const pendingSackCandidates = new Set();
   const pendingBlockRequests = new Map();
@@ -2113,12 +2114,24 @@ export function simulatePassPlay(options = {}) {
     } : brains;
     const priorAir=cfg.assignments&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     const priorPlayers=priorAir?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
+    const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     W.step(physicsDt, tickBrains, resolveTickActions);
     for (const row of activeBlock.values()) {
       row.minDefF = Math.min(row.minDefF, fOf(row.defender));
       row.maxDefF = Math.max(row.maxDefF, fOf(row.defender));
     }
-    recoverFumble();
+    // Detect a loose-ball exit before any recovery attempt at the endpoint.
+    if(cfg.exactLegalPlacement && !terminal && fumble && !fumbleRecovery &&
+        fumble.fumbler.team==='O' && !interceptionPossession && W.ball.state==='loose') {
+      const ruling=looseFumbleBoundaryRuling(previousLoose??fumble.spot,W.ball,fumble.spot,dir);
+      if(ruling){
+        looseBallRuling={...ruling,fumbler_id:fumble.fumbler.id,forced_by_id:fumble.forcedBy.id};
+        W.event('loose_ball_boundary_ruling',looseBallRuling);
+        finish('fumble_out_of_bounds',{x:ruling.boundary.x*YD,y:ruling.boundary.y*YD});
+        W.ball.state='dead';
+      }
+    }
+    if(!terminal)recoverFumble();
     trackLive(priorAir,priorPlayers);
     const liveActor = carrier ?? W.ball.holder;
     const livePosition = liveActor?.p ?? { x: W.ball.x, y: W.ball.y };
@@ -2219,6 +2232,7 @@ export function simulatePassPlay(options = {}) {
       no_progress_limit_seconds: NO_PROGRESS_SECONDS },
     tackle_id: terminal && (terminal.reason === 'tackle' || terminal.reason === 'sack') ? tackle?.tackler.id ?? null : null,
     sack_id: sack?.defender.id ?? null,
+    ...(looseBallRuling ? {loose_ball_ruling:looseBallRuling} : {}),
     fumble: fumble && fumbleRecovery ? {
       fumbler_id: fumble.fumbler.id, forced_by_id: fumble.forcedBy.id,
       fumble_spot: { x: fumble.spot.x / YD, y: fumble.spot.y / YD },

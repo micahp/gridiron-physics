@@ -2,7 +2,7 @@
 // observed by spatial-sensors; this module selects the legal terminal proxy.
 // No AI inputs, tackle/contact decisions, or own-end-zone impetus inference.
 import { FIELD_W, YD } from '../constants.js';
-import { senseBallPlanes } from './spatial-sensors.js';
+import { senseBallPlanes, boundaryCrossings } from './spatial-sensors.js';
 
 export function heldBallBoundaryRuling(previous, current, direction) {
   if (![-1,1].includes(direction)) throw new RangeError('invalid carrier direction');
@@ -34,4 +34,23 @@ export function establishedOffenseDeadBallRuling(reason, spot, direction) {
     return {reason:'safety',spot:{...spot,x:ownGoal}};
   }
   return {reason,spot};
+}
+
+// Rule 8-7-3, 11-5, 11-6. Only established snap-offense possession
+// with no subsequent loose-ball impetus is admitted here. The sensor
+// measures the crossing; the legal placement may be the earlier release.
+export function looseFumbleBoundaryRuling(previous,current,release,direction) {
+  if(![-1,1].includes(direction))throw new RangeError('invalid fumble direction');
+  const crossing=boundaryCrossings(previous,current)[0];
+  if(!crossing)return null;
+  const own=direction===1?0:100*YD, goal=direction===1?100*YD:0;
+  const forward=(crossing.at.x-release.x)*direction>0;
+  const ownEnd=(crossing.at.x-own)*direction<=0;
+  const opponentEnd=(crossing.at.x-goal)*direction>=0;
+  const releasedOwn=(release.x-own)*direction<=0;
+  const kind=ownEnd||releasedOwn?'safety':opponentEnd?'touchback':'retained';
+  const placement=kind==='safety'?own:kind==='touchback'?goal:forward?release.x:crossing.at.x;
+  return {kind,release:{x:release.x/YD,y:release.y/YD},
+    boundary:{kind:crossing.kind,fraction:crossing.fraction,x:crossing.at.x/YD,y:crossing.at.y/YD},
+    legal_x_yards:placement/YD,impetus:'fumbler',restart_yardline_100:kind==='touchback'?80:null};
 }
