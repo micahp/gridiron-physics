@@ -184,20 +184,31 @@ export class World {
   }
 
   // ------------------------------------------------------------ blocks
-  engage(blocker, defender) {
-    if (blocker.engaged || defender.engaged || blocker.down || defender.down) return;
-    if (defender.shedCD > 0 || blocker.shedCD > 0) return;
+  engage(blocker, defender, { combination = false } = {}) {
+    if (blocker.engaged || blocker.down || defender.down || blocker===defender) return false;
+    if (defender.shedCD > 0 || blocker.shedCD > 0) return false;
+    const links=this.engagements.filter(e=>e.a===defender||e.b===defender);
+    if(defender.engaged){
+      // Exactly two distinct offensive blockers may share one defensive
+      // target, only from an explicit coordinated engagement request.
+      if(!combination||blocker.team!=='O'||defender.team!=='D'||links.length!==1||
+        links[0].b!==defender||links[0].a.team!=='O'||
+        Math.hypot(blocker.p.x-defender.p.x,blocker.p.y-defender.p.y)>blocker.r+defender.r+.15)return false;
+    }
     blocker.engaged = defender;
-    defender.engaged = blocker;
+    if(!defender.engaged)defender.engaged = blocker;
     this.engagements.push({ a: blocker, b: defender, t0: this.t });
+    return true;
   }
 
   disengage(e, shedder) {
-    e.a.engaged = null;
-    e.b.engaged = null;
-    e.a.shedCD = 0.7;
-    e.b.shedCD = 0.35;
+    if(!e||!this.engagements.includes(e))return;
     this.engagements = this.engagements.filter((x) => x !== e);
+    const next=p=>{const link=this.engagements.find(x=>x.a===p||x.b===p);return link?(link.a===p?link.b:link.a):null;};
+    e.a.engaged=next(e.a);
+    e.b.engaged=next(e.b);
+    if(!e.a.engaged)e.a.shedCD = 0.7;
+    if(!e.b.engaged)e.b.shedCD = 0.35;
     if (shedder) {
       // swim/rip: a lateral burst past the blocker's shoulder
       const other = shedder === e.a ? e.b : e.a;
@@ -243,7 +254,7 @@ export class World {
   // ----------------------------------------------------------- tackles
   wrap(tackler, carrier, opts = {}) {
     if (this.wraps.some((w) => w.tackler === tackler)) return;
-    if (tackler.engaged) this.disengage(this.engagements.find((e) => e.a === tackler || e.b === tackler));
+    if (tackler.engaged) for(const e of this.engagements.filter(e=>e.a===tackler||e.b===tackler))this.disengage(e);
     const w = { tackler, carrier, t0: this.t, fall: opts.fall ?? 0.45, target: opts.target || null, done: false };
     // perfectly inelastic hit at the moment of the wrap: shared momentum
     const M = tackler.m + carrier.m;
@@ -298,7 +309,7 @@ export class World {
       if (a.down) continue;
       for (let j = i + 1; j < P.length; j++) {
         const b = P[j];
-        if (b.down || a.engaged === b) continue;
+        if (b.down || a.engaged === b || b.engaged === a) continue;
         const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y;
         const R = a.r + b.r;
         const d2 = dx * dx + dy * dy;

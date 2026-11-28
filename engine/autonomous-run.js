@@ -306,6 +306,7 @@ export function simulateInsideZone(options = {}) {
   const originalEvent = W.event.bind(W);
   const callbackEvents = [];
   const pendingEngagements = [];
+  const pendingComboReleases=new Map();
   const pendingSheds = new Map();
   const shedDeadlines = new WeakMap();
   const shedOrdinals = new Map();
@@ -380,11 +381,12 @@ export function simulateInsideZone(options = {}) {
   const activeBlock = new Map();
   const originalEngage = W.engage.bind(W);
   const originalDisengage = W.disengage.bind(W);
-  W.engage = (a, b) => {
-    if (sharedSnapshot && collectingBrains) { pendingEngagements.push({ a, b }); return; }
-    const before = a.engaged || b.engaged;
-    originalEngage(a, b);
-    if (!before && a.engaged === b && a.team !== b.team) {
+  W.engage = (a, b, options = {}) => {
+    if (sharedSnapshot && collectingBrains) { pendingEngagements.push({ a, b, options }); return; }
+    const existing=b.engaged;
+    const added=originalEngage(a, b, options);
+    if (added && a.engaged === b && a.team !== b.team) {
+      if(existing&&options.combination)W.event('combination_block',{blocker_ids:[existing.id,a.id].sort(),defender_id:b.id});
       const blocker = a.team === 'O' ? a : b;
       const target = blocker === a ? b : a;
       W.event('contact', { player_id: blocker.id, opponent_id: target.id });
@@ -521,6 +523,11 @@ export function simulateInsideZone(options = {}) {
     }
     if (task?.kind === 'zone_block') {
       const track = p.ai.zoneL;
+      if(cfg.legalAlignment&&p.ai.comboClimb){
+        const seen=roleMemory.read(p,p.ai.comboClimb,'run-block',{maxDistance:16*YD});
+        if(seen&&!seen.down)return p.ai.comboClimb;
+        p.ai.comboClimb=null;
+      }
       const eligible=roleMemory.players(p,defense,'run-block',{maxDistance:16*YD})
         .map(({player,estimate})=>({player,f:(estimate.position.x/YD-cfg.los)*dir,l:(estimate.position.y/YD-cfg.ballY)*dir}))
         .filter(q=>['DL','LB'].includes(q.player.info.group)&&Math.abs(q.l-track)<=1.68&&q.f>=-2.5
@@ -579,9 +586,22 @@ export function simulateInsideZone(options = {}) {
     return scored[0][1];
   }
 
+  const lineOrder=['LT','LG','C','RG','RT'];
+  function canCombine(p,d){
+    const partner=d?.engaged;
+    return cfg.legalAlignment&&p.info.group==='OL'&&p.ai.playAssignment?.kind==='zone_block'&&
+      d?.info.group==='DL'&&partner?.team==='O'&&partner.info.group==='OL'&&
+      partner.ai.playAssignment?.kind==='zone_block'&&
+      Math.abs(lineOrder.indexOf(p.slot)-lineOrder.indexOf(partner.slot))===1&&
+      Math.abs(p.ai.zoneL-partner.ai.zoneL)<=2.3&&
+      W.engagements.filter(e=>e.b===d).length===1;
+  }
   function engageBlocker(p, d) {
-    if (!d || p.engaged || d.engaged || p.down || d.down) return;
-    if (d2(p, d) <= p.r + d.r + 0.15) W.engage(p, d);
+    if (!d || p.engaged || p.down || d.down) return;
+    // Allow the second adjacent zone blocker to join only a local first-level
+    // threat. World enforces the actual contact and two-blocker maximum.
+    if (d.engaged&&!canCombine(p,d))return;
+    if (d2(p, d) <= p.r + d.r + 0.15) W.engage(p, d,{combination:!!d.engaged});
   }
 
   function tryShed(d) {
@@ -1012,6 +1032,28 @@ export function simulateInsideZone(options = {}) {
       }
       if (p.engaged) {
         const d = p.engaged;
+        if(cfg.legalAlignment&&task?.kind==='zone_block'&&d.info.group==='DL'){
+          const links=W.engagements.filter(e=>e.b===d);
+          const own=links.find(e=>e.a===p);
+          const partner=links.find(e=>e.a!==p)?.a;
+          // Adjacent blocker on backside may climb once teammate has a
+          // physically established grip and a LB enters his observed track.
+          if(own&&partner&&side*(p.ai.zoneL-partner.ai.zoneL)<0&&W.t-own.t0>=.18){
+            const second=roleMemory.players(p,defense.filter(q=>q.info.group==='LB'),'combo-second-level',{maxDistance:8*YD})
+              .filter(({estimate})=>{
+                const f=(estimate.position.x/YD-cfg.los)*dir,l=(estimate.position.y/YD-cfg.ballY)*dir;
+                return f>=.5&&f<=6&&Math.abs(l-p.ai.zoneL)<=2.3;
+              }).sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0];
+            if(second){
+              p.ai.comboClimb=second.player;
+              p.ai.blockOn=second.player;
+              pendingComboReleases.set(p.id,{engagement:own,blocker:p,partner,target:second.player});
+              p.dv=seek(p,leadEstimate(second.estimate,.18),.85,10);
+              setIntent(p,'combination climb','release to the observed second-level threat');
+              return;
+            }
+          }
+        }
         // Assigned blockers execute their own track, not the RB's private lane choice.
         const lane = p.ai.playAssignment?.kind === 'zone_block' ? p.ai.zoneL :
           p.ai.playAssignment?.kind === 'block' ? p.ai.zoneL :
@@ -1432,8 +1474,18 @@ export function simulateInsideZone(options = {}) {
         if (W.t >= shedDeadlines.get(engagement)) W.disengage(engagement, defender);
       }
       pendingSheds.clear();
+      for(const {engagement,blocker,partner,target} of [...pendingComboReleases.values()].sort((a,b)=>a.blocker.id.localeCompare(b.blocker.id))){
+        if(W.engagements.includes(engagement)){
+          W.disengage(engagement);
+          W.event('combination_climb',{blocker_id:blocker.id,partner_id:partner.id,defender_id:engagement.b.id,second_level_id:target.id});
+        }
+      }
+      pendingComboReleases.clear();
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
-      for (const { a, b } of pendingEngagements.splice(0)) W.engage(a, b);
+      for (const { a, b, options } of pendingEngagements.splice(0)) {
+        if(b.engaged&&!canCombine(a,b))continue;
+        W.engage(a,b,{...options,combination:!!b.engaged});
+      }
     } : null);
     if(previousPitch && !handed && !terminal){
       // Sensor measures contact with EVERY player, not just the intended receiver.

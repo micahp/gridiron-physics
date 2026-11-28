@@ -471,6 +471,14 @@ export function simulatePassPlay(options = {}) {
       ? tickEngagementSnapshot.get(q.id) : q.engaged;
     const area = cfg.assignments?.offense[p.slot]?.protection_area;
     if (cfg.assignments) {
+      const track=rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null;
+      if(cfg.legalAlignment&&track!=null){
+        return roleMemory.players(p,defense,'rpo-zone-track',{maxDistance:10*YD})
+          .filter(({player,estimate})=>{
+            const f=(estimate.position.x/YD-cfg.los)*dir,l=(estimate.position.y/YD-cfg.ballY)*dir;
+            return ['DL','LB'].includes(player.info.group)&&f>=-2.5&&f<=3.7&&Math.abs(l-track)<=1.68;
+          }).sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id)).map(x=>x.player);
+      }
       const threats = roleMemory.players(p, defense, 'protection', {maxDistance: 14*YD});
       const eligible = threats.filter(({player,estimate}) => {
         const f=(estimate.position.x/YD-cfg.los)*dir, l=(estimate.position.y/YD-cfg.ballY)*dir;
@@ -840,6 +848,11 @@ export function simulatePassPlay(options = {}) {
       currentThrowDiagnostics.accuracy_offset_yards = Math.hypot(to.x - best.aim.x, to.y - best.aim.y) / YD;
     }
     qb.hasBall = false;
+    if(cfg.legalAlignment&&rpo){
+      const downfield=offense.filter(p=>p.info.group==='OL'&&fOf(p)>1)
+        .map(p=>({player_id:p.id,forward_yards:fOf(p),engaged_with:p.engaged?.id??null}));
+      W.event('rpo_release_eligibility_facts',{linemen_beyond_one_yard:downfield});
+    }
     W.ball.thrower = qb;
     W.ball.target = best.receiver;
     W.ball.landing = { x: to.x, y: to.y };
@@ -1637,7 +1650,7 @@ export function simulatePassPlay(options = {}) {
         const engagement=W.engagements.find(e=>e.a===p||e.b===p);
         if(engagement){
           if(sharedSnapshot)pendingScreenReleases.set(p.id,{p,engagement});
-          else W.disengage(engagement,p);
+          else W.disengage(engagement);
         }
       }
       if (!p.ai.screenReleased) {
@@ -1654,9 +1667,10 @@ export function simulatePassPlay(options = {}) {
     if (cfg.assignments ? cfg.assignments.offense[p.slot].kind === 'block' || (rpo && p===rb && rpoChoice==='pass') || (cfg.assignments.offense[p.slot].check_release && p.engaged) : ['LT', 'LG', 'C', 'RG', 'RT', 'TE'].includes(p.slot)) {
       if (p.engaged) {
         const d = p.engaged;
+        const track=cfg.legalAlignment&&rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null;
         const pocket = cfg.assignments ? at(-5.2,0) : qb.p;
         const toward = unit(pocket.x - p.p.x, pocket.y - p.p.y);
-        p.dv = { x: toward.x * 1.6, y: toward.y * 1.6 };
+        p.dv = track!=null?seek(p,at(.35,track),.55,8):{ x: toward.x * 1.6, y: toward.y * 1.6 };
         p.face = Math.atan2(d.p.y - p.p.y, d.p.x - p.p.x);
         p.pose = POSE.BLOCK;
         setIntent(p, p.ai.assignment, `anchor against ${d.slot} and keep the pocket`);
@@ -1672,7 +1686,12 @@ export function simulatePassPlay(options = {}) {
       const observed = cfg.assignments && d ? roleMemory.read(p,d,'protection',{maxDistance:14*YD}) : null;
       if (d && (!cfg.assignments || observed)) {
         p.ai.blockOn = d;
-        const target = observed ? leadEstimate(observed,0.12) : lead(p,d,0.12);
+        let target = observed ? leadEstimate(observed,0.12) : lead(p,d,0.12);
+        const track=cfg.legalAlignment&&rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null;
+        if(track!=null){
+          target={x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD,y:target.y};
+          W.auditDecision?.('rpo_block_track',{player_id:p.id,target_id:d.id,track,source:'delivered_memory',target_m:target});
+        }
         p.dv = seek(p, target, 0.9, 14);
         const faceTarget=cfg.assignments?target:d.p;
         p.face = Math.atan2(faceTarget.y - p.p.y, faceTarget.x - p.p.x);
@@ -2020,7 +2039,7 @@ export function simulatePassPlay(options = {}) {
     for (const row of pendingCallbackEvents.splice(0)) originalEvent(row.type, row.data);
     resolveShedRequests();
     for(const {p,engagement} of [...pendingScreenReleases.values()].sort((a,b)=>a.p.id.localeCompare(b.p.id)))
-      if(W.engagements.includes(engagement))W.disengage(engagement,p);
+      if(W.engagements.includes(engagement))W.disengage(engagement);
     pendingScreenReleases.clear();
     resolveBlockRequests();
     resolveFumbleEngagements();

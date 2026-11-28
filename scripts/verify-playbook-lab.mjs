@@ -145,9 +145,12 @@ function analyze(call,play,coverage,execution){
       released_blockers:early.map(e=>e.player_id),post_catch_block_contacts:lead,
       witness:!!(progress&&primary&&air<0&&catchEvent?.player_id===rb&&early.length&&lead.length)};
   }else if(play.id==='rpo'){
-    mechanism={decision:read??null,give:!!(read?.choice==='give'&&handoff?.to===rb&&!throwEvent),
+    const eligibleFacts=get('rpo_release_eligibility_facts');
+    mechanism={release_eligibility:eligibleFacts??null,decision:read??null,give:!!(read?.choice==='give'&&handoff?.to===rb&&!throwEvent),
       pass:!!(read?.choice==='pass'&&throwEvent&&!handoff)};
-    mechanism.witness=!!(progress&&(mechanism.give||mechanism.pass));
+    mechanism.witness=!!(progress&&(mechanism.give||mechanism.pass)&&
+      (!mechanism.pass||eligibleFacts?.linemen_beyond_one_yard?.length===0));
+    if(mechanism.pass&&(!eligibleFacts||eligibleFacts.linemen_beyond_one_yard.length))blockers.push('rpo_release_eligibility_requires_ruling');
     if(read&&read.source==='delivered_memory'&&read.observation_age_s==null)structural.push('rpo_memory_age_missing');
     if(read&&read.choice==='give'&&!mechanism.give)structural.push('rpo_give_without_exchange');
   }else if(play.id==='power_o'){
@@ -172,7 +175,8 @@ function analyze(call,play,coverage,execution){
     if(pitch&&record.status==='complete'&&!acq&&!mechanism.recovery&&!mechanism.boundary)structural.push('backward_pass_unresolved');
     if(handoff)structural.push('pitch_replaced_with_handoff');
   }else if(play.family==='run'){
-    mechanism={handoff:handoff??null,lane_reads:all('lane_read').length,witness:!!(progress&&handoff?.to===rb)};
+    mechanism={handoff:handoff??null,lane_reads:all('lane_read').length,
+      combination_blocks:all('combination_block'),combination_climbs:all('combination_climb'),witness:!!(progress&&handoff?.to===rb)};
   }else{
     mechanism={throw:throwEvent??null,route_breaks:all('route_break').length,
       catch:catchEvent??null,witness:!!(progress&&throwEvent&&catchEvent&&r?.carrier_id===catchEvent.player_id)};

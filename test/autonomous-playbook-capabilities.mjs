@@ -83,3 +83,18 @@ assert.equal(carriedBallObservation(est,{...est,z:1.05,observedAt:0}),false);
 const plan=runPursuitTarget({position:{x:55*YD,y:9},speed:9,estimate:est,los:45,direction:1,leverageTarget:{x:0,y:0},initialFraction:.5});
 assert.equal(plan.phase,'open_field_intercept');assert.ok(plan.target.x>est.position.x);
 assert.equal(runPursuitTarget({position:{x:55*YD,y:9},speed:9,estimate:est,los:49,direction:1,leverageTarget:{x:0,y:0},initialFraction:.5}).phase,'gap_or_leverage');
+
+// A coordinated double team must retain the other link after one release.
+const makeContact=(id,team,x,y)=>({id,team,p:{x,y},v:{x:0,y:0},dv:{x:0,y:0},r:.35,down:false,shedCD:0,engaged:null});
+const comboWorld=new World(()=>.5), first=comboWorld.add(makeContact('first','O',0,-.4)),
+ second=comboWorld.add(makeContact('second','O',0,.4)), third=comboWorld.add(makeContact('third','O',0,0)),
+ dl=comboWorld.add(makeContact('dl','D',.5,0));
+assert.ok(comboWorld.engage(first,dl));
+assert.equal(comboWorld.engage(second,dl),false);
+assert.ok(comboWorld.engage(second,dl,{combination:true}));
+assert.equal(comboWorld.engage(third,dl,{combination:true}),false);
+assert.equal(comboWorld.engagements.length,2);
+comboWorld.disengage(comboWorld.engagements.find(e=>e.a===first));
+assert.equal(first.engaged,null);assert.equal(second.engaged,dl);assert.equal(dl.engaged,second);
+comboWorld.disengage(comboWorld.engagements[0]);
+assert.equal(second.engaged,null);assert.equal(dl.engaged,null);
