@@ -11,7 +11,8 @@ import { footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategic
 import { estimateBallCatchPoint, ObservationMemory, RoleMemory, leadEstimate, scanForObservation } from './perception.js';
 import { statFieldSpot, serializeReturnGeometry, statReturnYards } from './field-geometry.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
-import { senseLooseBallSegment } from './spatial-sensors.js';
+import { senseLooseBallSegment, planeCrossing } from './spatial-sensors.js';
+import { heldBallBoundaryRuling } from './carrier-rulings.js';
 
 // Long kickoff returns can cover the field diagonally while players disengage
 // and reset their lanes. Keep a hard bound, but allow the generated live play
@@ -72,7 +73,7 @@ function validateInput(input) {
   requireObject(input, 'special-teams input');
   assertNoOutcomeFields(input);
   const allowed = new Set(['schema_version', 'kind', 'seed', 'kicking_team', 'receiving_team',
-    'yardline_100', 'ball_lateral_yards', 'lineups', 'player_profiles', 'player_evaluation_mode']);
+    'yardline_100', 'ball_lateral_yards', 'lineups', 'player_profiles', 'player_evaluation_mode', 'legal_placement_version']);
   for (const key of Object.keys(input)) if (!allowed.has(key)) throw new TypeError(`unsupported special-teams input: ${key}`);
   if (input.schema_version !== 'gridiron.autonomous-special-teams.v1') throw new TypeError('unsupported special-teams schema');
   if (!['punt', 'kickoff', 'field_goal'].includes(input.kind)) throw new RangeError('special-teams kind must be punt, kickoff, or field_goal');
@@ -82,7 +83,10 @@ function validateInput(input) {
   if (!(typeof input.seed === 'string' && input.seed.trim()) && !Number.isInteger(input.seed)) throw new TypeError('seed must be a non-empty string or integer');
   for (const key of ['kicking_team', 'receiving_team']) if (typeof input[key] !== 'string' || !input[key].trim()) throw new TypeError(`${key} must be a team identity`);
   if (input.kicking_team === input.receiving_team) throw new TypeError('special-teams units must belong to different teams');
-  if (!Number.isInteger(input.yardline_100) || input.yardline_100 < 1 || input.yardline_100 > 99) throw new RangeError('yardline_100 must be an integer from 1 to 99');
+  if(input.legal_placement_version!==undefined && input.legal_placement_version!=='exact-legal-placement-v1') throw new RangeError('unsupported legal placement version');
+  if(input.legal_placement_version==='exact-legal-placement-v1'){
+    if(!Number.isFinite(input.yardline_100)||input.yardline_100<=0||input.yardline_100>=100)throw new RangeError('invalid exact kick spot');
+  }else if (!Number.isInteger(input.yardline_100) || input.yardline_100 < 1 || input.yardline_100 > 99) throw new RangeError('yardline_100 must be an integer from 1 to 99');
   const lateral = input.ball_lateral_yards ?? FIELD_W_YD / 2;
   if (!Number.isFinite(lateral) || lateral < 1 || lateral > FIELD_W_YD - 1) throw new RangeError('ball_lateral_yards must be inside the field');
   const lineups = requireObject(input.lineups, 'lineups');
@@ -724,16 +728,19 @@ export function simulateAutonomousSpecialTeams(input) {
       const ownEndZone = carrier.team === 'R' ? ballX >= 100 : ballX <= 0;
       const reachedEndLine = carrier.team === 'R' ? ballX >= 110 : ballX <= -10;
       const downed = tackleStarted != null && W.t - tackleStarted >= 0.3;
-      const leftSideline = carrier.p.y < 0 || carrier.p.y > FIELD_W;
-      if ((carrier.team === 'R' && ballX <= 0) || (carrier.team === 'K' && ballX >= 100)) {
-        deadBall = { x: carrier.team === 'R' ? 0 : 100, y: clamp(W.ball.y / YD, 0, FIELD_W_YD) };
+      const current={x:W.ball.x,y:W.ball.y,z:W.ball.z};
+      const start=previousBall.holder===carrier?previousBall:current;
+      const boundary=heldBallBoundaryRuling(start,current,direction);
+      const leftSideline = boundary?.reason==='out_of_bounds';
+      if (boundary?.reason==='touchdown') {
+        deadBall = {x:boundary.spot.x/YD,y:clamp(boundary.spot.y/YD,0,FIELD_W_YD)};
         deadReason = 'touchdown'; terminal = W.t;
         W.event('touchdown', { player_id: carrier.id, team: carrier.team });
       } else if (downed || leftSideline || reachedEndLine) {
         // Keep actual possession/ball coordinates. An opponent's kick acquired
         // in the receiving end zone and never advanced into the field is not a safety.
-        deadBall = { x: ballX, y: clamp(W.ball.y / YD, 0, FIELD_W_YD) };
-        if (ownEndZone) {
+        deadBall = leftSideline ? {x:boundary.spot.x/YD,y:boundary.spot.y/YD} : { x: ballX, y: clamp(W.ball.y / YD, 0, FIELD_W_YD) };
+        if (direction===1?deadBall.x<=0:deadBall.x>=100) {
           deadReason = carrier.team === 'R' && !receivingPossessionInField ? 'touchback' : 'safety';
           deadBall.x = carrier.team === 'R' ? 100 : 0;
           W.event(deadReason, { player_id: carrier.id, team: carrier.team,
@@ -1131,7 +1138,7 @@ function simulateAutonomousFieldGoal(cfg) {
         vx: snap.vx, vy: snap.vy, vz: snap.vz, k: snap.k });
       W.event('long_snap', { snapper_id: snapper.id, holder_id: holder.id });
     }
-    const prior = { x: W.ball.x, y: W.ball.y, z: W.ball.z,state:W.ball.state };
+    const prior = { x: W.ball.x, y: W.ball.y, z: W.ball.z,state:W.ball.state,holder:W.ball.holder };
     const priorRushers=kickLaunched&&!blocked?new Map(rushers.map(p=>[p.id,{...p.p}])):null;
     W.step(DT, (player) => {
       collectingBrains = true;
@@ -1246,14 +1253,17 @@ function simulateAutonomousFieldGoal(cfg) {
         W.event('return_tackle', { tackler_id: opponent.id, returner_id: carrier.id });
       }
       const ballX=W.ball.x/YD;
-      const ownEnd=carrier.team==='R'?ballX>=100:ballX<=0;
-      const scored=carrier.team==='R'?ballX<=0:ballX>=100;
-      const left=W.ball.y<0||W.ball.y>FIELD_W;
+      const current={x:W.ball.x,y:W.ball.y,z:W.ball.z};
+      const boundary=heldBallBoundaryRuling(prior.holder===carrier?prior:current,current,carrier.team==='K'?1:-1);
+      const endX=boundary?.reason==='out_of_bounds'?boundary.spot.x/YD:ballX;
+      const ownEnd=carrier.team==='R'?endX>=100:endX<=0;
+      const scored=boundary?.reason==='touchdown';
+      const left=boundary?.reason==='out_of_bounds';
       const down=tackleStarted!=null&&W.t-tackleStarted>=.3;
       const endLine=ballX<=-10||ballX>=110;
       if(scored){
         deadReason='touchdown';terminal=W.t;
-        deadBall={x:carrier.team==='K'?100:0,y:clamp(W.ball.y/YD,0,FIELD_W_YD)};
+        deadBall={x:boundary.spot.x/YD,y:clamp(boundary.spot.y/YD,0,FIELD_W_YD)};
         W.event('touchdown',{player_id:carrier.id,team:carrier.team});
       }else if(left||down||endLine){
         if(ownEnd&&(recoveryAt.x<=0||recoveryAt.x>=100)){
@@ -1263,16 +1273,15 @@ function simulateAutonomousFieldGoal(cfg) {
             diagnostics:{assignments_executed:assignments.size,expected_assignments:22,outcome_inputs:[]}};
         }
         deadReason=ownEnd?'safety':left?'out_of_bounds':'tackle';terminal=W.t;
-        deadBall={x:clamp(ballX,0,100),y:clamp(W.ball.y/YD,0,FIELD_W_YD)};
+        deadBall={x:clamp(endX,0,100),y:left?boundary.spot.y/YD:clamp(W.ball.y/YD,0,FIELD_W_YD)};
         if(ownEnd)W.event('safety',{player_id:carrier.id,team:carrier.team});
       }
     }
 
     if (terminal == null && !blocked && kickLaunched && W.ball.state === 'air' && W.ball.x >= goalpostX) {
-      const span = W.ball.x - prior.x;
-      const t = span > 1e-9 ? clamp((goalpostX - prior.x) / span, 0, 1) : 1;
-      crossing = { x: goalpostX / YD, y: (prior.y + (W.ball.y - prior.y) * t) / YD,
-        z: prior.z + (W.ball.z - prior.z) * t };
+      const fact=planeCrossing(prior,W.ball,'x',goalpostX,1,'goalpost_plane');
+      if(!fact)throw new Error('goalpost_plane_crossing_missing');
+      crossing = {x:fact.at.x/YD,y:fact.at.y/YD,z:fact.at.z};
       const halfWidth = 2.82;
       const made = Math.abs(crossing.y * YD - center) <= halfWidth - 0.11
         && crossing.z >= 3.05 + 0.11;

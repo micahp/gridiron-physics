@@ -16,3 +16,7 @@ The existing loose-kick boundary/ground calculations move into `engine/autonomou
 2. Centralize within-play legal rulings, with explicit tie precedence, momentum/impetus, fair catch, kickoff release, penalties and clock start/stop. Do not claim complete officiating from plane tests.
 3. LP precision-capable possession reducer and game lifecycle: exact legal yardline/line to gain, direction mapping, score/clock/timeout/period, pending try/free kick, and possession transitions. Legacy integer contracts are separately versioned; migration requires explicit wire/checker/next-snap/box-score tests. No rounding legal fractional penalty spots to get a pass.
 4. Test both directions, same-step boundary/score ordering, fractional/half-distance continuation, invalid facts, deterministic replay and full-game valid-game yield against frozen controls. No repin or production changes until cross-repo gates pass.
+
+## Carrier migration continuation
+
+The held-ball boundary adjudicator is now shared by run, pass, punt/free-kick return and blocked field-goal return. The special-teams input admits the explicitly versioned exact snap coordinate; ordinary v1 calls keep their old bounds. Field-goal plane measurement uses the same plane sensor. Ball centre remains a proxy, not a legal foot/pylon contact model; tackle, catch, impetus and foul detection are not globally consolidated by this change.
