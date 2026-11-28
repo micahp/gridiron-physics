@@ -17,3 +17,6 @@ jobs:
           node test/liquid-state-audit.mjs
       - name: Native runtime trace smoke
         run: node test/liquid-state-native-trace.mjs
+
+      - name: Causal read observer and transition controls
+        run: node test/liquid-state-causal-checks.mjs
