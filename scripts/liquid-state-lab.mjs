@@ -1,5 +1,6 @@
 // Persistent NDJSON server experiment. No in-process executor calls.
 import assert from 'node:assert/strict';
+import {auditCallbacks,auditReplay} from './liquid-state-audit.mjs';
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {performance} from 'node:perf_hooks';
@@ -73,6 +74,7 @@ function summarize(response,call,concept,unified){
     engine_ms:response.engine_ms??null,wall_ms:response.wall_ms,
     replay_hash:r?hash({result,events,status:r.status,failure:r.failure}):null};
 }
+const baseline=new Map(readFileSync('data/research/liquid-state-lab-192/attempts.jsonl','utf8').trim().split('\n').map(line=>{const r=JSON.parse(line);return [r.call_sha256,r]}));
 const rows=[];const started=performance.now();
 try{
   // Explicit checks on the real server boundary: unadmitted call is visibly
@@ -89,11 +91,18 @@ try{
   for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(const seed of seeds){
     const call=build(concept,shell,dir,side,seed);
     const candidateResponse=await request('lab_play',call),controlResponse=await request('lab_play_split',call);
+    const candidateReplay=await request('lab_play',call),controlReplay=await request('lab_play_split',call);
     const candidate=summarize(candidateResponse,call,concept,true),control=summarize(controlResponse,call,concept,false);
     const expected=[...Object.values(call.offense.lineup),...Object.values(call.defense.lineup)];
-    const audit=candidateResponse.audit??{};
+    const audit=candidateResponse.audit??{}, controlAudit=controlResponse.audit??{};
+    const original=baseline.get(hash(call));
+    const replayCandidate=summarize(candidateReplay,call,concept,true), replayControl=summarize(controlReplay,call,concept,false);
+    for(const [name,response,a,summary,replay] of [['candidate',candidateResponse,audit,candidate,replayCandidate],['control',controlResponse,controlAudit,control,replayControl]]) {
+      if(!response.ok || auditCallbacks(expected,a).status!=='verified') summary.problems.push('callback_coverage');
+      if(auditReplay(summary.replay_hash,replay.replay_hash,original?.[name]?.replay_hash).status!=='verified') summary.problems.push('replay_or_baseline_mismatch');
+    }
     const row={concept,shell,dir,side,seed,call_sha256:hash(call),candidate,control,actor_callbacks:audit.coverage??{},ticks:audit.ticks??0,missing_callbacks:expected.filter(id=>!audit.coverage?.[id]),callback_errors:audit.callbackErrors??[],audit_types:[...new Set((audit.decisions??[]).map(x=>x.type))]};
-    appendFileSync(join(out,'decision-audit.jsonl'),JSON.stringify({concept,shell,dir,side,seed,assignments:call.assignments,ratings:call.player_profiles,decisions:audit.decisions??[],events:candidateResponse.value?.events??[],callback_errors:audit.callbackErrors??[]})+'\n');
+    appendFileSync(join(out,'decision-audit.jsonl'),JSON.stringify({concept,shell,dir,side,seed,assignments:call.assignments,ratings:call.player_profiles,candidate:{decisions:audit.decisions??[],events:candidateResponse.value?.events??[],callback_errors:audit.callbackErrors??[]},control:{decisions:controlAudit.decisions??[],events:controlResponse.value?.events??[],callback_errors:controlAudit.callbackErrors??[]}})+'\n');
     rows.push(row);appendFileSync(join(out,'attempts.jsonl'),JSON.stringify(row)+'\n');
     if(candidate.problems.length||control.problems.length||seed===seeds[0]){
       writeFileSync(join(out,call.play_id.replaceAll(':','_')+'.json'),JSON.stringify({call,candidateResponse,controlResponse}));

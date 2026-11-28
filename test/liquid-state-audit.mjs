@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {auditCallbacks,auditReplay,auditTransition,auditObservation} from '../scripts/liquid-state-audit.mjs';
+assert.equal(auditCallbacks(['a','b'],{ticks:1,coverage:{a:1,b:1},callbackErrors:[]}).status,'verified');
+assert.equal(auditCallbacks(['a','b'],{ticks:1,coverage:{a:1},callbackErrors:[]}).status,'failed');
+assert.equal(auditCallbacks(['a'],null).status,'uninstrumented');
+assert.equal(auditReplay('a','a','a').status,'verified');
+assert.equal(auditReplay('a','b','a').status,'failed');
+assert.equal(auditReplay('a','a',null).status,'uninstrumented');
+assert.equal(auditTransition({before:'route',after:'catch'},[['route','catch']]).status,'verified');
+assert.equal(auditTransition({before:'route',after:'teleport'},[['route','catch']]).status,'failed');
+assert.equal(auditTransition(null,[]).status,'uninstrumented');
+const obs={observed_time:1,delivered_time:1.2,decision_time:1.3,source:'local'};
+assert.equal(auditObservation(obs,['local']).status,'verified');
+assert.deepEqual(auditObservation({...obs,decision_time:1.1},['local']).problems,['premature_reaction']);
+assert.deepEqual(auditObservation({...obs,source:'referee_truth'},['local']).problems,['privileged_information']);
+assert.equal(auditObservation({},['local']).status,'uninstrumented');
+console.log('liquid state audit negative controls passed');
