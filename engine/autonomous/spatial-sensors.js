@@ -10,8 +10,10 @@ export function planeCrossing(a,b,axis,value,direction,kind,{inclusive=true}={})
   if(!Number.isFinite(delta)||!Number.isFinite(value)||![-1,1].includes(direction)||delta*direction<=0)return null;
   const distance=(b[axis]-value)*direction;
   if(inclusive?distance<0:distance<=0)return null;
-  const fraction=(value-a[axis])/delta;
-  if(fraction< -1e-9||fraction>1+1e-9)return null;
+  const rawFraction=(value-a[axis])/delta;
+  if(rawFraction< -1e-9||rawFraction>1+1e-9)return null;
+  // Canonical endpoint fractions: no negative zero or out-of-step epsilon.
+  const fraction=Math.max(0,Math.min(1,rawFraction));
   return {kind,axis,plane_m:value,direction,fraction,at:pointAt(a,b,fraction)};
 }
 export function orderSpatialFacts(facts){
