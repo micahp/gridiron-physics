@@ -23,3 +23,15 @@ export function heldBallBoundaryRuling(previous, current, direction) {
   }
   return null;
 }
+
+// A carrier may retreat across his own goal line and return to the field.
+// Safety requires a dead ball, not a crossing. This resolver is only for
+// established offensive possession, not a change-of-possession impetus case.
+export function establishedOffenseDeadBallRuling(reason, spot, direction) {
+  if (![-1,1].includes(direction)) throw new RangeError('invalid carrier direction');
+  const ownGoal=direction===1?0:100*YD;
+  if (['tackle','sack','out_of_bounds'].includes(reason) && (spot.x-ownGoal)*direction<=0) {
+    return {reason:'safety',spot:{...spot,x:ownGoal}};
+  }
+  return {reason,spot};
+}

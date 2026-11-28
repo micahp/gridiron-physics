@@ -53,3 +53,14 @@ for (const family of ['run','pass']) for (const dir of [1,-1]) for (const los of
   assert.throws(()=>simulateAutonomousPlay(call),/yardline_100|yards_to_go/);
 }
 console.log('exact sub-yard snap reaches run and pass physics in both orientations');
+
+import { establishedOffenseDeadBallRuling } from '../engine/autonomous/carrier-rulings.js';
+for(const dir of [1,-1]){
+ const x=dir===1?0:100*YD;
+ const a={x:x-dir*YD,y:2}, b={x:x+dir*YD,y:2};
+ assert.equal(heldBallBoundaryRuling(b,a,dir),null,'own goal crossing is not a whistle');
+ assert.equal(establishedOffenseDeadBallRuling('tackle',a,dir).reason,'safety');
+ assert.equal(establishedOffenseDeadBallRuling('tackle',a,dir).spot.x,x);
+ assert.equal(establishedOffenseDeadBallRuling('tackle',b,dir).reason,'tackle');
+ assert.equal(establishedOffenseDeadBallRuling('sack',a,dir).reason,'safety');
+}

@@ -15,7 +15,7 @@ import { routeOffsets } from '../routes.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
-import { heldBallBoundaryRuling } from './carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
 
@@ -1951,6 +1951,7 @@ export function simulatePassPlay(options = {}) {
   function finish(reason, spot) {
     if (terminal) return;
     const physicalReason = reason;
+    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
     if (carrier?.team === 'D' && interceptionPossession && !fumble) {
       const ownGoal = interceptionPossession.ownGoal;
       const inOwnEndZone = ownGoal === 100 ? spot.x / YD >= 100 : spot.x / YD <= 0;
@@ -2042,7 +2043,11 @@ export function simulatePassPlay(options = {}) {
         finish('out_of_bounds', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;
       }
-      if (!interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
+      if (cfg.exactLegalPlacement && carrier.team === 'O' && !fumble && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+        finish('out_of_bounds', W.ball);
+        return;
+      }
+      if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
           || (carrierDir < 0 && previousX <= 100 && x > 100))) {
         finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;

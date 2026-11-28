@@ -6,7 +6,7 @@ import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
-import { heldBallBoundaryRuling } from './autonomous/carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
@@ -1094,12 +1094,14 @@ export function simulateInsideZone(options = {}) {
 
   function finish(reason, spot) {
     if (terminal) return;
+    const physicalReason = reason;
+    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
     terminal = { reason, spot: { x: spot.x / YD, y: clamp(spot.y / YD, 0, FIELD_W_YD) }, time: W.t };
     if (reason === 'safety') {
       W.event('safety', { carrier_id: carrier.id, team: carrier.team === 'O' ? 'D' : 'O',
         spot: terminal.spot });
     }
-    if (reason === 'tackle' && tackle) {
+    if (physicalReason === 'tackle' && tackle) {
       carrier.down = true; carrier.pose = POSE.DOWN; carrier.downT = W.t;
       tackle.tackler.down = true; tackle.tackler.pose = POSE.DOWN; tackle.tackler.downT = W.t;
     }
@@ -1126,8 +1128,12 @@ export function simulateInsideZone(options = {}) {
       return;
     }
     lastInBounds = { x: W.ball.x, y: W.ball.y };
-    if ((carrierDir > 0 && previousX >= 0 && x < 0)
-        || (carrierDir < 0 && previousX <= 100 && x > 100)) {
+    if (cfg.exactLegalPlacement && carrier.team === 'O' && !fumble && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+      finish('out_of_bounds', W.ball);
+      return;
+    }
+    if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && ((carrierDir > 0 && previousX >= 0 && x < 0)
+        || (carrierDir < 0 && previousX <= 100 && x > 100))) {
       finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
       return;
     }
