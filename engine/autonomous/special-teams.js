@@ -922,9 +922,12 @@ function simulateAutonomousFieldGoal(cfg) {
   function brain(p) {
     if(p.down){p.dv={x:0,y:0};return;}
     const phase = `${snapStarted}:${snapCaught}:${kickLaunched}:${blocked}:${W.ball.state}:${carrier?.id ?? ''}`;
-    if (!strategicDecisionDue(p, W.t, ratedDecisionInterval(p, p.team === 'R'), phase)) return;
-    decisionCount.set(p.id, decisionCount.get(p.id) + 1);
+    const decide = strategicDecisionDue(p, W.t, ratedDecisionInterval(p, p.team === 'R'), phase);
+    if (decide) decisionCount.set(p.id, decisionCount.get(p.id) + 1);
+    // Steering to a fixed kick landmark, hand placement and physical contact
+    // continue at physics cadence. Only tactical target selection is gated.
     if (blocked) {
+      if (!decide) return;
       if (!recovery) {
         setIntent(p, 'recover the blocked kick', 'track the loose ball and secure possession');
         steerKnown(p,roleMemory.ball(p,'blocked-loose'),seekPlayer,0,.92,5.5);
@@ -964,7 +967,9 @@ function simulateAutonomousFieldGoal(cfg) {
       return;
     }
     if (p.team === 'K') {
-      const threatRead=nearestObserved(roleMemory,p,rushers,'fg-protection',10*YD);
+      const reads = roleMemory.players(p,rushers,'fg-protection',{maxDistance:10*YD});
+      if (decide) p.ai.protectionTarget = reads.sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]?.player.id ?? null;
+      const threatRead=reads.find(x=>x.player.id===p.ai.protectionTarget);
       const threat=threatRead?.player;
       if (threat) {
         setIntent(p, 'engage the assigned protection gap', 'meet the nearest rusher and preserve the kick lane');
@@ -991,8 +996,9 @@ function simulateAutonomousFieldGoal(cfg) {
     const throughLine = p.p.x < (los - 1.5) * YD;
     const targetPoint = throughLine ? { x: (los - 7) * YD, y: ballY }
       : { x: (los - 3) * YD, y: laneY };
-    const protectorRead = nearestObserved(roleMemory,p,protectors,'fg-rush',12*YD);
-    const protector = protectorRead?.player;
+    const reads = roleMemory.players(p,protectors,'fg-rush',{maxDistance:12*YD});
+    if (decide) p.ai.rushBlocker = reads.sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]?.player.id ?? null;
+    const protector = reads.find(x=>x.player.id===p.ai.rushBlocker)?.player;
     if (!p.engaged) setIntent(p, 'rush the assigned gap', 'penetrate the protection and close on the kick placement');
     p.dv = seekPlayer(p, targetPoint, 0.88, 5.2);
     p.face = Math.atan2(targetPoint.y-p.p.y,targetPoint.x-p.p.x);
