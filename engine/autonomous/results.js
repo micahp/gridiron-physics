@@ -135,7 +135,8 @@ function ballSpots(run) {
 export function reconcileResult(record) {
   const problems = [];
   const { result, events, trajectory } = record;
-  if (record.status !== 'complete') return { ok: events.at(-1)?.type === 'simulation_failure', problems };
+  if (record.status !== 'complete') return { ok: false, problems: ['play did not complete'],
+    failure_record_consistent: events.at(-1)?.type === 'simulation_failure', scope: 'failed_record_only' };
   if (!result) problems.push('complete record without a result');
   const whistles = events.filter((e) => e.type === 'whistle');
   if (whistles.length !== 1) problems.push(`expected one whistle, found ${whistles.length}`);
@@ -144,10 +145,15 @@ export function reconcileResult(record) {
   if (result && (result.final_ball_spot.y_yards < 0 || result.final_ball_spot.y_yards > FIELD_W_YD)) {
     problems.push('final spot is outside the field of play');
   }
+  if(result&&(!Number.isFinite(result.final_ball_spot?.x_yards)||result.final_ball_spot.x_yards < -10||result.final_ball_spot.x_yards > 110))problems.push('final spot is outside the modeled field/end zones');
+  if(result&&(!Number.isFinite(result.final_ball_spot?.y_yards)||!Number.isFinite(result.elapsed_seconds)||result.elapsed_seconds<0))problems.push('invalid final spot or elapsed time');
+  if(result&&![record.call.offense,record.call.defense].includes(result.possession_team))problems.push('unknown possession team');
   const frames = trajectory.frames?.length ?? null;
   if (frames === 0) problems.push('no recorded frames');
   const last = trajectory.roster.map((p) => ({ id: p.id }));
   if (last.length !== 22) problems.push(`expected 22 recorded players, found ${last.length}`);
+  if(new Set(last.map(p=>p.id)).size!==last.length)problems.push('duplicate roster identities');
+  if(result?.carrier_id&&!last.some(p=>p.id===result.carrier_id))problems.push('unknown carrier identity');
   for (const frame of trajectory.frames ?? []) {
     if (frame.length !== trajectory.stride) { problems.push(`frame stride ${frame.length} != ${trajectory.stride}`); break; }
   }
@@ -174,7 +180,8 @@ export function reconcileResult(record) {
     for (let i = 0; i < trajectory.roster.length; i++) if (frame[i * 6 + 5] === 1) holders++;
     if (holders > 1) { problems.push('more than one player holds the ball in a frame'); break; }
   }
-  return { ok: problems.length === 0, problems, ...(frames === null ? { scope: 'events_only_no_frame_checks' } : {}) };
+  return { ok: problems.length === 0, problems, scope: frames===null?'events_only_no_frame_checks':'events_and_frames',
+    complete: true, valid_full_game: false };
 }
 
 function round(x) {

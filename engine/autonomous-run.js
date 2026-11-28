@@ -8,7 +8,7 @@ import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
-import { ObservationMemory } from './autonomous/perception.js';
+import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline } from './autonomous/retro-cadence.js';
 
 // A moving carrier remains live until a football terminal event. This ceiling
@@ -273,6 +273,7 @@ export function simulateInsideZone(options = {}) {
   const rand = rng(cfg.seed);
   const rosterInfo = createInsideZoneRoster(cfg);
   const W = new World(rand);
+  const roleMemory=new RoleMemory(W,{maxDistance:55*YD});
   const sharedSnapshot = cfg.playerEvaluationMode === 'shared_snapshot';
   const originalEvent = W.event.bind(W);
   const callbackEvents = [];
@@ -465,7 +466,8 @@ export function simulateInsideZone(options = {}) {
     const lane = p.slot === 'TE' ? side * 4.3 : p.slot.startsWith('WR') ? lOf(p) : p.ai.zoneL + side * 0.18;
     const current = p.ai.blockOn;
     const assigned = p.ai.blockTargetRole ? get(p.ai.blockTargetRole) : null;
-    if (assigned && !assigned.down && (!assigned.engaged || assigned.engaged === p)) {
+    const assignedSeen=assigned&&p.ai.playAssignment?roleMemory.read(p,assigned,'run-block',{maxDistance:16*YD}):null;
+    if (assigned && (p.ai.playAssignment ? assignedSeen && !assignedSeen.down : !assigned.down && (!assigned.engaged || assigned.engaged === p))) {
       W.auditDecision?.('block_target', {player_id:p.id,responsibility:'block',
         declared_target:p.ai.playAssignment?.target_slot,selected_id:assigned.id,reason:'named_target'});
       return assigned;
@@ -481,20 +483,20 @@ export function simulateInsideZone(options = {}) {
     }
     if (task?.kind === 'zone_block') {
       const track = p.ai.zoneL;
-      const eligible = q => !q.down && (!q.engaged || q.engaged === p)
-        && ['DL','LB'].includes(q.info.group)
-        && Math.abs(lOf(q)-track) <= 1.68 && fOf(q) >= -2.5
-        && fOf(q) <= (q.info.group === 'DL' ? 3.7 : 5);
-      const local = defense.filter(eligible);
-      const first = local.filter(q=>q.info.group==='DL');
-      const pool = first.length ? first : local;
-      const target = pool.includes(current) ? current : pool.slice().sort((a,b)=>
-        Math.abs(lOf(a)-track)+Math.abs(fOf(a)-0.45)*0.28
-        -Math.abs(lOf(b)-track)-Math.abs(fOf(b)-0.45)*0.28 || a.id.localeCompare(b.id))[0]??null;
-      W.auditDecision?.('block_target', {player_id:p.id, responsibility:task.kind,
-        track_gap:task.track_gap, track_lateral_yards:track, envelope_yards:1.68,
-        candidates:pool.map(q=>({id:q.id,role:q.roleKey,lateral_yards:lOf(q),forward_yards:fOf(q)})),
-        selected_id:target?.id??null, reason:target===current&&target?'retain_local_target':target?'local_threat':'hold_track'});
+      const eligible=roleMemory.players(p,defense,'run-block',{maxDistance:16*YD})
+        .map(({player,estimate})=>({player,f:(estimate.position.x/YD-cfg.los)*dir,l:(estimate.position.y/YD-cfg.ballY)*dir}))
+        .filter(q=>['DL','LB'].includes(q.player.info.group)&&Math.abs(q.l-track)<=1.68&&q.f>=-2.5
+          &&q.f<=(q.player.info.group==='DL'?3.7:5));
+      const first=eligible.filter(q=>q.player.info.group==='DL');
+      const pool=first.length?first:eligible;
+      const selected=pool.find(q=>q.player===current)??pool.slice().sort((a,b)=>
+        Math.abs(a.l-track)+Math.abs(a.f-.45)*.28-Math.abs(b.l-track)-Math.abs(b.f-.45)*.28
+          ||a.player.id.localeCompare(b.player.id))[0];
+      const target=selected?.player??null;
+      W.auditDecision?.('block_target',{player_id:p.id,responsibility:task.kind,source:'memory',
+        track_gap:task.track_gap,track_lateral_yards:track,envelope_yards:1.68,
+        candidates:pool.map(q=>({id:q.player.id,role:q.player.roleKey,lateral_yards:q.l,forward_yards:q.f})),
+        selected_id:target?.id??null,reason:target===current&&target?'retain_local_target':target?'local_threat':'hold_track'});
       return target;
     }
     const perimeterBlocker = p.info.group === 'WR';
@@ -564,10 +566,12 @@ export function simulateInsideZone(options = {}) {
     const currentL = lOf(rb);
     // Read the spaces between linemen (A/B/C tracks), not the blocker centers.
     const lanes = [-2.65, -1.68, -0.58, 0.58, 1.68, 2.65];
+    const seenDefense=cfg.assignments?roleMemory.players(rb,defense,'rb-front',{maxDistance:12*YD}).map(x=>({p:x.estimate.position,down:x.estimate.down,engaged:null})):defense;
+    const seenOffense=cfg.assignments?roleMemory.players(rb,offense.filter(q=>q!==rb&&q!==qb),'rb-front',{maxDistance:12*YD}).map(x=>({p:x.estimate.position,down:x.estimate.down})):offense;
     const auditScores = W.auditDecision ? [] : null;
     const scored = lanes.map((lane) => {
       let threat = 0, support = 0;
-      for (const q of defense) {
+      for (const q of seenDefense) {
         if (q.down) continue;
         const forward = fOf(q) - fOf(rb);
         if (forward < -0.65 || forward > 4.4) continue;
@@ -576,8 +580,12 @@ export function simulateInsideZone(options = {}) {
         const blockFactor = q.engaged?.team === 'O' ? 0.24 : 1;
         threat += Math.max(0, 1 - lateral / 2.2) * Math.max(0.18, 1 - Math.max(0, forward - 2.2) / 3.8) * blockFactor;
       }
-      for (const q of offense) {
-        if (q === rb || q === qb || !q.engaged || q.engaged.team !== 'D') continue;
+      for (const q of seenOffense) {
+        if (q===rb||q===qb) continue;
+        // Infer possible blocking support from visible body proximity rather
+        // than querying another player's private engagement state.
+        const supported=cfg.assignments?seenDefense.some(d=>d2(q,d)<1.0):q.engaged?.team==='D';
+        if(!supported)continue;
         const forward = fOf(q) - fOf(rb);
         if (forward >= -0.5 && forward <= 3.5 && Math.abs(lOf(q) - lane) < 2.0) support += 1;
       }
@@ -612,28 +620,18 @@ export function simulateInsideZone(options = {}) {
     return accepted;
   }
 
-  const frontMemory = new Map();
   for (const p of defense.filter(player => player.ai.playAssignment?.kind === 'gap_fit')) {
-    // Reuse the existing LB read-time rating curve as a reaction delay after
-    // a visible carrier cue, not an elapsed-since-snap timer.
-    p.ai.runReadDelay = clamp(0.40-(p.R.PRC??p.R.AWR??60)*0.003,0.16,0.35);
-    frontMemory.set(p.id,new ObservationMemory({reactionDelaySeconds:p.ai.runReadDelay}));
+    p.ai.runReadDelay=clamp(0.40-(p.R.PRC??p.R.AWR??60)*0.003,0.16,0.35);
   }
   function observedFrontRunner(p) {
-    const memory=frontMemory.get(p.id);
-    if (!memory) return null;
-    if (carrier === rb && W.ball.holder === rb && rb.hasBall) {
-      const cue=memory.capture(p,rb,W.players,W.t,{maxDistance:15*YD});
-      if(cue.visible) p.ai.runCueAt??=W.t;
-    }
-    memory.advance(W.t);
-    const seen=memory.estimate(rb.id,W.t);
-    if(seen && !p.ai.runRecognized) {
+    if(carrier!==rb||W.ball.holder!==rb||!rb.hasBall)return null;
+    const seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay});
+    if(seen&&!p.ai.runRecognized){
       p.ai.runRecognized=true;
+      p.ai.runCueAt=seen.observedAt;
       W.event('defensive_run_read',{player_id:p.id,role:p.roleKey,observed_at:seen.observedAt,
         reaction_delay_seconds:p.ai.runReadDelay});
     }
-    if(!seen||seen.confidence<0.12) return null;
     return seen;
   }
   for (const p of defense.filter((player) => player.info.group === 'DB' || player.ai.runSupport)) {
@@ -676,8 +674,11 @@ export function simulateInsideZone(options = {}) {
     if (p.down) { p.dv = { x: 0, y: 0 }; return; }
     const awareness = p.team === 'D' ? (p.R.PRC ?? p.R.AWR ?? 60) : (p.R.AWR ?? 60);
     const fraction = clamp(0.76 + (awareness - 60) * 0.003, 0.58, 0.94);
-    p.dv = seek(p, { x: W.ball.x, y: W.ball.y }, fraction, 22);
-    p.face = Math.atan2(W.ball.y - p.p.y, W.ball.x - p.p.x);
+    const seen=cfg.assignments?roleMemory.ball(p,'loose-ball'):null;
+    if(cfg.assignments&&!seen){scanForObservation(p);setIntent(p,'locate loose football','scan for a visible loose ball');return;}
+    const target=seen?.position??{x:W.ball.x,y:W.ball.y};
+    p.dv=seek(p,target,fraction,22);
+    p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     setIntent(p, 'pursue the loose football', 'read its current bounce and close to recover');
   }
 
@@ -691,15 +692,22 @@ export function simulateInsideZone(options = {}) {
       setIntent(p, 'advance the recovered fumble', 'protect the ball and attack open field ahead');
       return;
     }
+    const seenCarrier=cfg.assignments?roleMemory.read(p,carrier,'recovered-carrier:'+carrierSince):null;
+    if(cfg.assignments&&!seenCarrier){scanForObservation(p);setIntent(p,'locate recovered carrier','acquire visible possession cue');return;}
     if (p.team !== carrier.team) {
-      p.dv = seek(p, lead(p, carrier, 0.18), 0.96, 18);
+      if(p.engaged){tryShed(p);if(p.engaged){const local=unit(p.engaged.p.x-p.p.x,p.engaged.p.y-p.p.y);
+        p.dv={x:local.x*1.65,y:local.y*1.65};setIntent(p,'shed return block','resolve local contact');return;}}
+      p.dv = seek(p, seenCarrier?leadEstimate(seenCarrier,.18):lead(p, carrier, 0.18), 0.96, 18);
       setIntent(p, 'pursue the fumble returner', 'close on the current carrier and attempt a tackle');
       return;
     }
-    const threat = closest(W.players, p, (q) => q.team !== carrier.team && !q.down);
+    const threat=cfg.assignments?roleMemory.players(p,W.players.filter(q=>q.team!==p.team),'escort-threats',{maxDistance:12*YD})
+      .sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]?.player:
+      closest(W.players,p,q=>q.team!==carrier.team&&!q.down);
     if (threat && d2(threat, p) < 1.0 && !p.engaged && !threat.engaged) W.engage(p, threat);
-    p.dv = seek(p, { x: carrier.p.x - (p.team === 'O' ? dir : -dir) * 2.0 * YD,
-      y: carrier.p.y + (((p.ai.index ?? 0) % 3) - 1) * 1.0 * YD }, 0.82, 12);
+    const position=seenCarrier?.position??carrier.p;
+    p.dv = seek(p, { x: position.x - (p.team === 'O' ? dir : -dir) * 2.0 * YD,
+      y: position.y + (((p.ai.index ?? 0) % 3) - 1) * 1.0 * YD }, 0.82, 12);
     setIntent(p, 'escort the fumble return', 'screen the nearest pursuit player');
   }
 
@@ -781,7 +789,9 @@ export function simulateInsideZone(options = {}) {
         p.ai.laneLocked = false;
         W.event('runner_state', { carrier_id: p.id, state: 'open_field' });
       }
-      const threat = closest(defense, p, (q) => !q.down && fOf(q) >= forward - 1
+      const candidates=cfg.assignments?roleMemory.players(p,defense,'rb-front',{maxDistance:12*YD})
+        .map(x=>({id:x.player.id,p:x.estimate.position,down:x.estimate.down})):defense;
+      const threat = closest(candidates, p, (q) => !q.down && fOf(q) >= forward - 1
         && fOf(q) <= forward + 6 && d2(q, p) < 6 * YD);
       const avoidance = threat ? clamp((p.p.y - threat.p.y) / YD, -2, 2) : 0;
       const target = { x: p.p.x + dir * 4 * YD,
@@ -812,7 +822,8 @@ export function simulateInsideZone(options = {}) {
     // Compute assigned intent after all lane decisions, including the emergency cut.
     // React to defenders already in the near collision envelope. The lane read
     // is re-scored from live positions rather than following a pre-written path.
-    const threat = closest(defense, p, (q) => !q.down && fOf(q) >= forward - 0.6 && fOf(q) <= forward + 1.8 && Math.abs(lOf(q) - lOf(p)) < 2.0);
+    const nearby=cfg.assignments?roleMemory.players(p,defense,'rb-front',{maxDistance:12*YD}).map(x=>({id:x.player.id,p:x.estimate.position,down:x.estimate.down})):defense;
+    const threat = closest(nearby, p, (q) => !q.down && fOf(q) >= forward - 0.6 && fOf(q) <= forward + 1.8 && Math.abs(lOf(q) - lOf(p)) < 2.0);
     if (threat && d2(threat, p) < 1.1 && forward > 0.2 && !p.ai.laneLocked && W.t >= (p.ai.laneHoldUntil ?? 0)) {
       const alternate = pickLane();
       if (alternate !== p.ai.lane && Math.abs(alternate - lOf(p)) < 2.8 && laneSwitchHasAdvantage(alternate, 0.3)) {
@@ -842,7 +853,8 @@ export function simulateInsideZone(options = {}) {
       if (!handed) {
         if (W.ball.holder !== qb) { p.dv = { x: 0, y: 0 }; return; }
         p.dv = seek(p, qbMesh, 0.75, 7);
-        p.face = Math.atan2(rb.p.y - p.p.y, rb.p.x - p.p.x);
+        const meshTarget=cfg.assignments?rbMesh:rb.p;
+        p.face = Math.atan2(meshTarget.y - p.p.y, meshTarget.x - p.p.x);
         setIntent(p, 'secure snap and handoff', 'move to the mesh while tracking the running back');
       } else {
         const fake = at(-4.2, -side * 3.1);
@@ -867,12 +879,13 @@ export function simulateInsideZone(options = {}) {
         setIntent(p, p.ai.assignment, `drive ${d.slot} away from the declared track`);
         return;
       }
-      if (p.ai.nextTargetAt == null || W.t >= p.ai.nextTargetAt || !p.ai.blockOn || p.ai.blockOn.down || p.ai.blockOn.engaged) {
+      if (p.ai.nextTargetAt == null || W.t >= p.ai.nextTargetAt || !p.ai.blockOn || (!cfg.assignments&&(p.ai.blockOn.down||p.ai.blockOn.engaged))) {
         p.ai.blockOn = chooseBlockTarget(p);
         p.ai.nextTargetAt = W.t + 0.12;
       }
       const d = p.ai.blockOn;
-      if (!d) {
+      const seen=d&&cfg.assignments?roleMemory.read(p,d,'run-block',{maxDistance:16*YD}):null;
+      if (!d || (cfg.assignments&&!seen)) {
         const tgt = p.ai.playAssignment ? at(0.85,p.ai.zoneL??lOf(p)) :
           pointAhead(p, 1.4, p.slot === 'TE' ? side * 3 : (p.ai.zoneL ?? 0) * 0.5);
         p.dv = seek(p, tgt, 0.68, 7);
@@ -881,8 +894,9 @@ export function simulateInsideZone(options = {}) {
       }
       p.ai.assignment = p.slot === 'TE' ? 'seal the play-side edge' : p.info.group === 'WR' ? 'stalk perimeter support' : `zone step ${p.slot}`;
       p.ai.blockOn = d;
-      p.dv = seek(p, lead(p, d), p.info.group === 'WR' ? 0.92 : 0.82, 10);
-      p.face = Math.atan2(d.p.y - p.p.y, d.p.x - p.p.x);
+      const target=seen?leadEstimate(seen,.32):lead(p,d);
+      p.dv = seek(p, target, p.info.group === 'WR' ? 0.92 : 0.82, 10);
+      p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
       setIntent(p, p.ai.assignment, `target live ${d.slot} at current leverage`);
       engageBlocker(p, d);
     }
@@ -898,7 +912,7 @@ export function simulateInsideZone(options = {}) {
       tryShed(p);
       if (p.engaged) {
         const target = carrier || qb;
-        const toward = assignedFit ? unit(-dir,dir*clamp(p.ai.gapL-lOf(p),-1,1))
+        const toward = cfg.assignments ? unit(-dir,dir*clamp((p.ai.gapL??lOf(p))-lOf(p),-1,1))
           : unit(target.p.x - p.p.x, target.p.y - p.p.y);
         p.dv = { x: toward.x * 1.65, y: toward.y * 1.65 };
         p.face = Math.atan2(toward.y, toward.x);
@@ -949,6 +963,8 @@ export function simulateInsideZone(options = {}) {
       const isDeep = support ? support === 'deep' : p.slot === 'FS';
       const isOutside = support ? support === 'corner' : p.slot === 'LCB' || p.slot === 'RCB';
       const assignedWR = p.ai.coveredWR;
+      const supportSeen=cfg.assignments?observedFrontRunner(p):null;
+      if(!cfg.assignments){
       const visibleRunCue = W.ball.state === 'held' && W.ball.holder === rb && rb.hasBall
         && (rb.speed / YD > 0.35 || offense.some((q) => q.info.group === 'OL' && fOf(q) > 0.05 && q.speed / YD > 0.45));
       if (W.auditDecision) W.auditDecision('run_support_cue', { player_id:p.id,
@@ -963,12 +979,17 @@ export function simulateInsideZone(options = {}) {
         });
       }
 
-      if (!p.ai.runRecognized) {
-        if (isOutside && assignedWR && !assignedWR.down) {
-          const f = fOf(assignedWR) - 0.45;
-          const l = lOf(assignedWR) + p.ai.outsideSign * 0.7;
+
+      }
+      W.auditDecision?.('run_support_observation',{player_id:p.id,estimate:supportSeen,source:cfg.assignments?'memory':'legacy'});
+      if (!p.ai.runRecognized || (cfg.assignments&&!supportSeen)) {
+        const wrSeen=cfg.assignments&&assignedWR?roleMemory.read(p,assignedWR,'run-wr'):null;
+        if (isOutside && assignedWR && (cfg.assignments?wrSeen&&!wrSeen.down:!assignedWR.down)) {
+          const position=wrSeen?.position??assignedWR.p;
+          const f = (position.x/YD-cfg.los)*dir - 0.45;
+          const l = (position.y/YD-cfg.ballY)*dir + p.ai.outsideSign * 0.7;
           p.dv = seek(p, at(f, l), 0.52, 7);
-          p.face = Math.atan2(assignedWR.p.y - p.p.y, assignedWR.p.x - p.p.x);
+          p.face = Math.atan2(position.y - p.p.y, position.x - p.p.x);
           setIntent(p, 'preserve corner leverage', `key ${assignedWR.slot}; stay outside and read the backfield`);
         } else if (isDeep) {
           p.dv = seek(p, at(8.2, p.ai.snapL * 0.8), 0.30, 5);
@@ -981,11 +1002,12 @@ export function simulateInsideZone(options = {}) {
         return;
       }
 
-      const carrierF = fOf(rb), carrierL = lOf(rb);
-      const separationYards = d2(p, rb) / YD;
+      const runnerPosition=supportSeen?.position??rb.p;
+      const carrierF=(runnerPosition.x/YD-cfg.los)*dir,carrierL=(runnerPosition.y/YD-cfg.ballY)*dir;
+      const separationYards=dist(p.p,runnerPosition)/YD;
       const leverage = clamp((separationYards - 0.55) / 3.4, 0, 1);
       const leadScale = (isDeep ? 0.42 : p.slot === 'NB' ? 0.25 : 0.34) * leverage;
-      const pursuit = lead(p, rb, leadScale);
+      const pursuit = supportSeen?leadEstimate(supportSeen,leadScale):lead(p,rb,leadScale);
       const leadF = (pursuit.x / YD - cfg.los) * dir;
       const leadL = (pursuit.y / YD - cfg.ballY) * dir;
       let targetF, targetL, fraction, assignment, decision;
@@ -1035,14 +1057,14 @@ export function simulateInsideZone(options = {}) {
       if (leverage < 0.18) {
         assignment = 'close and attempt tackle';
         decision = 'collapse the leverage angle and make contact with the live carrier';
-        const toward = unit(rb.p.x - p.p.x, rb.p.y - p.p.y);
+        const toward = unit(runnerPosition.x - p.p.x, runnerPosition.y - p.p.y);
         p.dv = { x: toward.x * p.vmax * 0.99, y: toward.y * p.vmax * 0.99 };
-        p.face = Math.atan2(rb.p.y - p.p.y, rb.p.x - p.p.x);
+        p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
         setIntent(p, assignment, decision);
         return;
       }
       p.dv = seek(p, at(targetF, targetL), fraction, isDeep ? 11 : 16);
-      p.face = Math.atan2(rb.p.y - p.p.y, rb.p.x - p.p.x);
+      p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
       setIntent(p, assignment, decision);
     }
   }
