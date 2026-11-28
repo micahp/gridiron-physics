@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {ballCatchGeometry,receiverAcquisitionChance} from '../engine/autonomous/contact-attempts.js';
 import {backwardPassBoundaryRuling} from '../engine/autonomous/carrier-rulings.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition} from '../engine/autonomous/formation-alignment.js';
-import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
+import {simulateSplitScrimmage as simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {validatePlayInput} from '../engine/autonomous/schema.js';
 import {exampleAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
 import {buildSampleCall} from './autonomous-fixtures.mjs';

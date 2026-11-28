@@ -4,7 +4,7 @@ import {mkdirSync,writeFileSync,appendFileSync,readFileSync,existsSync} from 'no
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
+import {simulateSplitScrimmage as simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {World} from '../engine/world.js';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';

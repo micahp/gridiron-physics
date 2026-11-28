@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {simulateAutonomousPlay,simulateUnifiedScrimmage} from '../engine/autonomous/simulator.js';
+import {simulateAutonomousPlay,simulateSplitScrimmage,simulateUnifiedScrimmage} from '../engine/autonomous/simulator.js';
 import {World} from '../engine/world.js';
 import {buildSampleCall} from '../test/autonomous-fixtures.mjs';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
@@ -94,8 +94,12 @@ function execute(call,executor,concept,WorldClass=World){
 }
 for(const concept of concepts)for(const shell of shells)for(const dir of directions)for(const side of sides)for(const seed of seeds){
   const call=build(concept,shell,dir,side,seed),before=hash(call);
-  const control=execute(call,simulateAutonomousPlay,concept);
-  const candidate=execute(call,simulateUnifiedScrimmage,concept);
+  const control=execute(call,simulateSplitScrimmage,concept);
+  const candidate=execute(call,input=>{
+    const r=simulateAutonomousPlay(input);
+    assert.equal(r.diagnostics.scrimmage_kernel,'unified-scrimmage-v0','default must execute unified, not compatibility');
+    return r;
+  },concept);
   const frozenRecord=frozen?execute(call,frozen,concept,frozenWorld):null;
   const controlParity=frozenRecord?!!control.replay_hash&&control.replay_hash===frozenRecord.replay_hash:null;
   assert.equal(hash(call),before,'executor mutated source call');

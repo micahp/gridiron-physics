@@ -56,3 +56,16 @@ under-center articulated exchanges or all missed-snap recoveries.
 ## Initial fixed-panel result and independent control verification
 
 First candidate a0f4ce0360f2690aaf607a9597fc5ae87a05e940: [CI 46195778196](https://github.com/micahp/gridiron-physics/actions/runs/46195778196) ran all 192 pairs. Candidate and default control each completed and reconciled 192/192. No mechanism cells missing, 48 gives and 16 pass-branch releases for RPO. Inside-zone mean gain 15.675 control vs 12.011 candidate, slant-flat 4.825 both, RPO 4.446 vs 3.052. These are diagnostic outcomes, not estimates of NFL fidelity; pass release includes throwaway and does not imply completion. Initial panel compared current default entrypoint, not a separately checked-out frozen executable. This follow-up runs the actual parent in a clean detached worktree, compares exact result/event hashes against the current default, and fails on any drift. It also preregisters a disjoint four-seed holdout panel (7,23,67,311) with no candidate tuning between panels. No new engine behavior changes in this follow-up.
+
+## Default research dispatch decision
+
+Unified is the default through `simulateAutonomousPlay` and persistent NDJSON `lab_play` for the tested 11-personnel nickel, shared-snapshot, exact-placement, retro inside-zone/slant-flat/RPO diagrams. Admission uses the pre-snap assignments and coverage, never an outcome. Outside that scope, existing research calls remain executable but explicitly report `scrimmage_kernel: split-compatibility` plus a reason; no failed unified execution is retried. The ordinary `play` operation still rejects research calls, and existing game pins are unchanged. `simulateSplitScrimmage` / `lab_play_split` are explicit controls. Broad Playbook Lab and personnel suites retain their original split control via explicit imports.
+
+Server test (clean Node 22 checkout):
+
+```sh
+node scripts/verify-unified-server.mjs audit-output/unified-server-smoke 2
+/usr/bin/time -v node scripts/verify-unified-server.mjs audit-output/unified-server-1536 32
+````
+
+The latter exercises 1,536 matched calls, 3,072 measured server executions, plus boundary/replay warmups. Fixed disjoint seeds 10000–10031; retain all failures and first-seed event traces. Track structural reconciliation, mechanism coverage, both branches, yards, completions, turnovers, p50/p95/p99 engine latency, and Linux process peak RSS. No render, no DB or historical outcomes. This is not a full-game or realism acceptance gate; do not tune to these seeds or compare means alone.

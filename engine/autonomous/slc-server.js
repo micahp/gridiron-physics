@@ -1,7 +1,7 @@
 // Long-lived newline-delimited JSON boundary. One response per request.
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { simulateAutonomousPlay } from './simulator.js';
+import { simulateAutonomousPlay, simulateSplitScrimmage } from './simulator.js';
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
 import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
@@ -17,6 +17,7 @@ for await (const line of input) {
       value = simulateAutonomousPlay(request.call);
     }
     else if(request.op==='lab_play'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateAutonomousPlay(request.call);
+    else if(request.op==='lab_play_split'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateSplitScrimmage(request.call);
     else if (request.op === 'special_teams') value = simulateAutonomousSpecialTeams(request.call);
     else if (request.op === 'example_assignments') {
       if(!['slant_flat','curls','four_verticals'].includes(request.concept)||!['man','zone'].includes(request.coverage))

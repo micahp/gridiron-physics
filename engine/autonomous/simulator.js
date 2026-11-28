@@ -4,6 +4,7 @@
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay } from './passing.js';
 import { validatePlayInput } from './schema.js';
+import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
 import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
@@ -133,8 +134,11 @@ export function scenarioFromCall(call) {
  * @param {object} input gridiron.autonomous-play.v1 payload
  * @returns gridiron.autonomous-result.v1 record
  */
-export function simulateAutonomousPlay(input) {
-  const call = validatePlayInput(input);
+export function simulateSplitScrimmage(input) {
+  return executeSplit(validatePlayInput(input));
+}
+
+function executeSplit(call) {
   const scenario = scenarioFromCall(call);
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
@@ -145,10 +149,13 @@ export function simulateAutonomousPlay(input) {
 
 /** Research-only alternate executor. Same validated pre-snap call, one World,
  * one controller scheduler and one adjudication loop for all three concepts.
- * Default simulateAutonomousPlay remains the split-executor control.
+ * The default research entry point selects this kernel for admitted calls.
  */
 export function simulateUnifiedScrimmage(input) {
-  const call=validatePlayInput(input);
+  return executeUnified(validatePlayInput(input));
+}
+
+function executeUnified(call) {
   if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
       (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
       (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
@@ -160,4 +167,45 @@ export function simulateUnifiedScrimmage(input) {
   record.diagnostics.scrimmage_kernel='unified-scrimmage-v0';
   record.diagnostics.reconciliation=reconcileResult(record);
   return record;
+}
+
+// Capability admission is intentionally narrow: match the tested assignment
+// diagrams (object key order is immaterial). New diagrams need explicit gates.
+// The outcome, seed and player ratings are never consulted for routing.
+const stableAssignment=value=>Array.isArray(value)?value.map(stableAssignment):
+  value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableAssignment(value[k])])):value;
+const equalAssignment=(a,b)=>JSON.stringify(stableAssignment(a))===JSON.stringify(stableAssignment(b));
+
+export function unifiedResearchAdmission(call) {
+  if(call.research_playbook_version!=='playbook-lab-v1')return 'legacy_nonresearch_contract';
+  if(!call.assignments||call.offense.formation!=='singleback_11'||
+      !['nickel_over','nickel'].includes(call.defense.front)||
+      call.player_evaluation_mode!=='shared_snapshot'||
+      call.situation.legal_placement_version!=='exact-legal-placement-v1'||
+      call.behavior_mode!=='retro')return 'outside_tested_formation_front_or_execution_mode';
+  const {family,concept,direction,snap_type}=call.offense;
+  for(const shell of ['man','zone','man_blitz','zone_blitz']){
+    if(call.defense.coverage!==(shell.startsWith('man')?'cover_1':'cover_3'))continue;
+    if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'&&
+        equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
+    if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
+        ['slant_flat','rpo'].some(c=>equalAssignment(call.assignments,exampleAssignments(c,shell,direction))))return null;
+  }
+  return 'outside_tested_assignment_diagrams';
+}
+
+/** Unified is the research default for its validated scope. Explicitly label
+ * out-of-scope research compatibility, and NEVER retry a failed unified play
+ * on the split executor. Ordinary production-v1 calls are unchanged.
+ */
+export function simulateAutonomousPlay(input) {
+  const call=validatePlayInput(input);
+  const reason=unifiedResearchAdmission(call);
+  if(reason===null)return executeUnified(call);
+  const result=executeSplit(call);
+  if(call.research_playbook_version){
+    result.diagnostics.scrimmage_kernel='split-compatibility';
+    result.diagnostics.scrimmage_admission_reason=reason;
+  }
+  return result;
 }

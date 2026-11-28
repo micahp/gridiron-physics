@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
+import {simulateSplitScrimmage as simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';
 import {personnelPosition,defensivePersonnelPosition,defensivePhysicalSlot,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS} from '../engine/autonomous/formation-alignment.js';
 import {exampleAssignments,exampleRunAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';

@@ -23,8 +23,13 @@ jobs:
           args=()
           if [ "$PANEL" = holdout ]; then args+=(--holdout); fi
           node scripts/compare-unified-scrimmage.mjs "audit-output/unified-$PANEL" --strict "--frozen=$RUNNER_TEMP/scrimmage-control" "${args[@]}"
+      - name: Real persistent server smoke (default vs explicit control)
+        if: matrix.panel == 'initial'
+        run: node scripts/verify-unified-server.mjs audit-output/unified-server-smoke 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: unified-scrimmage-${{ matrix.panel }}
-          path: audit-output/unified-${{ matrix.panel }}
+          path: |
+            audit-output/unified-${{ matrix.panel }}
+            audit-output/unified-server-smoke
