@@ -41,6 +41,9 @@ jobs:
       - name: Possession support contracts
         if: always()
         run: node test/autonomous-possession-support.mjs
+      - name: Remaining component sweep
+        if: always()
+        run: node scripts/sweep-liquid-components.mjs audit-output
       - name: Full legacy passing regression
         if: always()
         run: node test/autonomous-pass.mjs

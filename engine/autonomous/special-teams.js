@@ -285,6 +285,8 @@ export function simulateAutonomousSpecialTeams(input) {
     const p = nextRecoveryAttempt(recoveryAttempts, candidates);
     if (!p) return;
     const chance = clamp(0.55 + ((p.R.AWR ?? 60) - 60) * 0.004, 0.25, 0.9);
+    W.auditDecision?.('muffed_kick_recovery_geometry', { player_id:p.id, ball_z_m:W.ball.z,
+      ball_position_m:{x:W.ball.x,y:W.ball.y}, planar_m:dist(p.p,W.ball) });
     W.event('loose_ball_recovery_attempt', { player_id: p.id, chance });
     if (rand() > chance) return;
     if (W.ball.x < 0) {
@@ -995,6 +997,9 @@ function simulateAutonomousFieldGoal(cfg) {
           W.ball.vz = 2.2;
           W.ball.k = 0.25;
         }
+        W.auditDecision?.('field_goal_block_geometry', { player_id:blocker?.id??null,
+          ball_z_m:W.ball.z, ball_position_m:{x:W.ball.x,y:W.ball.y},
+          blocker_distance_m:blocker?dist(blocker.p,W.ball):null, kick_launched:kickLaunched });
         W.event('kick_blocked', { blocker_id: blocker?.id ?? null,
           ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
       } else {
@@ -1028,7 +1033,11 @@ function simulateAutonomousFieldGoal(cfg) {
         .sort((a, b) => dist(a.p, W.ball) - dist(b.p, W.ball) || a.id.localeCompare(b.id));
       const candidate = nextRecoveryAttempt(recoveryAttempts, candidates);
       const chance = candidate && clamp(0.55 + ((candidate.R.AWR ?? 60) - 60) * 0.004, 0.25, 0.9);
-      if (candidate) W.event('loose_ball_recovery_attempt', { player_id: candidate.id, chance });
+      if (candidate) {
+        W.auditDecision?.('blocked_kick_recovery_geometry', { player_id:candidate.id,
+          ball_z_m:W.ball.z, ball_position_m:{x:W.ball.x,y:W.ball.y}, planar_m:dist(candidate.p,W.ball) });
+        W.event('loose_ball_recovery_attempt', { player_id: candidate.id, chance });
+      }
       if (candidate && rand() <= chance) {
         recovery = carrier = candidate;
         recoveryAt = Object.freeze({ x: W.ball.x / YD, y: W.ball.y / YD, time: W.t });

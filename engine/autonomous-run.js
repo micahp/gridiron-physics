@@ -653,7 +653,9 @@ export function simulateInsideZone(options = {}) {
     const force = 0.55 * (d.R.TAK ?? 60) + 0.45 * (d.R.STR ?? 60) + closing * 1.4;
     const security = victim.R.CAR ?? 65;
     const chance = clamp(0.012 + (force - security) * 0.0014, 0.003, 0.14);
-    if (rand() >= chance) return false;
+    const draw = rand();
+    W.auditDecision?.('run_fumble_draw', { player_id:d.id, carrier_id:victim.id, force, security, chance, draw, success:draw<chance });
+    if (draw >= chance) return false;
     const spot = { x: W.ball.x, y: W.ball.y };
     fumble = { fumbler: victim, forcedBy: d, spot };
     victim.hasBall = false;
@@ -949,6 +951,9 @@ export function simulateInsideZone(options = {}) {
       const assignedWR = p.ai.coveredWR;
       const visibleRunCue = W.ball.state === 'held' && W.ball.holder === rb && rb.hasBall
         && (rb.speed / YD > 0.35 || offense.some((q) => q.info.group === 'OL' && fOf(q) > 0.05 && q.speed / YD > 0.45));
+      if (W.auditDecision) W.auditDecision('run_support_cue', { player_id:p.id,
+        runner_id:rb.id, global_cue:visibleRunCue, recognized:!!p.ai.runRecognized,
+        carrier_position_m:{...rb.p}, carrier_velocity_mps:{...rb.v} });
       if (visibleRunCue) p.ai.runCueAt ??= W.t;
       if (!p.ai.runRecognized && p.ai.runCueAt != null && W.t - p.ai.runCueAt >= p.ai.runReadDelay) {
         p.ai.runRecognized = true;

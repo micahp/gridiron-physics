@@ -674,6 +674,8 @@ export function simulatePassPlay(options = {}) {
       if (cfg.assignments && !receivingAssignmentActive(cfg.assignments.offense[rec.slot],
         rec.ai.protectionReleased, !!rec.engaged)) return [];
       const receiver = observe(rec);
+      W.auditDecision?.('qb_receiver_input', { player_id:qb.id, receiver_id:rec.id,
+        source:cfg.behaviorMode==='retro'?'live_truth':'memory', estimate:receiver??null });
       if (!receiver || receiver.down || receiver.confidence < 0.12) return [];
       const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
       const aim = { x: receiver.position.x + receiver.velocity.x * flight * 0.75,
@@ -1377,6 +1379,8 @@ export function simulatePassPlay(options = {}) {
       }
     }
     if (W.ball.holder === qb) {
+      W.auditDecision?.('pass_rush_read', { player_id:d.id, target_id:qb.id, source:'live_qb_truth',
+        target_position_m:{...qb.p}, target_velocity_mps:{...qb.v} });
       const outside = cfg.assignments?.defense[d.slot]?.rush_lane === 'outside';
       const target = lead(d, qb, 0.12);
       if (outside) {
@@ -1525,6 +1529,8 @@ export function simulatePassPlay(options = {}) {
       if (p.ai.nextTargetAt == null || W.t >= p.ai.nextTargetAt || !p.ai.blockOn || p.ai.blockOn.down || p.ai.blockOn.engaged) {
         p.ai.blockOn = chooseBlockTarget(p);
         p.ai.nextTargetAt = W.t + 0.15;
+        W.auditDecision?.('protection_target', { player_id:p.id, target_id:p.ai.blockOn?.id??null,
+          area:cfg.assignments?.offense[p.slot]?.protection_area??null, source:'live_rusher_truth' });
       }
       const d = p.ai.blockOn;
       if (d) {
@@ -1543,6 +1549,8 @@ export function simulatePassPlay(options = {}) {
       const elapsed = W.t - (W.ball.receivedAt ?? W.t);
       const threat = defense.filter((q) => protectionThreat(q) && !q.engaged && d2(q, qb) < 3.2 * YD)
         .sort((a, b) => d2(a, qb) - d2(b, qb) || a.id.localeCompare(b.id))[0];
+      W.auditDecision?.('check_release_read', { player_id:p.id, threat_id:threat?.id??null,
+        elapsed_s:elapsed, received, source:'live_rusher_truth' });
       if (threat) {
         p.dv = seek(p, lead(p, threat, 0.1), 0.75, 12);
         engageBlocker(p, threat, 'check_release');
