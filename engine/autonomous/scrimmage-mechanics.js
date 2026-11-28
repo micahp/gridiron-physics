@@ -105,3 +105,19 @@ export function carriedBallObservation(player,ball){
     Math.hypot(player.velocity.x-ball.velocity.x,player.velocity.y-ball.velocity.y)<=2.0 &&
     Math.abs(player.observedAt-ball.observedAt)<=.15;
 }
+
+// World.engage(a,b) records the initiating blocker as a, regardless of snap
+// team. Keep return blocks out of original play protection/run-block facts.
+export function recordReturnBlock(world,a,b){
+  const link=world.engagements.find(e=>e.a===a&&e.b===b);
+  if(!link||link.returnEscort)return false;
+  link.returnEscort=true;
+  world.event('return_block_engage',{blocker_id:a.id,opponent_id:b.id,blocker_team:a.team});
+  return true;
+}
+export function recordReturnBlockRelease(world,link,shedder){
+  if(!link?.returnEscort||!world.engagements.includes(link))return false;
+  world.event('return_block_release',{blocker_id:link.a.id,opponent_id:link.b.id,
+    blocker_team:link.a.team,by:shedder?.id??null});
+  return true;
+}

@@ -13,7 +13,7 @@ import { createInsideZoneRoster,defensePosition } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from './scrimmage-mechanics.js';
+import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -319,10 +319,14 @@ export function simulatePassPlay(options = {}) {
   const activeBlock = new Map();
   const originalEngage = W.engage.bind(W);
   const originalDisengage = W.disengage.bind(W);
-  W.engage = (a, b) => {
+  W.engage = (a, b, options = {}) => {
     const before = a.engaged || b.engaged;
     originalEngage(a, b);
     if (!before && a.engaged === b && a.team !== b.team) {
+      if(cfg.legalAlignment&&(options.returnEscort||a.team==='D')){
+        recordReturnBlock(W,a,b);
+        return;
+      }
       const blocker = a.team === 'O' ? a : b;
       const target = blocker === a ? b : a;
       W.event('contact', { player_id: blocker.id, opponent_id: target.id });
@@ -336,6 +340,10 @@ export function simulatePassPlay(options = {}) {
   };
   W.disengage = (e, shedder) => {
     if (!e) return;
+    if(cfg.legalAlignment&&recordReturnBlockRelease(W,e,shedder)){
+      originalDisengage(e,shedder);
+      return;
+    }
     const blocker = e.a.team === 'O' ? e.a : e.b.team === 'O' ? e.b : null;
     const row = blocker ? activeBlock.get(blocker.id) : null;
     if (row && row.end == null) {
@@ -561,10 +569,10 @@ export function simulatePassPlay(options = {}) {
     const requests = [...pendingFumbleEngagements.values()]
       .sort((a, b) => W.players.indexOf(a.blocker) - W.players.indexOf(b.blocker));
     pendingFumbleEngagements.clear();
-    for (const { blocker, defender } of requests) {
+    for (const { blocker, defender, returnEscort } of requests) {
       if (blocker.down || defender.down || blocker.engaged || defender.engaged
           || d2(blocker, defender) >= 1.0) continue;
-      W.engage(blocker, defender);
+      W.engage(blocker, defender,{returnEscort});
     }
   }
 
@@ -1341,8 +1349,9 @@ export function simulatePassPlay(options = {}) {
       : W.players.filter((q) => q.team !== carrier.team && !q.down)
         .sort((a, b) => d2(p, a) - d2(p, b) || a.id.localeCompare(b.id))[0];
     if (threat && d2(threat, p) < 1.0 && !p.engaged && !threat.engaged) {
-      if (sharedSnapshot) pendingFumbleEngagements.set(p.id, { blocker: p, defender: threat });
-      else W.engage(p, threat);
+      const returnEscort=!!fumbleRecovery||p.team==='D';
+      if (sharedSnapshot) pendingFumbleEngagements.set(p.id, { blocker: p, defender: threat, returnEscort });
+      else W.engage(p, threat,{returnEscort});
     }
     const attack = p.team === 'O' ? dir : -dir;
     const carrierPosition=seenCarrier?.position??carrier.p;

@@ -9,7 +9,7 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from './autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
@@ -394,6 +394,10 @@ export function simulateInsideZone(options = {}) {
     const existing=b.engaged;
     const added=originalEngage(a, b, options);
     if (added && a.engaged === b && a.team !== b.team) {
+      if(cfg.legalAlignment&&(options.returnEscort||a.team==='D')){
+        recordReturnBlock(W,a,b);
+        return;
+      }
       if(existing&&options.combination)W.event('combination_block',{blocker_ids:[existing.id,a.id].sort(),defender_id:b.id});
       const blocker = a.team === 'O' ? a : b;
       const target = blocker === a ? b : a;
@@ -408,6 +412,10 @@ export function simulateInsideZone(options = {}) {
   };
   W.disengage = (e, shedder) => {
     if (!e) return;
+    if(cfg.legalAlignment&&recordReturnBlockRelease(W,e,shedder)){
+      originalDisengage(e,shedder);
+      return;
+    }
     const blocker = e.a.team === 'O' ? e.a : e.b.team === 'O' ? e.b : null;
     const row = blocker ? activeBlock.get(blocker.id) : null;
     if (row && row.end == null) {
@@ -808,7 +816,7 @@ export function simulateInsideZone(options = {}) {
     const threat=cfg.assignments?roleMemory.players(p,W.players.filter(q=>q.team!==p.team),'escort-threats',{maxDistance:12*YD})
       .sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]?.player:
       closest(W.players,p,q=>q.team!==carrier.team&&!q.down);
-    if (threat && d2(threat, p) < 1.0 && !p.engaged && !threat.engaged) W.engage(p, threat);
+    if (threat && d2(threat, p) < 1.0 && !p.engaged && !threat.engaged) W.engage(p, threat,{returnEscort:true});
     const position=seenCarrier?.position??carrier.p;
     p.dv = seek(p, { x: position.x - (p.team === 'O' ? dir : -dir) * 2.0 * YD,
       y: position.y + (((p.ai.index ?? 0) % 3) - 1) * 1.0 * YD }, 0.82, 12);

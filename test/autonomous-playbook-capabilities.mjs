@@ -65,7 +65,7 @@ assert.throws(()=>validatePlayInput(pitch),/research capability not admitted/);
 console.log('shared catch geometry, backward ruling, legal-line proxy and capability admission verified');
 
 // Shared exchange refuses long-distance, downed, and wrong-team transfers.
-import {transferHeldBall,runPursuitTarget,receiverRestrictionFact,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from '../engine/autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,receiverRestrictionFact,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from '../engine/autonomous/scrimmage-mechanics.js';
 const a={id:'a',team:'O',p:{x:0,y:0},hasBall:true}, b={id:'b',team:'O',p:{x:2,y:0},hasBall:false};
 const mesh={players:[a,b],ball:{holder:a,state:'held'}};
 assert.equal(transferHeldBall(mesh,a,b),false);
@@ -129,3 +129,19 @@ for(const dir of [1,-1]){
   assert.equal(w.ball.state,'loose');assert.equal(w.ball.holder,null);
   assert.equal(w.events.at(-1).type,'snap_loose');
 }
+
+ // Actual initiating actor, not snap team, owns a return engagement.
+ for(const team of ['D','O']){
+   const world=new World(()=>.5);
+   const blocker=world.add(makeContact('escort',team,0,0));
+   const opponent=world.add(makeContact('pursuer',team==='D'?'O':'D',.5,0));
+   assert.ok(world.engage(blocker,opponent));
+   assert.ok(recordReturnBlock(world,blocker,opponent));
+   assert.equal(recordReturnBlock(world,blocker,opponent),false);
+   const e=world.engagements[0];
+   assert.ok(recordReturnBlockRelease(world,e,null));
+   world.disengage(e);
+   assert.equal(recordReturnBlockRelease(world,e,null),false);
+   assert.deepEqual(world.events.filter(e=>e.type.startsWith('return_block')).map(e=>[e.type,e.blocker_id,e.opponent_id,e.blocker_team]),[
+     ['return_block_engage','escort','pursuer',team],['return_block_release','escort','pursuer',team]]);
+ }
