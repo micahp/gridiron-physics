@@ -7,7 +7,7 @@ import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
 import { assertNoOutcomeFields } from './schema.js';
-import { retroDecisionInterval } from './retro-cadence.js';
+import { footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { estimateBallCatchPoint, ObservationMemory, RoleMemory, leadEstimate, scanForObservation } from './perception.js';
 import { statFieldSpot, serializeReturnGeometry, statReturnYards } from './field-geometry.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
@@ -288,7 +288,7 @@ export function simulateAutonomousSpecialTeams(input) {
   let deadBall = null;
   let deadReason = null;
   const decisionCount = new Map(W.players.map((p) => [p.id, 0]));
-  const returnerBallMemory = new ObservationMemory({ reactionDelaySeconds: 0.14,
+  const returnerBallMemory = new ObservationMemory({ reactionDelaySeconds: ratedReactionDelay(footballAwareness(returner, false), 0.14),
     maxMemorySeconds: 0.9, maxPredictionSeconds: 0.18, confidenceDecaySeconds: 0.45,
     uncertaintyGrowthMetersPerSecond: 1.5 });
 
@@ -370,7 +370,7 @@ export function simulateAutonomousSpecialTeams(input) {
         uncertaintyMeters: estimate.uncertaintyMeters }, AERO.wobble);
       if (!p.ai.kickObserved) {
         p.ai.kickObserved = true;
-        W.event('kick_observed', { player_id: p.id, observation_age_seconds: estimate.ageSeconds });
+        W.event('kick_observed', { player_id: p.id, observation_age_seconds: estimate.ageSeconds, reaction_delay_seconds: returnerBallMemory.reactionDelaySeconds });
       }
       // Make the fair-catch decision while tracking an airborne punt, before
       // contact. One decision per kick, based on delivered threat observations.
@@ -409,12 +409,8 @@ export function simulateAutonomousSpecialTeams(input) {
 
   function brain(p) {
     if(p.down){p.dv={x:0,y:0};return;}
-    const interval = retroDecisionInterval(clamp(p.R.AWR ?? 60, 1, 99));
-    const stateChanged = p.ai.lastBallState !== W.ball.state || p.ai.lastCarrier !== (carrier?.id ?? null);
-    if (!stateChanged && W.t + 1e-9 < p.ai.nextDecision) return;
-    p.ai.nextDecision = W.t + interval;
-    p.ai.lastBallState = W.ball.state;
-    p.ai.lastCarrier = carrier?.id ?? null;
+    const interval = ratedDecisionInterval(p, false);
+    if (!strategicDecisionDue(p, W.t, interval, `${W.ball.state}:${carrier?.id ?? ''}`)) return;
     decisionCount.set(p.id, decisionCount.get(p.id) + 1);
     if (!carrier && W.ball.state === 'loose') {
       const engagement = W.engagements.find((row) => row.a === p || row.b === p);
@@ -925,6 +921,8 @@ function simulateAutonomousFieldGoal(cfg) {
 
   function brain(p) {
     if(p.down){p.dv={x:0,y:0};return;}
+    const phase = `${snapStarted}:${snapCaught}:${kickLaunched}:${blocked}:${W.ball.state}:${carrier?.id ?? ''}`;
+    if (!strategicDecisionDue(p, W.t, ratedDecisionInterval(p, p.team === 'R'), phase)) return;
     decisionCount.set(p.id, decisionCount.get(p.id) + 1);
     if (blocked) {
       if (!recovery) {

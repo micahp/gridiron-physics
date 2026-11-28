@@ -13,7 +13,7 @@ import { createInsideZoneRoster } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import { validateAssignments } from './assignments.js';
-import { engagementHazardUniform, hazardDeadline, retroDecisionInterval } from './retro-cadence.js';
+import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
@@ -266,7 +266,7 @@ export function simulatePassPlay(options = {}) {
   const slotRec = get('O.WR3') ?? get('O.WR2');
   const xRec = get('O.WR1');
   const center = get('O.C');
-  const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: QB_REACTION_DELAY_SECONDS });
+  const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
   const routeReceivers = cfg.assignments ? offense.filter((p) => cfg.assignments.offense[p.slot].kind === 'route') : [z, slotRec, rb];
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
   const defenderBallObservations = new Map();
@@ -1658,7 +1658,7 @@ export function simulatePassPlay(options = {}) {
 
   function captureObservedBall(p, observations, heading, fieldOfView) {
     if (!observations.has(p.id)) {
-      observations.set(p.id, new ObservationMemory({ reactionDelaySeconds: 0.14,
+      observations.set(p.id, new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(p), 0.14) : 0.14,
         maxMemorySeconds: 0.9, maxPredictionSeconds: 0.18, confidenceDecaySeconds: 0.45,
         uncertaintyGrowthMetersPerSecond: 1.5 }));
     }
@@ -1871,29 +1871,20 @@ export function simulatePassPlay(options = {}) {
   }
 
   // ---------------------------------------------------------------- schedule
+  const assignedInterval = p => ratedDecisionInterval(p, p.team === 'D', cfg.behaviorMode === 'detailed' ? 1 / DECISION_HZ : null);
   const brains = (p) => {
-    if (fumble) {
-      fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p);
+    if (cfg.assignments) {
+      if (p.down) { p.dv = { x: 0, y: 0 }; return; }
+      const phase = `${snapped}:${received}:${W.ball.state}:${carrier?.id ?? ''}:${!!tackle}:${!!fumble}:${!!fumbleRecovery}`;
+      if (!strategicDecisionDue(p, W.t, assignedInterval(p), phase)) return;
+      if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
+      if (p === qb && received) qbDecision();
+      if (p.team === 'O') offenseBrain(p);
+      else defenseBrain(p);
       return;
     }
-    if (cfg.assignments && cfg.behaviorMode === 'retro') {
-      if (p.down) { p.dv = { x: 0, y: 0 }; return; }
-      // Strategic decisions use a countdown. Physics keeps integrating the last
-      // intent on every step. Possession, snap and ball-phase transitions wake
-      // every player immediately; the terminal loop stops at the whistle.
-      const phase = `${snapped}:${received}:${W.ball.state}:${carrier?.id ?? ''}:${!!tackle}`;
-      const interrupted = p.ai.lastPhase !== phase;
-      if (interrupted || W.t + 1e-9 >= (p.ai.nextDecision ?? 0)) {
-        const awareness = p.team === 'D' ? (p.R.PRC ?? p.R.AWR ?? 60) : (p.R.AWR ?? 60);
-        const interval = retroDecisionInterval(awareness);
-        p.ai.lastPhase = phase;
-        p.ai.nextDecision = W.t + interval;
-        p.ai.tickCount = (p.ai.tickCount ?? 0) + 1;
-        p.ai.interruptCount = (p.ai.interruptCount ?? 0) + (interrupted ? 1 : 0);
-        if (p === qb && received) qbDecision();
-        if (p.team === 'O') offenseBrain(p);
-        else defenseBrain(p);
-      }
+    if (fumble) {
+      fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p);
       return;
     }
     if (W.t + 1e-9 >= (p.ai.nextDecision ?? 0)) {
@@ -2239,9 +2230,7 @@ export function simulatePassPlay(options = {}) {
       ...(contestDiagnostics ? { pass_contests: contestDiagnostics } : {}),
       ...(sharedSnapshot ? { player_evaluation_mode: 'shared_snapshot' } : {}),
       ...(cfg.assignments ? { behavior_mode: cfg.behaviorMode } : {}),
-      ...(cfg.assignments && cfg.behaviorMode === 'retro' ? { cadence: Object.fromEntries(W.players.map((p) => [p.id,
-        { ticks: p.ai.tickCount ?? 0, interrupts: p.ai.interruptCount ?? 0,
-          interval_seconds: retroDecisionInterval(p.team === 'D' ? (p.R.PRC ?? p.R.AWR ?? 60) : (p.R.AWR ?? 60)) }])) } : {}),
+      ...(cfg.assignments ? { cadence: cadenceRecord(W.players, assignedInterval) } : {}),
       qb_perception: {
         body_heading: qb.h, gaze_heading: qb.ai.gazeHeading,
         reaction_delay_seconds: lastSeenMemory.reactionDelaySeconds,

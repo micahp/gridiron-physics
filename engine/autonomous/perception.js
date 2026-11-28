@@ -1,4 +1,5 @@
 import { AERO, dragK, flyStep } from '../ball.js';
+import { footballAwareness, ratedReactionDelay } from './retro-cadence.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -205,8 +206,8 @@ export class RoleMemory {
     if (!channels) this.observers.set(observer.id, channels = new Map());
     let entry = channels.get(channel);
     if (!entry) {
-      const awareness = observer.R?.PRC ?? observer.R?.AWR ?? 60;
-      const delay = options.delay ?? clamp(0.34 - awareness * 0.0026, 0.12, 0.30);
+      const awareness = footballAwareness(observer, options.defensive ?? observer.team === 'D');
+      const delay = options.delay ?? clamp(ratedReactionDelay(awareness), 0.12, 0.30);
       entry = { memory: new ObservationMemory({ reactionDelaySeconds: delay }), captured: new Map() };
       channels.set(channel, entry);
     }
