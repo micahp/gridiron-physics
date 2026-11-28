@@ -14,6 +14,7 @@ import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMem
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import { createRunnerPolicy } from './runner-policy.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -1922,8 +1923,17 @@ export function simulatePassPlay(options = {}) {
     return landing;
   }
 
+  const runCarrier = createRunnerPolicy({ cfg, W, rb, qb, offense, defense, roleMemory, get,
+    fOf, lOf, d2, seek, setIntent, side, dir });
+
   function carrierBrain(p) {
     if (tackle) { p.dv = { x: p.v.x, y: p.v.y }; return; }
+    if (cfg.unifiedScrimmage && rpoChoice === 'give' && p === rb) {
+      collectBall(p);
+      p.ai.aimingLane ??= side * RUN_GAP_LATERAL[cfg.assignments.offense.RB.aiming_gap ?? 'play_side_a'];
+      runCarrier(p, carrierSince);
+      return;
+    }
     const forwards = p.team === 'O' ? dir : -dir;
     // Aim at open grass: step away from the nearest defender while keeping forward.
     let nearest = null, nearestD = Infinity;
@@ -1938,8 +1948,7 @@ export function simulatePassPlay(options = {}) {
       const away = unit(p.p.x - nearest.x, p.p.y - nearest.y);
       avoid = { x: away.x * 0.9, y: away.y * 0.9 };
     }
-    const aiming=cfg.unifiedScrimmage&&rpoChoice==='give'&&p===rb&&fOf(p)<1?at(1,side*RUN_GAP_LATERAL[cfg.assignments.offense.RB.aiming_gap??'play_side_a']).y:null;
-    const ahead = { x: p.p.x + forwards * 3.0 * YD, y: (aiming??p.p.y) + (avoid.y * 3 + p.v.y * 0.15) };
+    const ahead = { x: p.p.x + forwards * 3.0 * YD, y: p.p.y + (avoid.y * 3 + p.v.y * 0.15) };
     collectBall(p);
     p.dv = seek(p, ahead, 0.98, 10);
     p.face = Math.atan2(p.dv.y, p.dv.x);
