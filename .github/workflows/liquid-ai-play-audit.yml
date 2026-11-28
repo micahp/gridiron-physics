@@ -1,7 +1,7 @@
 name: Liquid AI play audit
 on:
   push:
-    branches: [research/liquid-ai-play-audit-2026-11-28]
+    branches: [research/liquid-ai-play-audit-2026-11-28, research/football-state-reducer-2026-11-28]
 permissions:
   contents: read
 jobs:
