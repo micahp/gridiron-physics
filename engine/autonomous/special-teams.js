@@ -11,6 +11,7 @@ import { footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategic
 import { estimateBallCatchPoint, ObservationMemory, RoleMemory, leadEstimate, scanForObservation } from './perception.js';
 import { statFieldSpot, serializeReturnGeometry, statReturnYards } from './field-geometry.js';
 import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
+import { senseLooseBallSegment } from './spatial-sensors.js';
 
 // Long kickoff returns can cover the field diagonally while players disengage
 // and reset their lanes. Keep a hard bound, but allow the generated live play
@@ -606,19 +607,11 @@ export function simulateAutonomousSpecialTeams(input) {
     if(terminal==null&&(previousBall.state==='air'||previousBall.state==='loose')){
       const next={...previousBall};
       flyStep(next,DT,next.k);
-      let groundFraction=null;
-      if(!kickGrounded&&previousBall.z>0.1&&next.z<=0.1&&next.vz<0)
-        groundFraction=clamp((previousBall.z-0.1)/(previousBall.z-next.z),0,1);
-      const dx=W.ball.x-previousBall.x,dy=W.ball.y-previousBall.y;
-      const exits=[];
-      if(W.ball.y<0&&dy<0)exits.push({fraction:(0-previousBall.y)/dy,kind:'sideline'});
-      if(W.ball.y>FIELD_W&&dy>0)exits.push({fraction:(FIELD_W-previousBall.y)/dy,kind:'sideline'});
-      if(W.ball.x>=110*YD&&dx>0)exits.push({fraction:(110*YD-previousBall.x)/dx,kind:'end_line'});
-      if(W.ball.x<=-10*YD&&dx<0)exits.push({fraction:(-10*YD-previousBall.x)/dx,kind:'end_line'});
-      const boundary=exits.filter(e=>e.fraction>=-1e-9&&e.fraction<=1+1e-9).sort((a,b)=>a.fraction-b.fraction)[0];
-      if(groundFraction!=null&&(!boundary||groundFraction<=boundary.fraction+1e-9)){
-        const x=previousBall.x+(next.x-previousBall.x)*groundFraction;
-        const y=previousBall.y+(next.y-previousBall.y)*groundFraction;
+      const sensed=senseLooseBallSegment(previousBall,W.ball,next,{grounded:kickGrounded});
+      const boundary=sensed.boundaries[0];
+      const ground=sensed.ground;
+      if(ground&&(!boundary||ground.fraction<=boundary.fraction+1e-9)){
+        const {x,y}=ground.at;
         noteKickContact('ground',x,y);
         if(terminal==null&&!kickoff&&!muffed&&x>=100*YD){
           deadBall={x:100,y:clamp(y/YD,0,FIELD_W_YD)};deadReason='touchback';terminal=W.t;
@@ -626,7 +619,7 @@ export function simulateAutonomousSpecialTeams(input) {
         }
       }
       if(terminal==null&&boundary){
-        const x=previousBall.x+boundary.fraction*dx,y=previousBall.y+boundary.fraction*dy;
+        const {x,y}=boundary.at;
         const at={x:x/YD,y:clamp(y/YD,0,FIELD_W_YD)};
         if(x>=100*YD){
           deadBall={x:100,y:at.y};deadReason='touchback';terminal=W.t;
