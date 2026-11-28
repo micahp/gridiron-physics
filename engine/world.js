@@ -313,6 +313,7 @@ export class World {
         b.p.x += (nx * over * (1 / b.m)) / im;
         b.p.y += (ny * over * (1 / b.m)) / im;
         const vn = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny;
+        const contactFact=this.onTouch?{a:a.id,b:b.id,normal:{x:nx,y:ny},closing_mps:Math.max(0,-vn),a_before:{...a.v},b_before:{...b.v}}:null;
         if (vn < 0) {
           const e = 0.12; // padded bodies: very inelastic
           const jimp = (-(1 + e) * vn) / im;
@@ -327,7 +328,8 @@ export class World {
           }
         }
         if (this.livePlayEnded) return;
-        if (a.team !== b.team && this.onTouch) this.onTouch(a, b);
+        if(contactFact){contactFact.a_after={...a.v};contactFact.b_after={...b.v};}
+        if (a.team !== b.team && this.onTouch) this.onTouch(a, b, contactFact);
         if (this.livePlayEnded) return;
       }
     }

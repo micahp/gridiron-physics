@@ -62,3 +62,24 @@ const pitch=buildSampleCall({family:'run',concept:'pitch'});
 pitch.assignments=withRunCoverage(examplePitchAssignments('right'),'zone');
 assert.throws(()=>validatePlayInput(pitch),/research capability not admitted/);
 console.log('shared catch geometry, backward ruling, legal-line proxy and capability admission verified');
+
+// Shared exchange refuses long-distance, downed, and wrong-team transfers.
+import {transferHeldBall,runPursuitTarget,receiverRestrictionFact,carriedBallObservation} from '../engine/autonomous/scrimmage-mechanics.js';
+const a={id:'a',team:'O',p:{x:0,y:0},hasBall:true}, b={id:'b',team:'O',p:{x:2,y:0},hasBall:false};
+const mesh={players:[a,b],ball:{holder:a,state:'held'}};
+assert.equal(transferHeldBall(mesh,a,b),false);
+b.p.x=1;b.team='D';assert.equal(transferHeldBall(mesh,a,b),false);
+b.team='O';assert.ok(transferHeldBall(mesh,a,b));assert.equal(a.hasBall,false);assert.equal(mesh.ball.holder,b);
+assert.equal(transferHeldBall(mesh,a,b),false);
+const r={id:'r'},d={id:'d'};
+const collision={a:'r',b:'d',normal:{x:1,y:0},closing_mps:4,
+  a_before:{x:4,y:0},b_before:{x:0,y:0},a_after:{x:1.8,y:0},b_after:{x:2.2,y:0}};
+assert.equal(receiverRestrictionFact(r,d,collision),null,'receiver running into stationary defender is not enough');
+assert.ok(receiverRestrictionFact(r,d,{...collision,a_before:{x:1,y:2},b_before:{x:-4,y:0},a_after:{x:-1.8,y:2}}));
+const est={position:{x:50*YD,y:5},velocity:{x:7,y:0},observedAt:1};
+assert.ok(carriedBallObservation(est,{...est,z:1.05}));
+assert.equal(carriedBallObservation(est,{...est,z:1.05,position:{x:est.position.x+2,y:5}}),false);
+assert.equal(carriedBallObservation(est,{...est,z:1.05,observedAt:0}),false);
+const plan=runPursuitTarget({position:{x:55*YD,y:9},speed:9,estimate:est,los:45,direction:1,leverageTarget:{x:0,y:0},initialFraction:.5});
+assert.equal(plan.phase,'open_field_intercept');assert.ok(plan.target.x>est.position.x);
+assert.equal(runPursuitTarget({position:{x:55*YD,y:9},speed:9,estimate:est,los:49,direction:1,leverageTarget:{x:0,y:0},initialFraction:.5}).phase,'gap_or_leverage');

@@ -13,6 +13,7 @@ import { createInsideZoneRoster } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment} from './formation-alignment.js';
+import {transferHeldBall,receiverRestrictionFact} from './scrimmage-mechanics.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -1383,11 +1384,16 @@ export function simulatePassPlay(options = {}) {
     }
   }
 
-  function recordPassInterference(a, b, closingSpeed = null) {
+  function recordPassInterference(a, b, closingSpeed = null, contactFact = null) {
     if (passInterference || W.ball.state !== 'air' || !W.ball.target) return;
     const receiver = W.ball.target;
     const defender = a === receiver ? b : b === receiver ? a : null;
     if (!defender || receiver.team !== 'O' || defender.team !== 'D' || defender.down) return;
+    // Lab uses measured restriction rather than blanket overlap-as-DPI.
+    // Retain the previous rule proxy for frozen ordinary calls.
+    const restriction=cfg.legalAlignment?receiverRestrictionFact(receiver,defender,contactFact):null;
+    if(cfg.legalAlignment&&!restriction)return;
+    if(restriction)closingSpeed=restriction.closing_mps;
     const ballDistance = dist(receiver.p, W.ball) / YD;
     // Downfield contact while the pass is still travelling is the observable
     // foul fact. Contact near the line or at the catch point remains legal
@@ -1408,21 +1414,22 @@ export function simulatePassPlay(options = {}) {
       spot: { x: passInterference.x, y: passInterference.y },
       ball_distance_yards: Number(ballDistance.toFixed(2)),
       closing_speed_mps: closingSpeed == null ? null : Number(closingSpeed.toFixed(2)),
+      ...(restriction?{restriction}:{}),
     });
     // Record the foul while the ball remains live. The pass, catch, interception,
     // return, and whistle still resolve through the ordinary execution path;
     // the rules adapter evaluates acceptance after those live facts exist.
   }
 
-  W.onTouch = (a, b) => {
-    recordPassInterference(a, b);
+  W.onTouch = (a, b, contactFact) => {
+    recordPassInterference(a, b, null, contactFact);
     if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
     const d = a === carrier ? b : a;
     if (d.team !== carrier.team && !d.down && (d.ai.missUntil ?? 0) <= W.t) startTackle(d);
   };
 
   W.onContact = (a, b, closingSpeed) => {
-    recordPassInterference(a, b, closingSpeed);
+    if(!cfg.legalAlignment)recordPassInterference(a, b, closingSpeed);
   };
 
   function rushPasser(d) {
@@ -2213,8 +2220,8 @@ export function simulatePassPlay(options = {}) {
           observed_forward_yards:f,observed_lateral_yards:l,observation_age_s:estimate?.ageSeconds??null,
           mesh_distance_m:d2(qb,rb)});
         if(rpoChoice==='give'){
-          qb.hasBall=false;rb.hasBall=true;rb.mode='carry';
-          carrier=rb;carrierSince=W.t;W.ball.holder=rb;W.ball.hand='carry';
+          if(!transferHeldBall(W,qb,rb))throw Error('RPO mesh transfer violated held-ball ownership');
+          carrier=rb;carrierSince=W.t;
           lastInBounds={x:W.ball.x,y:W.ball.y};
           W.event('handoff',{from:qb.id,to:rb.id,kind:'rpo_give'});
         }

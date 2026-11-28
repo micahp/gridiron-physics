@@ -9,8 +9,9 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment} from './autonomous/formation-alignment.js';
+import {transferHeldBall,runPursuitTarget,carriedBallObservation} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
-import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
+import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
 // A moving carrier remains live until a football terminal event. This ceiling
@@ -677,8 +678,29 @@ export function simulateInsideZone(options = {}) {
     p.ai.runReadDelay=clamp(0.40-(p.R.PRC??p.R.AWR??60)*0.003,0.16,0.35);
   }
   function observedFrontRunner(p) {
-    if(carrier!==rb||W.ball.holder!==rb||!rb.hasBall)return null;
-    const seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay});
+    let seen;
+    if(cfg.legalAlignment){
+      // Read the backfield, not a secretly selected runner. Once recognized,
+      // maintain the observed carrier identity and scan if the cue is lost.
+      const prior=p.ai.observedRunCarrier;
+      const known=prior?.estimate?.position??at(-2.5,0);
+      const heading=Math.atan2(known.y-p.p.y,known.x-p.p.x);
+      p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
+      const opts={maxDistance:24*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze};
+      const ball=roleMemory.ball(p,'run-possession-ball',opts);
+      const candidates=roleMemory.players(p,offense.filter(q=>q.info.group!=='OL'&&q!==qb),
+        'run-possession-players',opts);
+      const matched=candidates.filter(c=>carriedBallObservation(c.estimate,ball))
+        .sort((a,b)=>dist(a.estimate.position,ball.position)-dist(b.estimate.position,ball.position)||a.player.id.localeCompare(b.player.id))[0];
+      if(matched){p.ai.observedRunCarrier=matched;seen=matched.estimate;}
+      else if(prior&&p.ai.runRecognized){
+        seen=roleMemory.read(p,prior.player,'run-possession-players',opts);
+        if(seen)p.ai.observedRunCarrier={player:prior.player,estimate:seen};
+      }
+    }else{
+      if(carrier!==rb||W.ball.holder!==rb||!rb.hasBall)return null;
+      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay});
+    }
     if(seen&&!p.ai.runRecognized){
       p.ai.runRecognized=true;
       p.ai.runCueAt=seen.observedAt;
@@ -1084,8 +1106,15 @@ export function simulateInsideZone(options = {}) {
       const projectedF=projected?(projected.x/YD-cfg.los)*dir:null;
       const projectedL=projected?(projected.y/YD-cfg.ballY)*dir:null;
       const pursue=!!projected&&(projectedF>=0||Math.abs(projectedL-gap)<=1.12);
-      const target=pursue?projected:gapTarget;
-      p.dv=seek(p,target,pursue?0.98:isDL?0.82:0.60,pursue?19:8);
+      let target=pursue?projected:gapTarget;
+      let fraction=pursue?.98:isDL?.82:.60;
+      if(cfg.legalAlignment&&seen&&pursue){
+        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:seen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
+        target=read.target;fraction=read.fraction;
+        W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
+      }
+      p.dv=seek(p,target,fraction,pursue?19:8);
+      if(cfg.legalAlignment&&seen&&pursue)p.face=Math.atan2(seen.position.y-p.p.y,seen.position.x-p.p.x);
       W.auditDecision?.('front_fit',{player_id:p.id,assigned_gap:p.ai.playAssignment.gap,
         recognized:!!p.ai.runRecognized,observation_age_s:seen?.ageSeconds??null,
         observed_at_s:seen?.observedAt??null,projected_local_yards:projected?{forward:projectedF,lateral:projectedL}:null,
@@ -1138,6 +1167,14 @@ export function simulateInsideZone(options = {}) {
 
       }
       W.auditDecision?.('run_support_observation',{player_id:p.id,estimate:supportSeen,source:cfg.assignments?'memory':'legacy'});
+      if(cfg.legalAlignment&&p.ai.runRecognized&&!supportSeen){
+        scanForObservation(p);
+        // Search from own heading instead of reverting to a receiver that
+        // is no longer the responsibility after a recognized run.
+        p.ai.runGaze=p.h+.4;
+        setIntent(p,'reacquire runner','search for the last observed carrier');
+        return;
+      }
       if (!p.ai.runRecognized || (cfg.assignments&&!supportSeen)) {
         const wrSeen=cfg.assignments&&assignedWR?roleMemory.read(p,assignedWR,'run-wr'):null;
         if (isOutside && assignedWR && (cfg.assignments?wrSeen&&!wrSeen.down:!assignedWR.down)) {
@@ -1219,7 +1256,13 @@ export function simulateInsideZone(options = {}) {
         setIntent(p, assignment, decision);
         return;
       }
-      p.dv = seek(p, at(targetF, targetL), fraction, isDeep ? 11 : 16);
+      let target=at(targetF,targetL);
+      if(cfg.legalAlignment&&supportSeen){
+        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
+        target=read.target;fraction=read.fraction;
+        W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
+      }
+      p.dv = seek(p, target, fraction, isDeep ? 11 : 16);
       p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
       setIntent(p, assignment, decision);
     }
@@ -1280,13 +1323,28 @@ export function simulateInsideZone(options = {}) {
   nextRecord = 1 / REC_HZ;
   if (jet) {
     // Same World and clock as the ensuing snap; only the motion receiver moves.
-    // No prescribed position or velocity reset at snap. Defensive motion
-    // adjustment is intentionally not yet modeled in this fixture.
+    // No prescribed position or velocity reset at snap. The assigned
+    // man defender tracks motion from delayed local observations.
     W.event('jet_motion_start',{player_id:rb.id,position:{x:rb.p.x/YD,y:rb.p.y/YD}});
     while (side*lOf(rb)<-2.5 && W.t<2.5) {
       W.step(DT,p=>{
         if(p===rb){p.dv=seek(p,rbMesh,.9,10);p.face=Math.atan2(p.dv.y,p.dv.x);}
-        else p.dv={x:0,y:0};
+        else if(cfg.legalAlignment&&p.team==='D'&&p.ai.playAssignment?.pre_snap?.kind==='man'){
+          const task=p.ai.playAssignment.pre_snap;
+          const target=get('O.'+task.target_slot);
+          const seen=roleMemory.read(p,target,'pre-snap-man',{maxDistance:24*YD,heading:dir>0?Math.PI:0});
+          if(seen){
+            const initial=p.ai.snapL??lOf(p);
+            p.ai.motionBaseL??=initial;
+            const local=(seen.position.y/YD-cfg.ballY)*dir;
+            const depth=Math.max(1.5,p.ai.motionDepth??fOf(p));
+            p.ai.motionDepth=depth;
+            const landmark=at(depth,local);
+            p.dv=seek(p,landmark,.65,9);
+            p.face=dir>0?Math.PI:0;
+            W.auditDecision?.('pre_snap_man_adjustment',{player_id:p.id,target_id:target.id,source:'delivered_memory',target_m:landmark});
+          }else p.dv={x:0,y:0};
+        }else p.dv={x:0,y:0};
       });
       if(!cfg.resultOnly&&W.t>=nextRecord-1e-9){record();nextRecord+=1/REC_HZ;}
     }
@@ -1325,11 +1383,9 @@ export function simulateInsideZone(options = {}) {
       qb.hasBall = true;
       W.event('snap_receive', { quarterback_id: qb.id });
     }
-    if (!pitch && !handed && !tackle && !fumble && W.ball.holder === qb && W.t > snapTime + 0.12 && d2(qb, rb) < 1.28) {
+    if (!pitch && !handed && !tackle && !fumble && W.ball.holder === qb && W.t > snapTime + 0.12 && transferHeldBall(W,qb,rb)) {
       handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
       lastInBounds = { x: W.ball.x, y: W.ball.y };
-      qb.hasBall = false; rb.hasBall = true; rb.mode = 'carry';
-      W.ball.holder = rb; W.ball.hand = 'carry';
       W.event('handoff', { from: qb.id, to: rb.id });
       setIntent(rb, jet?'press jet sweep perimeter':cfg.runConcept==='power_o'?'press power aiming gap':'press inside-zone aiming point', 'secure handoff and read the first-level front');
     }
