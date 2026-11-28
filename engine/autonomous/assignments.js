@@ -13,7 +13,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
   if (!input || input.schema_version !== ASSIGNMENT_SCHEMA) throw new TypeError('unsupported assignment schema');
   if (!input.offense || !input.defense) throw new TypeError('both assignment sides are required');
   for (const [slot, task] of Object.entries(input.offense)) {
-    if (!OFFENSE_ROLES.includes(slot) || !task || !['route', 'block', 'quarterback', 'runner', 'zone_block', 'pull_block'].includes(task.kind)) {
+    if (!OFFENSE_ROLES.includes(slot) || !task || !['route', 'block', 'quarterback', 'runner', 'zone_block', 'pull_block', 'mesh_runner'].includes(task.kind)) {
       throw new TypeError(`unsupported offensive assignment: ${slot}`);
     }
     if (task.kind === 'route') routeOffsets(task.route, task.lateral ?? 1);
@@ -75,7 +75,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         if (slot !== 'QB' && slot !== 'RB' && slot !== 'LT' && slot !== 'LG' && slot !== 'C' && slot !== 'RG' && slot !== 'RT'
             && slot !== 'TE' && slot !== 'WR1' && slot !== 'WR2' && slot !== 'WR3') throw new TypeError(`unsupported run assignment: ${slot}`);
         if (task.kind === 'pull_block' && (concept !== 'power_o' || !['LG','RG'].includes(slot))) throw new TypeError('unexpected pull assignment');
-        if (task.kind === 'route' || task.kind === 'runner' && slot !== runnerSlot || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
+        if (task.kind === 'mesh_runner' || task.kind === 'route' || task.kind === 'runner' && slot !== runnerSlot || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
           throw new TypeError(`assignment kind does not fit run role: ${slot}`);
         }
       }
@@ -86,11 +86,18 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       }
     } else {
     if (input.offense.QB.kind !== 'quarterback') throw new TypeError('QB needs quarterback assignment');
+    const rpo = input.offense.QB.rpo_read;
+    if (rpo != null && (!rpo || Object.keys(rpo).sort().join(',') !== 'defender_slot,mesh_seconds'
+        || !DEFENSE_ROLES.includes(rpo.defender_slot) || !Number.isFinite(rpo.mesh_seconds)
+        || rpo.mesh_seconds < .5 || rpo.mesh_seconds > 1.5 || input.offense.RB.kind !== 'mesh_runner'))
+      throw new TypeError('invalid RPO read/mesh contract');
+    if (input.offense.RB.kind === 'mesh_runner' && !rpo) throw new TypeError('mesh runner requires RPO read');
     for (const [slot, task] of Object.entries(input.offense)) {
       const allowed = task.kind === 'route' ? ['kind', 'route', 'check_release'] :
-        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order'] : task.kind === 'block' ? ['kind', 'protection_area', 'screen_release'] : ['kind'];
+        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order', 'rpo_read'] : task.kind === 'block' ? ['kind', 'protection_area', 'screen_release', 'rpo_track'] : ['kind'];
       if (Object.keys(task).some((key) => !allowed.includes(key))) throw new TypeError(`unsupported offensive assignment field: ${slot}`);
-      if (task.kind === 'pull_block' || task.kind === 'runner' || task.kind === 'zone_block') throw new TypeError('run assignment in pass call');
+      if (task.kind === 'pull_block' || task.kind === 'runner' || task.kind === 'zone_block' || (task.kind==='mesh_runner' && (slot!=='RB'||!rpo))) throw new TypeError('run assignment in pass call');
+      if (task.rpo_track != null && (!rpo || !['LT','LG','C','RG','RT'].includes(slot) || !Number.isFinite(task.rpo_track) || Math.abs(task.rpo_track)>5)) throw new TypeError('invalid RPO blocking track');
       if (task.screen_release != null) {
         const r = task.screen_release;
         if (task.kind !== 'block' || !['LT','LG','C','RG','RT'].includes(slot)
@@ -116,7 +123,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       if (input.offense[slot].kind !== 'block') throw new TypeError(`${slot} must block`);
     }
     for (const slot of ['RB', 'TE', 'WR1', 'WR2', 'WR3']) {
-      if (!['route', 'block'].includes(input.offense[slot].kind)) throw new TypeError(`${slot} must run a route or block`);
+      if (!['route', 'block', ...(slot==='RB'&&rpo?['mesh_runner']:[])].includes(input.offense[slot].kind)) throw new TypeError(`${slot} must run a route or block`);
     }
     if (!['RB', 'TE', 'WR1', 'WR2', 'WR3'].some((slot) => input.offense[slot].kind === 'route')) throw new TypeError('at least one eligible route required');
     for (const [slot, task] of Object.entries(input.defense)) {

@@ -123,7 +123,8 @@ export function validatePlayInput(input) {
   if (typeof offense.team !== 'string' || !offense.team.trim()) throw new TypeError('offense.team must be a team abbreviation');
   if (typeof defense.team !== 'string' || !defense.team.trim()) throw new TypeError('defense.team must be a team abbreviation');
   if (offense.team === defense.team) throw new TypeError('offense and defense must be different teams');
-  if (offense.formation !== 'singleback_11') throw new RangeError('only the singleback_11 formation is supported');
+  if (!['singleback_11','singleback_12','two_back_21'].includes(offense.formation))
+    throw new RangeError('unsupported offensive formation/personnel package');
 
   const call = requireObject(offense.call, 'offense.call');
   if (offense.assignments != null || defense.assignments != null || call.assignments != null || defense.call?.assignments != null) {
@@ -142,6 +143,10 @@ export function validatePlayInput(input) {
   if (call.direction !== 'left' && call.direction !== 'right') throw new RangeError('offense.call.direction must be left or right');
   if (!SNAP_TYPES.has(call.snap_type)) throw new RangeError(`unsupported snap type: ${call.snap_type}`);
   if (call.family === 'pass' && call.snap_type !== 'shotgun') throw new RangeError('quick passing is implemented from the shotgun only');
+  if (offense.formation !== 'singleback_11' && (!input.assignments || call.concept==='jet_sweep' || input.assignments.offense?.QB?.rpo_read))
+    throw new RangeError('this concept has no authored alternate-package execution');
+  if (input.assignments?.offense?.QB?.rpo_read && input.player_evaluation_mode!=='shared_snapshot')
+    throw new RangeError('RPO requires shared-snapshot execution');
   if (call.concept === 'assigned' && input.assignments == null) {
     throw new RangeError('assigned concept requires top-level assignments');
   }
@@ -190,7 +195,7 @@ export function validatePlayInput(input) {
       ball_lateral_yards: lateral,
     },
     offense: {
-      team: offense.team, formation: 'singleback_11',
+      team: offense.team, formation: offense.formation,
       family: call.family, concept: call.concept, direction: call.direction, snap_type: call.snap_type,
       lineup: lineups.offense,
     },

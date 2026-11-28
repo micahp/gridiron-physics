@@ -13,6 +13,7 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     mesh: { WR1:'drag_low', WR2:'drag_high', WR3:'curl', TE:'seam', RB:'check' },
     stick: { WR1:'slant', WR2:'go', WR3:'flat', TE:'stick', RB:'check' },
     dagger: { WR1:'go', WR2:'dig', WR3:'seam', RB:'check' },
+    rpo: {WR1:'go',WR2:'slant',WR3:'flat'},
   }[concept];
   if (!routes) throw new RangeError(`unsupported example concept: ${concept}`);
   if (!['man', 'zone', 'man_blitz', 'zone_blitz'].includes(coverage)) throw new RangeError(`unsupported example coverage: ${coverage}`);
@@ -27,6 +28,7 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     mesh:['WR1','WR2','WR3','TE','RB'],
     stick:['TE','WR3','WR2','WR1','RB'],
     dagger:['WR2','WR3','WR1','RB'],
+    rpo:['WR2','WR3','WR1'],
   }[concept];
   const offense = { QB: { kind: 'quarterback', read_order: readOrder } };
   for (const slot of ['LT', 'LG', 'C', 'RG', 'RT', 'RB', 'TE', 'WR1', 'WR2', 'WR3']) {
@@ -34,6 +36,13 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
   }
   const protectionAreas = { LT: [0.8, 7], LG: [-0.3, 3], C: [-1.4, 1.4], RG: [-3, 0.3], RT: [-7, -0.8] };
   for (const [slot, protection_area] of Object.entries(protectionAreas)) offense[slot].protection_area = protection_area;
+  if (concept === 'rpo') {
+    offense.QB.rpo_read={defender_slot:'MLB',mesh_seconds:.85};
+    offense.RB={kind:'mesh_runner'};
+    const sign=direction==='left'?1:-1;
+    const tracks={LT:2.25,LG:1.12,C:0,RG:-1.12,RT:-2.25};
+    for(const [slot,l] of Object.entries(tracks)) offense[slot].rpo_track=l+sign*.6;
+  }
   if (concept === 'rb_screen') {
     // RB is offset opposite the declared concept side in the existing shotgun alignment.
     const sign = direction === 'right' ? 1 : -1;

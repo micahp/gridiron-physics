@@ -74,6 +74,7 @@ export function scenarioFromCall(call) {
   const keep = (map) => Object.fromEntries(Object.entries(map).filter(([key]) => allowed.has(key)));
   const common = {
     seed: call.seed,
+    ...(call.offense.formation!=='singleback_11'?{formation:call.offense.formation}:{}),
     los: call.situation.yardline_100,
     ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,

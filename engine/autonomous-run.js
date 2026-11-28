@@ -25,7 +25,7 @@ const unit = (x, y) => {
   return n > 1e-9 ? { x: x / n, y: y / n } : { x: 0, y: 0 };
 };
 const ALLOWED = new Set([
-  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept',
+  'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation',
   'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
 const RUN_GAP_LATERAL = {
@@ -80,6 +80,7 @@ const ARCH = {
   QB:  { mass: 101, height: 1.88, radius: 0.315, vmax: 8.55, f0: 1040, drive: 690, alat: 7.25, reach: 3.18 },
   RB:  { mass: 96, height: 1.80, radius: 0.306, vmax: 9.30, f0: 1080, drive: 670, alat: 8.65, reach: 3.14 },
   OL:  { mass: 137, height: 1.96, radius: 0.350, vmax: 7.55, f0: 1210, drive: 1010, alat: 5.95, reach: 3.27 },
+  FB:  { mass: 112, height: 1.85, radius: .326, vmax: 8.25, f0: 1140, drive: 840, alat: 7.1, reach: 3.18 },
   TE:  { mass: 112, height: 1.93, radius: 0.326, vmax: 8.72, f0: 1190, drive: 850, alat: 7.15, reach: 3.22 },
   WR:  { mass: 91, height: 1.84, radius: 0.302, vmax: 9.48, f0: 1040, drive: 630, alat: 8.35, reach: 3.13 },
   DL:  { mass: 131, height: 1.91, radius: 0.346, vmax: 8.06, f0: 1250, drive: 1040, alat: 6.05, reach: 3.25 },
@@ -91,6 +92,7 @@ const BASE_RATINGS = {
   QB: { SPD: 68, ACC: 68, AGI: 70, STR: 58, AWR: 72, RBK: 42, TAK: 42, BTK: 58, ELU: 64 },
   RB: { SPD: 83, ACC: 82, AGI: 84, STR: 66, AWR: 68, BCV: 78, CAR: 78, RBK: 50, BTK: 72, ELU: 79, TRK: 66 },
   OL: { SPD: 55, ACC: 58, AGI: 58, STR: 79, AWR: 68, RBK: 76, IBL: 77, TAK: 42, BTK: 42, ELU: 42 },
+  FB: { SPD: 72, ACC: 72, AGI: 70, STR: 76, AWR: 68, RBK: 76, IBL: 75, TAK: 52, BTK: 68, CAR: 75, ELU: 62 },
   TE: { SPD: 72, ACC: 72, AGI: 70, STR: 69, AWR: 66, RBK: 73, IBL: 72, TAK: 48, BTK: 61, ELU: 59 },
   WR: { SPD: 82, ACC: 82, AGI: 84, STR: 53, AWR: 63, RBK: 52, IBL: 50, TAK: 45, BTK: 50, ELU: 65 },
   DL: { SPD: 70, ACC: 68, AGI: 65, STR: 80, AWR: 68, BSH: 75, PMV: 72, FMV: 72, TAK: 74, RBK: 42, BTK: 42, ELU: 42 },
@@ -113,6 +115,7 @@ function validateConfig(input) {
     ballY: input.ballY ?? FIELD_W_YD / 2,
     runSide: input.runSide ?? 'left',
     runConcept: input.runConcept ?? 'inside_zone',
+    formation: input.formation ?? 'singleback_11',
     front: input.front ?? 'even',
     ratingOverrides: input.ratingOverrides ?? {},
     playerIds: input.playerIds ?? {},
@@ -130,6 +133,8 @@ function validateConfig(input) {
   if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
+  if (!['singleback_11','singleback_12','two_back_21'].includes(cfg.formation)) throw new RangeError('unsupported run formation');
+  if (cfg.formation!=='singleback_11'&&cfg.runConcept==='jet_sweep') throw new RangeError('jet requires third WR');
   if (!['inside_zone','power_o','jet_sweep','pitch'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
   if (cfg.runConcept !== 'inside_zone' && !cfg.assignments) throw new RangeError('research run requires assignments');
   if (!['left', 'right'].includes(cfg.runSide)) throw new RangeError('runSide must be left or right');
@@ -204,7 +209,13 @@ function makeSpecs(cfg) {
     if (role === 'WR3') { f = -0.65; l = side * 22; }
     if (cfg.runConcept === 'jet_sweep' && role === 'WR3') { f = -2.72; l = -side * 8; }
     if (cfg.runConcept === 'pitch' && role === 'RB') { f = -5.2; l = side * 2.6; }
-    add('O', role, archetype, f, l, archetype);
+    // Contract role is an alignment slot, not the player's position. The
+    // explicitly declared extra TE/FB occupies the third skill slot.
+    const actual = role==='WR3' && cfg.formation==='singleback_12'?'TE':
+      role==='WR3' && cfg.formation==='two_back_21'?'FB':archetype;
+    if(role==='WR3'&&actual==='TE'){f=-.35;l=-side*4.1;}
+    if(role==='WR3'&&actual==='FB'){f=-3.1;l=side*1.5;}
+    add('O', role, actual, f, l, actual);
   }
   for (const [role, group] of DEFENSE[cfg.front]) {
     const pos = defensePosition(role, group, cfg.front, side);
@@ -332,7 +343,8 @@ export function simulateInsideZone(options = {}) {
     });
     byRole.set(info.roleKey, p);
     (info.team === 'O' ? offense : defense).push(p);
-    roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey });
+    roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey,
+      ...(cfg.formation!=='singleback_11'?{personnel_position:info.role}: {}) });
   }
   const get = (key) => byRole.get(key);
   const jet = cfg.runConcept === 'jet_sweep', pitch = cfg.runConcept === 'pitch';
@@ -368,7 +380,7 @@ export function simulateInsideZone(options = {}) {
       const blocker = a.team === 'O' ? a : b;
       const target = blocker === a ? b : a;
       W.event('contact', { player_id: blocker.id, opponent_id: target.id });
-      if (['OL', 'TE', 'WR'].includes(blocker.info.group)) {
+      if (['OL', 'TE', 'WR','FB'].includes(blocker.info.group)) {
         const row = { blocker, defender: target, start: W.t, end: null, minDefF: fOf(target), maxDefF: fOf(target) };
         blockRows.push(row);
         activeBlock.set(blocker.id, row);
@@ -1259,7 +1271,7 @@ export function simulateInsideZone(options = {}) {
       }
     }
     const previousPitch=pitchFlight&&!handed&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
-    const previousRunner=previousPitch?{...rb.p}:null;
+    const previousPitchPlayers=previousPitch?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     tickRunnerLane = rb.ai.lane ?? null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     W.step(DT, (p) => {
@@ -1288,8 +1300,19 @@ export function simulateInsideZone(options = {}) {
     if (previousPitch && !handed) {
       // Body envelope is the existing contact approximation, not articulated hands.
       // A missed/deflected pitch is live, not an incomplete forward pass.
-      const contact=sweptBodyBallContact(previousPitch,W.ball,rb,previousRunner);
+      const hits=W.players.filter(p=>p!==qb&&!p.down).map(p=>({p,
+        hit:sweptBodyBallContact(previousPitch,W.ball,p,previousPitchPlayers.get(p.id))}))
+        .filter(x=>x.hit).sort((a,b)=>a.hit.fraction-b.hit.fraction||a.p.id.localeCompare(b.p.id));
+      const first=hits[0];
+      const contact=first?.p===rb?first.hit:null;
       const seen=roleMemory.ball(rb,'pitch-flight');
+      if (first && (!contact || !seen || contact.z<.5 || contact.z>1.8)) {
+        W.event('pitch_deflection',{player_id:first.p.id,height_m:first.hit.z,
+          spot:{x:first.hit.x/YD,y:first.hit.y/YD}});
+        W.ball.state='loose';W.ball.holder=null;
+        failureReason='backward_pitch_deflection_adjudication_unsupported';
+        break;
+      }
       if (contact && seen && contact.z>=.5 && contact.z<=1.8 && W.ball.state==='air') {
         handed=true;carrier=rb;carrierSince=W.t;
         lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
@@ -1381,7 +1404,7 @@ export function simulateInsideZone(options = {}) {
   }
   const spot = terminal?.spot ?? null;
   const yardsGained = spot ? (spot.x - cfg.los) * dir : null;
-  const blockers = offense.filter((p) => ['OL', 'TE', 'WR'].includes(p.info.group)).map((p) => {
+  const blockers = offense.filter((p) => ['OL', 'TE', 'WR','FB'].includes(p.info.group)).map((p) => {
     const rows = blockRows.filter((row) => row.blocker === p);
     const best = rows.map((row) => ({
       defender_id: row.defender.id,

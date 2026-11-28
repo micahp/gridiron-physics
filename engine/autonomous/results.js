@@ -56,6 +56,7 @@ export function toResultRecord(call, run) {
       offense: call.offense.team,
       defense: call.defense.team,
       family: call.offense.family,
+      ...(call.offense.formation!=='singleback_11'?{formation:call.offense.formation}:{}),
       concept: call.offense.concept,
       direction: call.offense.direction,
       snap_type: call.offense.snap_type,

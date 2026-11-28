@@ -92,7 +92,7 @@ const DEFENSE_SLOT_MAP = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' 
 const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel' };
 
 const ALLOWED = new Set([
-  'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage',
+  'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
   'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz',
 ]);
@@ -108,6 +108,7 @@ function validateConfig(input) {
     dir: input.dir ?? 1,
     ballY: input.ballY ?? FIELD_W_YD / 2,
     concept: input.concept ?? 'slant_flat',
+    formation: input.formation ?? 'singleback_11',
     direction: input.direction ?? 'right',
     front: input.front ?? 'nickel_over',
     coverage: input.coverage ?? 'cover_1',
@@ -130,6 +131,9 @@ function validateConfig(input) {
   if (!['slant_flat', 'assigned'].includes(cfg.concept)) throw new RangeError(`unsupported passing concept: ${cfg.concept}`);
   if ((cfg.concept === 'assigned') !== (cfg.assignments != null)) throw new RangeError('assigned concept requires assignments');
   if (cfg.assignments) validateAssignments(cfg.assignments, { executable: true });
+  if (!['singleback_11','singleback_12','two_back_21'].includes(cfg.formation)) throw new RangeError('unsupported pass formation');
+  if (cfg.assignments?.offense.QB.rpo_read && (cfg.formation!=='singleback_11'||cfg.playerEvaluationMode!=='shared_snapshot'))
+    throw new RangeError('RPO requires assigned 11 shared snapshot');
   if (!['retro', 'detailed'].includes(cfg.behaviorMode)) throw new RangeError('unsupported behavior mode');
   if (!['legacy_sequential', 'shared_snapshot'].includes(cfg.playerEvaluationMode)) {
     throw new RangeError('unsupported player evaluation mode');
@@ -164,7 +168,7 @@ export function createPassRoster(options = {}) {
   const cfg = validateConfig(options);
   const rosterFront = FRONT_TO_ROSTER[cfg.front];
   const roster = createInsideZoneRoster({
-    seed: cfg.seed, front: rosterFront, runSide: cfg.direction,
+    seed: cfg.seed, front: rosterFront, runSide: cfg.direction, formation:cfg.formation,
     ratingOverrides: toRosterKeys(cfg.ratingOverrides), massOverrides: toRosterKeys(cfg.massOverrides),
     playerIds: toRosterKeys(cfg.playerIds),
   });
@@ -221,7 +225,9 @@ export function simulatePassPlay(options = {}) {
       if (slot === 'TE') return { f: -0.35, l: side * 3.6 };
       if (slot === 'WR1') return { f: -0.65, l: -side * 17 };
       if (slot === 'WR2') return { f: -0.65, l: side * 17 };
-      return { f: -0.65, l: side * 6.6 }; // WR3 slot
+      if (cfg.formation==='singleback_12') return {f:-.35,l:-side*3.6};
+      if (cfg.formation==='two_back_21') return {f:-5.6,l:side*1.5};
+      return { f: -0.65, l: side * 6.6 }; // WR3 alignment slot
     }
     const rosterSlot = info.slot;
     if (['LDE', 'REDGE', 'LEDGE'].includes(rosterSlot)) return { f: 0.72, l: rosterSlot === 'LEDGE' || rosterSlot === 'LDE' ? -side * 3.6 : side * 3.6 };
@@ -261,7 +267,8 @@ export function simulatePassPlay(options = {}) {
     p.ai.nextDecision = 0;
     byRole.set(info.roleKey, p);
     (info.team === 'O' ? offense : defense).push(p);
-    roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey });
+    roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey,
+      ...(cfg.formation!=='singleback_11'?{personnel_position:info.role}: {}) });
   }
   const get = (key) => byRole.get(key);
   const qb = get('O.QB'), rb = get('O.RB'), te = get('O.TE');
@@ -418,6 +425,9 @@ export function simulatePassPlay(options = {}) {
   let lastCarrierX = null;
   let interceptionPossession = null;
   let dropDepth = -7.6;
+  const rpo = cfg.assignments?.offense.QB.rpo_read;
+  let rpoChoice=null;
+  const rpoQbMesh=at(-5.1,side*.15), rpoRbMesh=at(-5.1,-side*.25);
   const catches = [];
 
   function record(at = W.t) {
@@ -842,7 +852,7 @@ export function simulatePassPlay(options = {}) {
   }
 
   function qbDecision() {
-    if (!received || W.ball.holder !== qb) return;
+    if (!received || W.ball.holder !== qb || (rpo && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
     updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
@@ -1539,6 +1549,14 @@ export function simulatePassPlay(options = {}) {
     if (p === qb) {
       if (!received) { p.dv = { x: 0, y: 0 }; return; }
       if (W.ball.holder !== qb) { p.dv = { x: 0, y: 0 }; setIntent(p, 'follow the throw', 'watch the ball and stay available'); return; }
+      if (rpo && rpoChoice===null) {
+        p.dv=seek(p,rpoQbMesh,.7,9);
+        const defender=get('D.'+rpo.defender_slot);
+        const gaze=lastSeenMemory.estimate(defender.id,W.t)?.position??at(3,0);
+        p.face=Math.atan2(gaze.y-p.p.y,gaze.x-p.p.x);
+        setIntent(p,'RPO mesh','hold ball at mesh and read designated defender');
+        return;
+      }
       if (p.ai.escape) {
         p.dv = { x: p.ai.escape.x * p.vmax * 0.85, y: p.ai.escape.y * p.vmax * 0.85 };
         p.face = Math.atan2(p.ai.escape.y, p.ai.escape.x);
@@ -1557,6 +1575,12 @@ export function simulatePassPlay(options = {}) {
       }
       return;
     }
+    if (rpo && p===rb && rpoChoice===null) {
+      p.dv=seek(p,rpoRbMesh,.8,9);
+      p.face=Math.atan2(p.dv.y,p.dv.x);
+      setIntent(p,'RPO mesh runner','approach physical exchange point');
+      return;
+    }
     const release = cfg.assignments?.offense[p.slot]?.screen_release;
     if (release && received && !p.engaged && W.t - W.ball.receivedAt >= release.after_seconds) {
       if (!p.ai.screenReleased) {
@@ -1570,7 +1594,7 @@ export function simulatePassPlay(options = {}) {
       setIntent(p,'release for screen','move to the assigned behind-line escort landmark');
       return;
     }
-    if (cfg.assignments ? cfg.assignments.offense[p.slot].kind === 'block' || (cfg.assignments.offense[p.slot].check_release && p.engaged) : ['LT', 'LG', 'C', 'RG', 'RT', 'TE'].includes(p.slot)) {
+    if (cfg.assignments ? cfg.assignments.offense[p.slot].kind === 'block' || (rpo && p===rb && rpoChoice==='pass') || (cfg.assignments.offense[p.slot].check_release && p.engaged) : ['LT', 'LG', 'C', 'RG', 'RT', 'TE'].includes(p.slot)) {
       if (p.engaged) {
         const d = p.engaged;
         const pocket = cfg.assignments ? at(-5.2,0) : qb.p;
@@ -1598,7 +1622,8 @@ export function simulatePassPlay(options = {}) {
         engageBlocker(p, d);
       } else {
         const area = cfg.assignments?.offense[p.slot]?.protection_area;
-        p.dv = seek(p, at(-1.0, area ? clamp(p.ai.routeStart.l, area[0], area[1]) : p.ai.zoneL ?? lOf(p) * 0.5), 0.5, 8);
+        const track=rpo&&rpoChoice===null?cfg.assignments.offense[p.slot].rpo_track:null;
+        p.dv = seek(p, track!=null?at(-.3,track):at(-1.0, area ? clamp(p.ai.routeStart.l, area[0], area[1]) : p.ai.zoneL ?? lOf(p) * 0.5), 0.5, 8);
       }
       return;
     }
@@ -1761,7 +1786,7 @@ export function simulatePassPlay(options = {}) {
     collectBall(p);
     p.dv = seek(p, ahead, 0.98, 10);
     p.face = Math.atan2(p.dv.y, p.dv.x);
-    setIntent(p, p.team === 'O' ? 'run after the catch' : 'return the interception', 'take the open grass and make the first defender miss');
+    setIntent(p, p.team === 'O' ? (rpoChoice==='give'?'advance RPO give':'run after the catch') : 'return the interception', 'take the open grass and make the first defender miss');
   }
 
   function collectBall(p) {
@@ -2112,6 +2137,29 @@ export function simulatePassPlay(options = {}) {
       qb.hasBall = true;
       received = true;
       W.event('snap_receive', { quarterback_id: qb.id, time: W.t });
+    }
+    if(rpo && received && rpoChoice===null && W.ball.holder===qb) {
+      // Same live snap, same roster/world. Read only delivered defender memory,
+      // and resolve the exchange outside per-player callbacks.
+      const defender=get('D.'+rpo.defender_slot);
+      const estimate=roleMemory.read(qb,defender,'rpo-key',{maxDistance:18*YD});
+      const elapsed=W.t-W.ball.receivedAt;
+      if(elapsed>=rpo.mesh_seconds && d2(qb,rb)<1.28) {
+        const f=estimate?(estimate.position.x/YD-cfg.los)*dir:null;
+        const l=estimate?(estimate.position.y/YD-cfg.ballY)*dir:null;
+        // Authored control: a crashing key opens the pass; unseen key defaults give.
+        rpoChoice=estimate&&f<=2&&Math.abs(l)<=3?'pass':'give';
+        W.event('rpo_read',{player_id:qb.id,defender_id:defender.id,choice:rpoChoice,
+          source:estimate?'delivered_memory':'unseen_give_control',
+          observed_forward_yards:f,observed_lateral_yards:l,observation_age_s:estimate?.ageSeconds??null,
+          mesh_distance_m:d2(qb,rb)});
+        if(rpoChoice==='give'){
+          qb.hasBall=false;rb.hasBall=true;rb.mode='carry';
+          carrier=rb;carrierSince=W.t;W.ball.holder=rb;W.ball.hand='carry';
+          lastInBounds={x:W.ball.x,y:W.ball.y};
+          W.event('handoff',{from:qb.id,to:rb.id,kind:'rpo_give'});
+        }
+      }
     }
     // Once the quarterback crosses the line while holding the ball, the play
     // has become a run; subsequent decisions use the ordinary carrier path.
