@@ -161,6 +161,23 @@ export function reconcileResult(record) {
     const lastT = (frames - 1) / trajectory.hz + trajectory.t0;
     if (Math.abs(lastT - result.elapsed_seconds) > 0.5) problems.push('play duration disagrees with the recorded frames');
   }
+  if(events.some((e,i)=>!Number.isFinite(e.t)||(i>0&&e.t+1e-8<events[i-1].t)))
+    problems.push('event clock is not monotonic');
+  if(result&&whistles[0]&&result.event!=='incomplete'){
+    const point=whistles[0].ball_spot;
+    if(!point||Math.abs(point.x-result.final_ball_spot.x_yards)>.002||Math.abs(point.y-result.final_ball_spot.y_yards)>.002)
+      problems.push('whistle spot disagrees with result spot');
+  }
+  if(result&&result.is_touchdown!==(result.event==='touchdown'))problems.push('touchdown flag disagrees with terminal');
+  if(result?.is_touchdown&&!events.some(e=>e.type==='touchdown'))problems.push('touchdown result without scoring event');
+  const acquired=events.filter(e=>['catch','interception','fumble_recovery'].includes(e.type)).at(-1);
+  if(result&&acquired&&result.carrier_id!==(acquired.recoverer_id??acquired.player_id))
+    problems.push('last possession acquisition disagrees with result carrier');
+  if(result?.carrier_id){
+    const actor=trajectory.roster.find(p=>p.id===result.carrier_id);
+    const expected=actor?.team==='D'?record.call.defense:actor?.team==='O'?record.call.offense:null;
+    if(expected&&expected!==result.possession_team)problems.push('carrier team disagrees with possession');
+  }
   const tackles = events.filter((e) => e.type === 'tackle');
   if (result?.event === 'tackle' && tackles.length === 0) problems.push('tackle result without a tackle event');
   if (result?.event === 'tackle' && tackles.length && !(result.carrier_id && tackles[0].on === result.carrier_id)) {

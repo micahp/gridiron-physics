@@ -10,7 +10,7 @@ import { assertNoOutcomeFields } from './schema.js';
 import { retroDecisionInterval } from './retro-cadence.js';
 import { estimateBallCatchPoint, ObservationMemory, RoleMemory, leadEstimate, scanForObservation } from './perception.js';
 import { statFieldSpot, serializeReturnGeometry, statReturnYards } from './field-geometry.js';
-import { nextRecoveryAttempt } from './contact-attempts.js';
+import { nextRecoveryAttempt, sweptBodyBallContact } from './contact-attempts.js';
 
 // Long kickoff returns can cover the field diagonally while players disengage
 // and reset their lanes. Keep a hard bound, but allow the generated live play
@@ -18,19 +18,7 @@ import { nextRecoveryAttempt } from './contact-attempts.js';
 const MAX_SECONDS = 36;
 const MAX_PLAYERS_PER_SIDE = 11;
 const GROUND_RECOVERY_HEIGHT=0.24; // same ground-recovery envelope as scrimmage
-// Body contact proxy, not articulated hands or a probability of blocking.
-export function sweptKickBodyContact(from,to,player,previousPosition=player.p) {
-  const ax=from.x-previousPosition.x, ay=from.y-previousPosition.y;
-  const bx=to.x-player.p.x, by=to.y-player.p.y;
-  const dx=bx-ax,dy=by-ay;
-  const denom=dx*dx+dy*dy;
-  const t=denom>1e-12?clamp(-(ax*dx+ay*dy)/denom,0,1):0;
-  const planar=Math.hypot(ax+t*dx,ay+t*dy),z=from.z+t*(to.z-from.z);
-  const reach=player.r+0.11;
-  if(planar>reach||z<0||z>(player.height??player.info?.height??1.85)+0.11)return null;
-  return {fraction:t,planar_m:planar,reach_m:reach,z,
-    x:from.x+t*(to.x-from.x),y:from.y+t*(to.y-from.y)};
-}
+export { sweptBodyBallContact as sweptKickBodyContact };
 function nearestObserved(memory,p,targets,channel,maxDistance) {
   return memory.players(p,targets,channel,{maxDistance})
     .sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0]??null;
@@ -386,8 +374,8 @@ export function simulateAutonomousSpecialTeams(input) {
       }
       // Make the fair-catch decision while tracking an airborne punt, before
       // contact. One decision per kick, based on delivered threat observations.
+      const threat=!kickoff?nearestObserved(roleMemory,p,kickRoster.filter(q=>q!==specialist),'fair-catch-threat',12*YD):null;
       if(!kickoff&&!fairDecisionMade&&landing.flightSeconds<=1&&dist(p.p,landing)<5*YD){
-        const threat=nearestObserved(roleMemory,p,kickRoster.filter(q=>q!==specialist),'fair-catch-threat',12*YD);
         if(threat&&dist(threat.estimate.position,p.p)<=5.5*YD){
           fairDecisionMade=true;
           const fairCatchSkill=clamp(0.35+((p.R.AWR??65)-65)*0.008,0.12,0.82);
@@ -620,7 +608,7 @@ export function simulateAutonomousSpecialTeams(input) {
           catchAt=W.t;returnStartXActual=W.ball.x/YD;returnStartYActual=W.ball.y/YD;
           receivingPossessionInField=returnStartXActual>0&&returnStartXActual<100;
           W.event('grounded_kick_fielded',{player_id:contact.id,ball_spot:{x:returnStartXActual,y:returnStartYActual}});
-          if(!kickoff&&fairSignal){deadBall={x:returnStartXActual,y:returnStartYActual};deadReason='fair_catch';terminal=W.t;}
+          if(!kickoff&&fairSignal){unsupportedRecoveryReason='signaled_punt_ground_fielding_unmodelled';terminal=W.t;}
         }else if(contact?.team==='K'){
           if(kickoff||W.ball.x<=los*YD){unsupportedRecoveryReason='untouched_kick_recovery_rule_unmodelled';terminal=W.t;}
           else{deadBall={x:W.ball.x/YD,y:W.ball.y/YD};deadReason='downed';terminal=W.t;
@@ -1088,7 +1076,7 @@ function simulateAutonomousFieldGoal(cfg) {
 
     }
     if(terminal==null&&kickLaunched&&!blocked&&prior.state==='air'&&prior.x<=los*YD&&priorRushers){
-      const contacts=rushers.filter(p=>!p.down).map(p=>({p,contact:sweptKickBodyContact(prior,W.ball,p,priorRushers.get(p.id))}))
+      const contacts=rushers.filter(p=>!p.down).map(p=>({p,contact:sweptBodyBallContact(prior,W.ball,p,priorRushers.get(p.id))}))
         .filter(x=>x.contact&&x.contact.x<=los*YD)
         .sort((a,b)=>a.contact.fraction-b.contact.fraction||a.p.id.localeCompare(b.p.id));
       const hit=contacts[0];
