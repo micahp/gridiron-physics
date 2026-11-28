@@ -4,7 +4,7 @@
 // come from the live simulation.
 import { DT, FIELD_W, FIELD_W_YD, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
-import { AERO, solveLaunch } from '../ball.js';
+import { AERO, solveLaunch, flyStep } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
 import { assertNoOutcomeFields } from './schema.js';
 import { footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
@@ -32,8 +32,10 @@ function steerKnown(p,estimate,seek,lead=0,fraction=1,decel=7) {
 }
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const kickoffTouchbackSpot = (kickSpotYardline100) =>
-  (kickSpotYardline100 === 50 || kickSpotYardline100 === 80) ? 20 : 35;
+// Rule 6-1-5 (2026). Safety kicks follow the same landing/end-zone rule.
+export const kickoffTouchbackSpot = (kickSpotYardline100, landingZoneTouched = false) =>
+  (kickSpotYardline100 === 50 || landingZoneTouched) ? 20 : 35;
+const inLandingZone = x => x >= 80 && x < 100;
 const unit = (x, y) => {
   const n = Math.hypot(x, y);
   return n > 1e-9 ? { x: x / n, y: y / n } : { x: 0, y: 0 };
@@ -282,7 +284,9 @@ export function simulateAutonomousSpecialTeams(input) {
   let catchAt = null;
   let fairCaught = false;
   let fairSignal = false, fairDecisionMade=false;
-  let touchedGroundInLandingZone=false;
+  let landingZoneTouched=false, kickGrounded=false;
+  let firstKickContact=null, lastKickTouch=null, clockStartedAt=null;
+  const airRecoveryAttempts=new Set();
   let carrierDecision = 0;
   let selectedLaneY = null;
   let deadBall = null;
@@ -292,9 +296,75 @@ export function simulateAutonomousSpecialTeams(input) {
     maxMemorySeconds: 0.9, maxPredictionSeconds: 0.18, confidenceDecaySeconds: 0.45,
     uncertaintyGrowthMetersPerSecond: 1.5 });
 
+  // Ground and player contacts are referee facts, independent of AI estimates.
+  function noteKickContact(kind,x,y,p=null){
+    const at={x:x/YD,y:y/YD};
+    const first=!firstKickContact;
+    const contact={kind,at,player_id:p?.id??null,team:p?.team??null,t:W.t};
+    if(first){
+      firstKickContact=contact;
+      landingZoneTouched=kickoff&&inLandingZone(at.x);
+    }
+    if(kind==='ground')kickGrounded=true;
+    if(p){
+      lastKickTouch=p.team;
+      if(kickoff&&p.team==='R'&&inLandingZone(at.x))clockStartedAt??=W.t;
+    }
+    W.event('kick_contact',contact);
+    if(kickoff&&first&&at.x<80){
+      deadBall=at;deadReason='short_of_landing_zone';terminal=W.t;
+      W.event('kick_short_of_landing_zone',{ball_spot:at,contact:kind});
+    }
+  }
+  function finishSignaledRecovery(p,airborne,at){
+    fairCaught=airborne&&p===returner;
+    deadBall={x:at.x,y:at.y};
+    deadReason=at.x>=100?'touchback':fairCaught?'fair_catch':'signaled_kick_recovery';
+    terminal=W.t;
+    if(fairCaught)W.event('fair_catch',{player_id:p.id,ball_spot:deadBall,after_muff:true});
+    else W.event('signaled_kick_dead_on_recovery',{player_id:p.id,ball_spot:deadBall,grounded:kickGrounded});
+    if(deadReason==='touchback')W.event('touchback',{player_id:p.id,reason:'signaled_kick_end_zone'});
+  }
+  function awardFairCatchInterference(p,at){
+    fairCaught=true;
+    deadBall={x:clamp(at.x/YD,0,100),y:clamp(at.y/YD,0,FIELD_W_YD)};
+    deadReason=at.x>=100*YD?'touchback':'fair_catch';
+    terminal=W.t;
+    W.event('fair_catch_interference_after_muff',{player_id:p.id,receiver_id:returner.id,ball_spot:deadBall});
+    W.event('fair_catch',{player_id:returner.id,ball_spot:deadBall,awarded:true});
+  }
+  // Model only a clear direct hit while the signaller is in the established
+  // catch envelope. General path obstruction and personal-foul enforcement
+  // are not inferred from ambiguous collisions.
+  W.onContact=(a,b)=>{
+    if(terminal!=null||kickoff||!fairSignal||!muffed||kickGrounded||carrier)return;
+    const other=a===returner?b:b===returner?a:null;
+    if(other?.team==='K'&&!other.engaged&&!returner.engaged
+       &&W.ball.z<=2.4&&dist(returner.p,W.ball)<=1.35*YD)
+      awardFairCatchInterference(other,returner.p);
+  };
+  function attemptProtectedAirRecovery(){
+    if(terminal!=null||!muffed||!fairSignal||kickGrounded||W.ball.state!=='loose')return;
+    // New contact opportunities only; never redraw on the original muff.
+    const candidates=W.players.filter(p=>!p.down&&p.team==='R'&&p.p.y>=0&&p.p.y<=FIELD_W
+      &&p.p.x>=-10*YD&&p.p.x<=110*YD&&W.ball.z>0.1&&W.ball.z<=2.4
+      &&dist(p.p,W.ball)<=1.35*YD).sort((a,b)=>dist(a.p,W.ball)-dist(b.p,W.ball)||a.id.localeCompare(b.id));
+    const p=nextRecoveryAttempt(airRecoveryAttempts,candidates);
+    if(!p)return;
+    const chance=p===returner?catchSkill:clamp(0.64+((p.R.CTH??70)-70)*0.007+((p.R.AWR??65)-65)*0.0025,0.18,0.96);
+    W.event('protected_muff_recapture_attempt',{player_id:p.id,chance});
+    if(rand()>chance)return;
+    recovery=carrier=p;
+    recoveryAt=Object.freeze({x:W.ball.x/YD,y:W.ball.y/YD,time:W.t});
+    returnStartXActual=recoveryAt.x;returnStartYActual=recoveryAt.y;
+    p.hasBall=true;p.mode='carry';W.ball.state='held';W.ball.holder=p;W.ball.hand='carry';
+    W.event('kick_recovery',{player_id:p.id,team:p.team,muff:true,at:{x:recoveryAt.x,y:recoveryAt.y},time:W.t,airborne:true});
+    noteKickContact('catch',W.ball.x,W.ball.y,p);
+    if(lastKickTouch==='R')finishSignaledRecovery(p,true,recoveryAt);
+  }
   function attemptRecovery() {
     if (W.ball.state !== 'loose') return;
-    if(W.ball.z>GROUND_RECOVERY_HEIGHT){recoveryAttempts.clear();return;}
+    if(W.ball.z>GROUND_RECOVERY_HEIGHT||(!kickGrounded&&fairSignal)){recoveryAttempts.clear();return;}
     const candidates = [...W.players].filter((p) => !p.down
       && p.p.y >= 0 && p.p.y <= FIELD_W && p.p.x >= -10 * YD && p.p.x <= 110 * YD
       && dist(p.p, { x: W.ball.x, y: W.ball.y }) < 1.15)
@@ -322,6 +392,11 @@ export function simulateAutonomousSpecialTeams(input) {
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     W.event('kick_recovery', { player_id: p.id, team: p.team, muff: muffed,
       at: { x: recoveryAt.x, y: recoveryAt.y }, time: recoveryAt.time });
+    const priorTouch=lastKickTouch;
+    noteKickContact('recovery',W.ball.x,W.ball.y,p);
+    if(!kickoff&&fairSignal&&p.team==='R'&&priorTouch!=='K'){
+      finishSignaledRecovery(p,false,recoveryAt);return;
+    }
     if (muffed && recoveryAt.x >= 100) {
       deadBall = { x: 100, y: recoveryAt.y };
       deadReason = p.team === 'R' ? 'touchback' : 'touchdown';
@@ -413,6 +488,11 @@ export function simulateAutonomousSpecialTeams(input) {
     if (!strategicDecisionDue(p, W.t, interval, `${W.ball.state}:${carrier?.id ?? ''}`)) return;
     decisionCount.set(p.id, decisionCount.get(p.id) + 1);
     if (!carrier && W.ball.state === 'loose') {
+      // A signaled muff remains protected while airborne. Coverage yields,
+      // rather than competing for a ball the receiver can still catch.
+      if(!kickoff&&fairSignal&&muffed&&!kickGrounded&&p.team==='K'){
+        p.dv={x:0,y:0};setIntent(p,'respect protected muff','yield until the muff touches the ground');return;
+      }
       const engagement = W.engagements.find((row) => row.a === p || row.b === p);
       if (engagement) W.disengage(engagement);
       setIntent(p, 'recover loose kick', 'abandon the prior lane or block and pursue the live loose ball');
@@ -499,7 +579,7 @@ export function simulateAutonomousSpecialTeams(input) {
 
   for (let step = 0; step < Math.ceil(MAX_SECONDS / DT); step++) {
     if (terminal != null) break;
-    const previousBall = { x: W.ball.x, y: W.ball.y, state: W.ball.state };
+    const previousBall = { ...W.ball };
     // All currently modeled kick types use the same physical coordinates.
     // Track landing-zone ground contact separately from an airborne end-line crossing.
     W.step(DT, (player) => {
@@ -515,31 +595,44 @@ export function simulateAutonomousSpecialTeams(input) {
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
       for (const { a, b } of pendingEngagements.splice(0)) originalEngage(a, b);
     } : null);
-    // A live kick crossing the sideline is dead before any catch or recovery.
-    if ((W.ball.state === 'air' || W.ball.state === 'loose')
-        && (W.ball.y < 0 || W.ball.y > FIELD_W)) {
-      const boundaryY = W.ball.y < 0 ? 0 : FIELD_W;
-      const deltaY = W.ball.y - previousBall.y;
-      const fraction = deltaY === 0 ? 0 : (boundaryY - previousBall.y) / deltaY;
-      const crossingX = previousBall.x + fraction * (W.ball.x - previousBall.x);
-      if (muffed) {
-        unsupportedRecoveryReason = 'muffed_kick_out_of_bounds_restart_unmodelled';
-        terminal = W.t;
-      } else if (crossingX >= 100 * YD) {
-        deadBall = { x: 100, y: boundaryY / YD };
-        deadReason = 'touchback'; terminal = W.t;
-        W.event('kick_end_zone_out_of_bounds', { ball_spot: { x: crossingX / YD, y: boundaryY / YD },
-          dead_ball_spot: deadBall });
-      } else if (crossingX <= 0) {
-        unsupportedRecoveryReason = 'kick_boundary_in_kicking_end_zone_unmodelled';
-        terminal = W.t;
-      } else {
-        deadBall = { x: crossingX / YD, y: boundaryY / YD };
-        deadReason = 'out_of_bounds'; terminal = W.t;
-        W.event('kick_out_of_bounds', { ball_spot: deadBall });
+    // Find the first boundary and actual ground intersection on the same
+    // physical segment. A muff's transition to loose is NOT a ground contact.
+    if(terminal==null&&(previousBall.state==='air'||previousBall.state==='loose')){
+      const next={...previousBall};
+      flyStep(next,DT,next.k);
+      let groundFraction=null;
+      if(!kickGrounded&&previousBall.z>0.1&&next.z<=0.1&&next.vz<0)
+        groundFraction=clamp((previousBall.z-0.1)/(previousBall.z-next.z),0,1);
+      const dx=W.ball.x-previousBall.x,dy=W.ball.y-previousBall.y;
+      const exits=[];
+      if(W.ball.y<0&&dy<0)exits.push({fraction:(0-previousBall.y)/dy,kind:'sideline'});
+      if(W.ball.y>FIELD_W&&dy>0)exits.push({fraction:(FIELD_W-previousBall.y)/dy,kind:'sideline'});
+      if(W.ball.x>=110*YD&&dx>0)exits.push({fraction:(110*YD-previousBall.x)/dx,kind:'end_line'});
+      if(W.ball.x<=-10*YD&&dx<0)exits.push({fraction:(-10*YD-previousBall.x)/dx,kind:'end_line'});
+      const boundary=exits.filter(e=>e.fraction>=-1e-9&&e.fraction<=1+1e-9).sort((a,b)=>a.fraction-b.fraction)[0];
+      if(groundFraction!=null&&(!boundary||groundFraction<=boundary.fraction+1e-9)){
+        const x=previousBall.x+(next.x-previousBall.x)*groundFraction;
+        const y=previousBall.y+(next.y-previousBall.y)*groundFraction;
+        noteKickContact('ground',x,y);
+        if(terminal==null&&!kickoff&&!muffed&&x>=100*YD){
+          deadBall={x:100,y:clamp(y/YD,0,FIELD_W_YD)};deadReason='touchback';terminal=W.t;
+          W.event('punt_ground_end_zone',{ball_spot:{x:x/YD,y:y/YD}});
+        }
+      }
+      if(terminal==null&&boundary){
+        const x=previousBall.x+boundary.fraction*dx,y=previousBall.y+boundary.fraction*dy;
+        const at={x:x/YD,y:clamp(y/YD,0,FIELD_W_YD)};
+        if(x>=100*YD){
+          deadBall={x:100,y:at.y};deadReason='touchback';terminal=W.t;
+          W.event(boundary.kind==='end_line'?'loose_kick_end_line':'kick_end_zone_out_of_bounds',{ball_spot:at,dead_ball_spot:deadBall});
+        }else if(x<=0){
+          unsupportedRecoveryReason='kick_boundary_in_kicking_end_zone_unmodelled';terminal=W.t;
+        }else{
+          deadBall=at;deadReason='out_of_bounds';terminal=W.t;
+          W.event('kick_out_of_bounds',{ball_spot:at,last_touch_team:lastKickTouch,muffed});
+        }
       }
     }
-    if(terminal==null&&kickoff&&previousBall.state==='air'&&W.ball.state==='loose'&&W.ball.x<100*YD)touchedGroundInLandingZone=true;
     if (terminal == null && !catchResolved && W.ball.state === 'air' && W.ball.z <= 2.4 && W.ball.vz<0 && returner.ai.kickRecognized===true
         && returner.p.y >= 0 && returner.p.y <= FIELD_W
         && returner.p.x >= -10 * YD && returner.p.x <= 110 * YD) {
@@ -547,6 +640,8 @@ export function simulateAutonomousSpecialTeams(input) {
       if (d <= 1.35 * YD) {
         catchResolved = true;
         catchAt = W.t;
+        noteKickContact('receiver_touch',W.ball.x,W.ball.y,returner);
+        if(terminal!=null)break;
         if (rand() <= catchSkill) {
           carrier = returner; returner.hasBall = true; returner.mode = 'carry';
           W.ball.state = 'held'; W.ball.holder = returner; W.ball.hand = 'carry';
@@ -570,32 +665,19 @@ export function simulateAutonomousSpecialTeams(input) {
           W.ball.state = 'loose'; W.ball.holder = null;
           returner.hasBall = false;
           W.event('muff', { player_id: returner.id, ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
-          if(fairSignal){unsupportedRecoveryReason='signaled_punt_muff_protection_unmodelled';terminal=W.t;}
+          if(fairSignal)airRecoveryAttempts.add(returner.id);
         }
       }
     }
-    if (terminal == null && (W.ball.state === 'loose'||W.ball.state==='air') && W.ball.x >= 110 * YD) {
-      const dx = W.ball.x - previousBall.x;
-      const fraction = dx > 1e-9 ? clamp((110 * YD - previousBall.x) / dx, 0, 1) : 0;
-      const crossingY = previousBall.y + fraction * (W.ball.y - previousBall.y);
-      deadBall = { x: 100, y: clamp(crossingY / YD, 0, FIELD_W_YD) };
-      deadReason = 'touchback';
-      terminal = W.t;
-      W.event('loose_kick_end_line', { ball_spot: { x: 110, y: deadBall.y }, dead_ball_spot: deadBall });
-    }
+    if(terminal==null)attemptProtectedAirRecovery();
     if (terminal == null && W.ball.state === 'loose' && muffed && recovery == null) attemptRecovery();
-    if (terminal == null && W.ball.state === 'air' && (W.ball.y < 0 || W.ball.y > FIELD_W)) {
-      deadBall = { x: clamp(W.ball.x / YD, 0, 100), y: clamp(W.ball.y / YD, 0, FIELD_W_YD) };
-      deadReason = 'out_of_bounds'; terminal = W.t;
-      W.event('kick_out_of_bounds', { ball_spot: deadBall });
-    }
     // Crossing the goal plane in the air does not itself end a kick.
     // Grounded untouched kicks require an actual fielding or downing contact.
     if(terminal==null && W.ball.state==='loose'&&!muffed&&W.ball.z<=GROUND_RECOVERY_HEIGHT){
-      if(W.ball.x>=100*YD){
+      if(!kickoff&&W.ball.x>=100*YD){
         deadBall={x:100,y:clamp(W.ball.y/YD,0,FIELD_W_YD)};deadReason='touchback';terminal=W.t;
       }else{
-        const candidates=W.players.filter(p=>!p.down&&dist(p.p,W.ball)<=p.r+0.55*YD)
+        const candidates=W.players.filter(p=>!p.down&&p.p.y>=0&&p.p.y<=FIELD_W&&p.p.x>=-10*YD&&p.p.x<=110*YD&&dist(p.p,W.ball)<=p.r+0.55*YD)
           .sort((a,b)=>dist(a.p,W.ball)-dist(b.p,W.ball)||a.id.localeCompare(b.id));
         const contact=candidates[0];
         if(contact?.team==='R'){
@@ -603,10 +685,25 @@ export function simulateAutonomousSpecialTeams(input) {
           W.ball.state='held';W.ball.holder=contact;W.ball.hand='carry';
           catchAt=W.t;returnStartXActual=W.ball.x/YD;returnStartYActual=W.ball.y/YD;
           receivingPossessionInField=returnStartXActual>0&&returnStartXActual<100;
+          const priorTouch=lastKickTouch;
+          noteKickContact('ground_fielding',W.ball.x,W.ball.y,contact);
           W.event('grounded_kick_fielded',{player_id:contact.id,ball_spot:{x:returnStartXActual,y:returnStartYActual}});
-          if(!kickoff&&fairSignal){unsupportedRecoveryReason='signaled_punt_ground_fielding_unmodelled';terminal=W.t;}
+          if(terminal==null&&!kickoff&&fairSignal&&priorTouch!=='K')finishSignaledRecovery(contact,false,{x:returnStartXActual,y:returnStartYActual});
+          if(terminal==null&&kickoff&&returnStartXActual>=100){
+            deadBall={x:100,y:returnStartYActual};deadReason='touchback';terminal=W.t;
+            W.event('touchback',{player_id:contact.id,reason:'receiving_team_downs_grounded_kick'});
+          }
         }else if(contact?.team==='K'){
-          if(kickoff||W.ball.x<=los*YD){unsupportedRecoveryReason='untouched_kick_recovery_rule_unmodelled';terminal=W.t;}
+          if(kickoff&&firstKickContact&&firstKickContact.at.x>=80){
+            recovery=carrier=contact;recoveryAt=Object.freeze({x:W.ball.x/YD,y:W.ball.y/YD,time:W.t});
+            contact.hasBall=true;contact.mode='carry';W.ball.state='held';W.ball.holder=contact;W.ball.hand='carry';
+            noteKickContact('recovery',W.ball.x,W.ball.y,contact);
+            deadBall={x:clamp(recoveryAt.x,0,100),y:recoveryAt.y};
+            deadReason=recoveryAt.x>=100?'touchdown':'kicking_team_free_kick_recovery';terminal=W.t;
+            W.event('kick_recovery',{player_id:contact.id,team:'K',muff:false,at:{x:recoveryAt.x,y:recoveryAt.y},time:W.t});
+            W.event('kick_recovery_dead_ball',{reason:deadReason,at:deadBall,time:W.t});
+            if(deadReason==='touchdown')W.event('touchdown',{player_id:contact.id,team:'K'});
+          }else if(kickoff||W.ball.x<=los*YD){unsupportedRecoveryReason='untouched_kick_recovery_rule_unmodelled';terminal=W.t;}
           else{deadBall={x:W.ball.x/YD,y:W.ball.y/YD};deadReason='downed';terminal=W.t;
             W.event('punt_downed_by_contact',{player_id:contact.id,ball_spot:deadBall});}
         }
@@ -690,7 +787,7 @@ export function simulateAutonomousSpecialTeams(input) {
   if (frames.length === 0 || terminal - (frames.length - 1) / REC_HZ > 1e-6) record();
 
   let result;
-  if (muffed && recovery) {
+  if (muffed && recovery && !fairCaught) {
     const team = recovery.team === 'K' ? 'kicking_team' : 'receiving_team';
     const fumbleEvent = W.events.find((event) => event.type === 'muff');
     const muffingReturnerId = fumbleEvent?.player_id ?? fumblerId;
@@ -717,14 +814,14 @@ export function simulateAutonomousSpecialTeams(input) {
       recoverer_id: recovery.id, fumbler_id: fumblerId,
       ...(deadReason === 'touchback' ? { touchback: true,
         receiving_restart_yardline_100: kickoff
-          ? kickoffTouchbackSpot(kickSpotY100) : 20 } : {}),
+          ? kickoffTouchbackSpot(kickSpotY100,landingZoneTouched) : 20 } : {}),
       scoring: deadReason === 'touchdown' ? 'touchdown' : deadReason === 'safety' ? 'safety' : null,
       scoring_team: deadReason === 'touchdown' ? team
         : deadReason === 'safety' ? (recovery.team === 'R' ? 'kicking_team' : 'receiving_team') : null };
   } else if (deadReason === 'touchback') {
     result = { result: 'touchback', possession_after: 'receiving_team',
       kick_spot_yardline_100: kickSpotY100, distance_yards: Math.round(distanceYards),
-      dead_ball_yardline_100: kickoff ? kickoffTouchbackSpot(kickSpotY100) : 20,
+      dead_ball_yardline_100: kickoff ? kickoffTouchbackSpot(kickSpotY100,landingZoneTouched) : 20,
       return_yards: null, returner_id: null };
   } else if (deadReason === 'fair_catch') {
     const spot = statFieldSpot(deadBall.x, 1);
@@ -732,8 +829,19 @@ export function simulateAutonomousSpecialTeams(input) {
       kick_spot_yardline_100: kickSpotY100, distance_yards: Math.round(distanceYards),
       return_start_yardline_100: spot, dead_ball_yardline_100: spot,
       return_yards: null, returner_id: returner.id, fair_catch: true };
-  } else if (deadReason === 'downed' || (deadReason === 'out_of_bounds' && !carrier)) {
-    result = { result: deadReason, possession_after: 'receiving_team',
+  } else if (kickoff&&recovery?.team==='K'&&!muffed) {
+    result={result:'kicking_team_recovery',possession_after:'kicking_team',recovery_team:'kicking_team',
+      kick_spot_yardline_100:kickSpotY100,distance_yards:Math.round(distanceYards),
+      dead_ball_yardline_100:statFieldSpot(deadBall.x,1),dead_ball_at:{...deadBall},
+      recovery_yardline_100:statFieldSpot(recoveryAt.x,1),recovery_at:{...recoveryAt},recoverer_id:recovery.id,
+      returner_id:null,return_yards:null,scoring:deadReason==='touchdown'?'touchdown':null,
+      scoring_team:deadReason==='touchdown'?'kicking_team':null};
+  } else if (deadReason === 'short_of_landing_zone') {
+    result={result:'short_of_landing_zone',possession_after:'receiving_team',kick_spot_yardline_100:kickSpotY100,
+      distance_yards:Math.round(distanceYards),dead_ball_yardline_100:statFieldSpot(deadBall.x,1),
+      landing_spot_yardline_100:statFieldSpot(deadBall.x,1),return_yards:null,returner_id:null};
+  } else if (deadReason === 'downed' || deadReason === 'signaled_kick_recovery' || (deadReason === 'out_of_bounds' && !carrier)) {
+    result = { result: deadReason==='signaled_kick_recovery'?'downed':deadReason, possession_after: 'receiving_team',
       kick_spot_yardline_100: kickSpotY100, distance_yards: Math.round(distanceYards),
       dead_ball_yardline_100: statFieldSpot(deadBall.x, 1), return_yards: null,
       returner_id: null, out_of_bounds: deadReason === 'out_of_bounds',
@@ -756,21 +864,22 @@ export function simulateAutonomousSpecialTeams(input) {
       dead_ball_at: { ...deadBall },
       fair_catch: false, out_of_bounds: deadReason === 'out_of_bounds' };
   }
-  if(kickoff&&deadReason==='touchback'&&touchedGroundInLandingZone){
-    // Landing-zone restart facts are not encoded by the existing LP schema.
-    // Refuse the unsupported case rather than use the airborne touchback spot.
-    return {schema_version:'gridiron.autonomous-special-teams.v1',status:'failed',kind:cfg.kind,seed:cfg.seed,
-      failure:{reason:'grounded_kickoff_touchback_restart_unmodelled'},events:W.events,
-      trajectory:{roster,frames:frames.map(f=>Array.from(f)),stride,t0:0,hz:REC_HZ},
-      diagnostics:{assignments_executed:assignments.size,expected_assignments:22,outcome_inputs:[]}};
-  }
+  // Preserve physical dead spot, contact and last-touch facts separately from
+  // the receiving restart convention used by the existing special-teams wire.
+  result.kick_contact={first:firstKickContact,last_player_touch_team:lastKickTouch,grounded:kickGrounded,
+    landing_zone_touched:landingZoneTouched};
+  if(muffed){result.muffing_returner_id=fumblerId;result.muffed=true;}
+  if(deadReason==='out_of_bounds'&&!carrier&&kickoff)
+    result.kickoff_oob_cause=lastKickTouch==='R'?'receiving_team_last_touched':'kicking_team_out_of_bounds';
+  if(deadReason==='touchback'&&kickoff)
+    result.receiving_restart_yardline_100=kickoffTouchbackSpot(kickSpotY100,landingZoneTouched);
   result.elapsed_seconds = terminal;
   result.catch_elapsed_seconds = catchAt;
   // Scrimmage kicks charge time from the snap through the whistle. Free kicks
   // start the game clock on the first receiving-team touch. An untouched
   // touchback has no live interval, while a muffed touchback keeps its interval.
   result.live_elapsed_seconds = kickoff
-    ? (catchAt == null ? 0 : Math.max(0, terminal - catchAt))
+    ? (clockStartedAt == null ? 0 : Math.max(0, terminal - clockStartedAt))
     : Math.max(0, terminal);
   result.clock_runoff_seconds = Math.ceil(result.live_elapsed_seconds);
   W.event('whistle', { reason: deadReason, ball_spot: deadBall, terminal_t: terminal });
