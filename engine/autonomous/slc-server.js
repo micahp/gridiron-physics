@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { simulateAutonomousPlay } from './simulator.js';
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
-import { exampleAssignments, exampleRunAssignments, examplePowerAssignments } from './example-assignments.js';
+import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments } from './example-assignments.js';
 
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
@@ -17,6 +17,8 @@ for await (const line of input) {
     else if (request.op === 'example_assignments') value = exampleAssignments(request.concept, request.coverage, request.direction);
     else if (request.op === 'example_run_assignments') value = exampleRunAssignments(request.direction);
     else if (request.op === 'example_power_assignments') value = examplePowerAssignments(request.direction);
+    else if (request.op === 'example_jet_assignments') value = exampleJetAssignments(request.direction);
+    else if (request.op === 'example_pitch_assignments') value = examplePitchAssignments(request.direction);
     else throw new RangeError('unsupported operation');
     const response = { id: request.id ?? null, ok: true, value, engine_ms: performance.now() - start };
     process.stdout.write(JSON.stringify(response, (_key, v) => ArrayBuffer.isView(v) ? Array.from(v) : v) + '\n');

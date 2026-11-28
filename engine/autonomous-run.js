@@ -8,7 +8,7 @@ import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
-import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
+import { nextRecoveryAttempt, sweptBodyBallContact } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
@@ -130,8 +130,8 @@ function validateConfig(input) {
   if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
-  if (!['inside_zone','power_o'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
-  if (cfg.runConcept === 'power_o' && !cfg.assignments) throw new RangeError('power_o requires assignments');
+  if (!['inside_zone','power_o','jet_sweep','pitch'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
+  if (cfg.runConcept !== 'inside_zone' && !cfg.assignments) throw new RangeError('research run requires assignments');
   if (!['left', 'right'].includes(cfg.runSide)) throw new RangeError('runSide must be left or right');
   if (!Object.hasOwn(DEFENSE, cfg.front)) throw new RangeError(`unsupported defensive front: ${cfg.front}`);
   if (typeof cfg.seed !== 'string' && !Number.isInteger(cfg.seed)) throw new TypeError('seed must be a string or integer');
@@ -202,6 +202,8 @@ function makeSpecs(cfg) {
     if (role === 'WR1') { f = -0.65; l = 16; }
     if (role === 'WR2') { f = -0.65; l = -16; }
     if (role === 'WR3') { f = -0.65; l = side * 22; }
+    if (cfg.runConcept === 'jet_sweep' && role === 'WR3') { f = -2.72; l = -side * 8; }
+    if (cfg.runConcept === 'pitch' && role === 'RB') { f = -5.2; l = side * 2.6; }
     add('O', role, archetype, f, l, archetype);
   }
   for (const [role, group] of DEFENSE[cfg.front]) {
@@ -333,7 +335,8 @@ export function simulateInsideZone(options = {}) {
     roster.push({ id: p.id, team: p.team, slot: p.slot, roleKey: p.roleKey });
   }
   const get = (key) => byRole.get(key);
-  const center = get('O.C'), qb = get('O.QB'), rb = get('O.RB');
+  const jet = cfg.runConcept === 'jet_sweep', pitch = cfg.runConcept === 'pitch';
+  const center = get('O.C'), qb = get('O.QB'), rb = get(jet ? 'O.WR3' : 'O.RB');
   const ballAtSnap = at(0, 0);
   Object.assign(W.ball, { x: ballAtSnap.x, y: ballAtSnap.y, z: 0.15, state: 'held', holder: center, hand: 'chest' });
   center.hasBall = true;
@@ -428,8 +431,9 @@ export function simulateInsideZone(options = {}) {
     }
   }
 
-  const qbMesh = at(-3.05, side * 0.18);
-  const rbMesh = at(-2.72, -side * 0.12);
+  const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5) : at(-3.05, side * 0.18);
+  const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
+  let snapTime = 0, pitchFlight = null;
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
@@ -805,7 +809,8 @@ export function simulateInsideZone(options = {}) {
     if (!handed) {
       p.dv = seek(p, rbMesh, 0.82, 8);
       p.face = Math.atan2(rbMesh.y - p.p.y, rbMesh.x - p.p.x);
-      setIntent(p, 'press inside-zone aiming point', 'cross to the mesh point and secure the handoff');
+      setIntent(p, jet?'continue jet motion':pitch?'run pitch relationship':'press inside-zone aiming point',
+        jet?'cross the mesh without stopping':pitch?'maintain backward toss relationship':'cross to the mesh point and secure the handoff');
       return;
     }
     if (tackle) {
@@ -813,6 +818,20 @@ export function simulateInsideZone(options = {}) {
       return;
     }
     const forward = fOf(p);
+    if ((jet || pitch) && p.ai.runnerState !== 'open_field') {
+      if (!p.ai.sweepTurn && side*lOf(p) < 7 && forward < 1) {
+        const target=at(Math.max(-2.5,forward+.75),side*8.5);
+        p.dv=seek(p,target,.96,9);
+        p.face=Math.atan2(p.dv.y,p.dv.x);
+        setIntent(p,'press sweep perimeter','gain width before turning upfield');
+        return;
+      }
+      if (!p.ai.sweepTurn) {
+        p.ai.sweepTurn=true;
+        W.event('sweep_turn_upfield',{player_id:p.id,forward_yards:forward,lateral_yards:lOf(p)});
+      }
+      p.ai.runnerState='open_field';
+    }
     if (p.ai.aimingLane != null && (p.ai.runnerState === 'open_field' || forward >= 3)) {
       if (p.ai.runnerState !== 'open_field') {
         p.ai.runnerState = 'open_field';
@@ -873,7 +892,7 @@ export function simulateInsideZone(options = {}) {
       selected_lane: p.ai.lane ?? null, selected_gap: auditGap(p.ai.lane ?? lane, side),
       applied_lane: lane, observed_center_yards:gapCenter, applied_gap: auditGap(lane, side), target_m: { ...target },
       desired_velocity_mps: { ...dv }, forward_yards: forward, near_defender_id: threat?.id ?? null });
-    setIntent(p, 'run through selected inside-zone lane', `press ${cfg.assignments ? auditGap(lane,side).replaceAll('_',' ') : laneLabel(p.ai.lane ?? lane,side)} and react to the nearest fit`);
+    setIntent(p, cfg.runConcept === 'power_o' ? 'run through power gap' : 'run through selected inside-zone lane', `press ${cfg.assignments ? auditGap(lane,side).replaceAll('_',' ') : laneLabel(p.ai.lane ?? lane,side)} and react to the nearest fit`);
   }
 
   function offenseBrain(p) {
@@ -895,7 +914,7 @@ export function simulateInsideZone(options = {}) {
       }
       return;
     }
-    if (['LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'].includes(p.slot)) {
+    if (['LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'].includes(p.slot) || (jet && p.slot==='RB')) {
       const task = p.ai.playAssignment;
       if (task?.kind === 'pull_block' && p.ai.pullIndex < task.waypoints.length) {
         const index = p.ai.pullIndex;
@@ -1170,10 +1189,27 @@ export function simulateInsideZone(options = {}) {
 
   if (!cfg.resultOnly) record();
   nextRecord = 1 / REC_HZ;
+  if (jet) {
+    // Same World and clock as the ensuing snap; only the motion receiver moves.
+    // No prescribed position or velocity reset at snap. Defensive motion
+    // adjustment is intentionally not yet modeled in this fixture.
+    W.event('jet_motion_start',{player_id:rb.id,position:{x:rb.p.x/YD,y:rb.p.y/YD}});
+    while (side*lOf(rb)<-2.5 && W.t<2.5) {
+      W.step(DT,p=>{
+        if(p===rb){p.dv=seek(p,rbMesh,.9,10);p.face=Math.atan2(p.dv.y,p.dv.x);}
+        else p.dv={x:0,y:0};
+      });
+      if(!cfg.resultOnly&&W.t>=nextRecord-1e-9){record();nextRecord+=1/REC_HZ;}
+    }
+    if(side*lOf(rb)<-2.5 || side*dir*rb.v.y<=0) throw new Error('jet_motion_snap_window_not_reached');
+    snapTime=W.t;
+    W.event('jet_motion_snap',{player_id:rb.id,position:{x:rb.p.x/YD,y:rb.p.y/YD},
+      velocity_mps:{...rb.v},pre_snap_seconds:snapTime});
+  }
   const progress = makeLiveProgressTracker({ time: W.t, x: W.ball.x, y: W.ball.y,
     phase: W.ball.state, distance: 0.25 * YD });
   let failureReason = null;
-  while (!terminal && (W.t < HARD_MAX_SECONDS || (tackle && W.t < HARD_MAX_SECONDS + 0.5))) {
+  while (!terminal && (W.t < snapTime + HARD_MAX_SECONDS || (tackle && W.t < snapTime + HARD_MAX_SECONDS + 0.5))) {
     if (!snapped) {
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
@@ -1195,14 +1231,35 @@ export function simulateInsideZone(options = {}) {
       qb.hasBall = true;
       W.event('snap_receive', { quarterback_id: qb.id });
     }
-    if (!handed && W.ball.holder === qb && W.t > 0.12 && d2(qb, rb) < 1.28) {
+    if (!pitch && !handed && W.ball.holder === qb && W.t > snapTime + 0.12 && d2(qb, rb) < 1.28) {
       handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
       lastInBounds = { x: W.ball.x, y: W.ball.y };
       qb.hasBall = false; rb.hasBall = true; rb.mode = 'carry';
       W.ball.holder = rb; W.ball.hand = 'carry';
       W.event('handoff', { from: qb.id, to: rb.id });
-      setIntent(rb, 'press inside-zone aiming point', 'secure handoff and read the first-level front');
+      setIntent(rb, jet?'press jet sweep perimeter':cfg.runConcept==='power_o'?'press power aiming gap':'press inside-zone aiming point', 'secure handoff and read the first-level front');
     }
+    if (pitch && !pitchFlight && !handed && W.ball.holder===qb && W.t-snapTime>=.3) {
+      // The QB may only use a delivered estimate and his own release point.
+      const seen=roleMemory.read(qb,rb,'pitch-target',{maxDistance:12*YD});
+      if (seen) {
+        const from={x:W.ball.x,y:W.ball.y,z:W.ball.z};
+        const seconds=.36;
+        const aim=leadEstimate(seen,seconds);
+        const to={x:aim.x,y:aim.y,z:1.1};
+        if((to.x-from.x)*dir < -.1*YD) {
+          const flight=solveLaunch(from,to,seconds,AERO.spiral);
+          pitchFlight={from,to,at:W.t};
+          qb.hasBall=false;
+          Object.assign(W.ball,{state:'air',holder:null,hand:'carry',...from,
+            vx:flight.vx,vy:flight.vy,vz:flight.vz,k:flight.k});
+          W.event('pitch_release',{from:qb.id,to:rb.id,release:{x:from.x/YD,y:from.y/YD,z:from.z},
+            aim:{x:to.x/YD,y:to.y/YD,z:to.z},flight_seconds:seconds,source:'memory'});
+        }
+      }
+    }
+    const previousPitch=pitchFlight&&!handed&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
+    const previousRunner=previousPitch?{...rb.p}:null;
     tickRunnerLane = rb.ai.lane ?? null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     W.step(DT, (p) => {
@@ -1228,6 +1285,23 @@ export function simulateInsideZone(options = {}) {
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
       for (const { a, b } of pendingEngagements.splice(0)) W.engage(a, b);
     } : null);
+    if (previousPitch && !handed) {
+      // Body envelope is the existing contact approximation, not articulated hands.
+      // A missed/deflected pitch is live, not an incomplete forward pass.
+      const contact=sweptBodyBallContact(previousPitch,W.ball,rb,previousRunner);
+      const seen=roleMemory.ball(rb,'pitch-flight');
+      if (contact && seen && contact.z>=.5 && contact.z<=1.8 && W.ball.state==='air') {
+        handed=true;carrier=rb;carrierSince=W.t;
+        lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+        rb.hasBall=true;rb.mode='carry';W.ball.state='held';W.ball.holder=rb;W.ball.hand='carry';
+        W.event('pitch_acquisition',{player_id:rb.id,from:qb.id,height_m:contact.z,
+          contact_distance_m:contact.planar_m,spot:{x:W.ball.x/YD,y:W.ball.y/YD},source:'memory'});
+      } else if (W.ball.state==='loose') {
+        W.event('pitch_loose_ball',{release_player_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}});
+        failureReason='backward_pitch_loose_ball_adjudication_unsupported';
+        break; // do not invent recovery, fumble attribution or dead-ball spot
+      }
+    }
     const liveActor = carrier ?? (W.ball.state === 'loose' ? null : W.ball.holder);
     const currentLivePosition = liveActor
       ? liveActor.p
@@ -1300,6 +1374,11 @@ export function simulateInsideZone(options = {}) {
   }
   if (!cfg.resultOnly && (frames.length === 0 || W.t - ((frames.length - 1) / REC_HZ) > 1e-6)) record();
   for (const row of activeBlock.values()) row.end = W.t;
+  if (jet) {
+    // Native simulation time begins at motion start; public live-play clock at snap.
+    for (const event of W.events) event.t -= snapTime;
+    if (terminal) terminal.time -= snapTime;
+  }
   const spot = terminal?.spot ?? null;
   const yardsGained = spot ? (spot.x - cfg.los) * dir : null;
   const blockers = offense.filter((p) => ['OL', 'TE', 'WR'].includes(p.info.group)).map((p) => {
@@ -1317,7 +1396,7 @@ export function simulateInsideZone(options = {}) {
   return {
     schema_version: 'gridiron.autonomous-inside-zone.v1', mode: 'autonomous', play_call: cfg.runConcept,
     seed: String(cfg.seed), front: cfg.front, run_side: cfg.runSide, direction: dir,
-    line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: 0,
+    line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: jet ? -snapTime : 0,
     stride: roster.length * 6 + 6, frames: cfg.resultOnly ? null : frames, trajectories,
     events: W.events,
     terminal: terminal ? { ...terminal, yards_gained: yardsGained, touchdown: terminal.reason === 'touchdown' } : null,

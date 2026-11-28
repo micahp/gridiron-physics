@@ -34,7 +34,7 @@ export const FRONT_MAP = {
   bear: 'bear',
 };
 
-export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o']);
+export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch']);
 export const PASS_CONCEPTS = new Set(['slant_flat', 'assigned']);
 export const COVERAGES = new Set(['cover_1', 'cover_3']);
 export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
@@ -148,9 +148,9 @@ export function validatePlayInput(input) {
   if (input.assignments && call.family === 'pass' && call.concept !== 'assigned') {
     throw new RangeError('custom passing assignments require the assigned concept');
   }
-  if (call.concept === 'power_o' && !input.assignments) throw new RangeError('power_o requires explicit assignments');
+  if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
   if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept });
-  if (call.concept === 'power_o' && call.snap_type !== 'under_center') throw new RangeError('power_o research call uses under-center snap');
+  if (['power_o','jet_sweep','pitch'].includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');
   }

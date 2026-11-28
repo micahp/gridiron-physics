@@ -16,6 +16,11 @@ export function routeOffsets(kind, lateral) {
     check: [[0.5, out * 2.5], [3, out * 5]],
     // RB starts in the backfield. Settle behind the LOS, outside the pocket.
     rb_screen: [[1.6, out * 2.5], [3.0, out * 5]],
+    hitch: [[5.5,0],[4.5,0]],
+    corner: [[10,0],[23,out*10]],
+    drag_low: [[3,0],[4,-out*24]],
+    drag_high: [[5,0],[6,-out*24]],
+    stick: [[5.5,0],[5.5,out*2.5]],
   };
   if (!Object.hasOwn(routes, kind)) throw new RangeError(`unsupported route: ${kind}`);
   return routes[kind];

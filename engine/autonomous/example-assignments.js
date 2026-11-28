@@ -8,6 +8,11 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     curls: { WR1: 'curl', WR2: 'curl', WR3: 'out', RB: 'check' },
     four_verticals: { WR1: 'go', WR2: 'go', WR3: 'seam', TE: 'seam' },
     rb_screen: { WR1: 'go', WR2: 'go', WR3: 'seam', RB: 'rb_screen' },
+    flood: { WR1:'dig', WR2:'go', WR3:'out', TE:'flat', RB:'check' },
+    smash: { WR1:'go', WR2:'hitch', WR3:'corner', RB:'check' },
+    mesh: { WR1:'drag_low', WR2:'drag_high', WR3:'curl', TE:'seam', RB:'check' },
+    stick: { WR1:'slant', WR2:'go', WR3:'flat', TE:'stick', RB:'check' },
+    dagger: { WR1:'go', WR2:'dig', WR3:'seam', RB:'check' },
   }[concept];
   if (!routes) throw new RangeError(`unsupported example concept: ${concept}`);
   if (!['man', 'zone', 'man_blitz', 'zone_blitz'].includes(coverage)) throw new RangeError(`unsupported example coverage: ${coverage}`);
@@ -17,6 +22,11 @@ export function exampleAssignments(concept, coverage, direction = 'right') {
     curls: ['WR2', 'WR1', 'WR3', 'RB'],
     four_verticals: ['WR3', 'TE', 'WR1', 'WR2'],
     rb_screen: ['RB', 'WR1', 'WR2', 'WR3'],
+    flood:['WR3','TE','WR2','WR1','RB'],
+    smash:['WR3','WR2','WR1','RB'],
+    mesh:['WR1','WR2','WR3','TE','RB'],
+    stick:['TE','WR3','WR2','WR1','RB'],
+    dagger:['WR2','WR3','WR1','RB'],
   }[concept];
   const offense = { QB: { kind: 'quarterback', read_order: readOrder } };
   for (const slot of ['LT', 'LG', 'C', 'RG', 'RT', 'RB', 'TE', 'WR1', 'WR2', 'WR3']) {
@@ -107,5 +117,24 @@ export function examplePowerAssignments(direction = 'right') {
     waypoints:[[-1.6,-s*1.12],[-1.6,s*2.6],[-0.25,s*3.6]]};
   a.offense.TE = {kind:'block',target_slot:'WLB'};
   a.offense.RB.aiming_gap = 'play_side_b';
+  return a;
+}
+
+
+/** Receiver crosses the formation before the snap, then receives a handoff.
+ * The normal RB is a blocker, not a disguised WR or forced ball carrier. */
+export function exampleJetAssignments(direction = 'right') {
+  const a=exampleRunAssignments(direction);
+  a.offense.QB.target_slot='WR3';
+  a.offense.WR3={kind:'runner',aiming_gap:'play_side_c',read:'daylight'};
+  a.offense.RB={kind:'block',target_slot:'NB'};
+  return a;
+}
+
+/** Backward toss into the perimeter. The executor must observe the exchange. */
+export function examplePitchAssignments(direction = 'right') {
+  const a=exampleRunAssignments(direction);
+  a.offense.QB.action='pitch';
+  a.offense.RB.aiming_gap='play_side_c';
   return a;
 }

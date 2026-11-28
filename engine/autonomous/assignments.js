@@ -24,16 +24,19 @@ export function validateAssignments(input, { executable = false, family = 'pass'
     for (const slot of OFFENSE_ROLES) if (!input.offense[slot]) throw new TypeError(`missing offensive assignment: ${slot}`);
     for (const slot of DEFENSE_ROLES) if (!input.defense[slot]) throw new TypeError(`missing defensive assignment: ${slot}`);
     if (family === 'run') {
-      if (input.offense.QB.kind !== 'quarterback' || input.offense.QB.action !== 'handoff' || input.offense.QB.target_slot !== 'RB') {
-        throw new TypeError('run QB must hand off to RB');
+      const runnerSlot = concept === 'jet_sweep' ? 'WR3' : 'RB';
+      const exchange = concept === 'pitch' ? 'pitch' : 'handoff';
+      if (input.offense.QB.kind !== 'quarterback' || input.offense.QB.action !== exchange || input.offense.QB.target_slot !== runnerSlot) {
+        throw new TypeError('run QB exchange must match concept and runner');
       }
-      if (input.offense.RB.kind !== 'runner' || !RUN_GAPS.has(input.offense.RB.aiming_gap) || input.offense.RB.read !== 'daylight') {
-        throw new TypeError('run RB needs a declared aiming gap and daylight read');
+      const runner = input.offense[runnerSlot];
+      if (runner.kind !== 'runner' || !RUN_GAPS.has(runner.aiming_gap) || runner.read !== 'daylight') {
+        throw new TypeError('run carrier needs a declared aiming gap and daylight read');
       }
       const qbKeys = ['kind', 'action', 'target_slot'];
       const rbKeys = ['kind', 'aiming_gap', 'read'];
       if (Object.keys(input.offense.QB).some((key) => !qbKeys.includes(key))) throw new TypeError('unsupported run QB assignment field');
-      if (Object.keys(input.offense.RB).some((key) => !rbKeys.includes(key))) throw new TypeError('unsupported run RB assignment field');
+      if (Object.keys(runner).some((key) => !rbKeys.includes(key))) throw new TypeError('unsupported run RB assignment field');
       for (const slot of ['LT', 'LG', 'C', 'RG', 'RT']) {
         const task = input.offense[slot];
         if (concept === 'power_o') {
@@ -53,7 +56,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       }
       if (concept === 'power_o' && ['LG','RG'].filter(slot => input.offense[slot].kind === 'pull_block').length !== 1)
         throw new TypeError('power O requires exactly one pulling guard');
-      for (const slot of ['TE', 'WR1', 'WR2', 'WR3']) {
+      for (const slot of ['RB','TE', 'WR1', 'WR2', 'WR3'].filter(s => s !== runnerSlot)) {
         const task = input.offense[slot];
         if (task.kind !== 'block' || !DEFENSE_ROLES.includes(task.target_slot)) throw new TypeError(`${slot} needs a named run-block target`);
         if (Object.keys(task).some((key) => !['kind', 'target_slot'].includes(key))) throw new TypeError(`unsupported ${slot} run-block assignment field`);
@@ -72,7 +75,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         if (slot !== 'QB' && slot !== 'RB' && slot !== 'LT' && slot !== 'LG' && slot !== 'C' && slot !== 'RG' && slot !== 'RT'
             && slot !== 'TE' && slot !== 'WR1' && slot !== 'WR2' && slot !== 'WR3') throw new TypeError(`unsupported run assignment: ${slot}`);
         if (task.kind === 'pull_block' && (concept !== 'power_o' || !['LG','RG'].includes(slot))) throw new TypeError('unexpected pull assignment');
-        if (task.kind === 'route' || task.kind === 'runner' && slot !== 'RB' || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
+        if (task.kind === 'route' || task.kind === 'runner' && slot !== runnerSlot || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
           throw new TypeError(`assignment kind does not fit run role: ${slot}`);
         }
       }
