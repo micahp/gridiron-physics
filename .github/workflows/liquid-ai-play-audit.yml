@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  candidate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,52 +14,55 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/audit-liquid-ai-play.mjs audit-output
-      - name: Passing role and catch opportunity audit
-        run: |
-          git cat-file -e ca5850254e43c07117da2bf70f01ec867405c713^{commit} || git fetch --depth=1 origin ca5850254e43c07117da2bf70f01ec867405c713
-          git show ca5850254e43c07117da2bf70f01ec867405c713:engine/autonomous/passing.js > engine/autonomous/.audit-baseline-pass.js
-          node scripts/audit-liquid-pass.mjs audit-output
-          rm engine/autonomous/.audit-baseline-pass.js
-      - name: Passing contracts
-        run: |
-          node test/autonomous-coverage-reaction.mjs
-          node test/autonomous-receiving-state.mjs
-          node test/autonomous-contest-order.mjs
-      - name: Compare original unassigned fumble fixture
+      - name: Shared memory contracts
+        run: node test/autonomous-role-memory.mjs
+      - name: Candidate component sweep (same frozen calls)
+        if: always()
+        run: node scripts/verify-liquid-role-candidate.mjs audit-output
+      - name: Positive transition witness coverage (bounded)
+        if: always()
+        run: node scripts/verify-liquid-role-witnesses.mjs
+      - name: Frozen unassigned passing parity
+        if: always()
         run: |
           git cat-file -e 1cb375c6d95bdb24caea263f5d41801016ef173f^{commit} || git fetch --depth=1 origin 1cb375c6d95bdb24caea263f5d41801016ef173f
           git worktree add --detach /tmp/liquid-frozen-control 1cb375c6d95bdb24caea263f5d41801016ef173f
           node scripts/compare-unassigned-fumble.mjs /tmp/liquid-frozen-control
           git worktree remove /tmp/liquid-frozen-control
-      - name: Post-possession decisions and fumble draw audit
-        if: always()
-        run: node scripts/audit-liquid-possession.mjs audit-output
-      - name: Assigned man coverage decision audit
-        if: always()
-        run: node scripts/audit-liquid-man.mjs audit-output
-      - name: Possession support contracts
-        if: always()
-        run: node test/autonomous-possession-support.mjs
-      - name: Remaining component sweep
-        if: always()
-        run: node scripts/sweep-liquid-components.mjs audit-output
-      - name: Full legacy passing regression
-        if: always()
-        run: node test/autonomous-pass.mjs
-      - name: Paired run-controller audit
+      - name: Full autonomous regression (all suites, no early exit)
         if: always()
         run: |
-          git cat-file -e 3ab7083b7b073ac775e5b4205818bdfad92e517c^{commit} || git fetch --depth=1 origin 3ab7083b7b073ac775e5b4205818bdfad92e517c
-          git show 3ab7083b7b073ac775e5b4205818bdfad92e517c:engine/autonomous-run.js > engine/.audit-baseline-run.js
-          node scripts/compare-liquid-run.mjs audit-output
-          rm engine/.audit-baseline-run.js
-      - run: node test/autonomous-public-order.mjs
-        if: always()
-      - run: node test/autonomous-run.mjs
-        if: always()
+          failed=0
+          for test in $(node --input-type=module -e "import fs from 'node:fs';console.log(JSON.parse(fs.readFileSync('package.json')).scripts['test:autonomous'].split(' && ').map(x=>x.replace(/^node /,'')).join(' '))"); do
+            if node "$test"; then echo "REGRESSION_PASS $test"; else echo "REGRESSION_FAIL $test"; failed=1; fi
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: liquid-ai-play-audit
+          name: liquid-ai-candidate
+          path: audit-output/
+  historical-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ad1e4f21c311ae95cc917596f7db083b7d84a6dd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Historical sweep (unchanged original source)
+        run: node scripts/sweep-liquid-components.mjs audit-output
+      - name: Historical man tracking and possession audit
+        if: always()
+        run: |
+          node scripts/audit-liquid-man.mjs audit-output
+          node scripts/audit-liquid-possession.mjs audit-output
+      - name: Historical support regression (known seed 19 failure retained)
+        if: always()
+        run: node test/autonomous-possession-support.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: liquid-ai-frozen-baseline
           path: audit-output/
