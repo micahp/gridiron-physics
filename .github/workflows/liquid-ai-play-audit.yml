@@ -28,6 +28,9 @@ jobs:
       - name: Positive transition witness coverage (bounded)
         if: always()
         run: node scripts/verify-liquid-role-witnesses.mjs
+      - name: Positive assigned scrimmage capability (fixed seeds, both directions)
+        if: always()
+        run: node scripts/verify-positive-scrimmage.mjs audit-output/positive-scrimmage
       - name: Frozen unassigned passing parity
         if: always()
         run: |
