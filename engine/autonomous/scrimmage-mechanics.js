@@ -1,6 +1,54 @@
 // Shared scrimmage primitives. Facts remain separate from officiating and
 // player decisions. No historical outcomes or calibration inputs.
-import {YD} from '../constants.js';
+import {YD,BALL_R} from '../constants.js';
+// The existing held-ball chest anchor, expressed in metres. The snap target
+// and acquisition envelope refer to the same physical location as World.ballStep.
+export function snapChestAnchor(qb){
+  return {x:qb.p.x+Math.cos(qb.h)*qb.r*.6,y:qb.p.y+Math.sin(qb.h)*qb.r*.6,z:1.05};
+}
+
+/** Capture the pre-integration ball/receiver geometry. No decision reads truth. */
+export function snapStepBefore(world,qb){
+  if(world.ball.state!=='snap')return null;
+  const {x,y,z}=world.ball;
+  return {ball:{x,y,z},anchor:snapChestAnchor(qb),time:world.t};
+}
+
+/** Swept ball-to-moving-chest contact; a timer is never possession evidence.
+ * This is the existing chest anchor and ball radius proxy, not articulated hands.
+ * An unreceived grounded snap is live loose-ball evidence, not an incompletion.
+ */
+export function resolvePhysicalSnap(world,qb,before){
+  if(!before||world.ball.state!=='snap')return 'pending';
+  const ball=world.ball,anchor=snapChestAnchor(qb);
+  if(!qb.down&&!world.players.some(p=>p.hasBall)&&ball.holder===null){
+    const a=['x','y','z'].map(k=>before.ball[k]-before.anchor[k]);
+    const d=['x','y','z'].map((k,i)=>ball[k]-anchor[k]-a[i]);
+    const dot=(u,v)=>u.reduce((sum,x,i)=>sum+x*v[i],0);
+    const aa=dot(d,d),bb=2*dot(a,d),cc=dot(a,a)-BALL_R*BALL_R;
+    const disc=bb*bb-4*aa*cc;
+    const fraction=cc<=0?0:aa>0&&disc>=0?(-bb-Math.sqrt(disc))/(2*aa):Infinity;
+    if(fraction>=0&&fraction<=1){
+      const distance=Math.hypot(...a.map((x,i)=>x+d[i]*fraction));
+      const contactTime=before.time+(world.t-before.time)*fraction;
+      qb.hasBall=true;
+      Object.assign(ball,anchor,{holder:qb,hand:'chest',state:'held',
+        vx:qb.v.x,vy:qb.v.y,vz:0,rot:qb.h,receivedAt:contactTime});
+      world.event('snap_receive',{quarterback_id:qb.id,time:world.t,
+        reception_model:'swept_chest_v1',contact_fraction:fraction,contact_time:contactTime,
+        contact_distance_m:distance,contact_radius_m:BALL_R});
+      return 'received';
+    }
+  }
+  if(ball.z<=.1&&ball.vz<0){
+    ball.state='loose';
+    world.event('snap_loose',{reason:'snap_grounded_before_acquisition',
+      spot_m:{x:ball.x,y:ball.y,z:ball.z}});
+    return 'loose';
+  }
+  return 'pending';
+}
+
 import {pursuitIntercept} from './perception.js';
 
 /** Existing mesh reach, with a single atomic held-ball transition. */

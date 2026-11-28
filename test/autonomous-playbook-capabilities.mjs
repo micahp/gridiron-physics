@@ -65,7 +65,7 @@ assert.throws(()=>validatePlayInput(pitch),/research capability not admitted/);
 console.log('shared catch geometry, backward ruling, legal-line proxy and capability admission verified');
 
 // Shared exchange refuses long-distance, downed, and wrong-team transfers.
-import {transferHeldBall,runPursuitTarget,receiverRestrictionFact,carriedBallObservation} from '../engine/autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,receiverRestrictionFact,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from '../engine/autonomous/scrimmage-mechanics.js';
 const a={id:'a',team:'O',p:{x:0,y:0},hasBall:true}, b={id:'b',team:'O',p:{x:2,y:0},hasBall:false};
 const mesh={players:[a,b],ball:{holder:a,state:'held'}};
 assert.equal(transferHeldBall(mesh,a,b),false);
@@ -106,3 +106,26 @@ ccall.assignments=withCombinationBlocking(exampleRunAssignments('right'),'right'
 assert.throws(()=>validatePlayInput(ccall),/research capability not admitted/);
 ccall.assignments.offense.RG.combination_with='LT';
 assert.throws(()=>validatePlayInput(ccall),/reciprocal adjacent/);
+
+
+// Swept snap contact is a physical condition, not elapsed time.
+for(const dir of [1,-1]){
+  const qb={id:'snap-qb',p:{x:0,y:0},v:{x:0,y:0},h:dir===1?0:Math.PI,r:.35,hasBall:false,down:false};
+  const anchor=snapChestAnchor(qb);
+  const w={players:[qb],t:0,events:[],ball:{...anchor,x:anchor.x+dir*.4,state:'snap',holder:null,vz:0},
+    event(type,data){this.events.push({type,...data});}};
+  const before=snapStepBefore(w,qb);
+  w.t=1/120;w.ball.x=anchor.x-dir*.4;
+  assert.equal(resolvePhysicalSnap(w,qb,before),'received');
+  assert.equal(w.ball.holder,qb);assert.equal(qb.hasBall,true);
+  assert.ok(w.events[0].contact_distance_m<=w.events[0].contact_radius_m+1e-9);
+  assert.equal(resolvePhysicalSnap(w,qb,before),'pending');
+  qb.hasBall=false;
+  Object.assign(w.ball,{...anchor,y:anchor.y+2,state:'snap',holder:null,vz:0});
+  const miss=snapStepBefore(w,qb);w.t+=1/120;w.ball.x-=dir*.8;
+  assert.equal(resolvePhysicalSnap(w,qb,miss),'pending');assert.equal(qb.hasBall,false);
+  w.ball.z=.09;w.ball.vz=-1;
+  assert.equal(resolvePhysicalSnap(w,qb,snapStepBefore(w,qb)),'loose');
+  assert.equal(w.ball.state,'loose');assert.equal(w.ball.holder,null);
+  assert.equal(w.events.at(-1).type,'snap_loose');
+}

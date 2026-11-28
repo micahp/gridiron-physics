@@ -9,7 +9,7 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,carriedBallObservation} from './autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
@@ -1417,16 +1417,18 @@ export function simulateInsideZone(options = {}) {
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
       const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
-      const to = { x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.0 };
+      const to = cfg.legalAlignment?snapChestAnchor(qb):{ x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.0 };
+      if(cfg.legalAlignment)center.hasBall=false;
       const flight = solveLaunch(from, to, 0.12, AERO.spiral);
       Object.assign(W.ball, {
         state: 'snap', holder: null, x: from.x, y: from.y, z: from.z,
         vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
       });
       snapArrive = W.t + 0.12;
-      W.event('snap', { play_call: cfg.runConcept, front: cfg.front, run_side: cfg.runSide, to: qb.id });
+      W.event('snap', { play_call: cfg.runConcept, front: cfg.front, run_side: cfg.runSide, to: qb.id,
+        ...(cfg.legalAlignment?{reception_model:'swept_chest_v1'}:{}) });
     }
-    if (W.ball.state === 'snap' && W.t >= snapArrive) {
+    if (!cfg.legalAlignment && W.ball.state === 'snap' && W.t >= snapArrive) {
       W.ball.state = 'held';
       W.ball.holder = qb;
       W.ball.hand = 'chest';
@@ -1463,6 +1465,7 @@ export function simulateInsideZone(options = {}) {
     const previousPitchPlayers=previousPitch?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     tickRunnerLane = rb.ai.lane ?? null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
+    const beforeSnap=cfg.legalAlignment?snapStepBefore(W,qb):null;
     W.step(DT, (p) => {
       collectingBrains = true;
       try {
@@ -1496,6 +1499,9 @@ export function simulateInsideZone(options = {}) {
         W.engage(a,b,{...options,combination:!!b.engaged});
       }
     } : null);
+    if(!terminal&&resolvePhysicalSnap(W,qb,beforeSnap)==='loose'){
+      failureReason='unadjudicated_live_loose_snap';break;
+    }
     if(previousPitch && !handed && !terminal){
       // Sensor measures contact with EVERY player, not just the intended receiver.
       const hits=W.players.filter(p=>p!==qb&&!p.down).map(p=>({p,
@@ -1637,7 +1643,13 @@ export function simulateInsideZone(options = {}) {
   for (const row of activeBlock.values()) row.end = W.t;
   if (jet) {
     // Native simulation time begins at motion start; public live-play clock at snap.
-    for (const event of W.events) event.t -= snapTime;
+    for (const event of W.events) {
+      event.t -= snapTime;
+      if(event.type==='snap_receive'&&event.reception_model==='swept_chest_v1'){
+        event.time-=snapTime;
+        event.contact_time-=snapTime;
+      }
+    }
     if (terminal) terminal.time -= snapTime;
   }
   const spot = terminal?.spot ?? null;

@@ -3,7 +3,7 @@
 // The adapter only reads what the simulation produced: the recorded frames,
 // the event log and the terminal football situation. It never consults a
 // historical record and never adjusts a spot toward an intended gain.
-import { FIELD_W_YD } from '../constants.js';
+import { FIELD_W_YD, BALL_R } from '../constants.js';
 import { RESULT_SCHEMA } from './schema.js';
 
 const TURNOVER_EVENTS = new Set(['interception', 'fumble']);
@@ -144,6 +144,19 @@ export function reconcileResult(record) {
   if (record.status !== 'complete') return { ok: false, problems: ['play did not complete'],
     failure_record_consistent: events.at(-1)?.type === 'simulation_failure', scope: 'failed_record_only' };
   if (!result) problems.push('complete record without a result');
+  const physicalSnap=events.find(e=>e.type==='snap'&&e.reception_model==='swept_chest_v1');
+  if(physicalSnap){
+    const receives=events.filter(e=>e.type==='snap_receive');
+    const receipt=receives[0];
+    if(receives.length!==1||receipt?.quarterback_id!==physicalSnap.to||
+      receipt?.reception_model!=='swept_chest_v1'||!Number.isFinite(receipt.contact_distance_m)||
+      receipt.contact_distance_m<0||receipt.contact_distance_m>BALL_R+1e-8||
+      receipt.contact_radius_m!==BALL_R||!Number.isFinite(receipt.contact_fraction)||
+      receipt.contact_fraction<0||receipt.contact_fraction>1||
+      !Number.isFinite(receipt.contact_time)||receipt.contact_time<physicalSnap.t-1e-8||
+      receipt.contact_time>receipt.t+1e-8||events.indexOf(receipt)<=events.indexOf(physicalSnap))
+      problems.push('physical snap missing valid swept reception evidence');
+  }
   const whistles = events.filter((e) => e.type === 'whistle');
   if (whistles.length !== 1) problems.push(`expected one whistle, found ${whistles.length}`);
   if (events.at(-1)?.type !== 'whistle') problems.push('event log does not end at the whistle');

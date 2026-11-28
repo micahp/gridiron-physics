@@ -13,7 +13,7 @@ import { createInsideZoneRoster,defensePosition } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {transferHeldBall,receiverRestrictionFact} from './scrimmage-mechanics.js';
+import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap} from './scrimmage-mechanics.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -2217,17 +2217,19 @@ export function simulatePassPlay(options = {}) {
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
       const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
-      const to = { x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.35 };
+      const to = cfg.legalAlignment?snapChestAnchor(qb):{ x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.35 };
+      if(cfg.legalAlignment)center.hasBall=false;
       const flight = solveLaunch(from, to, 0.16, AERO.spiral);
       Object.assign(W.ball, {
         state: 'snap', holder: null, x: from.x, y: from.y, z: from.z,
         vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
       });
       const snapArrive = W.t + 0.16;
-      W.event('snap', { play_call: cfg.concept, concept: cfg.concept, direction: cfg.direction, front: cfg.front, coverage: cfg.coverage, to: qb.id });
+      W.event('snap', { play_call: cfg.concept, concept: cfg.concept, direction: cfg.direction, front: cfg.front, coverage: cfg.coverage, to: qb.id,
+        ...(cfg.legalAlignment?{reception_model:'swept_chest_v1'}:{}) });
       W.ball.snapArrive = snapArrive;
     }
-    if (W.ball.state === 'snap' && W.t >= W.ball.snapArrive) {
+    if (!cfg.legalAlignment && W.ball.state === 'snap' && W.t >= W.ball.snapArrive) {
       W.ball.state = 'held';
       W.ball.holder = qb;
       W.ball.hand = 'chest';
@@ -2290,7 +2292,13 @@ export function simulatePassPlay(options = {}) {
     const priorAir=cfg.assignments&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     const priorPlayers=priorAir?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
+    const beforeSnap=cfg.legalAlignment?snapStepBefore(W,qb):null;
     W.step(physicsDt, tickBrains, resolveTickActions);
+    if(!terminal){
+      const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);
+      if(snapResolution==='received')received=true;
+      if(snapResolution==='loose'){failureReason='unadjudicated_live_loose_snap';break;}
+    }
     for (const row of activeBlock.values()) {
       row.minDefF = Math.min(row.minDefF, fOf(row.defender));
       row.maxDefF = Math.max(row.maxDefF, fOf(row.defender));
