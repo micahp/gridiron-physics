@@ -29,7 +29,9 @@ export function toResultRecord(call, run) {
     is_touchdown: reason === 'touchdown',
     turnover,
     fumble,
-    final_ball_spot: { x_yards: round(spot.x), y_yards: round(spot.y) },
+    final_ball_spot: call.situation.legal_placement_version === 'exact-legal-placement-v1'
+      ? {x_yards:spot.x,y_yards:spot.y}
+      : { x_yards: round(spot.x), y_yards: round(spot.y) },
     elapsed_seconds: round(run.terminal.time),
   } : null;
 
