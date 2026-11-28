@@ -64,12 +64,12 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       for (const slot of ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB']) {
         const task = input.defense[slot];
         if (task.kind !== 'gap_fit' || !RUN_GAPS.has(task.gap)) throw new TypeError(`${slot} needs a declared defensive gap fit`);
-        if (Object.keys(task).some((key) => !['kind', 'gap'].includes(key))) throw new TypeError(`unsupported ${slot} gap-fit assignment field`);
+        if (Object.keys(task).some((key) => !['kind', 'gap','pre_snap'].includes(key))) throw new TypeError(`unsupported ${slot} gap-fit assignment field`);
       }
       for (const slot of ['NB', 'LCB', 'RCB', 'SS', 'FS']) {
         const task = input.defense[slot];
         if (task.kind !== 'run_support' || !RUN_SUPPORT.has(task.responsibility)) throw new TypeError(`${slot} needs a declared run-support responsibility`);
-        if (Object.keys(task).some((key) => !['kind', 'responsibility'].includes(key))) throw new TypeError(`unsupported ${slot} run-support assignment field`);
+        if (Object.keys(task).some((key) => !['kind', 'responsibility','pre_snap'].includes(key))) throw new TypeError(`unsupported ${slot} run-support assignment field`);
       }
       for (const [slot, task] of Object.entries(input.offense)) {
         if (slot !== 'QB' && slot !== 'RB' && slot !== 'LT' && slot !== 'LG' && slot !== 'C' && slot !== 'RG' && slot !== 'RT'
@@ -80,6 +80,16 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         }
       }
       for (const [slot, task] of Object.entries(input.defense)) {
+        const shell=task.pre_snap;
+        if(shell!=null){
+          if(!['man','zone','rush'].includes(shell.kind))throw new TypeError('unsupported initial defensive shell');
+          const allowed=shell.kind==='man'?['kind','target_slot']:shell.kind==='zone'?['kind','bounds']:['kind'];
+          if(Object.keys(shell).some(k=>!allowed.includes(k)))throw new TypeError('unexpected initial defensive shell field');
+          if(shell.kind==='man'&&!['RB','TE','WR1','WR2','WR3'].includes(shell.target_slot))throw new TypeError('invalid initial man target');
+          if(shell.kind==='zone'&&(!Array.isArray(shell.bounds)||shell.bounds.length!==4||
+            !shell.bounds.every(Number.isFinite)||shell.bounds[0]>=shell.bounds[1]||shell.bounds[2]>=shell.bounds[3]))
+            throw new TypeError('invalid initial run zone');
+        }
         if (task.kind === 'gap_fit' && !['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB'].includes(slot)
             || task.kind === 'run_support' && !['NB', 'LCB', 'RCB', 'SS', 'FS'].includes(slot)
             || ['man', 'zone', 'rush', 'read'].includes(task.kind)) throw new TypeError(`assignment kind does not fit run role: ${slot}`);

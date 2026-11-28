@@ -445,7 +445,7 @@ export function simulateInsideZone(options = {}) {
 
   const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5) : at(-3.05, side * 0.18);
   const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
-  let snapTime = 0, pitchFlight = null;
+  let snapTime = 0, pitchFlight = null, exchangePressure = null;
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
@@ -812,6 +812,13 @@ export function simulateInsideZone(options = {}) {
   }
 
   W.onTouch = (a, b) => {
+    if(!handed&&W.ball.holder===qb&&(a===qb||b===qb)){
+      const d=a===qb?b:a;
+      if(d.team==='D'&&d.ai.playAssignment?.pre_snap?.kind==='rush'&&!d.engaged&&!exchangePressure){
+        exchangePressure={defender_id:d.id,quarterback_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}};
+        W.event('pre_exchange_pressure_contact',exchangePressure);
+      }
+    }
     if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
     const d = a === carrier ? b : a;
     if (d.team !== carrier.team && !d.down && !d.engaged && (d.ai.missUntil ?? 0) <= W.t) startTackle(d);
@@ -986,7 +993,8 @@ export function simulateInsideZone(options = {}) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? Math.PI : 0; return; }
     if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
     const assignedFit = p.ai.playAssignment?.kind === 'gap_fit';
-    const seen = assignedFit ? observedFrontRunner(p) : null;
+    const shell=p.ai.playAssignment?.pre_snap;
+    const seen = assignedFit || shell ? observedFrontRunner(p) : null;
     if (p.engaged) {
       const blocker = p.engaged;
       tryShed(p);
@@ -1000,6 +1008,34 @@ export function simulateInsideZone(options = {}) {
         setIntent(p, `shed block from ${blocker.slot}`, 'work hands free and locate the live ball carrier');
         return;
       }
+    }
+    if(shell&&!p.ai.runRecognized){
+      if(shell.kind==='man'){
+        const target=get('O.'+shell.target_slot);
+        const estimate=roleMemory.read(p,target,'initial-man',{maxDistance:24*YD});
+        if(estimate){
+          const next=leadEstimate(estimate,.12);
+          p.dv=seek(p,next,.75,10);
+          p.face=Math.atan2(next.y-p.p.y,next.x-p.p.x);
+        }else{
+          p.dv=seek(p,at(p.info.group==='LB'?3:6,p.ai.snapL??lOf(p)),.4,8);
+          p.face=dir>0?Math.PI:0;
+        }
+        setIntent(p,'initial man coverage','track assigned receiver until a local run cue');
+      }else if(shell.kind==='zone'){
+        const [f0,f1,l0,l1]=shell.bounds;
+        p.dv=seek(p,at((f0+f1)/2,(l0+l1)/2),.68,9);
+        p.face=dir>0?Math.PI:0;
+        setIntent(p,'initial zone coverage','hold zone until a local run cue');
+      }else{
+        const estimate=roleMemory.read(p,qb,'initial-blitz',{maxDistance:20*YD});
+        const target=estimate?leadEstimate(estimate,.12):at(-2.5,p.ai.gapL??0);
+        p.dv=seek(p,target,.98,18);
+        p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+        setIntent(p,'initial blitz','attack the observed quarterback or assigned rush landmark');
+      }
+      W.auditDecision?.('initial_run_shell',{player_id:p.id,assignment:shell,recognized:false});
+      return;
     }
     if (assignedFit) {
       const gap=p.ai.gapL, isDL=p.info.group==='DL';
@@ -1297,6 +1333,10 @@ export function simulateInsideZone(options = {}) {
       pendingEngagements.sort((a, b) => a.a.id.localeCompare(b.a.id) || a.b.id.localeCompare(b.b.id));
       for (const { a, b } of pendingEngagements.splice(0)) W.engage(a, b);
     } : null);
+    if(exchangePressure&&!handed){
+      failureReason='pre_exchange_quarterback_contact_adjudication_unsupported';
+      break;
+    }
     if (previousPitch && !handed) {
       // Body envelope is the existing contact approximation, not articulated hands.
       // A missed/deflected pitch is live, not an incomplete forward pass.

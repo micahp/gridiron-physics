@@ -147,3 +147,21 @@ export function examplePitchAssignments(direction = 'right') {
   a.offense.RB.aiming_gap='play_side_c';
   return a;
 }
+
+
+/** Carry the declared pre-snap responsibility into the run-read phase.
+ * No defender gets a privileged "run called" signal from this adapter. */
+export function withRunCoverage(assignments,coverage,direction='right'){
+  if(!['man','zone','man_blitz','zone_blitz'].includes(coverage))throw new RangeError('unsupported run shell');
+  const a=structuredClone(assignments);
+  // Use the existing coverage geometry and role mappings, not a second zone model.
+  const shell=exampleAssignments('mesh',coverage,direction).defense;
+  for(const [slot,task] of Object.entries(shell)){
+    // The original four DL run their existing gap fits; the extra rusher
+    // is a real initial pressure assignment before reading the carrier.
+    if(['LEDGE','LDT','RDT','REDGE'].includes(slot))continue;
+    const initial=task.kind==='rush'?{kind:'rush'}:task;
+    a.defense[slot].pre_snap=structuredClone(initial);
+  }
+  return a;
+}

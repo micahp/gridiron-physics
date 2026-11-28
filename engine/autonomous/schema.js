@@ -166,6 +166,12 @@ export function validatePlayInput(input) {
   if (input.output_mode != null && !['full', 'result_only'].includes(input.output_mode)) throw new RangeError('unsupported output_mode');
 
   const dcall = requireObject(defense.call, 'defense.call');
+  if(call.family==='run'&&input.assignments&&Object.values(input.assignments.defense).some(t=>t.pre_snap)){
+    const shell=Object.values(input.assignments.defense).map(t=>t.pre_snap).filter(Boolean);
+    if(!shell.some(t=>t.kind=== (dcall.coverage==='cover_1'?'man':'zone'))||
+      (dcall.coverage==='cover_3'&&shell.some(t=>t.kind==='man')))
+      throw new RangeError('run shell contradicts declared coverage');
+  }
   if (!Object.hasOwn(FRONT_MAP, dcall.front)) throw new RangeError(`unsupported defensive front: ${dcall.front}`);
   if (!COVERAGES.has(dcall.coverage)) throw new RangeError(`unsupported coverage: ${dcall.coverage}`);
   if (dcall.run_fit != null && !['spill_force', 'box', 'cutback'].includes(dcall.run_fit)) {
