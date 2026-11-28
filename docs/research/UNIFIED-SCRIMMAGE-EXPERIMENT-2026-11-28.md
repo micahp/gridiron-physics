@@ -78,3 +78,10 @@ At `09afcbfce38d4e905db7c47bd16ba302d2836fba`, Node 22 completed 1,536 matched p
 A separate 512-pair sensitivity experiment changed ratings for one position group at a time, keeping calls and seeds matched. Stronger offensive line and running back ratings raised mean run gains (5.81 to 17.59 yards and 2.01 to 11.08 yards). Stronger quarterback ratings yielded 0 catches on 128 throws versus 48 for weaker ratings; this requires investigation. Quarterback awareness and accuracy changed together, so the cause is not isolated. Stronger defensive ratings reduced catches from 34 to zero. Each group contains 128 pairs.
 
 Manifests, summaries and all compact paired attempts are in `data/research/unified-scrimmage-server-09afcbfc/`. Representative server traces and full logs remain on the fast host under `/root/runs/week-12/unified-football-state-09afcbfc/`. The rating comparison can be reproduced using `node scripts/verify-unified-rating-perturb.mjs <new-output-directory>`.
+
+
+## Runner policy migration: persistent server
+
+At `cedea53e6226901ad37b83f64b8a375c46e11c15`, the Node 22 persistent server completed 1,536 matched pairs with no structural failures or missing cells. Unified inside-zone averaged 9.65 yards, with 489 positive plays, 23 losses and 11 turnovers in 512 attempts. The previous unified panel at `09afcbfc` averaged 9.39 yards with 512 positive plays and six turnovers. Slant-flat had 127 catches on 512 throws; RPO gave 384 times in 512 plays. The run took 131.86 seconds and peak server RSS was 204,480 KiB. These are synthetic play results and do not establish full-game validity or NFL calibration.
+
+The manifest, summary and all paired attempts are in `data/research/unified-scrimmage-server-cedea53/`. Representative traces remain on the fast host in `audit-output/post-rb-migration-server` under the experiment checkout.
