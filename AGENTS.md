@@ -2,6 +2,10 @@
 
 **Read this before editing or launching an experiment.**
 
+## FOOTBALL STATE AND SPATIAL FACTS — 2026-11-28 research migration
+
+Read the [state and spatial-facts contract](docs/research/FOOTBALL-SPATIAL-FACTS-AND-REDUCER-2026-11-28.md) before changing play geometry, officiating or game-state transitions. Detect physical facts in shared sensors; derive legal rulings from ordered facts and rule context; LP alone reduces authoritative next state. Exact legal ball placement and distance to gain are not integer statistics or sampler buckets. Do not fix a legal fractional position by rounding or bypassing a checker, infer a score from a rounded endpoint, use referee truth as an AI input, or add per-play special-case geometry when an existing shared primitive can express the fact. This is an incremental migration, not evidence that the full lifecycle or cross-repo precision wire is complete. Keep legacy contracts and comparison baselines intact; no running package repin, deployment or full-game validity claim without end-to-end evidence.
+
 ## ACTIVE AUTONOMOUS BASELINE DECISION — 2026-11-28
 
 **Read the [normative autonomous simulation baseline](docs/AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative) before new Liquid AI, difficulty, tracking or calibration work.** Target neutral NFL Simulation; All-Pro is a qualitative reference only. Within-play perception/memory and plausible rating-dependent decisions are required; **between-play learning is OUT of the baseline** (no implementation or prerequisite). Tracking provides physical/behavioral reference distributions, not exact trajectory targets for autonomous plays. Preserve historical/conditional research tasks separately. Strict rules, causal information boundaries, reconciliation and full-game integration gates remain unchanged. Use difficulty as a controlled research instrument, not a pursuit of maximum AI intelligence. This supersedes older instructions below where they could imply exact trajectory matching or cross-play learning as autonomous acceptance requirements. No new preset implementation, engine repin, merge or production change.
