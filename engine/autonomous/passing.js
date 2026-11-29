@@ -15,6 +15,7 @@ import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { createRunnerPolicy } from './runner-policy.js';
+import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -98,7 +99,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch',
 ]);
 
 function validateConfig(input) {
@@ -130,6 +131,7 @@ function validateConfig(input) {
     contestDiagnostics: input.contestDiagnostics ?? false,
     physicsHz: input.physicsHz ?? 120,
     unifiedScrimmage: input.unifiedScrimmage ?? false,
+    localPossessionDispatch: input.localPossessionDispatch ?? false,
     snapType: input.snapType ?? 'shotgun',
   };
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
@@ -137,6 +139,7 @@ function validateConfig(input) {
   if (![60, 120, 240].includes(cfg.physicsHz)) throw new RangeError('physicsHz must be 60, 120, or 240');
   if (!['slant_flat', 'assigned'].includes(cfg.concept)) throw new RangeError(`unsupported passing concept: ${cfg.concept}`);
   if ((cfg.concept === 'assigned') !== (cfg.assignments != null)) throw new RangeError('assigned concept requires assignments');
+  if(typeof cfg.localPossessionDispatch!=='boolean'||cfg.localPossessionDispatch&&!cfg.unifiedScrimmage)throw new RangeError('local possession dispatch requires unified research');
   const designedGive=cfg.unifiedScrimmage&&cfg.assignments?.offense.QB.action==='handoff';
   if(cfg.unifiedScrimmage&&(!cfg.assignments||!cfg.legalAlignment||!cfg.exactLegalPlacement||
       cfg.playerEvaluationMode!=='shared_snapshot'||cfg.formation!=='singleback_11'||
@@ -610,6 +613,7 @@ export function simulatePassPlay(options = {}) {
       .sort((a, b) => W.players.indexOf(a.blocker) - W.players.indexOf(b.blocker));
     pendingFumbleEngagements.clear();
     for (const { blocker, defender, returnEscort } of requests) {
+      if(cfg.localPossessionDispatch&&(!carrier||W.ball.holder!==carrier||blocker.team!==carrier.team||defender.team===carrier.team))continue;
       if (blocker.down || defender.down || blocker.engaged || defender.engaged
           || d2(blocker, defender) >= 1.0) continue;
       W.engage(blocker, defender,{returnEscort});
@@ -1500,7 +1504,7 @@ export function simulatePassPlay(options = {}) {
     if(!cfg.legalAlignment)recordPassInterference(a, b, closingSpeed);
   };
 
-  function rushPasser(d) {
+  function rushPasser(d,local=null) {
     if (d.engaged) {
       tryShed(d);
       if (d.engaged) {
@@ -1510,7 +1514,7 @@ export function simulatePassPlay(options = {}) {
         return;
       }
     }
-    if (W.ball.holder === qb) {
+    if (local?local.kind!=='flight':W.ball.holder === qb) {
       const observed=cfg.assignments?roleMemory.read(d,qb,'rush',{maxDistance:20*YD}):null;
       W.auditDecision?.('pass_rush_read', { player_id:d.id, target_id:qb.id,
         source:cfg.assignments?'memory_or_landmark':'live_qb_truth', estimate:observed });
@@ -1678,11 +1682,11 @@ export function simulatePassPlay(options = {}) {
     if(observed)engageBlocker(p,d);
   }
 
-  function offenseBrain(p) {
+  function offenseBrain(p, local=null) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? 0 : Math.PI; return; }
-    if (carrier && p === carrier) { carrierBrain(p); return; }
-    if (carrier && p.team !== carrier.team) { pursuerBrain(p); return; }
-    if (cfg.assignments && carrier && p.team === carrier.team) {
+    if (!local && carrier && p === carrier) { carrierBrain(p); return; }
+    if (!local && carrier && p.team !== carrier.team) { pursuerBrain(p); return; }
+    if (!local && cfg.assignments && carrier && p.team === carrier.team) {
       const task=cfg.assignments.offense[p.slot];
       if(carrier.team==='O'&&!fumble&&rpoChoice==='give'&&blockingTask(p)){assignedRunBlock(p);return;}
       if(carrier.team==='O'&&!fumble&&(task?.screen_release&&p.ai.screenReleased || rpoChoice==='give'&&task?.rpo_track!=null)){
@@ -1829,8 +1833,8 @@ export function simulatePassPlay(options = {}) {
     } else {
       p.dv = seek(p, at(4, lOf(p)), 0.5, 8);
     }
-    if (throwInfo) {
-      if (W.ball.state === 'air') {
+    if (local ? local.kind==='flight' : throwInfo) {
+      if (local ? local.kind==='flight' : W.ball.state === 'air') {
         if (!cfg.assignments && cfg.behaviorMode === 'detailed') {
           // Preserve the unassigned detailed replay as a legacy comparison.
           // V1 Complete always supplies assignments and follows the causal path.
@@ -1966,10 +1970,10 @@ export function simulatePassPlay(options = {}) {
     }
   }
 
-  function defenseBrain(p) {
+  function defenseBrain(p, local=null) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? Math.PI : 0; return; }
-    if (cfg.assignments && carrier && p.team === carrier.team) { fumbleReturnBrain(p, true); return; }
-    if (carrier && p.team !== carrier.team) {
+    if (!local && cfg.assignments && carrier && p.team === carrier.team) { fumbleReturnBrain(p, true); return; }
+    if (!local && carrier && p.team !== carrier.team) {
       if (cfg.assignments) { observedCarrierPursuit(p, 'post_catch'); return; }
       if (p.engaged) {
         tryShed(p);
@@ -2005,18 +2009,18 @@ export function simulatePassPlay(options = {}) {
       const target=at(-.8,RUN_GAP_LATERAL[initialTask.gap]*side);
       p.dv=seek(p,target,.88,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       // Physical contact is resolved after the shared controller pass.
-      if(received&&W.ball.holder===qb&&d2(p,qb)<p.r+qb.r+.2)pendingSackCandidates.add(p);
+      if((local||received&&W.ball.holder===qb)&&d2(p,qb)<p.r+qb.r+.2)pendingSackCandidates.add(p);
       setIntent(p,'fit assigned gap','attack gap landmark without reading opponent play call');
       return;
     }
     if (initialTask?.kind === 'rush') {
       // A rusher may intentionally contest a ball only after the same observed
       // flight cue as any other defender. Accidental body tips are not modeled.
-      if(W.ball.state==='air')p.ai.ballContestRecognized=!!estimateObservedBallLanding(p);
-      rushPasser(p); return;
+      if(local?local.kind==='flight':W.ball.state==='air')p.ai.ballContestRecognized=!!estimateObservedBallLanding(p);
+      rushPasser(p,local); return;
     }
     if (!cfg.assignments && p.info.group === 'DL') { rushPasser(p); return; }
-    if (W.ball.state === 'air') {
+    if (local?local.kind==='flight':W.ball.state === 'air') {
       const estimate = estimateObservedBallLanding(p);
       const task = cfg.assignments?.defense[p.slot];
       if (estimate && task) p.ai.throwCueAt ??= W.t;
@@ -2102,11 +2106,79 @@ export function simulatePassPlay(options = {}) {
     }
   }
 
+  // Candidate uses an independent per-player visual hypothesis. Physical
+  // possession remains authoritative only for the actor holding the ball
+  // and for the arbiter. Non-carriers never branch on the carrier pointer.
+  const recognizePossession=cfg.localPossessionDispatch?createPossessionRecognizer({
+    memory:roleMemory,players:W.players,now:()=>W.t,los:cfg.los,direction:dir,
+    audit:data=>W.auditDecision?.('local_possession_recognition',data)
+  }):null;
+  function localDispatch(p,known){
+    const role=possessionRole(p,known);
+    W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
+      target_id:known.kind==='carrier'?known.candidateId:null,observed_at_s:known.observedAt,
+      source:'delivered_visual_geometry'});
+    if(role==='recover'){
+      // No globally triggered fumble branch: use the delivered ball point.
+      if(p.engaged){tryShed(p);if(p.engaged)return true;}
+      const target=known.ball.position;p.dv=seek(p,target,.88,22);
+      p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      setIntent(p,'locate loose football','close on observed grounded ball');return true;
+    }
+    if(role==='pursuit'){
+      if(p.engaged){tryShed(p);if(p.engaged)return true;}
+      const e=known.estimate;
+      // Retain run-fit/force/deep responsibility until the locally seen
+      // runner clears the first level. Pass defenders without a declared run
+      // fit have no fabricated run assignment: close on the recognized ball.
+      const task=p.team==='D'?cfg.assignments.defense[p.slot]:null;
+      const f=(e.position.x/YD-cfg.los)*dir;
+      let target,fraction=.98;
+      if(known.team==='O'&&f<3&&task?.kind==='gap_fit'){
+        target=at(-.8,RUN_GAP_LATERAL[task.gap]*side);fraction=.88;
+      }else if(known.team==='O'&&f<3&&task?.kind==='run_support'){
+        const l=(e.position.y/YD-cfg.ballY)*dir;
+        const outside=Math.sign(p.ai.routeStart.l)||1;
+        const deep=task.responsibility==='deep';
+        target=at(deep?Math.max(7,f+4):Math.max(1,f+1.5),l+(deep?0:outside*(task.responsibility==='force'?2:1)));
+        fraction=.82;
+      }else target=pursuitIntercept(p.p,p.vmax*.98,e).target;
+      p.dv=seek(p,target,fraction,20);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      setIntent(p,'pursue recognized carrier','preserve declared leverage before closing on observed possession');return true;
+    }
+    if(role==='support'){
+      if(p.engaged){
+        p.dv=seek(p,{x:p.p.x+(p.team==='O'?dir:-dir)*2*YD,y:p.p.y},.65,8);
+        setIntent(p,'maintain local block','continue physical engagement after recognizing teammate possession');return true;
+      }
+      const attack=p.team==='O'?dir:-dir,e=known.estimate;
+      const threats=roleMemory.players(p,W.players.filter(q=>q.team!==p.team),'local-support-threat',{maxDistance:12*YD})
+        .sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id));
+      const threat=threats[0],target=threat&&dist(threat.estimate.position,p.p)<4*YD?leadEstimate(threat.estimate,.12):
+        {x:e.position.x-attack*2*YD,y:e.position.y+(((p.ai.index??0)%3)-1)*YD};
+      p.dv=seek(p,target,.82,12);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      if(threat&&dist(threat.estimate.position,p.p)<4*YD)pendingFumbleEngagements.set(p.id,{blocker:p,defender:threat.player,returnEscort:p.team==='D'});
+      setIntent(p,'support recognized teammate','screen observed pursuit or escort last seen carrier');return true;
+    }
+    return false;
+  }
+
   // ---------------------------------------------------------------- schedule
   const assignedInterval = p => ratedDecisionInterval(p, p.team === 'D', cfg.behaviorMode === 'detailed' ? 1 / DECISION_HZ : null);
   const brains = (p) => {
     if (cfg.assignments) {
       if (p.down) { p.dv = { x: 0, y: 0 }; return; }
+      if(recognizePossession){
+        // A constant cadence phase deliberately removes hidden event wakeups.
+        // Local receipt/control is directly known by the holder.
+        if(!strategicDecisionDue(p,W.t,assignedInterval(p),'local-cadence'))return;
+        if(p.hasBall&&p===carrier){carrierBrain(p);return;}
+        const known=recognizePossession(p);
+        if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);return;}
+        if(localDispatch(p,known))return;
+        if(p.team==='O')offenseBrain(p,known);else defenseBrain(p,known);
+        return;
+      }
       const phase = `${snapped}:${received}:${W.ball.state}:${carrier?.id ?? ''}:${!!tackle}:${!!fumble}:${!!fumbleRecovery}`;
       if (!strategicDecisionDue(p, W.t, assignedInterval(p), phase)) return;
       if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
