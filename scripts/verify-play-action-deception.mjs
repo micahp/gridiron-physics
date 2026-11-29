@@ -12,7 +12,7 @@ const key=t=>Number(t).toFixed(8),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const hash=r=>createHash('sha256').update(JSON.stringify({result:r.result,events:r.events,status:r.status,failure:r.failure})).digest('hex');
 export function observe(call){
  const step=World.prototype.step,audit=World.prototype.auditDecision;
- const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[];
+ const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[];
  const qb=call.offense.lineup.QB,rb=call.offense.lineup.RB,dir=call.situation.offense_direction;
  const meta=Object.fromEntries(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot}])));
  let actual;
@@ -25,12 +25,16 @@ export function observe(call){
   World.prototype.auditDecision=function(type,d){
    if(type==='local_possession_recognition')reads.push({...d,t:this.t});
    if(type==='local_pursuit_action')actions.push({...d,t:this.t});
+   if(type==='qb_options')qbOptions.push({...d,t:this.t});
+   if(type==='qb_launch')qbLaunch.push({...d,t:this.t});
   };
   actual=simulateAutonomousPlay(structuredClone(call));
  }finally{World.prototype.step=step;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
  const fake=actual.events.find(e=>e.type==='play_action_fake'),exchange=actual.events.find(e=>e.type==='handoff'),rpo=actual.events.find(e=>e.type==='rpo_read');
  const release=actual.events.find(e=>e.type==='throw'||e.type==='throw_away'),received=actual.events.find(e=>e.type==='snap_receive');
  const end=[...frames.values()].at(-1)?.t??0,errors=[];
+ const meshFrames=[...frames.values()].filter(f=>f.state==='held'&&f.holder===qb&&f.players[qb]&&f.players[rb]);
+ const closestMesh=meshFrames.reduce((best,f)=>{const d=dist(f.players[qb],f.players[rb]);return !best||d<best.distance_m?{t:f.t,distance_m:d,qb:f.players[qb],rb:f.players[rb]}:best;},null);
  if(hash(plain)!==hash(actual))errors.push('instrumentation replay');
  if(actual.status!=='complete'||!actual.diagnostics?.reconciliation?.ok)errors.push('structural');
  if(actual.diagnostics?.scrimmage_kernel!=='unified-local-possession-v1')errors.push('wrong kernel');
@@ -86,6 +90,8 @@ export function observe(call){
   catches:actual.events.filter(e=>e.type==='catch').length,sacks:actual.events.filter(e=>e.type==='sack').length,interceptions:actual.events.filter(e=>e.type==='interception').length,
   rb_fake_run:actual.events.some(e=>e.type==='decision'&&e.player_id===rb&&e.assignment==='sell fake run'),
   nearest_defender_at_release_yards:Number.isFinite(separation)?separation:null,per_actor:perActor,mistakes:records,
+  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,terminal_time_s:end,
+  qb_decisions:actual.events.filter(e=>e.type==='decision'&&(e.player_id===qb||e.player_id===rb)),
   events:actual.events.filter(e=>['snap_receive','play_action_fake','handoff','rpo_read','throw','throw_away','catch','sack','interception','whistle'].includes(e.type))};
 }
 if(process.argv[1]?.endsWith('verify-play-action-deception.mjs')){

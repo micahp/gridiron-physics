@@ -125,7 +125,7 @@ The initial local gate double-delayed ball acquisition and did not look toward t
 
 Historical v0 recorded 496 gaze-rate violations across 64 calls; new default recorded zero. New selected-observation mean age was approximately 0.333 s at AWR 40 and 0.192 s at AWR 95; all four groups selected WR2 in this fixture. Higher THA reduced aim error within each AWR group (new mean 0.753→0.459 m and 0.751→0.457 m). The live clock smoke observed 9 sensor samples/20 strategic decisions at AWR 40 and 8/33 at AWR 95, with sample times independent of decision times. These are actual executed checks, not inferred config values.
 
-**Interpretation:** The scheduling repair removes a demonstrated nonphysical rate coupling and the awareness inversion is absent in this small panel. It does not isolate the contribution of clock changes from local possession/flight repair because the CI comparison is against v0. It does not establish realistic completions, target diversity, timing or yardage. The full matched three-arm eight-seed experiment with the immediately preceding `7840b5d` checkout is still needed; do not claim it ran.
+**Interpretation:** The scheduling repair removes a demonstrated nonphysical rate coupling and the awareness inversion is absent in this small panel. It does not isolate the contribution of clock changes from local possession/flight repair because the CI comparison is against v0. It does not establish realistic completions, target diversity, timing or yardage. The full matched three-arm eight-seed experiment has since completed; see the follow-up below.
 
 ## Legendary Picks integration status
 
@@ -139,7 +139,7 @@ Madden/retro sports games are behavioral references, not an oracle or an exact i
 
 | Priority | Question / stop condition |
 |---|---|
-| P0 | Repeat QB factorial against both frozen v0 and immediate local control; inspect read timing, target readiness, launch and catch eligibility. Require structural/replay parity and bounded gaze; report paired behavior, not just more catches. |
+| P0 | Three-arm QB factorial completed at ed875ea; investigate target progression (all 1,536 throws targeted WR2), excessive yards and outcome distributions before promotion. |
 | P0 | Explain RPO false associations, absent catch witnesses, and remaining mesh/global information. Inspect observed versus actual possession around exchange and pull; do not fit coefficients to CI seeds. |
 | P0 | Explain excessive inside-zone and YAC: gap fit/force, block ownership, defender leverage, pursuit, physical contact and tackle eligibility. Separate actual blocking success from omniscient or late dispatch. |
 | P1 | Finish compact 864-play trace evidence, keep original seeds and failed cases; classify absent versus unsuccessful sequence and evaluate legal transition graphs. |
@@ -160,3 +160,9 @@ Node 22, clean research checkout; fresh output directories. Detailed prerequisit
 - [LP phase 7](https://github.com/micahp/legendarypicks/blob/4adf446b0e197092bdc38d22ce1e336fff9ed9af/docs/research/FOOTBALL-PHASE-7-EXECUTION-GATES-2026-11-28.md): actual pinned package and full-game gate requirements.
 
 Evidence in this retrospective comes from committed summaries, existing research docs and completed CI logs. It does not independently rerun the fast-host experiments, inspect the entire compressed native trace corpus or certify a complete tactical graph. Update this summary with new exact SHAs and evidence, without rewriting failed experiments as successes.
+
+## Subsequent evidence — full QB factorial and play-action
+
+[71dd8c1 committed server data](../../data/research/qb-cognition-2026-11-28/summary.json): 1,536 arms, 128 throws per rating cell per architecture, zero recorded failures. Catch counts for AWR/THA 40/40, 40/95, 95/40, 95/95: V0 48,54,6,0; previous local dispatch 62,54,110,118; independent clocks 80,102,96,108. Measured gaze-rate violations total 3968,2560,0 respectively. The awareness inversion was already reversed by the previous local dispatch; do not attribute that entire recovery to independent clocks. Independent clocks remove the measured rate coupling and reduce the extreme catch-rate sensitivity to AWR, but do not consistently improve catches vs immediate control. All throws target WR2; no evidence of receiver progression. Mean yards 22.57 in the high/high new cell are not calibrated. This panel executes ed875ea, not latest branch code. Raw compressed attempts not independently replayed in this retrospective.
+
+[Run repair](RUN-POSSESSION-ASSIGNMENT-REPAIR-2026-11-28.md), CI 46217573504: 238 unrecognized contact-shed decisions; 8/16 inside-zone losses but mean 20.906; RPO still zero catches on four throws. [Play-action](PLAY-ACTION-DECEPTION-2026-11-28.md) adds a physical fake and a matched control; CI [46219183093](https://github.com/micahp/gridiron-physics/actions/runs/46219183093) failed the fake-and-pass witness gate, so play-action capability is not demonstrated. Broader panel was skipped. Preserve the gate; log closest mesh, QB options, actual terminal and release events and run diagnostic panel even after smoke failure. Do not optimize away plausible defender deception or tune rates before the mechanism is verified.
