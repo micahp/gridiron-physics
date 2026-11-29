@@ -29,6 +29,8 @@ jobs:
       - name: Local possession candidate smoke
         run: node test/local-possession-recognition.mjs
 
+      - name: Independent cognition clocks
+        run: node test/autonomous-cognition-clock.mjs
       - name: Default unified versus frozen control (48 pairs)
         run: node scripts/verify-local-possession.mjs audit-output/local-possession-ci 1
       - uses: actions/upload-artifact@v4
@@ -39,3 +41,11 @@ jobs:
 
       - name: Compact trace harness syntax
         run: node --check scripts/liquid-state-native-lab.mjs
+
+      - name: QB factorial smoke (historical v0 vs default)
+        run: node scripts/verify-qb-cognition.mjs audit-output/qb-cognition-ci 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-cognition-ci
+          path: audit-output/qb-cognition-ci/summary.json
