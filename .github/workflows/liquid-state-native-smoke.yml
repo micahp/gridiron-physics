@@ -85,3 +85,18 @@ jobs:
         with:
           name: qb-progression-ci
           path: audit-output/qb-progression-ci
+
+      - name: Spatial QB pressure and early-release controls
+        if: success() || failure()
+        run: node test/autonomous-qb-pocket.mjs
+      - name: Three-arm QB timing and movement comparison
+        if: success() || failure()
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/qb-timed" 3518c2227826b3cb45523db16e432bbfd44bfa52
+          git worktree add --detach "$RUNNER_TEMP/qb-ready" 5d378b31701842214eb239f759c98100596b82cd
+          node scripts/verify-qb-spatial-readiness.mjs audit-output/qb-spatial-ci 1 "$RUNNER_TEMP/qb-timed" "$RUNNER_TEMP/qb-ready"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-spatial-ci
+          path: audit-output/qb-spatial-ci

@@ -1,0 +1,16 @@
+# QB spatial readiness and pressure experiment
+
+A = 3518c22 (passing progression repair, green CI 46219825442); B = 5d378b3 (release eligibility); C = 2a6f10c (spatial movement/local pressure). The failed 512-arm play-action server record at 87c8ac8 was executed against ea947ad, not A. Keep it as evidence, not the current baseline. 155 sack events were not 155 unique plays.
+
+B removes fixed snap-age, concept-delay, post-fake waiting and ordinal gaze fallback from the admitted unified pass policy. Keeps physical snap and mesh, rated sampling/delivery and decision cadence, confidence/check-release/observed route development. Forward aim, body facing within forward hemisphere, actual held control, upright and behind LOS are minimal physical eligibility proxies. Moving throws allowed; no throw windup, limb articulation, balance rating or cross-body release model. Backward throws remain unsupported. No time-to-throw target. Old split and explicit frozen paths unchanged; RPO and fake mesh timing still authored, not a pass-release embargo.
+
+C replaces fixed 1.25 s movement, incorrect signed drift and forced 3 s throwaway/escape with a stable pocket landmark and local pressure. Pressure uses delayed defender estimates projected .35 s, or actual contact with QB since his previous decision/own engagement. No opposing assignment lookup to identify rushers. Spatial candidates hold depth, step up or slide to a bounded landmark, scored by clearance from observed threats and movement cost. Escape away from observed side; if outside and under acute pressure, legal throwaway, otherwise keep evaluating. Authored geometry/thresholds, not fitted tracking parameters. No exhaustive pocket topology, footwork or pass rush/path prediction; if no viable read/pressure persists to simulation cap, that is a failure, not a fabricated throw. Own-body pose gate is not full biomechanics. Independent gaze and movement clocks unchanged.
+
+Reproduction (clean current research checkout, Node 22, fresh output directory):
+
+    node test/autonomous-qb-pocket.mjs
+    git worktree add --detach /tmp/qb-timed 3518c2227826b3cb45523db16e432bbfd44bfa52
+    git worktree add --detach /tmp/qb-ready 5d378b31701842214eb239f759c98100596b82cd
+    node scripts/verify-qb-spatial-readiness.mjs audit-output/qb-spatial-768 4 /tmp/qb-timed /tmp/qb-ready
+
+192 arms per seed across slant-flat, RPO, PA and matched no-fake, four shells, both directions and sides. 768 arms at four seeds. CI one seed. Report actual release timing, moving release, fake/release, target distribution, pressure and movement modes, sacks (unique plays), turnovers, yards, replay and rule reconciliation. Unit controls verify mirrored lateral escape and no hidden pressure without delivered evidence; live early-release and moving-release witnesses required. Compare B vs A then C vs B. Do not judge target diversity in one fixture as proof of correct QB progression. Further experiments: physical throw preparation/release and multiple predicted catch windows, actual tracking reference distributions, coverage ratings, named-roster/full-game integration. No production repin or promotion.
