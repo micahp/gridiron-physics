@@ -16,6 +16,7 @@ import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORM
 import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
+import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -314,7 +315,8 @@ export function simulatePassPlay(options = {}) {
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
   const defenderBallObservations = new Map();
   const receiverBallObservations = new Map();
-  const roleMemory = new RoleMemory(W, { maxDistance: 55 * YD });
+  const roleMemory = new RoleMemory(W, { maxDistance: 55 * YD, independentClock:cfg.localPossessionDispatch });
+  const qbSensorClock={},qbGazeClock={},receiverGazeClocks=new Map();
   qb.ai.gazeHeading = dir > 0 ? 0 : Math.PI;
   let observedDefenderBallPredictions = 0;
   let observedReceiverBallPredictions = 0;
@@ -715,7 +717,7 @@ export function simulatePassPlay(options = {}) {
   }
 
   // ------------------------------------------------------------ quarterback
-  function updateQbPerception(elapsed) {
+  function updateQbPerception(elapsed, gazeSeconds=null, capture=true) {
     if (cfg.behaviorMode === 'retro' && !cfg.assignments) return;
     // Route knowledge sets gaze; field of view and player-body occlusion still gate sensed locations.
     const readOrder = cfg.assignments?.offense.QB.read_order;
@@ -735,7 +737,8 @@ export function simulatePassPlay(options = {}) {
       : elapsed < 1.65 ? at(2.4, side * 15) : at(1.6, side * 3.2);
     const desiredGaze = Math.atan2(lookPoint.y - qb.p.y, lookPoint.x - qb.p.x);
     qb.ai.gazeHeading = turnHeadingToward(qb.ai.gazeHeading ?? qb.h, desiredGaze,
-      PLAYER_GAZE_TURN_RATE / DECISION_HZ);
+      gazeSeconds==null?PLAYER_GAZE_TURN_RATE / DECISION_HZ:PLAYER_GAZE_TURN_RATE*gazeSeconds);
+    if(!capture)return;
     for (const target of qbObservationTargets) {
       lastSeenMemory.capture(qb, target, W.players, W.t, {
         heading: qb.ai.gazeHeading, fieldOfView: QB_FIELD_OF_VIEW, maxDistance: 38 * YD,
@@ -931,7 +934,7 @@ export function simulatePassPlay(options = {}) {
   function qbDecision() {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
-    updateQbPerception(elapsed);
+    if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
     if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
@@ -2171,15 +2174,9 @@ export function simulatePassPlay(options = {}) {
       if(recognizePossession){
         // A constant cadence phase deliberately removes hidden event wakeups.
         // Local receipt/control is directly known by the holder.
-        if(!strategicDecisionDue(p,W.t,assignedInterval(p),'local-cadence'))return;
+        if(!localDecisionDue(p,W.t,assignedInterval(p)))return;
         if(p.hasBall&&p===carrier){carrierBrain(p);return;}
-        // Eligible receivers check back toward the known pocket landmark on
-        // their own cadence, not only after the world reports a throw.
         const task=p.team==='O'?cfg.assignments.offense[p.slot]:null;
-        if(task?.kind==='route'){
-          const pocket=at(-5.2,0),desired=Math.atan2(pocket.y-p.p.y,pocket.x-p.p.x);
-          p.ai.gazeHeading=turnHeadingToward(p.ai.gazeHeading??p.h,desired,PLAYER_GAZE_TURN_RATE*assignedInterval(p));
-        }
         const known=recognizePossession(p,task?.kind==='route'?p.ai.gazeHeading:p.h);
         if(known.kind!=='flight'){p.ai.receiverBallRecognized=false;p.ai.ballContestRecognized=false;}
         if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);return;}
@@ -2476,6 +2473,31 @@ export function simulatePassPlay(options = {}) {
     const priorPlayers=priorAir?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     const beforeSnap=cfg.legalAlignment?snapStepBefore(W,qb):null;
+    if(cfg.localPossessionDispatch){
+      // Sensor/observation delivery stage shares the physical snapshot.
+      // All gaze motion is integrated by actual elapsed simulation seconds.
+      lastSeenMemory.advance(W.t);
+      if(qb.hasBall&&!qb.down){
+        const elapsed=W.t-(W.ball.receivedAt??W.t);
+        const sample=periodicDue(qbSensorClock,W.t,1/DECISION_HZ);
+        updateQbPerception(elapsed,elapsedSince(qbGazeClock,W.t),sample);
+        if(sample)W.auditDecision?.('qb_sensor_sample',{player_id:qb.id,time:W.t,gaze:qb.ai.gazeHeading,
+          delivered:lastSeenMemory.counts.delivered,captured:lastSeenMemory.counts.captured});
+      }else qbGazeClock.last=W.t;
+      for(const p of routeReceivers){
+        if(p.down)continue;
+        let clock=receiverGazeClocks.get(p.id);if(!clock)receiverGazeClocks.set(p.id,clock={});
+        const pocket=at(-5.2,0),desired=Math.atan2(pocket.y-p.p.y,pocket.x-p.p.x);
+        p.ai.gazeHeading=turnHeadingToward(p.ai.gazeHeading??p.h,desired,PLAYER_GAZE_TURN_RATE*elapsedSince(clock,W.t));
+      }
+      // Refresh the possession sensor's gaze continuously, rather than waiting
+      // for its tactical consumer. Other sensory tasks are subscribed on use.
+      for(const p of W.players)if(!p.down){
+        const heading=p.team==='O'&&cfg.assignments.offense[p.slot]?.kind==='route'?p.ai.gazeHeading:p.h;
+        recognizePossession.subscribe(p,heading);
+      }
+      roleMemory.advanceClock();
+    }
     W.step(physicsDt, tickBrains, resolveTickActions);
     if(!terminal){
       const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);

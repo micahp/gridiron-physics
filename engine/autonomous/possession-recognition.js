@@ -34,7 +34,7 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction}){
 }
 export function createPossessionRecognizer({memory,players,now,los,direction,audit}){
  const state=new Map();
- return function recognize(p,heading=p.h){
+ const recognize=function(p,heading=p.h){
   const options={heading,maxDistance:55*YD};
   const ball=memory.ball(p,'possession-cue-ball',options);
   const prior=state.get(p.id);
@@ -51,6 +51,12 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
     retained:!!known.retained,estimate:known.estimate??null,ball:known.ball??null,source:'delivered_visual_geometry'});
   return known;
  };
+ recognize.subscribe=(p,heading=p.h)=>{
+  const options={heading,maxDistance:55*YD};
+  memory.subscribe(p,{id:'role-ball'},'possession-cue-ball',options);
+  for(const q of players)if(q!==p)memory.subscribe(p,q,'possession-cue-body',options);
+ };
+ return recognize;
 }
 export function possessionRole(observer,knowledge){
  if(knowledge?.kind==='carrier')return knowledge.team===observer.team?'support':'pursuit';

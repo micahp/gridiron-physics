@@ -1,5 +1,6 @@
 import { AERO, dragK, flyStep } from '../ball.js';
 import { footballAwareness, ratedReactionDelay } from './retro-cadence.js';
+import {periodicDue} from './cognition-clock.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -192,16 +193,16 @@ export function turnHeadingToward(current, target, maxTurnRadians) {
  * Phase-specific channels prevent reuse of observations from a previous ball
  * state. No RNG consumption or reads of another agent's private assignment. */
 export class RoleMemory {
-  constructor(world, { maxDistance = 50, sampleSeconds = 0.10 } = {}) {
+  constructor(world, { maxDistance = 50, sampleSeconds = 0.10, independentClock = false } = {}) {
     this.world = world;
     this.maxDistance = maxDistance;
     this.sampleSeconds = sampleSeconds;
     this.observers = new Map();
+    this.independentClock=independentClock;
+    this.subscriptions=new Map();
   }
 
-  read(observer, target, channel = 'players', options = {}) {
-    if (!target || observer === target) return null;
-    const now = this.world.t;
+  entryFor(observer,channel,options={}) {
     let channels = this.observers.get(observer.id);
     if (!channels) this.observers.set(observer.id, channels = new Map());
     let entry = channels.get(channel);
@@ -211,7 +212,22 @@ export class RoleMemory {
       entry = { memory: new ObservationMemory({ reactionDelaySeconds: delay }), captured: new Map() };
       channels.set(channel, entry);
     }
-    if (now + 1e-9 >= (entry.captured.get(target.id) ?? -Infinity) + this.sampleSeconds) {
+    return entry;
+  }
+
+  subscribe(observer,target,channel='players',options={}){
+    if(!this.independentClock||!target||observer===target)return;
+    const entry=this.entryFor(observer,channel,options),key=JSON.stringify([observer.id,channel,target.id]);
+    const subscription=this.subscriptions.get(key)??{observer,target,entry,clock:{}};
+    subscription.options=options;subscription.lastRequested=this.world.t;
+    this.subscriptions.set(key,subscription);
+  }
+
+  read(observer,target,channel='players',options={}){
+    if(!target||observer===target)return null;
+    const now=this.world.t,entry=this.entryFor(observer,channel,options);
+    if(this.independentClock){this.subscribe(observer,target,channel,options);}
+    else if (now + 1e-9 >= (entry.captured.get(target.id) ?? -Infinity) + this.sampleSeconds) {
       entry.captured.set(target.id, now);
       entry.memory.capture(observer, target, this.world.players, now, {
         heading: options.heading ?? observer.h,
@@ -220,12 +236,30 @@ export class RoleMemory {
         ...(options.targetEyeHeight == null ? {} : { targetEyeHeight: options.targetEyeHeight }),
       });
     }
-    entry.memory.advance(now);
+    if(!this.independentClock)entry.memory.advance(now);
     const raw = entry.memory.estimate(target.id, now);
     const estimate = raw && raw.confidence >= 0.12 ? raw : null;
     this.world.auditDecision?.('role_observation', { player_id: observer.id, target_id: target.id,
       channel, reaction_delay_s: entry.memory.reactionDelaySeconds, estimate });
     return estimate;
+  }
+
+  // One sensor stage per physical tick, before tactical callbacks. Dynamic
+  // ball state is sampled HERE, not at tactical request time.
+  advanceClock(){
+    if(!this.independentClock)return;
+    const now=this.world.t;
+    for(const channels of this.observers.values())for(const entry of channels.values())entry.memory.advance(now);
+    for(const [key,s] of this.subscriptions){
+      if(s.observer.down||now-s.lastRequested>0.5){this.subscriptions.delete(key);continue;}
+      if(!periodicDue(s.clock,now,this.sampleSeconds))continue;
+      const target=s.target.id==='role-ball'?this.ballTarget():s.target,options=s.options;
+      s.entry.memory.capture(s.observer,target,this.world.players,now,{
+        heading:options.heading??s.observer.h,fieldOfView:options.fieldOfView??190*Math.PI/180,
+        maxDistance:options.maxDistance??this.maxDistance,
+        ...(target.id==='role-ball'?{targetEyeHeight:Math.max(.2,target.z)}:options.targetEyeHeight==null?{}:{targetEyeHeight:options.targetEyeHeight}),
+      });
+    }
   }
 
   players(observer, candidates, channel = 'players', options = {}) {
@@ -235,11 +269,11 @@ export class RoleMemory {
     });
   }
 
+  ballTarget(){const b=this.world.ball;return {id:'role-ball',p:{x:b.x,y:b.y},v:{x:b.vx??0,y:b.vy??0},z:b.z,vz:b.vz??0,r:.11};}
   ball(observer, channel, options = {}) {
-    const b = this.world.ball;
-    return this.read(observer, { id: 'role-ball', p: { x: b.x, y: b.y },
-      v: { x: b.vx ?? 0, y: b.vy ?? 0 }, z: b.z, vz: b.vz ?? 0, r: 0.11 },
-      channel, { ...options, targetEyeHeight: Math.max(0.2, b.z) });
+    if(this.independentClock)return this.read(observer,{id:'role-ball'},channel,options);
+    const target=this.ballTarget();
+    return this.read(observer,target,channel,{...options,targetEyeHeight:Math.max(.2,target.z)});
   }
 
   ballCatchPoint(observer,channel,options={},catchHeight=1.5){
