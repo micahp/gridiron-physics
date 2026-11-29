@@ -1,0 +1,27 @@
+{
+  "head": "d76e52c4d90367bbf3df6f4be62d9c2c8f6f4145",
+  "arms": 108,
+  "hard": [],
+  "negative": {
+    "callback": true,
+    "transition": true,
+    "privileged": true,
+    "premature": true
+  },
+  "causalFailures": 0,
+  "wall_seconds": 485.56044794,
+  "causal_certified": false,
+  "playbook_mode": false,
+  "unsupported_or_unobserved": [
+    "non-admitted unified concepts and personnel",
+    "goal_line",
+    "two_minute",
+    "clock_management",
+    "play_action",
+    "option",
+    "scramble_drill",
+    "onside",
+    "complete officiating"
+  ],
+  "full_game_valid": false
+}

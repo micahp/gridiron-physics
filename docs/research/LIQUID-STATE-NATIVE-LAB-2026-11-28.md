@@ -26,4 +26,16 @@ The first native panel has 48 pairs, the full panel 192. Each arm runs both unin
 
 The diagnostic panel is not an NFL realism gate and no full-game acceptance is claimed. Record exact commit, complete reports, unsupported cases and defects before any gameplay migration.
 
+## Server execution results, 2026-11-28
+
+Executed against Gridiron commit `d76e52c4d90367bbf3df6f4be62d9c2c8f6f4145` on Node 22. Machine-readable summaries are retained in `data/research/liquid-state-native-2026-11-28/`; detailed compressed traces remain on the fast host under `/root/runs/week-12/smoke-v1-complete-20261128/gridiron/audit-output/`.
+
+- Native smoke: 48 paired calls plus six rare-event original/witness pairs (108 traced arms), 485.6 seconds, no hard-gate failures. All four injected negative controls were detected.
+- Native 192 panel: 192 matched calls plus six rare-event original/witness pairs (396 traced arms), 1,710.6 seconds, no hard-gate failures. All four injected negative controls were detected. `causal_certified` is false: zero observed causal violations is not proof that all policy reads are authorized.
+- Existing playbook witness analysis: 864 attempts across 432 cells; 165 cells lack a positive witness. These are absence-of-positive-witness counts, not necessarily absent execution; see per-attempt classifications in the JSON artifact.
+- Rating panel (8 seeds, Gridiron runtime only): 44 groups, zero execution failures. `CIT` was reported unused in assigned passing; `MCV` and `ZCV` were rejected by the Gridiron player schema. The LP ingestion/filter probe did not run because the provided fast-host LP tree was a source copy without Git metadata / the expected `scripts/nfl_sequence` package path. Historical LP rating ingestion is therefore unverified.
+- Full native tracing of all 864 playbook attempts was stopped after 359 attempt records when the fast-host filesystem reached 100% usage. The partial run is preserved on that host; it is not a completed panel and must not be interpreted as one. No files were deleted to recover space.
+
+The 192-panel summary, smoke summary, rating summary and playbook breakdown JSON are committed alongside this document. Bulk traces and the incomplete playbook trace remain host-side. No gameplay parameters were tuned from these diagnostics.
+
 The optional playbook mode traces every row of the supplied existing split playbook run (including unsuccessful plays), validates exact original call and event hashes, and does not rerun the unified or rare-event panel. The copied fixture builder is deliberately frozen to the existing lab; parity checks expose drift. The 864-call full trace is potentially large; retain gzip archives on the host and record actual disk use and elapsed time. No split trace implies unified capability.
