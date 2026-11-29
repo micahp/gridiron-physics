@@ -20,3 +20,8 @@ jobs:
 
       - name: Causal read observer and transition controls
         run: node test/liquid-state-causal-checks.mjs
+
+      - name: Named rating ingest syntax
+        run: |
+          python3 -m py_compile scripts/liquid-lp-rating-ingest.py
+          node --check scripts/liquid-named-rating-init.mjs
