@@ -25,3 +25,6 @@ jobs:
         run: |
           python3 -m py_compile scripts/liquid-lp-rating-ingest.py
           node --check scripts/liquid-named-rating-init.mjs
+
+      - name: Local possession candidate smoke
+        run: node test/local-possession-recognition.mjs
