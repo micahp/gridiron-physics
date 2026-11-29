@@ -161,7 +161,7 @@ export function validatePlayInput(input) {
   const tasks=Object.values(input.assignments?.offense??{});
   const defenseTasks=Object.values(input.assignments?.defense??{});
   const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
-    ||tasks.some(t=>t.rpo_read||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
+    ||tasks.some(t=>t.rpo_read||t.play_action||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
       ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
     ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
   if(research&&input.research_playbook_version!=='playbook-lab-v1')

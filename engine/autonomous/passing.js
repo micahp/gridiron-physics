@@ -154,6 +154,7 @@ function validateConfig(input) {
   if(cfg.unifiedScrimmage&&Object.values(cfg.assignments.offense).some(t=>t.screen_release))
     throw new RangeError('unified screen release not yet supported');
   if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported pass formation');
+  if(cfg.assignments?.offense.QB.play_action&&!cfg.localPossessionDispatch)throw new RangeError('play-action requires unified local cognition');
   if (cfg.assignments?.offense.QB.rpo_read && (cfg.formation!=='singleback_11'||cfg.playerEvaluationMode!=='shared_snapshot'))
     throw new RangeError('RPO requires assigned 11 shared snapshot');
   if (!['retro', 'detailed'].includes(cfg.behaviorMode)) throw new RangeError('unsupported behavior mode');
@@ -470,7 +471,8 @@ export function simulatePassPlay(options = {}) {
   let interceptionPossession = null;
   let dropDepth = -7.6;
   const rpo = cfg.assignments?.offense.QB.rpo_read;
-  const mesh = rpo || designedGive;
+  const playAction=cfg.assignments?.offense.QB.play_action;
+  const mesh = rpo || designedGive || playAction;
   let rpoChoice=null,rpoKeyEstimate=null,rpoGaze=null;
   const rpoQbMesh=cfg.snapType==='under_center'?at(-3.05,side*.18):at(-5.1,side*.15);
   const rpoRbMesh=cfg.snapType==='under_center'?at(-2.72,-side*.12):at(-5.1,-side*.25);
@@ -735,7 +737,8 @@ export function simulatePassPlay(options = {}) {
       ? remembered?.position ?? (waypoint ? at(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
       : read.p) : elapsed < 1.2 ? at(2.6, side * 17)
       : elapsed < 1.65 ? at(2.4, side * 15) : at(1.6, side * 3.2);
-    const desiredGaze = Math.atan2(lookPoint.y - qb.p.y, lookPoint.x - qb.p.x);
+    const gazePoint=playAction&&meshPending()?rpoRbMesh:lookPoint;
+    const desiredGaze = Math.atan2(gazePoint.y - qb.p.y, gazePoint.x - qb.p.x);
     qb.ai.gazeHeading = turnHeadingToward(qb.ai.gazeHeading ?? qb.h, desiredGaze,
       gazeSeconds==null?PLAYER_GAZE_TURN_RATE / DECISION_HZ:PLAYER_GAZE_TURN_RATE*gazeSeconds);
     if(!capture)return;
@@ -934,6 +937,7 @@ export function simulatePassPlay(options = {}) {
   function qbDecision() {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
+    if(playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
     if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
@@ -1706,7 +1710,7 @@ export function simulatePassPlay(options = {}) {
         p.dv=seek(p,rpoQbMesh,.7,9);
         const gaze=rpo?rpoKeyEstimate?.position??at(3,0):rpoRbMesh;
         p.face=Math.atan2(gaze.y-p.p.y,gaze.x-p.p.x);
-        setIntent(p,rpo?'RPO mesh':'handoff mesh',rpo?'hold ball at mesh and read designated defender':'approach assigned exchange point');
+        setIntent(p,playAction?'play-action mesh':rpo?'RPO mesh':'handoff mesh',playAction?'sell the called fake while retaining control':rpo?'hold ball at mesh and read designated defender':'approach assigned exchange point');
         return;
       }
       if (p.ai.escape) {
@@ -1716,7 +1720,7 @@ export function simulatePassPlay(options = {}) {
       }
       const drop = at(dropDepth, 0);
       const elapsed = W.t - (W.ball.receivedAt ?? 0);
-      if (elapsed < 1.25) {
+      if ((playAction?W.t-(qb.ai.playActionFakeAt??W.t):elapsed) < 1.25) {
         p.dv = seek(p, drop, 0.8, 9);
         p.face = dir > 0 ? 0 : Math.PI;
         setIntent(p, 'drop from the gun', 'set the feet and keep the eyes downfield');
@@ -1730,8 +1734,13 @@ export function simulatePassPlay(options = {}) {
     if (meshPending() && p===rb) {
       p.dv=seek(p,rpoRbMesh,.8,9);
       p.face=Math.atan2(p.dv.y,p.dv.x);
-      setIntent(p,rpo?'RPO mesh runner':'handoff mesh runner','approach physical exchange point');
+      setIntent(p,playAction?'play-action mesh runner':rpo?'RPO mesh runner':'handoff mesh runner','approach physical exchange point');
       return;
+    }
+    if(playAction&&p===rb&&p.ai.playActionFakeAt!=null){
+      const target=at(2,side*RUN_GAP_LATERAL.play_side_a);
+      p.dv=seek(p,target,.90,10);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      setIntent(p,'sell fake run','carry out called backfield fake without possession');return;
     }
     if(local&&blockingTask(p)&&(designedGive||rpo&&(local.kind==='pocket'||local.kind==='candidate'||local.kind==='unknown'))){
       // Designed run is known to its own blockers. RPO linemen remain on
@@ -2213,6 +2222,9 @@ export function simulatePassPlay(options = {}) {
         const known=recognizePossession(p,task?.kind==='route'?p.ai.gazeHeading:p.h);
         if(known.kind!=='flight'){p.ai.receiverBallRecognized=false;p.ai.ballContestRecognized=false;}
         if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);return;}
+        // The fake is the RB's own called action, not a defensive cue.
+        // A locally recognized opponent/loose ball can interrupt it.
+        if(playAction&&p===rb&&possessionRole(p,known)!=='pursuit'&&possessionRole(p,known)!=='recover'&&known.kind!=='flight'){offenseBrain(p,known);return;}
         if(localDispatch(p,known))return;
         if(p.team==='O')offenseBrain(p,known);else defenseBrain(p,known);
         return;
@@ -2458,7 +2470,13 @@ export function simulatePassPlay(options = {}) {
       const defender=rpo?get('D.'+rpo.defender_slot):null;
       const estimate=rpoKeyEstimate;
       const elapsed=W.t-W.ball.receivedAt;
-      if(elapsed>=(rpo?rpo.mesh_seconds:0) && d2(qb,rb)<1.28) {
+      if(elapsed>=(playAction?playAction.mesh_seconds:rpo?rpo.mesh_seconds:0) && d2(qb,rb)<1.28) {
+        if(playAction){
+          // Both participants know their own called fake and mesh contact.
+          // Never transfer possession, emit an outcome, or alert defenders.
+          qb.ai.playActionFakeAt=rb.ai.playActionFakeAt=W.t;rpoChoice='pass';
+          W.event('play_action_fake',{quarterback_id:qb.id,runner_id:rb.id,mesh_distance_m:d2(qb,rb),ball_holder_id:W.ball.holder.id,ball_m:{x:W.ball.x,y:W.ball.y,z:W.ball.z},qb_m:{...qb.p},rb_m:{...rb.p}});
+        }else{
         const f=estimate?(estimate.position.x/YD-cfg.los)*dir:null;
         const l=estimate?(estimate.position.y/YD-cfg.ballY)*dir:null;
         // Authored control: a crashing key opens the pass; unseen key defaults give.
@@ -2479,6 +2497,7 @@ export function simulatePassPlay(options = {}) {
           carrier=rb;carrierSince=W.t;
           lastInBounds={x:W.ball.x,y:W.ball.y};
           W.event('handoff',{from:qb.id,to:rb.id,...(rpo?{kind:'rpo_give'}:{kind:'designed_give'})});
+        }
         }
       }
     }

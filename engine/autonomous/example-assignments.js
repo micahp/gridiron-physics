@@ -3,6 +3,18 @@
 import { ASSIGNMENT_SCHEMA } from './assignments.js';
 
 export function exampleAssignments(concept, coverage, direction = 'right') {
+  if(concept==='play_action'||concept==='play_action_control'){
+    // Same routes, pass protection and defense as each other. The only
+    // designed difference is the backfield fake versus straight drop.
+    const a=exampleAssignments('rpo',coverage,direction);
+    delete a.offense.QB.rpo_read;
+    for(const t of Object.values(a.offense))delete t.rpo_track;
+    // Time-matched read eligibility in both arms (not forced release).
+    a.offense.QB.decision_delay_seconds=.55;
+    if(concept==='play_action')a.offense.QB.play_action={mesh_seconds:.55};
+    else a.offense.RB={kind:'block'};
+    return a;
+  }
   const routes = {
     slant_flat: { WR1: 'go', WR2: 'slant', WR3: 'flat', RB: 'check' },
     curls: { WR1: 'curl', WR2: 'curl', WR3: 'out', RB: 'check' },

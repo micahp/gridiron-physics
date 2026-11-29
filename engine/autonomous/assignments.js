@@ -106,16 +106,18 @@ export function validateAssignments(input, { executable = false, family = 'pass'
     } else {
     if (input.offense.QB.kind !== 'quarterback') throw new TypeError('QB needs quarterback assignment');
     const rpo = input.offense.QB.rpo_read;
+    const fake=input.offense.QB.play_action;
+    if(fake!=null&&(!fake||rpo||Object.keys(fake).join(',')!=='mesh_seconds'||!Number.isFinite(fake.mesh_seconds)||fake.mesh_seconds<.5||fake.mesh_seconds>1.5||input.offense.RB.kind!=='mesh_runner'))throw new TypeError('invalid play-action mesh contract');
     if (rpo != null && (!rpo || Object.keys(rpo).sort().join(',') !== 'defender_slot,mesh_seconds'
         || !DEFENSE_ROLES.includes(rpo.defender_slot) || !Number.isFinite(rpo.mesh_seconds)
         || rpo.mesh_seconds < .5 || rpo.mesh_seconds > 1.5 || input.offense.RB.kind !== 'mesh_runner'))
       throw new TypeError('invalid RPO read/mesh contract');
-    if (input.offense.RB.kind === 'mesh_runner' && !rpo) throw new TypeError('mesh runner requires RPO read');
+    if (input.offense.RB.kind === 'mesh_runner' && !rpo&&!fake) throw new TypeError('mesh runner requires RPO or play-action');
     for (const [slot, task] of Object.entries(input.offense)) {
       const allowed = task.kind === 'route' ? ['kind', 'route', 'check_release'] :
-        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order', 'rpo_read'] : task.kind === 'block' ? ['kind', 'protection_area', 'screen_release', 'rpo_track'] : ['kind'];
+        task.kind === 'quarterback' ? ['kind', 'decision_delay_seconds', 'read_order', 'rpo_read', 'play_action'] : task.kind === 'block' ? ['kind', 'protection_area', 'screen_release', 'rpo_track'] : ['kind'];
       if (Object.keys(task).some((key) => !allowed.includes(key))) throw new TypeError(`unsupported offensive assignment field: ${slot}`);
-      if (task.kind === 'pull_block' || task.kind === 'runner' || task.kind === 'zone_block' || (task.kind==='mesh_runner' && (slot!=='RB'||!rpo))) throw new TypeError('run assignment in pass call');
+      if (task.kind === 'pull_block' || task.kind === 'runner' || task.kind === 'zone_block' || (task.kind==='mesh_runner' && (slot!=='RB'||!(rpo||fake)))) throw new TypeError('run assignment in pass call');
       if (task.rpo_track != null && (!rpo || !['LT','LG','C','RG','RT'].includes(slot) || !Number.isFinite(task.rpo_track) || Math.abs(task.rpo_track)>5)) throw new TypeError('invalid RPO blocking track');
       if (task.screen_release != null) {
         const r = task.screen_release;
@@ -142,7 +144,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       if (input.offense[slot].kind !== 'block') throw new TypeError(`${slot} must block`);
     }
     for (const slot of ['RB', 'TE', 'WR1', 'WR2', 'WR3']) {
-      if (!['route', 'block', ...(slot==='RB'&&rpo?['mesh_runner']:[])].includes(input.offense[slot].kind)) throw new TypeError(`${slot} must run a route or block`);
+      if (!['route', 'block', ...(slot==='RB'&&(rpo||fake)?['mesh_runner']:[])].includes(input.offense[slot].kind)) throw new TypeError(`${slot} must run a route or block`);
     }
     if (!['RB', 'TE', 'WR1', 'WR2', 'WR3'].some((slot) => input.offense[slot].kind === 'route')) throw new TypeError('at least one eligible route required');
     for (const [slot, task] of Object.entries(input.defense)) {
