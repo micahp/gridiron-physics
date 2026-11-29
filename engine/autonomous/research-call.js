@@ -1,5 +1,5 @@
 // Shared synthetic pre-snap research fixture, not a named NFL roster.
-import {buildSampleCall} from '../../test/autonomous-fixtures.mjs';
+import {buildSampleCall} from './research-profiles.js';
 import {personnelPosition} from './formation-alignment.js';
 import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 export function build(concept,shell,dir,side,seed){
