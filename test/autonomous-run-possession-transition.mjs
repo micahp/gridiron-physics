@@ -33,7 +33,7 @@ assert.notEqual(infer(1.1,[body(1.1)],first,{...raw(1.1),vz:4}).kind,'carrier');
 // Live default path: inspect actual transfer snapshot and controller decisions.
 // Evaluator-only holder truth never enters the policy.
 const step=World.prototype.step,audit=World.prototype.auditDecision;
-let exchanges=0,retained=0,fits=0,threatening=0;
+let exchanges=0,retained=0,fits=0,threatening=0,contactSheds=0,unrecognizedSheds=0;
 try{
  for(const dir of [1,-1])for(const side of ['left','right']){
   const call=build('inside_zone','zone',dir,side,10000),id=call.offense.lineup.RB;
@@ -50,6 +50,7 @@ try{
   };
   World.prototype.auditDecision=function(type,d){
    if(type==='local_assignment_retained'){assert.equal(d.carrier_id,id);assert.ok(d.task);retained++}
+   if(type==='local_contact_shed'){assert.equal(d.source,'own_physical_engagement');contactSheds++;if(d.role==='assignment')unrecognizedSheds++;}
    if(type==='local_front_fit'){assert.ok(Number.isFinite(d.observed_at_s));fits++;if(d.pursue)threatening++}
   };
   const result=simulateAutonomousPlay(call);
@@ -58,4 +59,5 @@ try{
  }
 }finally{World.prototype.step=step;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
 assert.equal(exchanges,4);assert.ok(retained>0&&fits>0&&threatening>0,'live assignment and gap transition witnesses');
-console.log('RUN_TRANSITION '+JSON.stringify({exchanges,retained,fits,threatening}));
+assert.ok(contactSheds>0&&unrecognizedSheds>0,'blocked players seek release even without recognized carrier');
+console.log('RUN_TRANSITION '+JSON.stringify({exchanges,retained,fits,threatening,contactSheds,unrecognizedSheds}));

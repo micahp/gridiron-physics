@@ -1736,7 +1736,7 @@ export function simulatePassPlay(options = {}) {
     if(local&&blockingTask(p)&&(designedGive||rpo&&(local.kind==='pocket'||local.kind==='candidate'||local.kind==='unknown'))){
       // Designed run is known to its own blockers. RPO linemen remain on
       // their tracks until a local ball cue, not the hidden QB branch.
-      assignedRunBlock(p,designedGive?'give':'mesh');return;
+      assignedRunBlock(p,p.ai.localRunBlockPhase??'mesh');return;
     }
     if(meshPending()&&blockingTask(p)){assignedRunBlock(p);return;}
     const release = cfg.assignments?.offense[p.slot]?.screen_release;
@@ -2128,6 +2128,21 @@ export function simulatePassPlay(options = {}) {
     W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
       target_id:known.kind==='carrier'?known.candidateId:null,observed_at_s:known.observedAt,
       source:'delivered_visual_geometry'});
+    // A player directly feels an existing opposing block. Releasing from
+    // that physical constraint cannot require prior visual ball recognition.
+    // The contact initiator owns the block, not the current global carrier.
+    const incoming=p.engaged?W.engagements.find(e=>e.b===p&&e.a.team!==p.team):null;
+    if(incoming&&role!=='support'){
+      tryShed(p);
+      const task=p.team==='D'?cfg.assignments.defense[p.slot]:null;
+      const attack=p.team==='D'?-dir:dir;
+      const gap=task?.kind==='gap_fit'?RUN_GAP_LATERAL[task.gap]*side:lOf(p);
+      const toward=unit(attack,dir*clamp(gap-lOf(p),-1,1));
+      p.dv={x:toward.x*1.65,y:toward.y*1.65};
+      p.face=Math.atan2(toward.y,toward.x);p.pose=POSE.BLOCK;
+      W.auditDecision?.('local_contact_shed',{player_id:p.id,opponent_id:incoming.a.id,known_kind:known.kind,role,source:'own_physical_engagement'});
+      setIntent(p,'shed opposing block','work free using physical contact while preserving assigned leverage');return true;
+    }
     if(role==='recover'){
       // No globally triggered fumble branch: use the delivered ball point.
       if(p.engaged){tryShed(p);if(p.engaged)return true;}
@@ -2166,7 +2181,7 @@ export function simulatePassPlay(options = {}) {
     if(role==='support'){
       if(p.team==='O'&&known.team==='O'&&known.slot==='RB'&&blockingTask(p)&&(designedGive||rpo)){
         W.auditDecision?.('local_assignment_retained',{player_id:p.id,carrier_id:known.candidateId,observed_at_s:known.observedAt,task:cfg.assignments.offense[p.slot]});
-        assignedRunBlock(p,'give');return true;
+        p.ai.localRunBlockPhase='give';assignedRunBlock(p,'give');return true;
       }
       if(p.engaged){
         p.dv=seek(p,{x:p.p.x+(p.team==='O'?dir:-dir)*2*YD,y:p.p.y},.65,8);
