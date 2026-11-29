@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'engine/autonomous/qb-action.js'
+      - 'engine/autonomous/qb-action-lab.js'
       - 'scripts/qb-action-lab.mjs'
       - '.github/workflows/qb-action-lab.yml'
   workflow_dispatch:

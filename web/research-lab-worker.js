@@ -41,6 +41,7 @@ self.onmessage=({data})=>{
   const primary=data.kind==='action'?action(data):play(data,'current');
   let comparison=null,comparisonError=null;
   if(data.compare)try{
+   if(data.kind==='action'&&!['instant_throw','prepared_throw'].includes(data.concept))throw Error('Matched action comparison is available only for stationary instant/prepared throws.');
    comparison=data.kind==='action'?action({...data,concept:data.concept==='instant_throw'?'prepared_throw':'instant_throw'}):play(data,'frozen');
   }catch(e){comparisonError=String(e.message??e);}
   self.postMessage({id:data.id,primary,comparison,comparisonError});

@@ -3,7 +3,7 @@ import {YD} from '../engine/constants.js';
 const $=id=>document.getElementById(id),ui=Object.fromEntries(['action-tab','play-tab','concept','shell-wrap','shell','direction','side','seed','hz-wrap','hz','awr-wrap','awr','tha-wrap','tha','compare','compare-label','run','notice','scenario-title','view','camera-wrap','camera','field','field3d','toggle','step','scrub','speed','time','result','metrics','actor','actor-detail','perception','events','comparison','download'].map(id=>[id,$(id)]));
 const playConcepts=['inside_zone','slant_flat','rpo','play_action','play_action_control','slant_flat_double_primary'];
 const name=s=>String(s).replaceAll('_',' ');
-let mode='action',trace=null,control=null,request=0,playing=false,time=0,last=0,worker=null,renderer=null,renderRecord=null;
+let mode='action',trace=null,control=null,request=0,playing=false,time=0,last=0,worker=null,renderer=null,renderRecord=null,bounds=null;
 const show=(id,v)=>ui[id].hidden=!v,fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
 function selectMode(next){
  mode=next;request++;worker?.terminate();worker=null;trace=control=null;playing=false;time=0;ui.run.disabled=false;
@@ -12,7 +12,7 @@ function selectMode(next){
  ui.concept.value=mode==='action'?'prepared_throw':'slant_flat';
  for(const id of ['shell-wrap','awr-wrap','tha-wrap'])show(id,mode==='play');show('hz-wrap',mode==='action');
  ui['compare-label'].textContent=mode==='action'?'Compare instantaneous throw':'Compare frozen unified V0';ui.run.textContent=mode==='action'?'Run action':'Snap play';
- ui.notice.textContent='Choose a fixture and run the actual engine.';ui.result.textContent='No trace';ui.metrics.replaceChildren();ui.events.replaceChildren();ui.actor.replaceChildren();ui['actor-detail'].textContent=ui.perception.textContent='—';ui.comparison.textContent='Enable comparison before running.';ui['scenario-title'].textContent='Awaiting trace';
+ syncCompare();ui.notice.textContent='Choose a fixture and run the actual engine.';ui.result.textContent='No trace';ui.metrics.replaceChildren();ui.events.replaceChildren();ui.actor.replaceChildren();ui['actor-detail'].textContent=ui.perception.textContent='—';ui.comparison.textContent='Enable comparison before running.';ui['scenario-title'].textContent='Awaiting trace';
  for(const id of ['toggle','step','scrub','actor','download'])ui[id].disabled=true;ui.time.textContent='0.000 s';
  draw(0);
 }
@@ -32,6 +32,9 @@ function details(){
 function metric(label,value){const box=document.createElement('div');box.className='metric';const small=document.createElement('small'),b=document.createElement('b');small.textContent=label;b.textContent=value;box.append(small,b);return box;}
 function load(data){
  trace=data.primary;control=data.comparison;time=0;playing=false;renderRecord=null;
+ const pts=trace.frames.flatMap(f=>[...f.players.map(p=>p.p),f.ball]);
+ if(control)for(const f of control.frames)pts.push(f.ball,...f.players.map(p=>p.p));
+ bounds=pts.reduce((b,p)=>({minX:Math.min(b.minX,p.x/YD-3),maxX:Math.max(b.maxX,p.x/YD+3),minY:Math.min(b.minY,p.y/YD-3),maxY:Math.max(b.maxY,p.y/YD+3)}),{minX:trace.los-3,maxX:trace.los+3,minY:Infinity,maxY:-Infinity});
  ui['scenario-title'].textContent=name(trace.name)+' · '+trace.engine;
  ui.result.textContent=trace.kind==='play'?(trace.result?name(trace.result.event)+' · '+fmt(trace.result.yards_gained)+' yd': 'FAILED · '+(trace.failure?.reason??'unresolved')):(trace.errors.length?'Fixture failed: '+trace.errors.join(', '):'Numerical fixture passed');
  ui.metrics.replaceChildren(...[metric('Trace duration',fmt(end(),3)+' s'),metric('Players',String(trace.roster.length)),metric('Frames',String(trace.frames.length)),metric('Release',fmt(trace.metrics?.release_s??trace.events.find(e=>e.type==='throw')?.t,3)+' s'),metric('Peak QB speed',fmt(trace.metrics?.peak_speed_mps??Math.max(...trace.frames.map(f=>{const p=f.players.find(p=>p.slot==='QB');return p?Math.hypot(p.v.x,p.v.y):0;})))+' m/s'),metric('Validation',trace.errors.length?'Failed':'Numerical pass')]);
@@ -42,6 +45,8 @@ function load(data){
  ui.scrub.max=String(trace.frames.length-1);for(const id of ['toggle','step','scrub','actor','download'])ui[id].disabled=false;
  if(ui.view.value==='3d')setup3d();draw(0);details();
 }
+function syncCompare(){const available=mode==='play'?!['play_action'].includes(ui.concept.value):['instant_throw','prepared_throw'].includes(ui.concept.value);ui.compare.disabled=!available;if(!available)ui.compare.checked=false;}
+ui.concept.onchange=syncCompare;
 ui.run.onclick=()=>{
  const id=++request;worker?.terminate();worker=new Worker(new URL('./research-lab-worker.js',import.meta.url),{type:'module'});
  ui.run.disabled=true;playing=false;ui.notice.textContent='Executing engine…';
@@ -55,8 +60,7 @@ function draw2d(){
  const w=Math.round(rect.width*devicePixelRatio),h=Math.round(rect.height*devicePixelRatio);
  if(ui.field.width!==w||ui.field.height!==h){ui.field.width=w;ui.field.height=h;}
  ctx.fillStyle='#16482f';ctx.fillRect(0,0,w,h);if(!trace)return;
- const f=trace.frames[frameAt(trace,time)],all=trace.frames.flatMap(f=>[...f.players.map(p=>p.p),f.ball]);
- const minX=Math.min(...all.map(p=>p.x/YD),trace.los)-3,maxX=Math.max(...all.map(p=>p.x/YD),trace.los)+3,minY=Math.min(...all.map(p=>p.y/YD))-3,maxY=Math.max(...all.map(p=>p.y/YD))+3;
+ const f=trace.frames[frameAt(trace,time)],{minX,maxX,minY,maxY}=bounds;
  const scale=Math.min((w-30)/(maxX-minX),(h-30)/(maxY-minY)),x=v=>(v/YD-(minX+maxX)/2)*scale+w/2,y=v=>(v/YD-(minY+maxY)/2)*scale+h/2;
  ctx.lineWidth=1*devicePixelRatio;ctx.font=11*devicePixelRatio+'px system-ui';
  for(let line=Math.floor(minX/5)*5;line<=maxX;line+=5){ctx.strokeStyle=line===trace.los?'#84cfff':'#ffffff30';ctx.beginPath();ctx.moveTo(x(line*YD),0);ctx.lineTo(x(line*YD),h);ctx.stroke();ctx.fillStyle='#ffffffa0';ctx.fillText(String(line),x(line*YD)+3,14*devicePixelRatio);}
@@ -94,5 +98,5 @@ ui.step.onclick=()=>{if(!trace)return;playing=false;time=trace.frames[Math.min(t
 ui.scrub.oninput=()=>{if(!trace)return;playing=false;time=trace.frames[Number(ui.scrub.value)].t;renderer?.clearTrail();draw(0);details();};
 ui.download.onclick=()=>{if(!trace)return;const u=URL.createObjectURL(new Blob([JSON.stringify({trace,control})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=trace.name+'-trace.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 new ResizeObserver(()=>{renderer?.resize();draw(0);}).observe(ui.field);
-function animate(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(trace&&playing){time=Math.min(end(),time+dt*Number(ui.speed.value));if(time>=end())playing=false;details();}if(playing||ui.view.value==='3d')draw(dt);requestAnimationFrame(animate);}
+function animate(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const wasPlaying=playing;if(trace&&playing){time=Math.min(end(),time+dt*Number(ui.speed.value));if(time>=end())playing=false;details();}if(wasPlaying||ui.view.value==='3d')draw(dt);requestAnimationFrame(animate);}
 selectMode(location.hash==='#play'?'play':'action');requestAnimationFrame(animate);
