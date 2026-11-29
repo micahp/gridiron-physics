@@ -34,8 +34,8 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction}){
 }
 export function createPossessionRecognizer({memory,players,now,los,direction,audit}){
  const state=new Map();
- return function recognize(p){
-  const options={heading:p.h,maxDistance:55*YD};
+ return function recognize(p,heading=p.h){
+  const options={heading,maxDistance:55*YD};
   const ball=memory.ball(p,'possession-cue-ball',options);
   const prior=state.get(p.id);
   const candidates=ball?memory.players(p,players.filter(q=>q!==p),'possession-cue-body',options)

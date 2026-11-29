@@ -245,12 +245,17 @@ export class RoleMemory {
   ballCatchPoint(observer,channel,options={},catchHeight=1.5){
     const estimate=this.ball(observer,channel,options);
     if(!estimate)return null;
+    return {estimate,point:this.deliveredBallCatchPoint(observer,channel,estimate,catchHeight)};
+  }
+
+  // Reuse an already delivered sample without a second capture or reaction delay.
+  deliveredBallCatchPoint(observer,channel,estimate,catchHeight=1.5){
     const raw=this.observers.get(observer.id)?.get(channel)?.memory.lastSeen.get('role-ball');
-    if(!raw)return null;
+    if(!raw||!estimate||raw.observedAt!==estimate.observedAt)return null;
     // Flight integrator advances from the delivered RAW observation once.
     // Passing an already extrapolated position and its age would double-count motion.
-    return {estimate,point:estimateBallCatchPoint({...raw,ageSeconds:estimate.ageSeconds,
-      uncertaintyMeters:estimate.uncertaintyMeters},AERO.spiral,catchHeight)};
+    return estimateBallCatchPoint({...raw,ageSeconds:estimate.ageSeconds,
+      uncertaintyMeters:estimate.uncertaintyMeters},AERO.spiral,catchHeight);
   }
 }
 

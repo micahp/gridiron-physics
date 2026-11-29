@@ -1844,9 +1844,9 @@ export function simulatePassPlay(options = {}) {
           // The simulator's exact future landing coordinate is private physics state.
           const passerPosition=cfg.assignments?at(-5.2,0):qb.p;
           const passerHeading = Math.atan2(passerPosition.y - p.p.y, passerPosition.x - p.p.x);
-          p.ai.gazeHeading = turnHeadingToward(p.ai.gazeHeading ?? p.h, passerHeading,
+          if(!local)p.ai.gazeHeading = turnHeadingToward(p.ai.gazeHeading ?? p.h, passerHeading,
             PLAYER_GAZE_TURN_RATE / DECISION_HZ);
-          const estimate = estimateObservedBallCatchPoint(p);
+          const estimate = local?roleMemory.deliveredBallCatchPoint(p,'possession-cue-ball',local.ball):estimateObservedBallCatchPoint(p);
           if(cfg.assignments)p.ai.receiverBallRecognized=!!estimate;
           W.auditDecision?.('receiver_ball_read',{player_id:p.id,estimate:estimate??null,
             gaze:p.ai.gazeHeading,route_index:p.ai.routeIndex??null});
@@ -2016,12 +2016,12 @@ export function simulatePassPlay(options = {}) {
     if (initialTask?.kind === 'rush') {
       // A rusher may intentionally contest a ball only after the same observed
       // flight cue as any other defender. Accidental body tips are not modeled.
-      if(local?local.kind==='flight':W.ball.state==='air')p.ai.ballContestRecognized=!!estimateObservedBallLanding(p);
+      if(local?local.kind==='flight':W.ball.state==='air')p.ai.ballContestRecognized=!!(local?roleMemory.deliveredBallCatchPoint(p,'possession-cue-ball',local.ball):estimateObservedBallLanding(p));
       rushPasser(p,local); return;
     }
     if (!cfg.assignments && p.info.group === 'DL') { rushPasser(p); return; }
     if (local?local.kind==='flight':W.ball.state === 'air') {
-      const estimate = estimateObservedBallLanding(p);
+      const estimate = local?roleMemory.deliveredBallCatchPoint(p,'possession-cue-ball',local.ball):estimateObservedBallLanding(p);
       const task = cfg.assignments?.defense[p.slot];
       if (estimate && task) p.ai.throwCueAt ??= W.t;
       const recognitionDelay = clamp(0.34 - (p.R.PRC ?? p.R.AWR ?? 60) * 0.0026, 0.08, 0.30);
@@ -2173,7 +2173,15 @@ export function simulatePassPlay(options = {}) {
         // Local receipt/control is directly known by the holder.
         if(!strategicDecisionDue(p,W.t,assignedInterval(p),'local-cadence'))return;
         if(p.hasBall&&p===carrier){carrierBrain(p);return;}
-        const known=recognizePossession(p);
+        // Eligible receivers check back toward the known pocket landmark on
+        // their own cadence, not only after the world reports a throw.
+        const task=p.team==='O'?cfg.assignments.offense[p.slot]:null;
+        if(task?.kind==='route'){
+          const pocket=at(-5.2,0),desired=Math.atan2(pocket.y-p.p.y,pocket.x-p.p.x);
+          p.ai.gazeHeading=turnHeadingToward(p.ai.gazeHeading??p.h,desired,PLAYER_GAZE_TURN_RATE*assignedInterval(p));
+        }
+        const known=recognizePossession(p,task?.kind==='route'?p.ai.gazeHeading:p.h);
+        if(known.kind!=='flight'){p.ai.receiverBallRecognized=false;p.ai.ballContestRecognized=false;}
         if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);return;}
         if(localDispatch(p,known))return;
         if(p.team==='O')offenseBrain(p,known);else defenseBrain(p,known);
