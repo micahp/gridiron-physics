@@ -47,12 +47,36 @@ function load(data){
 }
 function syncCompare(){const available=mode==='play'?!['play_action'].includes(ui.concept.value):['instant_throw','prepared_throw'].includes(ui.concept.value);ui.compare.disabled=!available;if(!available)ui.compare.checked=false;}
 ui.concept.onchange=syncCompare;
-ui.run.onclick=()=>{
- const id=++request;worker?.terminate();worker=new Worker(new URL('./research-lab-worker.js',import.meta.url),{type:'module'});
+ui.run.onclick=async()=>{
+ const id=++request;worker?.terminate();worker=null;
+ const input={id,kind:mode,concept:ui.concept.value,shell:ui.shell.value,dir:Number(ui.direction.value),side:ui.side.value,seed:Number(ui.seed.value),hz:Number(ui.hz.value),awr:Number(ui.awr.value),tha:Number(ui.tha.value),compare:ui.compare.checked};
  ui.run.disabled=true;playing=false;ui.notice.textContent='Executing engine…';
- worker.onmessage=({data})=>{if(data.id!==request)return;ui.run.disabled=false;if(data.error){ui.notice.textContent=data.error;return;}load(data);};
- worker.onerror=e=>{if(id!==request)return;ui.run.disabled=false;ui.notice.textContent='Engine worker failed: '+e.message;};
- worker.postMessage({id,kind:mode,concept:ui.concept.value,shell:ui.shell.value,dir:Number(ui.direction.value),side:ui.side.value,seed:Number(ui.seed.value),hz:Number(ui.hz.value),awr:Number(ui.awr.value),tha:Number(ui.tha.value),compare:ui.compare.checked});
+ let finished=false,timer;
+ const finish=data=>{
+  if(id!==request||finished)return;finished=true;clearTimeout(timer);worker?.terminate();worker=null;ui.run.disabled=false;
+  if(data.error){ui.notice.textContent=data.error;return;}
+  try{load(data);}catch(e){ui.notice.textContent='Trace display failed: '+String(e.stack??e);}
+ };
+ let fallbackStarted=false;
+ const fallback=async reason=>{
+  if(id!==request||finished||fallbackStarted)return;fallbackStarted=true;clearTimeout(timer);worker?.terminate();worker=null;
+  ui.notice.textContent='Worker unavailable ('+reason+'); executing the same engine in this page…';
+  try{
+   const {executeResearchLab}=await import('./research-lab-runtime.js');
+   await new Promise(resolve=>setTimeout(resolve,0));
+   if(id!==request)return;
+   const data=executeResearchLab(input);finish(data);
+   if(id===request&&finished&&!data.error&&ui.notice.textContent.startsWith('Engine trace ready.'))ui.notice.textContent+=' Direct execution (worker unavailable).';
+  }catch(e){finish({error:'Engine load/execution failed: '+String(e.stack??e)+'; worker: '+reason});}
+ };
+ try{
+  worker=new Worker(new URL('./research-lab-worker.js',import.meta.url),{type:'module'});
+  worker.onmessage=({data})=>{if(data.id===id)finish(data);};
+  worker.onerror=e=>{e.preventDefault?.();fallback(e.message||e.error?.message||'module worker startup error (no detail provided)');};
+  worker.onmessageerror=()=>fallback('worker message could not be decoded');
+  timer=setTimeout(()=>fallback('worker did not respond within 30 seconds'),30000);
+  worker.postMessage(input);
+ }catch(e){fallback(String(e.message??e));}
 };
 const ctx=ui.field.getContext('2d');
 function draw2d(){

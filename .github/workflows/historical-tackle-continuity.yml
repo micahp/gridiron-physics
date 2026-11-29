@@ -1,0 +1,19 @@
+name: Historical tackle continuity
+on:
+  push:
+    paths:
+      - 'engine/play.js'
+      - 'test/historical-tackle-continuity.mjs'
+      - '.github/workflows/historical-tackle-continuity.yml'
+  workflow_dispatch:
+jobs:
+  tackle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/historical-tackle-continuity.mjs
+      - run: node test/validate.mjs --strict
+        if: always()
