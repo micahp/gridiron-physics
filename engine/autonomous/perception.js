@@ -282,6 +282,14 @@ export class RoleMemory {
     return {estimate,point:this.deliveredBallCatchPoint(observer,channel,estimate,catchHeight)};
   }
 
+  // Original delivered observation, not a fresh world read or extrapolation.
+  // Copy so a consumer cannot mutate memory.
+  deliveredSample(observer,channel,targetId,estimate){
+    const raw=this.observers.get(observer.id)?.get(channel)?.memory.lastSeen.get(targetId);
+    if(!raw||!estimate||raw.observedAt!==estimate.observedAt)return null;
+    return {...raw,position:{...raw.position},velocity:{...raw.velocity}};
+  }
+
   // Reuse an already delivered sample without a second capture or reaction delay.
   deliveredBallCatchPoint(observer,channel,estimate,catchHeight=1.5){
     const raw=this.observers.get(observer.id)?.get(channel)?.memory.lastSeen.get('role-ball');
