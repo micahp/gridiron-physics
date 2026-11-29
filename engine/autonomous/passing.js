@@ -17,6 +17,7 @@ import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,
 import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
+import {perceivedPressure,pocketLandmark,escapeLandmark} from './qb-pocket.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -759,7 +760,7 @@ export function simulatePassPlay(options = {}) {
     : lastSeenMemory.estimate(p.id, W.t);
 
   function nearestObservedRusher() {
-    return defense.filter((player) => cfg.assignments?.defense[player.slot]?.kind==='rush' || player.info.group === 'DL')
+    return defense.filter((player) => cfg.localPossessionDispatch || cfg.assignments?.defense[player.slot]?.kind==='rush' || player.info.group === 'DL')
       .map((player) => ({ player, estimate: observe(player) }))
       .filter((item) => item.estimate && !item.estimate.down && item.estimate.confidence > 0.08)
       .map((item) => ({ ...item, distance: Math.hypot(item.estimate.position.x - qb.p.x,
@@ -769,6 +770,9 @@ export function simulatePassPlay(options = {}) {
 
   // Pressure is a coarse contact cue. Exact unseen rusher coordinates stay inside physics.
   function sensedPressure() {
+    if(cfg.localPossessionDispatch){
+      return perceivedPressure(qb.p,defense.map(p=>observe(p)).filter(Boolean),!!qb.engaged||!!qb.ai.contactSinceDecision);
+    }
     if (qb.engaged || defense.some((player) => !player.down && d2(player, qb) <= qb.r + player.r + 0.35 * YD)) {
       return { level: 'contact', distance: 0.65 };
     }
@@ -964,6 +968,7 @@ export function simulatePassPlay(options = {}) {
       candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped&&rest.releaseGeometry.ready),...rest}))});
     const pressureCue = sensedPressure();
     const pressure = pressureCue.distance;
+    if(cfg.localPossessionDispatch)W.auditDecision?.('qb_pressure_cue',{player_id:qb.id,level:pressureCue.level,distance_yards:pressure,source:pressureCue.source,nearest:pressureCue.nearest,threats:pressureCue.threats});
     if (cfg.assignments && qb.ai.escape && qb.ai.escapeReason !== 'illegal_throwaway'
         && pressureCue.level === 'none') {
       qb.ai.escape = null;
@@ -1026,6 +1031,22 @@ export function simulatePassPlay(options = {}) {
         target_observation_age_seconds: best.observationAge,
         target_observation_confidence: best.observationConfidence,
       });
+    }
+    if(cfg.localPossessionDispatch){
+      // A live escape/throwaway decision is driven by perceived pressure,
+      // not an elapsed three-second deadline. No threat means keep reading.
+      if(pressureCue.level==='contact'||pressure<1.1){
+        const target=legalThrowawayTarget();
+        if(target){pendingThrowaway=true;return;}
+        qb.ai.escapeTarget=escapeLandmark({position:qb.p,at,direction:dir,side,pressure:pressureCue});
+        qb.ai.escape=unit(qb.ai.escapeTarget.x-qb.p.x,qb.ai.escapeTarget.y-qb.p.y);
+        qb.ai.escapeReason='local_pressure';
+        if(qb.ai.quarterbackState!=='escape'){
+          qb.ai.quarterbackState='escape';W.event('quarterback_state',{player_id:qb.id,state:'escape',reason:'observed_pressure'});
+        }
+        setIntent(qb,'escape observed pressure','move toward available space while retaining legal pass options');
+      }
+      return;
     }
     if (pressure < 1.1 && elapsed < 3.0) {
       // Escape from remembered pressure direction; a tactile cue alone does not reveal exact coordinates.
@@ -1542,6 +1563,7 @@ export function simulatePassPlay(options = {}) {
   }
 
   W.onTouch = (a, b, contactFact) => {
+    if(cfg.localPossessionDispatch&&(a===qb||b===qb)&&a.team!==b.team)qb.ai.contactSinceDecision=true;
     recordPassInterference(a, b, null, contactFact);
     if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
     const d = a === carrier ? b : a;
@@ -1753,6 +1775,16 @@ export function simulatePassPlay(options = {}) {
         p.face=Math.atan2(gaze.y-p.p.y,gaze.x-p.p.x);
         setIntent(p,playAction?'play-action mesh':rpo?'RPO mesh':'handoff mesh',playAction?'sell the called fake while retaining control':rpo?'hold ball at mesh and read designated defender':'approach assigned exchange point');
         return;
+      }
+      if(cfg.localPossessionDispatch){
+        const pressure=sensedPressure(),drop=at(dropDepth,0);
+        const move=p.ai.escape&&p.ai.escapeTarget?{target:p.ai.escapeTarget,mode:'escape'}:pocketLandmark({position:p.p,drop,at,direction:dir,pressure});
+        p.dv=seek(p,move.target,move.mode==='escape'?.85:.8,9);
+        // Continue reading downfield while moving, including escapes. Actual
+        // heading turns at the existing physical rate; no instantaneous snap.
+        p.face=dir>0?0:Math.PI;
+        W.auditDecision?.('qb_pocket_move',{player_id:p.id,mode:move.mode,target_m:move.target,position_m:{...p.p},velocity_mps:{...p.v},desired_velocity_mps:{...p.dv},pressure_source:pressure.source});
+        setIntent(p,move.mode,'move relative to pocket and delivered pressure cues');return;
       }
       if (p.ai.escape) {
         p.dv = { x: p.ai.escape.x * p.vmax * 0.85, y: p.ai.escape.y * p.vmax * 0.85 };
@@ -2263,7 +2295,7 @@ export function simulatePassPlay(options = {}) {
         const task=p.team==='O'?cfg.assignments.offense[p.slot]:null;
         const known=recognizePossession(p,task?.kind==='route'?p.ai.gazeHeading:p.h);
         if(known.kind!=='flight'){p.ai.receiverBallRecognized=false;p.ai.ballContestRecognized=false;}
-        if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);return;}
+        if(p===qb&&p.hasBall){qbDecision();offenseBrain(p,known);p.ai.contactSinceDecision=false;return;}
         // The fake is the RB's own called action, not a defensive cue.
         // A locally recognized opponent/loose ball can interrupt it.
         if(playAction&&p===rb&&possessionRole(p,known)!=='pursuit'&&possessionRole(p,known)!=='recover'&&known.kind!=='flight'){offenseBrain(p,known);return;}

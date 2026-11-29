@@ -12,7 +12,7 @@ const key=t=>Number(t).toFixed(8),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const hash=r=>createHash('sha256').update(JSON.stringify({result:r.result,events:r.events,status:r.status,failure:r.failure})).digest('hex');
 export function observe(call){
  const step=World.prototype.step,audit=World.prototype.auditDecision;
- const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[],progression=[],releaseReady=[];
+ const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[],progression=[],releaseReady=[],pressureCues=[],pocketMoves=[];
  const qb=call.offense.lineup.QB,rb=call.offense.lineup.RB,dir=call.situation.offense_direction;
  const meta=Object.fromEntries(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot}])));
  let actual;
@@ -29,6 +29,8 @@ export function observe(call){
    if(type==='qb_launch')qbLaunch.push({...d,t:this.t});
    if(type==='qb_progression')progression.push({...d,t:this.t});
    if(type==='qb_release_ready')releaseReady.push({...d,t:this.t});
+   if(type==='qb_pressure_cue')pressureCues.push({...d,t:this.t});
+   if(type==='qb_pocket_move')pocketMoves.push({...d,t:this.t});
   };
   actual=simulateAutonomousPlay(structuredClone(call));
  }finally{World.prototype.step=step;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
@@ -96,7 +98,7 @@ export function observe(call){
   catches:actual.events.filter(e=>e.type==='catch').length,sacks:Number(actual.events.some(e=>e.type==='sack')),sack_events:actual.events.filter(e=>e.type==='sack').length,interceptions:Number(actual.events.some(e=>e.type==='interception')),
   rb_fake_run:actual.events.some(e=>e.type==='decision'&&e.player_id===rb&&e.assignment==='sell fake run'),
   nearest_defender_at_release_yards:Number.isFinite(separation)?separation:null,per_actor:perActor,mistakes:records,
-  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,qb_progression:progression,qb_release_ready:releaseReady,terminal_time_s:end,
+  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,qb_progression:progression,qb_release_ready:releaseReady,qb_pressure_cues:pressureCues,qb_pocket_moves:pocketMoves,terminal_time_s:end,
   qb_decisions:actual.events.filter(e=>e.type==='decision'&&(e.player_id===qb||e.player_id===rb)),
   events:actual.events.filter(e=>['snap_receive','play_action_fake','handoff','rpo_read','throw','throw_away','catch','sack','interception','whistle'].includes(e.type))};
 }
