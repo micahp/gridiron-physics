@@ -12,7 +12,7 @@ const key=t=>Number(t).toFixed(8),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const hash=r=>createHash('sha256').update(JSON.stringify({result:r.result,events:r.events,status:r.status,failure:r.failure})).digest('hex');
 export function observe(call){
  const step=World.prototype.step,audit=World.prototype.auditDecision;
- const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[],progression=[];
+ const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[],progression=[],releaseReady=[];
  const qb=call.offense.lineup.QB,rb=call.offense.lineup.RB,dir=call.situation.offense_direction;
  const meta=Object.fromEntries(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot}])));
  let actual;
@@ -28,6 +28,7 @@ export function observe(call){
    if(type==='qb_options')qbOptions.push({...d,t:this.t});
    if(type==='qb_launch')qbLaunch.push({...d,t:this.t});
    if(type==='qb_progression')progression.push({...d,t:this.t});
+   if(type==='qb_release_ready')releaseReady.push({...d,t:this.t});
   };
   actual=simulateAutonomousPlay(structuredClone(call));
  }finally{World.prototype.step=step;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
@@ -42,7 +43,11 @@ export function observe(call){
  if(call.assignments.offense.QB.play_action){
   if(exchange)errors.push('fake transferred possession');
   if(fake&&(fake.ball_holder_id!==qb||fake.mesh_distance_m>=1.28))errors.push('fake geometry/ownership');
-  if(release&&(!fake||release.t<fake.t+.35-1e-8))errors.push('early release');
+  if(release&&(!fake||release.t<fake.t-1e-8))errors.push('release before physical fake');
+ }
+ if(release?.type==='throw'){
+  const ready=releaseReady.findLast(x=>x.t<=release.t+1e-8);
+  if(!ready||!ready.geometry?.ready||ready.target_id!==release.target_id||ready.observed_at_s>ready.t+1e-8)errors.push('release without local physical readiness');
  }
  const perActor={},records=[],byDecision=new Map();
  for(const row of reads){
@@ -91,7 +96,7 @@ export function observe(call){
   catches:actual.events.filter(e=>e.type==='catch').length,sacks:Number(actual.events.some(e=>e.type==='sack')),sack_events:actual.events.filter(e=>e.type==='sack').length,interceptions:Number(actual.events.some(e=>e.type==='interception')),
   rb_fake_run:actual.events.some(e=>e.type==='decision'&&e.player_id===rb&&e.assignment==='sell fake run'),
   nearest_defender_at_release_yards:Number.isFinite(separation)?separation:null,per_actor:perActor,mistakes:records,
-  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,qb_progression:progression,terminal_time_s:end,
+  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,qb_progression:progression,qb_release_ready:releaseReady,terminal_time_s:end,
   qb_decisions:actual.events.filter(e=>e.type==='decision'&&(e.player_id===qb||e.player_id===rb)),
   events:actual.events.filter(e=>['snap_receive','play_action_fake','handoff','rpo_read','throw','throw_away','catch','sack','interception','whistle'].includes(e.type))};
 }

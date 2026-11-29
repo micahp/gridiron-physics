@@ -725,7 +725,7 @@ export function simulatePassPlay(options = {}) {
     const readOrder = cfg.assignments?.offense.QB.read_order;
     const readStart = 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0);
     const readSlot = readOrder?.[Math.min(readOrder.length - 1, Math.max(0, Math.floor((elapsed - readStart) / 0.35)))];
-    const activeRead=cfg.localPossessionDispatch?qb.ai.progressionLookSlot:null;
+    const activeRead=cfg.localPossessionDispatch?(qb.ai.progressionLookSlot??readOrder?.[0]):null;
     const read = readOrder ? get(`O.${activeRead??readSlot}`)
       : cfg.assignments && routeReceivers[Math.floor(elapsed / 0.5) % routeReceivers.length];
     // Look toward the called route landmark or a previously delivered estimate,
@@ -733,7 +733,7 @@ export function simulatePassPlay(options = {}) {
     const remembered = read && lastSeenMemory.estimate(read.id, W.t);
     const route = read && cfg.assignments?.offense[read.slot];
     const planned = route?.kind === 'route' && routeOffsets(route.route, read.ai.routeStart.l || side);
-    const waypoint = planned && planned[Math.min(planned.length - 1, Math.max(0, Math.floor(elapsed / 0.7)))];
+    const waypoint = planned && planned[cfg.localPossessionDispatch?0:Math.min(planned.length - 1, Math.max(0, Math.floor(elapsed / 0.7)))];
     const lookPoint = read ? (cfg.assignments
       ? remembered?.position ?? (waypoint ? at(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
       : read.p) : elapsed < 1.2 ? at(2.6, side * 17)
@@ -776,6 +776,18 @@ export function simulatePassPlay(options = {}) {
       return { level: 'nearby', distance: 1.65 };
     }
     return { level: 'none', distance: 4.5 };
+  }
+
+  // Body-anchor approximation only: no articulated throwing animation yet.
+  // No minimum snap age or requirement that a passer be stationary.
+  function releaseGeometry(aim){
+    const dx=aim.x-qb.p.x,dy=aim.y-qb.p.y;
+    const headingError=Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-qb.h),Math.cos(Math.atan2(dy,dx)-qb.h)));
+    const forward=(aim.x-W.ball.x)*dir>0;
+    const behindLine=fOf(qb)<0;
+    const facing=headingError<=Math.PI/2;
+    const controlled=qb.hasBall&&W.ball.holder===qb&&!qb.down&&!tackle;
+    return {ready:controlled&&behindLine&&forward&&facing,controlled,behind_line:behindLine,forward,facing,heading_error_rad:headingError,speed_mps:Math.hypot(qb.v.x,qb.v.y),position_m:{...qb.p},heading:qb.h};
   }
 
   function readOptions() {
@@ -828,13 +840,13 @@ export function simulatePassPlay(options = {}) {
       const order = cfg.assignments?.offense.QB.read_order;
       // The order describes priority, not an embargo on already-visible
       // routes. The shared drop/fake gate still applies to every throw.
-      const readiness = cfg.localPossessionDispatch&&order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0)
+      const readiness = cfg.localPossessionDispatch ? 0
         : order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
       return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
-        ...(cfg.localPossessionDispatch?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5}: {}) }];
+        ...(cfg.localPossessionDispatch?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
 
@@ -895,7 +907,7 @@ export function simulatePassPlay(options = {}) {
     };
     // The current pass engine has no backward-pass loose-ball semantics.
     // A screen must not turn a backward throw into a fictional incompletion.
-    if (cfg.assignments?.offense.RB?.route === 'rb_screen' && (to.x-from.x)*dir <= 0)
+    if ((cfg.localPossessionDispatch||cfg.assignments?.offense.RB?.route === 'rb_screen') && (to.x-from.x)*dir <= 0)
       return null;
     const flight = solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
     W.auditDecision?.('qb_launch',{player_id:qb.id,target_id:best.receiver.id,from,to,
@@ -942,14 +954,14 @@ export function simulatePassPlay(options = {}) {
   function qbDecision() {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
-    if(playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
+    if(!cfg.localPossessionDispatch&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
-    if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
+    if (!cfg.localPossessionDispatch&&elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
-    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped));
+    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
-      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped),...rest}))});
+      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped&&rest.releaseGeometry.ready),...rest}))});
     const pressureCue = sensedPressure();
     const pressure = pressureCue.distance;
     if (cfg.assignments && qb.ai.escape && qb.ai.escapeReason !== 'illegal_throwaway'
@@ -985,10 +997,10 @@ export function simulatePassPlay(options = {}) {
         }
       }
       W.auditDecision?.('qb_progression',{player_id:qb.id,look_slot:qb.ai.progressionLookSlot??progression[0],threshold:pressureThreshold,
-        eligible:options.map(o=>({slot:o.receiver.slot,id:o.receiver.id,utility:o.utility,observed_at_s:o.observedAt,observed_forward_yards:o.observedForward})),
+        eligible:options.map(o=>({slot:o.receiver.slot,id:o.receiver.id,utility:o.utility,observed_at_s:o.observedAt,observed_forward_yards:o.observedForward,release_geometry:o.releaseGeometry})),
         selected_id:usable[0]?.receiver.id??null,source:'delivered_memory'});
     }
-    if (cfg.assignments && !progression && !developedOptions.length && elapsed < 1.35 && pressure >= 1.1) {
+    if (!cfg.localPossessionDispatch && cfg.assignments && !progression && !developedOptions.length && elapsed < 1.35 && pressure >= 1.1) {
       setIntent(qb, 'let routes develop', 'hold the pocket until a route clears the five-yard contact zone');
       return;
     }
@@ -1000,6 +1012,7 @@ export function simulatePassPlay(options = {}) {
         // transition until every player has observed the same held-ball snapshot.
         const prepared = preparePassLaunch(best);
         if(!prepared){setIntent(qb,'hold ball','no legal forward release direction in this attempt');return;}
+        if(cfg.localPossessionDispatch)W.auditDecision?.('qb_release_ready',{player_id:qb.id,target_id:best.receiver.id,elapsed_s:elapsed,observed_at_s:best.observedAt,geometry:best.releaseGeometry,fake_at_s:qb.ai.playActionFakeAt??null});
         if (sharedSnapshot) pendingPass = prepared;
         else launchPass(prepared);
         return;
