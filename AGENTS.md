@@ -6,6 +6,10 @@
 
 Read the [state and spatial-facts contract](docs/research/FOOTBALL-SPATIAL-FACTS-AND-REDUCER-2026-11-28.md) before changing play geometry, officiating or game-state transitions. Detect physical facts in shared sensors; derive legal rulings from ordered facts and rule context; LP alone reduces authoritative next state. Exact legal ball placement and distance to gain are not integer statistics or sampler buckets. Do not fix a legal fractional position by rounding or bypassing a checker, infer a score from a rounded endpoint, use referee truth as an AI input, or add per-play special-case geometry when an existing shared primitive can express the fact. This is an incremental migration, not evidence that the full lifecycle or cross-repo precision wire is complete. Keep legacy contracts and comparison baselines intact; no running package repin, deployment or full-game validity claim without end-to-end evidence.
 
+## FOOTBALL ATHLETIC ACTION LAB — 2026-11-28
+
+Read [the football action lab baseline and acceptance plan](docs/research/FOOTBALL-ACTION-LAB-2026-11-28.md). Prioritize validating the athletic execution layer before adding more tactical complexity. Keep 3518c22 and 7bb4aff as exact controls; never promote a lab proxy as calibrated biomechanics or full-game functionality.
+
 ## RECENT FOOTBALL SIMULATION EVIDENCE — 2026-11-28
 
 Read the [football simulation progress and findings index](docs/research/FOOTBALL-SIMULATION-PROGRESS-2026-11-28.md) before continuing current unified scrimmage, possession recognition, cognition clocks or rating research. It records exact controls, executed results, failed approaches, remaining blockers and reproduction runbooks. It is evidence, not a superseding normative specification.
