@@ -74,3 +74,14 @@ jobs:
         with:
           name: play-action-deception-ci
           path: audit-output/deception-ci
+
+      - name: QB progression paired counterfactual
+        if: success() || failure()
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before-qb-progression" c32db0846be686276d0faf433d9572e461c4031f
+          node scripts/verify-qb-progression.mjs audit-output/qb-progression-ci 1 "$RUNNER_TEMP/before-qb-progression"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-progression-ci
+          path: audit-output/qb-progression-ci
