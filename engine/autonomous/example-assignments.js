@@ -3,6 +3,14 @@
 import { ASSIGNMENT_SCHEMA } from './assignments.js';
 
 export function exampleAssignments(concept, coverage, direction = 'right') {
+  if(concept==='slant_flat_double_primary'){
+    // Counterfactual defensive call: two defenders explicitly cover the
+    // primary slant, leaving other routes to the ordinary coverage rules.
+    const a=exampleAssignments('slant_flat',coverage,direction);
+    a.defense.RCB={kind:'man',target_slot:'WR2'};
+    a.defense.FS={kind:'man',target_slot:'WR2'};
+    return a;
+  }
   if(concept==='play_action'||concept==='play_action_control'){
     // Same routes, pass protection and defense as each other. The only
     // designed difference is the backfield fake versus straight drop.

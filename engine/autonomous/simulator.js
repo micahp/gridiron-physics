@@ -194,7 +194,7 @@ export function unifiedResearchAdmission(call) {
     if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'&&
         equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
     if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
-        ['slant_flat','rpo','play_action','play_action_control'].some(c=>equalAssignment(call.assignments,exampleAssignments(c,shell,direction))))return null;
+        ['slant_flat','rpo','play_action','play_action_control','slant_flat_double_primary'].some(c=>equalAssignment(call.assignments,exampleAssignments(c,shell,direction))))return null;
   }
   return 'outside_tested_assignment_diagrams';
 }

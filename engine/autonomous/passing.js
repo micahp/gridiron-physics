@@ -725,7 +725,8 @@ export function simulatePassPlay(options = {}) {
     const readOrder = cfg.assignments?.offense.QB.read_order;
     const readStart = 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0);
     const readSlot = readOrder?.[Math.min(readOrder.length - 1, Math.max(0, Math.floor((elapsed - readStart) / 0.35)))];
-    const read = readOrder ? get(`O.${readSlot}`)
+    const activeRead=cfg.localPossessionDispatch?qb.ai.progressionLookSlot:null;
+    const read = readOrder ? get(`O.${activeRead??readSlot}`)
       : cfg.assignments && routeReceivers[Math.floor(elapsed / 0.5) % routeReceivers.length];
     // Look toward the called route landmark or a previously delivered estimate,
     // not a hidden receiver's current coordinates.
@@ -825,11 +826,15 @@ export function simulatePassPlay(options = {}) {
         - clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (28 * YD), 0, 0.5)
         - receiver.uncertaintyMeters / YD * 0.08;
       const order = cfg.assignments?.offense.QB.read_order;
-      const readiness = order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
+      // The order describes priority, not an embargo on already-visible
+      // routes. The shared drop/fake gate still applies to every throw.
+      const readiness = cfg.localPossessionDispatch&&order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0)
+        : order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
       return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
-        observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze }];
+        observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
+        ...(cfg.localPossessionDispatch?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
 
@@ -942,9 +947,9 @@ export function simulatePassPlay(options = {}) {
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
     if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
-    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt);
+    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped));
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
-      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt,...rest}))});
+      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped),...rest}))});
     const pressureCue = sensedPressure();
     const pressure = pressureCue.distance;
     if (cfg.assignments && qb.ai.escape && qb.ai.escapeReason !== 'illegal_throwaway'
@@ -959,13 +964,36 @@ export function simulatePassPlay(options = {}) {
       ? availableOptions.filter((option) => option.observedForward >= 5)
       : availableOptions;
     const options = developedOptions.length ? developedOptions : availableOptions;
-    if (progression) options.sort((a, b) => progression.indexOf(a.receiver.slot) - progression.indexOf(b.receiver.slot));
+    if (progression&&!cfg.localPossessionDispatch) options.sort((a, b) => progression.indexOf(a.receiver.slot) - progression.indexOf(b.receiver.slot));
+    const pressureThreshold=pressure<1.5?.34:.62;
+    if(cfg.localPossessionDispatch&&progression){
+      // Choose the best delivered, developed passing window. Called order
+      // breaks a utility tie; it must not hide an already visible second read.
+      options.sort((a,b)=>b.utility-a.utility||progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot));
+      const usable=options.filter(o=>o.utility>pressureThreshold);
+      const next=usable[0]?.receiver.slot;
+      if(next)qb.ai.progressionLookSlot=next;
+      else{
+        // A closed/unseen read advances the scan once per existing strategic
+        // decision, not a fixed ordinal release embargo. Gaze remains bounded
+        // by the independent physical head-turn integration.
+        const current=qb.ai.progressionLookSlot??progression[0];
+        const dwell=qb.ai.progressionLookSince??(W.ball.receivedAt??W.t);
+        if(W.t-dwell>=Math.max(.10,lastSeenMemory.reactionDelaySeconds)){
+          qb.ai.progressionLookSlot=progression[(progression.indexOf(current)+1)%progression.length];
+          qb.ai.progressionLookSince=W.t;
+        }
+      }
+      W.auditDecision?.('qb_progression',{player_id:qb.id,look_slot:qb.ai.progressionLookSlot??progression[0],threshold:pressureThreshold,
+        eligible:options.map(o=>({slot:o.receiver.slot,id:o.receiver.id,utility:o.utility,observed_at_s:o.observedAt,observed_forward_yards:o.observedForward})),
+        selected_id:usable[0]?.receiver.id??null,source:'delivered_memory'});
+    }
     if (cfg.assignments && !progression && !developedOptions.length && elapsed < 1.35 && pressure >= 1.1) {
       setIntent(qb, 'let routes develop', 'hold the pocket until a route clears the five-yard contact zone');
       return;
     }
     if (options.length) {
-      const best = progression ? options.find((option) => option.utility > 0.62
+      const best = progression&&!cfg.localPossessionDispatch ? options.find((option) => option.utility > 0.62
         || (pressure < 1.5 && option.utility > 0.34)) ?? options[0] : options[0];
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball

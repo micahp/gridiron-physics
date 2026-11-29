@@ -12,7 +12,7 @@ const key=t=>Number(t).toFixed(8),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const hash=r=>createHash('sha256').update(JSON.stringify({result:r.result,events:r.events,status:r.status,failure:r.failure})).digest('hex');
 export function observe(call){
  const step=World.prototype.step,audit=World.prototype.auditDecision;
- const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[];
+ const plain=simulateAutonomousPlay(structuredClone(call)),frames=new Map(),reads=[],actions=[],qbOptions=[],qbLaunch=[],progression=[];
  const qb=call.offense.lineup.QB,rb=call.offense.lineup.RB,dir=call.situation.offense_direction;
  const meta=Object.fromEntries(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot}])));
  let actual;
@@ -27,6 +27,7 @@ export function observe(call){
    if(type==='local_pursuit_action')actions.push({...d,t:this.t});
    if(type==='qb_options')qbOptions.push({...d,t:this.t});
    if(type==='qb_launch')qbLaunch.push({...d,t:this.t});
+   if(type==='qb_progression')progression.push({...d,t:this.t});
   };
   actual=simulateAutonomousPlay(structuredClone(call));
  }finally{World.prototype.step=step;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
@@ -87,10 +88,10 @@ export function observe(call){
  }
  const separation=target?Math.min(...Object.values(call.defense.lineup).map(id=>rf.players[id]).filter(p=>p&&!p.down).map(p=>dist(p,target)/YD)):null;
  return {status:actual.status,result:actual.result,hash:hash(actual),errors,fake:fake??null,exchange:exchange??null,rpo:rpo??null,release:release??null,
-  catches:actual.events.filter(e=>e.type==='catch').length,sacks:actual.events.filter(e=>e.type==='sack').length,interceptions:actual.events.filter(e=>e.type==='interception').length,
+  catches:actual.events.filter(e=>e.type==='catch').length,sacks:Number(actual.events.some(e=>e.type==='sack')),sack_events:actual.events.filter(e=>e.type==='sack').length,interceptions:Number(actual.events.some(e=>e.type==='interception')),
   rb_fake_run:actual.events.some(e=>e.type==='decision'&&e.player_id===rb&&e.assignment==='sell fake run'),
   nearest_defender_at_release_yards:Number.isFinite(separation)?separation:null,per_actor:perActor,mistakes:records,
-  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,terminal_time_s:end,
+  closest_mesh:closestMesh,qb_options:qbOptions,qb_launch:qbLaunch,qb_progression:progression,terminal_time_s:end,
   qb_decisions:actual.events.filter(e=>e.type==='decision'&&(e.player_id===qb||e.player_id===rb)),
   events:actual.events.filter(e=>['snap_receive','play_action_fake','handoff','rpo_read','throw','throw_away','catch','sack','interception','whistle'].includes(e.type))};
 }
@@ -104,8 +105,9 @@ if(process.argv[1]?.endsWith('verify-play-action-deception.mjs')){
   try{
    const s=observe(c);appendFileSync(join(out,'attempts.jsonl'),JSON.stringify({...label,...s})+'\n');
    if(s.errors.length)failures.push({...label,errors:s.errors});
-   const g=groups[concept+':'+PRC]??={n:0,fakes:0,throws:0,catches:0,sacks:0,interceptions:0,yards:0,defender_mesh_plays:0,lb_mesh_plays:0,defenders_fooled:0,mistaken_pursuits:0,recovered:0,censored:0,recovery_sum:0,classes:{},release_sum:0,release_n:0};
-   g.n++;g.fakes+=Number(!!s.fake);g.throws+=Number(s.release?.type==='throw');g.catches+=s.catches;g.sacks+=s.sacks;g.interceptions+=s.interceptions;g.yards+=s.result?.yards_gained??0;
+   const g=groups[concept+':'+PRC]??={n:0,fakes:0,throws:0,catches:0,sacks:0,interceptions:0,yards:0,defender_mesh_plays:0,lb_mesh_plays:0,defenders_fooled:0,mistaken_pursuits:0,recovered:0,censored:0,recovery_sum:0,classes:{},release_sum:0,release_n:0,targets:{},sack_events:0};
+   g.n++;g.fakes+=Number(!!s.fake);g.throws+=Number(s.release?.type==='throw');g.catches+=s.catches;g.sacks+=s.sacks;g.sack_events+=s.sack_events;g.interceptions+=s.interceptions;
+   if(s.release?.type==='throw'){const slot=Object.keys(c.offense.lineup).find(k=>c.offense.lineup[k]===s.release.target_id);g.targets[slot]=(g.targets[slot]??0)+1;}g.yards+=s.result?.yards_gained??0;
    let mesh=false,lb=false;
    for(const p of Object.values(s.per_actor)){
     for(const [k,v] of Object.entries(p.classes))g.classes[k]=(g.classes[k]??0)+v;
