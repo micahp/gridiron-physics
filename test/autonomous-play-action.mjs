@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {build} from '../scripts/verify-local-possession.mjs';
+import {observe} from '../scripts/verify-play-action-deception.mjs';
+import {simulateAutonomousPlay,simulateFrozenUnifiedScrimmage,simulateSplitScrimmage} from '../engine/autonomous/simulator.js';
+let fakes=0,throws=0;
+for(const dir of [1,-1])for(const side of ['left','right']){
+ const a=build('play_action','zone',dir,side,10000),b=build('play_action_control','zone',dir,side,10000);
+ assert.deepEqual(a.assignments.defense,b.assignments.defense);
+ for(const slot of ['LT','LG','C','RG','RT','TE','WR1','WR2','WR3'])assert.deepEqual(a.assignments.offense[slot],b.assignments.offense[slot]);
+ const qa={...a.assignments.offense.QB};delete qa.play_action;assert.deepEqual(qa,b.assignments.offense.QB);
+ const pa=observe(a),control=observe(b);
+ assert.deepEqual(pa.errors,[]);assert.deepEqual(control.errors,[]);
+ assert.equal(control.fake,null);assert.equal(pa.exchange,null);
+ if(pa.fake){fakes++;assert.equal(pa.fake.ball_holder_id,a.offense.lineup.QB);assert.ok(pa.rb_fake_run);}
+ if(pa.release?.type==='throw')throws++;
+ assert.throws(()=>simulateFrozenUnifiedScrimmage(a),/play-action/);
+ assert.throws(()=>simulateSplitScrimmage(a),/play-action/);
+ const illegal=structuredClone(a);delete illegal.research_playbook_version;assert.throws(()=>simulateAutonomousPlay(illegal),/research|play-action/);
+}
+assert.ok(fakes>0&&throws>0,'physical fake and pass witness');
+console.log('PLAY_ACTION_SMOKE '+JSON.stringify({fakes,throws}));

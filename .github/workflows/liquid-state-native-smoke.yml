@@ -63,3 +63,13 @@ jobs:
         with:
           name: run-possession-repair-ci
           path: audit-output/run-possession-ci
+
+      - name: Play-action execution and control
+        run: node test/autonomous-play-action.mjs
+      - name: Per-player deception panel
+        run: node scripts/verify-play-action-deception.mjs audit-output/deception-ci 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-action-deception-ci
+          path: audit-output/deception-ci

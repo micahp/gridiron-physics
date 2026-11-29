@@ -2185,6 +2185,7 @@ export function simulatePassPlay(options = {}) {
         fraction=.82;
       }else target=pursuitIntercept(p.p,p.vmax*.98,e).target;
       p.dv=seek(p,target,fraction,20);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      W.auditDecision?.('local_pursuit_action',{player_id:p.id,target_id:known.candidateId,observed_at_s:known.observedAt,target_m:target,desired_velocity_mps:{...p.dv}});
       setIntent(p,'pursue recognized carrier','preserve declared leverage before closing on observed possession');return true;
     }
     if(role==='support'){
