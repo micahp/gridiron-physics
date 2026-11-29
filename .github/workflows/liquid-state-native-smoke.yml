@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -49,3 +51,15 @@ jobs:
         with:
           name: qb-cognition-ci
           path: audit-output/qb-cognition-ci/summary.json
+
+      - name: Atomic exchange and local assignment transition witnesses
+        run: node test/autonomous-run-possession-transition.mjs
+      - name: Paired immediate-control run and RPO comparison
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before-run-repair" 05dc14e597f83007010f0df9e037cb99cfdf449c
+          node scripts/verify-run-possession-repair.mjs audit-output/run-possession-ci "$RUNNER_TEMP/before-run-repair" 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-possession-repair-ci
+          path: audit-output/run-possession-ci
