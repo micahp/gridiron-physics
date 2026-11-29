@@ -39,3 +39,13 @@ Executed against Gridiron commit `d76e52c4d90367bbf3df6f4be62d9c2c8f6f4145` on N
 The 192-panel summary, smoke summary, rating summary and playbook breakdown JSON are committed alongside this document. Bulk traces and the incomplete playbook trace remain host-side. No gameplay parameters were tuned from these diagnostics.
 
 The optional playbook mode traces every row of the supplied existing split playbook run (including unsuccessful plays), validates exact original call and event hashes, and does not rerun the unified or rare-event panel. The copied fixture builder is deliberately frozen to the existing lab; parity checks expose drift. The 864-call full trace is potentially large; retain gzip archives on the host and record actual disk use and elapsed time. No split trace implies unified capability.
+
+## Bounded playbook continuation after disk exhaustion
+
+Playbook mode now defaults to compact online checks: no full-tick JSONL archives are created. The same controller, physics, contact and observation checks still run; named-state legality checks run online, per-role coverage streams to role-state-coverage.jsonl, and every attempt retains hashes and violations. --full-traces is explicit and expensive. The script checks available space before each arm (128 MiB reserve; a single large full archive can still exceed that reserve). It never deletes old evidence.
+
+After an operator provides free space or a separate filesystem, use a fresh output path and the original split playbook attempts input. Resume only completed records from the preserved partial run:
+
+    node scripts/liquid-state-native-lab.mjs /new/filesystem/state-native-playbook-remaining 4 --playbook-attempts="$PLAYBOOK_ATTEMPTS" --resume-attempts="$PARTIAL_NATIVE_ATTEMPTS"
+
+Resume verifies each prior clean arm against the original call hash, 22 callbacks per tick, and a cheap uninstrumented result/event replay. Failed/incomplete rows are not reused. Existing archives must be retained and checked separately with liquid-state-transition-check.mjs for prior role transition coverage. The compact continuation is not a reconstructed archive or a claim of complete prior matrix coverage. New output reports completed new arms, validated reused arms, combined count, and missing evidence. Existing original experiment SHA remains d76e52c. No rerun of that 192-pair panel is required.

@@ -36,3 +36,6 @@ jobs:
         with:
           name: local-possession-ci
           path: audit-output/local-possession-ci/summary.json
+
+      - name: Compact trace harness syntax
+        run: node --check scripts/liquid-state-native-lab.mjs
