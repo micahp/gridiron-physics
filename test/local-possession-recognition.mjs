@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {inferPossession,possessionRole} from '../engine/autonomous/possession-recognition.js';
-import {simulateAutonomousPlay,simulateLocalPossessionScrimmage} from '../engine/autonomous/simulator.js';
+import {simulateAutonomousPlay,simulateUnifiedScrimmage,simulateFrozenUnifiedScrimmage,simulateLocalPossessionScrimmage} from '../engine/autonomous/simulator.js';
 import {build,inspectCandidate} from '../scripts/verify-local-possession.mjs';
 const b=(t,x=40,y=20)=>({position:{x,y},velocity:{x:3,y:0},z:1.05,vz:0,observedAt:t});
 const actor=(id,team,slot,t,x=40,y=20)=>({id,team,slot,estimate:{...b(t,x,y),down:false}});
@@ -19,7 +19,9 @@ const qb=actor('qb','O','QB',1);const q=infer(b(1),[qb]);
 assert.equal(infer(b(1.1),[actor('qb','O','QB',1.1)],q).kind,'pocket');
 assert.equal(possessionRole({team:'D'},{kind:'pocket'}),'assignment');
 const c=build('inside_zone','zone',1,'right',10000);
-const control=simulateAutonomousPlay(structuredClone(c));
+const control=simulateFrozenUnifiedScrimmage(structuredClone(c));
+assert.equal(simulateAutonomousPlay(structuredClone(c)).diagnostics.scrimmage_kernel,'unified-local-possession-v1');
+assert.equal(simulateUnifiedScrimmage(structuredClone(c)).diagnostics.scrimmage_kernel,'unified-local-possession-v1');
 assert.equal(control.diagnostics.scrimmage_kernel,'unified-scrimmage-v0');
 const plain=simulateLocalPossessionScrimmage(structuredClone(c)),trace=inspectCandidate(structuredClone(c));
 assert.equal(trace.r.diagnostics.scrimmage_kernel,'unified-local-possession-v1');

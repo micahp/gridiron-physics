@@ -10,7 +10,7 @@ import {performance} from 'node:perf_hooks';
 import {buildSampleCall,profileFor} from '../test/autonomous-fixtures.mjs';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {exampleAssignments,exampleRunAssignments,examplePowerAssignments,exampleJetAssignments,examplePitchAssignments,withCombinationBlocking,withRunCoverage} from '../engine/autonomous/example-assignments.js';
-import {simulateAutonomousPlay,simulateSplitScrimmage} from '../engine/autonomous/simulator.js';
+import {simulateFrozenUnifiedScrimmage,simulateSplitScrimmage} from '../engine/autonomous/simulator.js';
 import {tracePlay} from './liquid-state-native-trace.mjs';
 import {specs} from './liquid-state-rare-fixtures.mjs';
 import {auditObservation} from './liquid-state-audit.mjs';
@@ -152,7 +152,7 @@ function runArm(name,c,runner,reference=null){
 function attempt(name,c,runner,reference){try{return runArm(name,c,runner,reference)}catch(e){hard.push({name,error:String(e)});appendFileSync(join(out,'exceptions.jsonl'),JSON.stringify(hard.at(-1))+'\n');return null}}
 if(!playbookPath)for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(let seed=10000;seed<10000+count;seed++){
  const c=build(concept,shell,dir,side,seed), row=old.get(key({concept,shell,dir,side,seed}));assert.ok(row);
- for(const [arm,runner] of [['candidate',simulateAutonomousPlay],['control',simulateSplitScrimmage]])attempt(c.play_id+'_'+arm,structuredClone(c),runner,{call_sha256:row.call_sha256,replay_hash:row[arm].replay_hash});
+ for(const [arm,runner] of [['candidate',simulateFrozenUnifiedScrimmage],['control',simulateSplitScrimmage]])attempt(c.play_id+'_'+arm,structuredClone(c),runner,{call_sha256:row.call_sha256,replay_hash:row[arm].replay_hash});
 }
 const rare=[];
 if(!playbookPath)for(const s of specs){

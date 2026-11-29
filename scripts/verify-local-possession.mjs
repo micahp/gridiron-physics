@@ -7,7 +7,7 @@ import {mkdirSync,readFileSync,writeFileSync,appendFileSync,existsSync} from 'no
 import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {World} from '../engine/world.js';
-import {simulateAutonomousPlay,simulateLocalPossessionScrimmage} from '../engine/autonomous/simulator.js';
+import {simulateAutonomousPlay,simulateFrozenUnifiedScrimmage,simulateLocalPossessionScrimmage} from '../engine/autonomous/simulator.js';
 import {buildSampleCall} from '../test/autonomous-fixtures.mjs';
 import {personnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {exampleAssignments,exampleRunAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
@@ -70,7 +70,7 @@ if(process.argv[1]?.endsWith('verify-local-possession.mjs')){
  for(const concept of ['inside_zone','slant_flat','rpo'])for(const shell of ['man','zone','man_blitz','zone_blitz'])for(const dir of [1,-1])for(const side of ['left','right'])for(let seed=10000;seed<10000+count;seed++){
   const c=build(concept,shell,dir,side,seed),key=hash(c),name=c.play_id,problems=[];
   try{
-   const control=simulateAutonomousPlay(structuredClone(c)),plain=simulateLocalPossessionScrimmage(structuredClone(c)),trace=inspectCandidate(structuredClone(c)),candidate=trace.r;
+   const control=simulateFrozenUnifiedScrimmage(structuredClone(c)),plain=simulateAutonomousPlay(structuredClone(c)),trace=inspectCandidate(structuredClone(c)),candidate=trace.r;
    const ref=frozen.get(key);
    if(!ref||replay(control)!==ref.candidate.replay_hash)problems.push('frozen_control_hash_mismatch');
    if(replay(candidate)!==replay(plain))problems.push('candidate_instrumentation_changed_replay');

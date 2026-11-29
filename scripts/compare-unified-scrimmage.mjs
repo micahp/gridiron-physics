@@ -97,7 +97,7 @@ for(const concept of concepts)for(const shell of shells)for(const dir of directi
   const control=execute(call,simulateSplitScrimmage,concept);
   const candidate=execute(call,input=>{
     const r=simulateAutonomousPlay(input);
-    assert.equal(r.diagnostics.scrimmage_kernel,'unified-scrimmage-v0','default must execute unified, not compatibility');
+    assert.equal(r.diagnostics.scrimmage_kernel,'unified-local-possession-v1','default must execute unified, not compatibility');
     return r;
   },concept);
   const frozenRecord=frozen?execute(call,frozen,concept,frozenWorld):null;

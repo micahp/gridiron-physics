@@ -131,7 +131,7 @@ function validateConfig(input) {
     contestDiagnostics: input.contestDiagnostics ?? false,
     physicsHz: input.physicsHz ?? 120,
     unifiedScrimmage: input.unifiedScrimmage ?? false,
-    localPossessionDispatch: input.localPossessionDispatch ?? false,
+    localPossessionDispatch: input.localPossessionDispatch ?? (input.unifiedScrimmage===true),
     snapType: input.snapType ?? 'shotgun',
   };
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');

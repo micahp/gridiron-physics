@@ -57,7 +57,7 @@ function summarize(response,call,concept,unified){
   else{
     if(r.status!=='complete')problems.push(r.failure?.reason??'unresolved');
     if(!r.diagnostics.reconciliation?.ok)problems.push(...(r.diagnostics.reconciliation?.problems??['reconciliation_missing']));
-    if(unified&&r.diagnostics.scrimmage_kernel!=='unified-scrimmage-v0')problems.push('default_not_unified');
+    if(unified&&r.diagnostics.scrimmage_kernel!=='unified-local-possession-v1')problems.push('default_not_unified');
     if(r.diagnostics.assignments_executed!==22||r.trajectory.roster.length!==22)problems.push('actor_coverage');
     const snap=get('snap'),receipt=get('snap_receive'),handoff=get('handoff'),release=get('throw')??get('throw_away'),read=get('rpo_read');
     if(!snap||!receipt||events.indexOf(receipt)<=events.indexOf(snap))problems.push('snap_order');
@@ -79,7 +79,7 @@ try{
   // compatibility-only, and the game operation still refuses research.
   const warm=build('slant_flat','zone',1,'right',seeds[0]);
   const first=await request('lab_play',warm),again=await request('lab_play',warm);
-  assert.equal(first.ok,true);assert.equal(first.value.diagnostics.scrimmage_kernel,'unified-scrimmage-v0');
+  assert.equal(first.ok,true);assert.equal(first.value.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
   assert.deepEqual(first.value,again.value,'server deterministic replay');
   const outside=structuredClone(warm);outside.assignments=exampleAssignments('curls','zone','right');
   const legacy=await request('lab_play',outside);

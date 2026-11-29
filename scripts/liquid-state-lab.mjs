@@ -21,7 +21,7 @@ const seeds=Array.from({length:count},(_,i)=>10000+i);
 const concepts=['inside_zone','slant_flat','rpo'],shells=['man','zone','man_blitz','zone_blitz'];
 const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 writeFileSync(join(out,'manifest.json'),JSON.stringify({head,seeds,concepts,shells,directions:[1,-1],sides:['left','right'],paired_attempts:48*count,
-  candidate_operation:'lab_play',control_operation:'lab_play_split',scope:'synthetic persistent server research only'},null,2));
+  candidate_operation:'lab_play_unified_v0',control_operation:'lab_play_split',scope:'synthetic persistent server research only'},null,2));
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const child=spawn(process.execPath,['scripts/liquid-state-server.mjs'],{stdio:['pipe','pipe','inherit']});
 const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
@@ -80,18 +80,18 @@ try{
   // Explicit checks on the real server boundary: unadmitted call is visibly
   // compatibility-only, and the game operation still refuses research.
   const warm=build('slant_flat','zone',1,'right',seeds[0]);
-  const first=await request('lab_play',warm),again=await request('lab_play',warm);
+  const first=await request('lab_play_unified_v0',warm),again=await request('lab_play_unified_v0',warm);
   assert.equal(first.ok,true);assert.equal(first.value.diagnostics.scrimmage_kernel,'unified-scrimmage-v0');
   assert.deepEqual(first.value,again.value,'server deterministic replay');
   const outside=structuredClone(warm);outside.assignments=exampleAssignments('curls','zone','right');
-  const legacy=await request('lab_play',outside);
+  const legacy=await request('lab_play_unified_v0',outside);
   assert.equal(legacy.ok,true);assert.equal(legacy.value.diagnostics.scrimmage_kernel,'split-compatibility');
   assert.ok(legacy.value.diagnostics.scrimmage_admission_reason);
   assert.equal((await request('play',warm)).ok,false,'production gate');
   for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(const seed of seeds){
     const call=build(concept,shell,dir,side,seed);
-    const candidateResponse=await request('lab_play',call),controlResponse=await request('lab_play_split',call);
-    const candidateReplay=await request('lab_play',call),controlReplay=await request('lab_play_split',call);
+    const candidateResponse=await request('lab_play_unified_v0',call),controlResponse=await request('lab_play_split',call);
+    const candidateReplay=await request('lab_play_unified_v0',call),controlReplay=await request('lab_play_split',call);
     const candidate=summarize(candidateResponse,call,concept,true),control=summarize(controlResponse,call,concept,false);
     const expected=[...Object.values(call.offense.lineup),...Object.values(call.defense.lineup)];
     const audit=candidateResponse.audit??{}, controlAudit=controlResponse.audit??{};
