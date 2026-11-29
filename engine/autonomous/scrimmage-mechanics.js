@@ -1,6 +1,7 @@
 // Shared scrimmage primitives. Facts remain separate from officiating and
 // player decisions. No historical outcomes or calibration inputs.
 import {YD,BALL_R} from '../constants.js';
+import {syncHeldBall} from '../world.js';
 // The existing held-ball chest anchor, expressed in metres. The snap target
 // and acquisition envelope refer to the same physical location as World.ballStep.
 export function snapChestAnchor(qb){
@@ -52,13 +53,16 @@ export function resolvePhysicalSnap(world,qb,before){
 import {pursuitIntercept} from './perception.js';
 
 /** Existing mesh reach, with a single atomic held-ball transition. */
-export function transferHeldBall(world,from,to,maxReach=1.28){
+export function transferHeldBall(world,from,to,maxReach=1.28,{syncPose=false}={}){
   if(!from||!to||from===to||from.team!==to.team||from.down||to.down||
     world.ball.state!=='held'||world.ball.holder!==from||!from.hasBall||to.hasBall||
     Math.hypot(from.p.x-to.p.x,from.p.y-to.p.y)>=maxReach)return false;
   if(world.players.some(p=>p!==from&&p.hasBall))throw Error('multiple holders before exchange');
   from.hasBall=false;to.hasBall=true;to.mode='carry';
   Object.assign(world.ball,{holder:to,hand:'carry',state:'held'});
+  // Preserve explicit historical v0/split comparisons. New unified path
+  // synchronizes the pose before any sensory capture or boundary read.
+  if(syncPose)syncHeldBall(world.ball);
   return true;
 }
 

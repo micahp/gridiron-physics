@@ -11,6 +11,21 @@
 import { G, MU, BALL_R } from './constants.js';
 import { flyStep, bounce } from './ball.js';
 
+// Shared held-ball pose: also used immediately at an atomic exchange.
+export function syncHeldBall(b) {
+  if(b.state!=='held'||!b.holder)throw Error('held ball pose requires control');
+  const h = b.holder;
+  const hx = Math.cos(h.h), hy = Math.sin(h.h);
+  const side = b.hand === 'chest' ? 0 : 0.18;
+  b.x = h.p.x + hx * (h.r * 0.6) - hy * side;
+  b.y = h.p.y + hy * (h.r * 0.6) + hx * side;
+  b.z = h.down ? 0.25 : b.hand === 'up' ? 1.9 : 1.05;
+  b.vx = h.v.x;
+  b.vy = h.v.y;
+  b.vz = 0;
+  b.rot = h.h;
+}
+
 export const POSE = {
   STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9,
   WRAP: 10, KNEEL: 11, SLIDE: 12,
@@ -350,16 +365,7 @@ export class World {
   ballStep(dt) {
     const b = this.ball;
     if (b.state === 'held' && b.holder) {
-      const h = b.holder;
-      const hx = Math.cos(h.h), hy = Math.sin(h.h);
-      const side = b.hand === 'chest' ? 0 : 0.18;
-      b.x = h.p.x + hx * (h.r * 0.6) - hy * side;
-      b.y = h.p.y + hy * (h.r * 0.6) + hx * side;
-      b.z = h.down ? 0.25 : b.hand === 'up' ? 1.9 : 1.05;
-      b.vx = h.v.x;
-      b.vy = h.v.y;
-      b.vz = 0;
-      b.rot = h.h;
+      syncHeldBall(b);
     } else if (b.state === 'snap' || b.state === 'air') {
       flyStep(b, dt, b.k);
       b.spin += (b.tumble ? 9 : 60) * dt;

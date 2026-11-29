@@ -517,12 +517,12 @@ export function simulatePassPlay(options = {}) {
     return fOf(q) <= 1.5 && (q.v.x * dir < -0.25 || d2(q, qb) < 3.2 * YD);
   }
 
-  function rankBlockTargets(p) {
+  function rankBlockTargets(p,localRunPhase=null) {
     const engagedAtTick = (q) => tickEngagementSnapshot?.has(q.id)
       ? tickEngagementSnapshot.get(q.id) : q.engaged;
     const area = cfg.assignments?.offense[p.slot]?.protection_area;
     if (cfg.assignments) {
-      const track=cfg.unifiedScrimmage?((meshPending()||rpoChoice==='give')?zoneTrack(p):null):(rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null);
+      const track=cfg.unifiedScrimmage?((localRunPhase!==null||meshPending()||rpoChoice==='give')?zoneTrack(p):null):(rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null);
       const named=cfg.unifiedScrimmage?cfg.assignments.offense[p.slot]?.target_slot:null;
       if(named){
         const target=get('D.'+named);
@@ -532,7 +532,7 @@ export function simulatePassPlay(options = {}) {
         return roleMemory.players(p,defense,'rpo-zone-track',{maxDistance:10*YD})
           .filter(({player,estimate})=>{
             const f=(estimate.position.x/YD-cfg.los)*dir,l=(estimate.position.y/YD-cfg.ballY)*dir;
-            return (!(rpo&&rpoChoice===null)||player.slot!==rpo.defender_slot)&&['DL','LB'].includes(player.info.group)&&f>=-2.5&&f<=3.7&&Math.abs(l-track)<=1.68;
+            return (!(rpo&&(localRunPhase==='mesh'||localRunPhase===null&&rpoChoice===null))||player.slot!==rpo.defender_slot)&&['DL','LB'].includes(player.info.group)&&f>=-2.5&&f<=3.7&&Math.abs(l-track)<=1.68;
           }).sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id)).map(x=>x.player);
       }
       const threats = roleMemory.players(p, defense, 'protection', {maxDistance: 14*YD});
@@ -571,14 +571,14 @@ export function simulatePassPlay(options = {}) {
     return rankBlockTargets(p)[0] ?? null;
   }
 
-  function engageBlocker(p, d, mode = 'pass_set') {
+  function engageBlocker(p, d, mode = 'pass_set',localRunPhase=null) {
     if (!d || p.engaged || d.engaged || p.down || d.down) return;
     if (d2(p, d) > p.r + d.r + 0.15) return;
     if (!sharedSnapshot) {
       W.engage(p, d);
       return;
     }
-    const candidates = (mode === 'check_release' ? [d] : rankBlockTargets(p))
+    const candidates = (mode === 'check_release' ? [d] : rankBlockTargets(p,localRunPhase))
       .filter((candidate) => !candidate.down
         && d2(p, candidate) <= p.r + candidate.r + 0.15
         && (candidate.shedCD ?? 0) <= 0);
@@ -1660,29 +1660,31 @@ export function simulatePassPlay(options = {}) {
     setIntent(p,'lead block',threat?'close on observed pursuit threat':'advance to lead landmark');
   }
 
-  function assignedRunBlock(p) {
+  function assignedRunBlock(p,localRunPhase=null) {
+    const give=localRunPhase===null?rpoChoice==='give':localRunPhase==='give';
+    const beforeExchange=localRunPhase===null?rpoChoice===null:localRunPhase==='mesh';
     const track=zoneTrack(p);
     const task=cfg.assignments.offense[p.slot];
     const targetSlot=task.target_slot;
     if(p.engaged){
-      p.dv=seek(p,at(rpoChoice==='give'?2:.35,track??p.ai.routeStart.l),.65,8);
+      p.dv=seek(p,at(give?2:.35,track??p.ai.routeStart.l),.65,8);
       p.face=Math.atan2(p.engaged.p.y-p.p.y,p.engaged.p.x-p.p.x);
       p.pose=POSE.BLOCK;
       setIntent(p,'drive assigned block','maintain local physical engagement');
       return;
     }
-    const options=rankBlockTargets(p);
+    const options=rankBlockTargets(p,localRunPhase);
     const d=options.find(q=>!q.engaged||q.engaged===p);
     const observed=d?roleMemory.read(p,d,targetSlot?'named-block':'rpo-zone-track',
       {maxDistance:targetSlot?18*YD:10*YD}):null;
-    let target=observed?leadEstimate(observed,.12):at(rpoChoice==='give'?1.5:-.3,track??p.ai.routeStart.l);
-    if(track!=null&&rpoChoice===null)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
+    let target=observed?leadEstimate(observed,.12):at(give?1.5:-.3,track??p.ai.routeStart.l);
+    if(track!=null&&beforeExchange)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
     p.dv=seek(p,target,.88,12);
     p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     setIntent(p,'execute assigned run block',observed?'engage observed local threat':'hold assigned landmark');
     W.auditDecision?.('shared_run_block',{player_id:p.id,target_id:d?.id??null,
       track,declared_target:targetSlot??null,source:observed?'delivered_memory':'assignment_landmark'});
-    if(observed)engageBlocker(p,d);
+    if(observed)engageBlocker(p,d,'pass_set',localRunPhase);
   }
 
   function offenseBrain(p, local=null) {
@@ -1730,6 +1732,11 @@ export function simulatePassPlay(options = {}) {
       p.face=Math.atan2(p.dv.y,p.dv.x);
       setIntent(p,rpo?'RPO mesh runner':'handoff mesh runner','approach physical exchange point');
       return;
+    }
+    if(local&&blockingTask(p)&&(designedGive||rpo&&(local.kind==='pocket'||local.kind==='candidate'||local.kind==='unknown'))){
+      // Designed run is known to its own blockers. RPO linemen remain on
+      // their tracks until a local ball cue, not the hidden QB branch.
+      assignedRunBlock(p,designedGive?'give':'mesh');return;
     }
     if(meshPending()&&blockingTask(p)){assignedRunBlock(p);return;}
     const release = cfg.assignments?.offense[p.slot]?.screen_release;
@@ -2138,7 +2145,14 @@ export function simulatePassPlay(options = {}) {
       const f=(e.position.x/YD-cfg.los)*dir;
       let target,fraction=.98;
       if(known.team==='O'&&f<3&&task?.kind==='gap_fit'){
-        target=at(-.8,RUN_GAP_LATERAL[task.gap]*side);fraction=.88;
+        const gap=RUN_GAP_LATERAL[task.gap]*side;
+        const projected=leadEstimate(e,.32),pf=(projected.x/YD-cfg.los)*dir,pl=(projected.y/YD-cfg.ballY)*dir;
+        // Reuse the split front-fit criterion: attack a locally observed
+        // threatening path instead of freezing at a landmark until +3 yd.
+        const threatens=pf>=0||Math.abs(pl-gap)<=1.12;
+        target=threatens?projected:at(p.info.group==='DL'?.45:.85,gap);
+        fraction=threatens?.98:p.info.group==='DL'?.82:.60;
+        W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target});
       }else if(known.team==='O'&&f<3&&task?.kind==='run_support'){
         const l=(e.position.y/YD-cfg.ballY)*dir;
         const outside=Math.sign(p.ai.routeStart.l)||1;
@@ -2150,6 +2164,10 @@ export function simulatePassPlay(options = {}) {
       setIntent(p,'pursue recognized carrier','preserve declared leverage before closing on observed possession');return true;
     }
     if(role==='support'){
+      if(p.team==='O'&&known.team==='O'&&known.slot==='RB'&&blockingTask(p)&&(designedGive||rpo)){
+        W.auditDecision?.('local_assignment_retained',{player_id:p.id,carrier_id:known.candidateId,observed_at_s:known.observedAt,task:cfg.assignments.offense[p.slot]});
+        assignedRunBlock(p,'give');return true;
+      }
       if(p.engaged){
         p.dv=seek(p,{x:p.p.x+(p.team==='O'?dir:-dir)*2*YD,y:p.p.y},.65,8);
         setIntent(p,'maintain local block','continue physical engagement after recognizing teammate possession');return true;
@@ -2442,7 +2460,7 @@ export function simulatePassPlay(options = {}) {
           key_engaged:!!defender.engaged,
           mesh_distance_m:d2(qb,rb)});
         if(rpoChoice==='give'){
-          if(!transferHeldBall(W,qb,rb))throw Error('RPO mesh transfer violated held-ball ownership');
+          if(!transferHeldBall(W,qb,rb,1.28,{syncPose:cfg.localPossessionDispatch}))throw Error('RPO mesh transfer violated held-ball ownership');
           carrier=rb;carrierSince=W.t;
           lastInBounds={x:W.ball.x,y:W.ball.y};
           W.event('handoff',{from:qb.id,to:rb.id,...(rpo?{kind:'rpo_give'}:{kind:'designed_give'})});
