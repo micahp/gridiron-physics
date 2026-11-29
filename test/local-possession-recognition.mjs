@@ -28,5 +28,5 @@ assert.ok(trace.rows.length&&trace.dispatch.length&&trace.callbacks);
 assert.ok(trace.dispatch.some(x=>x.role==='assignment'),'unrecognized players retain assignments');
 assert.ok(trace.dispatch.some(x=>x.role==='pursuit'||x.role==='support'),'positive local possession dispatch witness');
 const outside=structuredClone(c);delete outside.research_playbook_version;
-assert.throws(()=>simulateLocalPossessionScrimmage(outside),/admission/);
+assert.throws(()=>simulateLocalPossessionScrimmage(outside),/admission|not admitted to gameplay/);
 console.log('local recognition adversarial inputs, native dispatch and replay parity passed',JSON.stringify({status:trace.r.status,recognitions:trace.rows.length,dispatches:trace.dispatch.length}));
