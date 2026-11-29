@@ -3,7 +3,7 @@ import {YD} from '../engine/constants.js';
 const $=id=>document.getElementById(id),ui=Object.fromEntries(['action-tab','play-tab','concept','shell-wrap','shell','direction','side','seed','hz-wrap','hz','awr-wrap','awr','tha-wrap','tha','compare','compare-label','run','notice','scenario-title','view','camera-wrap','camera','field','field3d','toggle','step','scrub','speed','time','result','metrics','actor','actor-detail','perception','events','comparison','download'].map(id=>[id,$(id)]));
 const playConcepts=['inside_zone','slant_flat','rpo','play_action','play_action_control','slant_flat_double_primary'];
 const name=s=>String(s).replaceAll('_',' ');
-let mode='action',trace=null,control=null,request=0,playing=false,time=0,last=0,worker=null,renderer=null,renderRecord=null,bounds=null;
+let mode='action',trace=null,control=null,request=0,playing=false,time=0,last=0,worker=null,renderer=null,renderRecord=null,bounds=null,detailKey=null,auditIndex=new Map(),lastEventIndex=-1;
 const show=(id,v)=>ui[id].hidden=!v,fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
 function selectMode(next){
  mode=next;request++;worker?.terminate();worker=null;trace=control=null;playing=false;time=0;ui.run.disabled=false;
@@ -19,19 +19,24 @@ function selectMode(next){
 ui['action-tab'].onclick=()=>selectMode('action');ui['play-tab'].onclick=()=>selectMode('play');
 const frameAt=(tr,t)=>{let lo=0,hi=tr.frames.length-1;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(tr.frames[mid].t<=t+1e-9)lo=mid;else hi=mid-1;}return lo;};
 const end=()=>trace?.frames.at(-1)?.t??0;
+function setText(el,value){if(el.textContent!==value)el.textContent=value;}
 function details(){
- const f=trace.frames[frameAt(trace,time)],p=f.players.find(p=>p.id===ui.actor.value);
- if(p)ui['actor-detail'].textContent=JSON.stringify({slot:p.slot,position_m:p.p,velocity_mps:p.v,heading_rad:p.h,gaze_rad:p.gaze,has_ball:p.hasBall,assignment:p.assignment,decision:p.decision,phase:f.phase,ball:f.ball,hand:f.hand},null,2);
- const rows=(trace.audit??[]).filter(a=>a.t<=time+1e-9&&a.player_id===ui.actor.value);
+ const index=frameAt(trace,time),f=trace.frames[index],key=index+':'+ui.actor.value;
+ setText(ui.toggle,playing?'Pause':time>=end()?'Replay':'Play');
+ if(key===detailKey)return;detailKey=key;
+ const p=f.players.find(p=>p.id===ui.actor.value);
+ if(p)setText(ui['actor-detail'],JSON.stringify({slot:p.slot,position_m:p.p,velocity_mps:p.v,heading_rad:p.h,gaze_rad:p.gaze,has_ball:p.hasBall,assignment:p.assignment,decision:p.decision,phase:f.phase,ball:f.ball,hand:f.hand},null,2));
+ const rows=auditIndex.get(ui.actor.value)??[];
  const types=['qb_progression','qb_pressure_cue','qb_pocket_move','qb_release_ready','local_possession_recognition','local_role_dispatch'];
- const latest=types.flatMap(type=>{const row=rows.findLast(a=>a.type===type);return row?[row]:[];});
- ui.perception.textContent=latest.length?JSON.stringify(latest,null,2):'No delivered decision record at this frame (action fixtures are commanded, not autonomous).';
- ui.time.textContent=fmt(f.t,3)+' s';ui.scrub.value=String(frameAt(trace,time));ui.toggle.textContent=playing?'Pause':time>=end()?'Replay':'Play';
- for(const b of ui.events.children)b.classList.toggle('future',Number(b.dataset.t)>time+1e-9);
+ const latest=types.flatMap(type=>{const row=rows.findLast(a=>a.type===type&&a.t<=f.t+1e-9);return row?[row]:[];});
+ setText(ui.perception,latest.length?JSON.stringify(latest,null,2):'No delivered decision record at this frame (action fixtures are commanded, not autonomous).');
+ setText(ui.time,fmt(f.t,3)+' s');ui.scrub.value=String(index);
+ for(const b of ui.events.children)b.classList.toggle('future',Number(b.dataset.t)>f.t+1e-9);
 }
 function metric(label,value){const box=document.createElement('div');box.className='metric';const small=document.createElement('small'),b=document.createElement('b');small.textContent=label;b.textContent=value;box.append(small,b);return box;}
 function load(data){
- trace=data.primary;control=data.comparison;time=0;playing=false;renderRecord=null;
+ trace=data.primary;control=data.comparison;time=0;playing=false;renderRecord=null;detailKey=null;auditIndex=new Map();
+ for(const row of trace.audit??[]){const rows=auditIndex.get(row.player_id)??[];rows.push(row);auditIndex.set(row.player_id,rows);}
  const pts=trace.frames.flatMap(f=>[...f.players.map(p=>p.p),f.ball]);
  if(control)for(const f of control.frames)pts.push(f.ball,...f.players.map(p=>p.p));
  bounds=pts.reduce((b,p)=>({minX:Math.min(b.minX,p.x/YD-3),maxX:Math.max(b.maxX,p.x/YD+3),minY:Math.min(b.minY,p.y/YD-3),maxY:Math.max(b.maxY,p.y/YD+3)}),{minX:trace.los-3,maxX:trace.los+3,minY:Infinity,maxY:-Infinity});
@@ -121,6 +126,8 @@ ui.toggle.onclick=()=>{if(!trace)return;if(time>=end())time=0;playing=!playing;d
 ui.step.onclick=()=>{if(!trace)return;playing=false;time=trace.frames[Math.min(trace.frames.length-1,frameAt(trace,time)+1)].t;renderer?.clearTrail();draw(0);details();};
 ui.scrub.oninput=()=>{if(!trace)return;playing=false;time=trace.frames[Number(ui.scrub.value)].t;renderer?.clearTrail();draw(0);details();};
 ui.download.onclick=()=>{if(!trace)return;const u=URL.createObjectURL(new Blob([JSON.stringify({trace,control})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=trace.name+'-trace.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
-new ResizeObserver(()=>{renderer?.resize();draw(0);}).observe(ui.field);
+// Observe the fixed stage container, never a live-text element or a canvas
+// whose intrinsic buffer size is itself updated by the renderer.
+let viewSize='';new ResizeObserver(entries=>{const {width,height}=entries[0].contentRect,key=width+':'+height;if(key===viewSize)return;viewSize=key;if(ui.view.value==='3d')renderer?.resize();draw(0);}).observe(document.querySelector('.viewport'));
 function animate(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const wasPlaying=playing;if(trace&&playing){time=Math.min(end(),time+dt*Number(ui.speed.value));if(time>=end())playing=false;details();}if(wasPlaying||ui.view.value==='3d')draw(dt);requestAnimationFrame(animate);}
 selectMode(location.hash==='#play'?'play':'action');requestAnimationFrame(animate);
