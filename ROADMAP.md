@@ -7,6 +7,44 @@
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
+## Current evaluation and delivery decision — 2026-11-30
+
+**Primary product:** a coherent playable football video game with autonomous headless execution. Madden 64 is the immediate gameplay/interaction reference; Madden NFL 2005/06 is a later reference. Better prediction through better underlying football is a research hypothesis, not a substitute for gameplay acceptance. Do not optimize Brier scores by distorting mechanics, force favorable play outcomes, or require NFL-equivalent raw rates. This decision governs the dated priorities below; all legal, causal, replay and accounting gates remain.
+
+### Three independent evaluation categories
+
+| Category | Measures | Interpretation |
+| --- | --- | --- |
+| Game winner prediction | Win-probability Brier/log loss, calibration, winner accuracy, score/margin/total errors, uncertainty, eligible-game coverage | LP evaluates on identical cutoff-valid games against frozen SLC, simple and market baselines. |
+| Player prop prediction | Common-quote Brier/log loss, calibration, player/game/market coverage, workload and conditional stat distributions | LP verifies identity, participation and ratings provenance; use identical quote populations, account for correlated quotes, separate missing output from known zero. |
+| Video game completeness (current engineering priority) | Mechanism correctness, integration, counterplay, balance and playability | Evaluate below. No prediction score can waive a gameplay defect; a prediction regression alone does not invalidate a mechanically correct change. |
+
+| Completeness dimension | Evidence required |
+| --- | --- |
+| Movement | Set stance/snap timing, acceleration, heading, turning, braking and coherent recovery; actual trajectory and mirrored controls. |
+| Spatial physics | Eligible collision, separation, nonpenetration/pileups, field and goal geometry; crowded and no-contact controls. |
+| Ball physics | Snap, handoff, flight, bounce, catch/recovery and continuous possession; ordered facts, reach and negative controls. |
+| Player interactions | Blocking, engagement, shed, tackle, break tackle, assist, contested acquisition and recovery; no phantom contact or incompatible actions. |
+| Individual AI | Role-specific observation, decision, intent, motion, interaction, resolution and recovery; no hidden truth or stale pursuit abandonment. |
+| Collective AI | All-22 coordination, pocket/protection, route spacing, coverage, containment, support and counterplay across actual plays. |
+| Football tactics | Personnel-first legal lineup, formation, executable concept, assignments, man/zone/blitz, situational selection and special teams; verify admission and no silent substitution. |
+| Rules and lifecycle | Ordered physical facts, legal rulings, exact state, downs, clock, score, restart, penalties, OT and independently reconciled box scores. |
+| Game balance | Meaningful success and failure, rating differentiation, pace, opportunity/efficiency tradeoffs and coupled timings; separate live gameplay time, wall time and legal game clock. |
+| Playability | Controls, switching, camera, animation, feedback, readable contact and shared playable/headless outcomes; actual rendered/interactive verification. |
+
+For each dimension, record scope, exact code/config/fixture, status (missing / implemented / component verified / integrated verified / reference quality), blockers, test evidence and next falsifiable question. Unknown is unassessed, not zero. Do not average maturity labels into a purported percentage of Madden parity; critical defects remain blockers. The earlier ~80% estimate is qualitative. Reference quality requires comparable observed gameplay evidence, not merely passing local tests.
+
+### Work order and experiment cadence
+
+1. **P0 interaction correctness:** keep the existing Film Room, role, strict physics and run-contact tests. Resolve snap/posture, direct-snap ownership, penetration/pileups, pursuit, blocking and tackle/recovery defects using the focused protocol below. Inspect perception -> decision -> movement -> interaction -> resolution -> recovery for every relevant role, and then the coordinated all-22 play. Test both eligible and ineligible opportunities; a legitimate missed tackle, incompletion or negative run passes structural acceptance.
+2. **P0 execution integration:** verify shared mechanics on supported ordinary, assigned split, unified and playable paths plus LP's actual bridge/reducer. Do not remove admission guards blindly. Start with Inside Zone, Power O, Slant-Flat, Jet Sweep; unsupported LP concepts are explicit admission probes. Keep exact-placement/frozen references distinct. Repair goal-plane, end-line and fractional-spot blockers from the original failing calls and re-run the original seeds, never silently replace them.
+3. **P1 collective tactics:** reuse the existing playbook (Inside Zone, Power O, Jet Sweep, Pitch, Slant-Flat, Screen, Four Verticals, Play Action, RPO where supported) and man/zone/blitz controls. Audit actual support before enabling calls. Connect Playcaller Matrix through personnel-first selection; no new registry or broad role expansion unless a gap is demonstrated. Use full playbook regression periodically, not every edit.
+4. **P1/P2 balance and playability:** use existing game records to decompose scoring into possessions, snaps, clock debit, drive efficiency, contact, passing, red-zone execution and player utilization. Fix demonstrated causes, not aggregate points or prop probabilities. Evaluate reference pace and compensations without adding acceleration mechanisms by default. Actual visual/control checks at the affected boundary.
+5. **Parallel reference-game research (not a blocker):** reuse the existing Windows BizHawk Madden 64 runner and archive; expand to historical matchup selection, roster identity and verified game/player counters. Start Madden 64, then Madden '95, Madden 2000 and Madden 2005/06 as resources warrant. Whether mid-2000s Madden first achieved useful predictive realism is untested. LP owns the [benchmark and scoring protocol](https://github.com/micahp/legendarypicks/blob/v1-complete/docs/research/V1-COMPLETE-DESIGN.md#three-category-evaluation-and-historical-benchmark--2026-11-30). No new emulator prerequisite for repairing known defects.
+6. **Periodic independent scoring:** freeze checkpoints and report the three categories side by side. Use the same historical matchup/input cohort for engine comparisons and the same current games/quotes for SLC comparisons; report failures, coverage, uncertainty and compute. No new statistical variant or large batch merely to improve the leaderboard. A forecast superiority claim requires held-out evidence, not repeated seeds of ten games.
+
+Milestones: A = coherent Madden 64-level gameplay (independent completeness assessment); B = measure predictive performance relative to Madden 64 (winner and props separately, no assumed superiority); C = investigate Madden 2005/06-level fidelity and predictive performance. A and B may run in parallel. Do not advance fidelity targets solely on the basis of Brier.
+
 ## P0 physical correctness — 2026-11-30
 
 [Film Room snap, contact and pose repair evidence](docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md). Mandatory known-defect gates: `npm run test:physics` (also `test:physics:strict`); deliberately red until remaining historical and visual correctness defects are resolved. `test:physics:focused` is a smoke test only, not acceptance. `test:physics:roles` adds a fixed prospective all-22 snap-to-whistle role regression in split and unified execution; run independently alongside historical and renderer suites. No shared-engine promotion until prospective runtime and visual verification. Investigate pile-up projection, direct-snap handling, foot/mesh contact and existing historical spot mismatch before more gameplay features.
