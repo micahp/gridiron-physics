@@ -4,6 +4,7 @@ on:
     branches: [research/football-headless-regression-2026-11-29]
     paths:
       - '.github/workflows/football-qb-action-integration.yml'
+      - 'scripts/football-qb-action-integration.mjs'
   workflow_dispatch:
 permissions:
   contents: read

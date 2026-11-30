@@ -79,7 +79,7 @@ for(const entry of calls){const {call,...keys}=entry;
  if(actionExpected){
   if(throws.length!==actionReleases.length)problems.push('action_release_count');
   for(const release of actionReleases){
-   const i=events.indexOf(release),launch=events[i-1];
+   const i=events.indexOf(release),launch=events.slice(0,i).findLast(e=>e.type==='throw'||e.type==='throw_away');
    const prior=actionIntents.filter(e=>e.t<release.t).at(-1);
    const prep=events.slice(0,i).filter(e=>e.type==='qb_action_prepared').at(-1);
    if(!prior||!prep||prep.t<prior.t||prep.t>=release.t||!launch||!['throw','throw_away'].includes(launch.type)||launch.t!==release.t)problems.push('action_order');
