@@ -160,16 +160,24 @@ export function simulateFrozenUnifiedScrimmage(input){
   return executeUnified(validatePlayInput(input),false);
 }
 
-function executeUnified(call,localPossessionDispatch=true) {
+// Explicit research arm; never selected by ordinary play routing.
+export function simulatePhysicalActionScrimmage(input){
+  const call=validatePlayInput(input),reason=unifiedResearchAdmission(call);
+  if(reason!==null)throw new RangeError('physical action research admission: '+reason);
+  return executeUnified(call,true,true);
+}
+
+function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false) {
   if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
       (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
       (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
     throw new RangeError('unified experiment accepts assigned inside zone or assigned quick pass/RPO only');
   // Reuse the contract-slot scenario conversion, never dispatch to run loop.
   const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
-  const execution=simulatePassPlay({...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch});
+  const execution=simulatePassPlay({...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction});
   const record=toResultRecord(call,execution);
   record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
+  if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
   record.diagnostics.reconciliation=reconcileResult(record);
   return record;
 }

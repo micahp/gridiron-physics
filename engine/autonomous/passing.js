@@ -102,7 +102,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction',
 ]);
 
 function validateConfig(input) {
@@ -135,6 +135,7 @@ function validateConfig(input) {
     physicsHz: input.physicsHz ?? 120,
     unifiedScrimmage: input.unifiedScrimmage ?? false,
     localPossessionDispatch: input.localPossessionDispatch ?? (input.unifiedScrimmage===true),
+    qbPhysicalAction: input.qbPhysicalAction ?? false,
     snapType: input.snapType ?? 'shotgun',
   };
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
@@ -143,6 +144,7 @@ function validateConfig(input) {
   if (!['slant_flat', 'assigned'].includes(cfg.concept)) throw new RangeError(`unsupported passing concept: ${cfg.concept}`);
   if ((cfg.concept === 'assigned') !== (cfg.assignments != null)) throw new RangeError('assigned concept requires assignments');
   if(typeof cfg.localPossessionDispatch!=='boolean'||cfg.localPossessionDispatch&&!cfg.unifiedScrimmage)throw new RangeError('local possession dispatch requires unified research');
+  if(typeof cfg.qbPhysicalAction!=='boolean'||cfg.qbPhysicalAction&&!cfg.localPossessionDispatch)throw new RangeError('physical QB action requires explicit local unified research');
   const designedGive=cfg.unifiedScrimmage&&cfg.assignments?.offense.QB.action==='handoff';
   if(cfg.unifiedScrimmage&&(!cfg.assignments||!cfg.legalAlignment||!cfg.exactLegalPlacement||
       cfg.playerEvaluationMode!=='shared_snapshot'||cfg.formation!=='singleback_11'||
@@ -462,7 +464,7 @@ export function simulatePassPlay(options = {}) {
   // Candidate only: admitted local unified scrimmage. The ordinary and
   // frozen v0 executors retain their original release path.
   let qbAction=null, qbActionIntent=null, qbActionContact=false;
-  if(cfg.localPossessionDispatch)W.deferHeldBallPose=b=>!!qbAction&&b.holder===qb&&!qb.down&&!terminal&&!carrier;
+  if(cfg.qbPhysicalAction)W.deferHeldBallPose=b=>!!qbAction&&b.holder===qb&&!qb.down&&!terminal&&!carrier;
   const pendingSackCandidates = new Set();
   const pendingBlockRequests = new Map();
   const pendingShedRequests = new Map();
@@ -964,10 +966,12 @@ export function simulatePassPlay(options = {}) {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
     if(qbAction)return;
-    if(!cfg.localPossessionDispatch&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
+    if(!cfg.qbPhysicalAction&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
-    // A three-step drop from the gun takes about 0.8 s before the first read is live.
-    if (!cfg.localPossessionDispatch && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
+    // Restore the measured timed control for the baseline. This is an authored
+    // game-action window, not an NFL timing target. The explicit physical arm
+    // retains its earlier readiness semantics for comparison.
+    if (!cfg.qbPhysicalAction && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
     const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
@@ -1023,11 +1027,11 @@ export function simulatePassPlay(options = {}) {
         // transition until every player has observed the same held-ball snapshot.
         // Freeze the selected observed target; do not draw throwing error
         // or mutate ball ownership until the physical action releases.
-        const prepared = cfg.localPossessionDispatch?{best}:preparePassLaunch(best);
+        const prepared = cfg.qbPhysicalAction?{best}:preparePassLaunch(best);
         if(!prepared){setIntent(qb,'hold ball','no legal forward release direction in this attempt');return;}
         if(cfg.localPossessionDispatch)W.auditDecision?.('qb_release_ready',{player_id:qb.id,target_id:best.receiver.id,elapsed_s:elapsed,observed_at_s:best.observedAt,geometry:best.releaseGeometry,fake_at_s:qb.ai.playActionFakeAt??null});
         if (sharedSnapshot) pendingPass = prepared;
-        else if(cfg.localPossessionDispatch)startQbAction({best});
+        else if(cfg.qbPhysicalAction)startQbAction({best});
         else launchPass(prepared);
         return;
       }
@@ -1120,7 +1124,7 @@ export function simulatePassPlay(options = {}) {
     const aim=intent.best?.aim??legalThrowawayTarget();
     if(!aim)return;
     qbActionIntent=intent;
-    qbAction=createQbThrowAction(qb,{...aim,z:intent.best?1.5:.2},{los:cfg.los*YD,direction:dir});
+    qbAction=createQbThrowAction(qb,{...aim,z:intent.best?1.5:.2},{kind:intent.best?'throw':'throwaway',los:cfg.los*YD,direction:dir});
     W.event('qb_action_intent',{player_id:qb.id,target_id:intent.best?.receiver.id??null,
       kind:intent.best?'throw':'throwaway',aim:qbAction.aim});
   }
@@ -2419,7 +2423,7 @@ export function simulatePassPlay(options = {}) {
       pendingThrowaway = false;
       return;
     }
-    if(cfg.localPossessionDispatch){
+    if(cfg.qbPhysicalAction){
       if(pendingPass)startQbAction(pendingPass);
       else if(pendingThrowaway)startQbAction({throwaway:true});
     }else{
@@ -2680,7 +2684,7 @@ export function simulatePassPlay(options = {}) {
     const qbBallBefore={x:W.ball.x,y:W.ball.y,z:W.ball.z},qbStepBefore=W.t;
     qbActionContact=false;
     W.step(physicsDt, tickBrains, resolveTickActions);
-    if(cfg.localPossessionDispatch&&!terminal)advanceLiveQbAction(qbBallBefore,W.t-qbStepBefore);
+    if(cfg.qbPhysicalAction&&!terminal)advanceLiveQbAction(qbBallBefore,W.t-qbStepBefore);
     if(!terminal){
       const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);
       if(snapResolution==='received')received=true;

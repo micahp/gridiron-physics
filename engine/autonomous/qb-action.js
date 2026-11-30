@@ -21,7 +21,7 @@ export function releaseFeasibility(player,ball,aim,{los,direction}){
   behind_line:(player.p.x-los)*direction<0,forward:(aim.x-ball.x)*direction>0,facing};
 }
 export function createQbThrowAction(player,aim,{kind='throw',los,direction}){
- if(!['throw','pump_fake'].includes(kind)||![aim.x,aim.y,los].every(Number.isFinite)||![1,-1].includes(direction))throw new TypeError('invalid QB action');
+ if(!['throw','throwaway','pump_fake'].includes(kind)||![aim.x,aim.y,los].every(Number.isFinite)||![1,-1].includes(direction))throw new TypeError('invalid QB action');
  return {kind,aim:{...aim,z:aim.z??1.5},los,direction,phase:'prepare',hand:chest(player),distance_m:0,released:false,cancel_reason:null};
 }
 function approach(action,target,speed,dt){

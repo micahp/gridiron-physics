@@ -8,7 +8,7 @@ import {AERO,solveLaunch} from '../ball.js';
 import {snapChestAnchor,snapStepBefore,resolvePhysicalSnap,transferHeldBall} from './scrimmage-mechanics.js';
 import {createQbThrowAction,advanceQbThrowAction,QB_ACTION_PROXY} from './qb-action.js';
 const assert={ok:(v,message='invalid fixture')=>{if(!v)throw Error(message);}};
-export const CASES=['shotgun_snap','under_center_snap','missed_snap','dropback','set_hitch','pocket_slide','instant_throw','prepared_throw','moving_throw','pump_fake','contact_abort','contact_after_release','handoff','play_action_mesh','scramble','slide_proxy'];
+export const CASES=['shotgun_snap','under_center_snap','missed_snap','dropback','set_hitch','pocket_slide','instant_throw','prepared_throw','prepared_throwaway','moving_throw','pump_fake','contact_abort','contact_after_release','handoff','play_action_mesh','scramble','slide_proxy'];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const seek=(p,target,f=.8)=>{const dx=target.x-p.p.x,dy=target.y-p.p.y,d=Math.hypot(dx,dy);const v=Math.min(p.vmax*f,Math.sqrt(18*d));return d<.04?{x:0,y:0}:{x:dx*v/d,y:dy*v/d};};
 export function runActionLab(name,{hz=120,dir=1,side=1,seed=10000}={}){
@@ -39,8 +39,8 @@ export function runActionLab(name,{hz=120,dir=1,side=1,seed=10000}={}){
  if(name==='dropback'||name==='set_hitch')target=at(-7.6,0);
  if(name==='pocket_slide')target=at(-5,side*2);
  if(name==='scramble')target=at(5,side*2);
- if(['prepared_throw','moving_throw','pump_fake','contact_abort','contact_after_release'].includes(name)){
-  action=createQbThrowAction(qb,{...at(12,side*5),z:1.5},{kind:name==='pump_fake'?'pump_fake':'throw',los,direction:dir});
+ if(['prepared_throw','prepared_throwaway','moving_throw','pump_fake','contact_abort','contact_after_release'].includes(name)){
+  action=createQbThrowAction(qb,{...at(12,side*5),z:1.5},{kind:name==='pump_fake'?'pump_fake':name==='prepared_throwaway'?'throwaway':'throw',los,direction:dir});
   W.event('qb_action_intent',{kind:action.kind,target:action.aim});
  }
  if(name==='instant_throw'){
@@ -104,7 +104,7 @@ export function runActionLab(name,{hz=120,dir=1,side=1,seed=10000}={}){
  if(name==='pump_fake'&&(W.ball.holder!==qb||launch||!W.events.some(e=>e.type==='qb_pump_fake')))errors.push('pump fake control');
  if(name==='contact_abort'&&(!abort||launch||action.phase!=='cancelled'||!W.events.some(e=>e.type==='qb_action_interrupt'&&e.reason==='opposing_contact')))errors.push('interrupt failed');
  if(name==='contact_after_release'&&(!launch||contactTime==null||contactTime<launch.t-1e-8||W.events.some(e=>e.type==='qb_action_interrupt')))errors.push('late contact incorrectly changed release');
- if(['instant_throw','prepared_throw','moving_throw','contact_after_release'].includes(name)&&(!launch||!flightEnd||flightEnd.error_m>.6))errors.push('flight witness');
+ if(['instant_throw','prepared_throw','prepared_throwaway','moving_throw','contact_after_release'].includes(name)&&(!launch||!flightEnd||flightEnd.error_m>.6))errors.push('flight witness');
  if(name==='moving_throw'&&!(launch?.body_speed_mps>1))errors.push('moving release');
  if(action&&maxHandStep>QB_ACTION_PROXY.extension_mps*dt+1e-8)errors.push('hand speed cap');
  if(name==='scramble'&&!W.events.some(e=>e.type==='scramble_crossed_los'))errors.push('scramble crossing');

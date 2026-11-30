@@ -1086,7 +1086,9 @@ export function simulateInsideZone(options = {}) {
       const isDeep = support ? support === 'deep' : p.slot === 'FS';
       const isOutside = support ? support === 'corner' : p.slot === 'LCB' || p.slot === 'RCB';
       const assignedWR = p.ai.coveredWR;
-      const supportSeen=cfg.assignments?observedFrontRunner(p):null;
+      // A shell already sampled this actor in this callback. Do not advance its
+      // gaze twice or overwrite the first delivered result.
+      const supportSeen=cfg.assignments?(assignedFit||shell?seen:observedFrontRunner(p)):null;
       if(!cfg.assignments){
       const visibleRunCue = W.ball.state === 'held' && W.ball.holder === rb && rb.hasBall
         && (rb.speed / YD > 0.35 || offense.some((q) => q.info.group === 'OL' && fOf(q) > 0.05 && q.speed / YD > 0.45));
@@ -1109,7 +1111,8 @@ export function simulateInsideZone(options = {}) {
         scanForObservation(p);
         // Search from own heading instead of reverting to a receiver that
         // is no longer the responsibility after a recognized run.
-        p.ai.runGaze=p.h+.4;
+        // observedFrontRunner owns gaze toward the last delivered landmark;
+        // do not overwrite that independent gaze with body heading here.
         setIntent(p,'reacquire runner','search for the last observed carrier');
         return;
       }
