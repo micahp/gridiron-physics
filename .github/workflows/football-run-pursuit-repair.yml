@@ -17,10 +17,12 @@ jobs:
         include:
           - arm: baseline
             engine: b5cd378b46b999938cad886d3206f5b9af41ee79
-          - arm: landmark
-            engine: 9656bebc1bb4c907dc3f65deae00ee9b53948bb4
+          - arm: support-range
+            engine: a64d1248cf4d89179f14f483dc994de075f1d8ee
           - arm: intercept
-            engine: 91400e04ae27aab523a5dadacd6febe39a7bff16
+            engine: a596384fefaeffd569b862d9daaedec226780dfd
+          - arm: combined
+            engine: 638f67e5fa78a8af3662a6e1b985d124aacacb2a
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,7 +59,7 @@ jobs:
           def load(arm):
               p=pathlib.Path('evidence')/('run-pursuit-'+arm)/'attempts.jsonl'
               return {r['id']:r for r in map(json.loads,p.read_text().splitlines())}
-          arms={a:load(a) for a in ('baseline','landmark','intercept')}
+          arms={a:load(a) for a in ('baseline','support-range','intercept','combined')}
           base=arms['baseline']
           report={}
           for arm,rows in arms.items():
