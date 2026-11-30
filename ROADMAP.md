@@ -7,6 +7,20 @@
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
+## At a glance — current status and next assignments (2026-11-30)
+
+![Gridiron Physics capability map: scoped demonstrated, partial, known-defect and unverified capabilities grouped into physical engine, football intelligence, full-game simulation and video game quality.](docs/diagrams/roadmap-capability-map.svg)
+
+**Latest frozen V1 Complete checkpoint:** winner Brier **0.1824** (best of seven models, ten actual matchups); props **0.461** (different quote cohort, not a paired comparison); **973/1,000** valid simulations. Madden 64/'95 Brier and gameplay parity are unmeasured. [Grading report](https://github.com/micahp/legendarypicks/blob/1cdd7f39/docs/reports/slc-family-v1-complete-100-2026-11-29.md) · [Benchmark protocol](https://github.com/micahp/legendarypicks/blob/4012b2c2ca79335adc289da774340510d3234146/docs/research/V1-COMPLETE-DESIGN.md#three-category-evaluation-and-historical-benchmark--2026-11-30).
+
+Capability statuses are the provisional 2026-11-30 assessment, not a new exhaustive source/runtime audit. Demonstrated means scoped capability exists, not fully verified end-to-end. Known defects take precedence over successful component demonstrations. See [Film Room correctness evidence](docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md), [evaluation methodology](docs/research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md) and the active priorities below.
+
+![Next agent assignments: desktop Madden research, slow-host Gridiron Physics repairs, fast-host Legendary Picks integration and grading, with ChatGPT cross-repository review.](docs/diagrams/roadmap-agent-assignments.svg)
+
+**Handoff:** Gridiron interaction fixes and LP integration converge at the next integrated gameplay checkpoint; the desktop benchmark runs independently. Host assignments are proposed, not a live utilization report. No new simulation launch, production repin or fast-host approval is implied. Once focused repairs, actual bridge verification and failed-seed replays are complete, consider the matched 10-matchup × 10-seed regression before a larger batch. Report all three evaluation categories independently.
+
+**Maintenance:** Update these two editable SVGs in place when a documented capability changes status, an agent's next task changes or a new checkpoint supersedes this one. Cite exact evidence, note blocked and unverified paths, preserve earlier evidence in research reports, and never assign a percentage of parity from these labels. Keep this section short and at the top; the detailed specifications and history remain below.
+
 ## Current evaluation and delivery decision — 2026-11-30
 
 **Primary product:** a coherent playable football video game with autonomous headless execution. Madden 64 is the immediate gameplay/interaction reference; Madden NFL 2005/06 is a later reference. Better prediction through better underlying football is a research hypothesis, not a substitute for gameplay acceptance. Do not optimize Brier scores by distorting mechanics, force favorable play outcomes, or require NFL-equivalent raw rates. This decision governs the dated priorities below; all legal, causal, replay and accounting gates remain.
