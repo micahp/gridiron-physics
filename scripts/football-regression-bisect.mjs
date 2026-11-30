@@ -55,11 +55,16 @@ const rows=[];const module=await imp(root,'engine/autonomous/simulator.js');cons
 const traces=new Map();
 for(const entry of calls){const {call,...keys}=entry;
  if(keys.panel==='research'&&!native){rows.push({...keys,call_sha256:sha(call),status:'unsupported',problems:['unified_not_available']});continue;}const original=World.prototype.step;const originalWrap=World.prototype.wrap,originalEngage=World.prototype.engage;
- let ticks=0,callbacks=0,badTicks=0,nonfinite=0,multipleHolders=0,maxStep=0,contacts=[],worlds=new Set(),actorSamples={},prior=new Map(),trace=[],tickHashes=[],firstEvents=[];
+ let ticks=0,callbacks=0,badTicks=0,terminalPartialTicks=0,nonfinite=0,multipleHolders=0,maxStep=0,contacts=[],worlds=new Set(),actorSamples={},prior=new Map(),trace=[],tickHashes=[],firstEvents=[];
  const t0=performance.now();
- World.prototype.step=function(dt,brain,after){worlds.add(this);const seen=[];
+ World.prototype.step=function(dt,brain,after){worlds.add(this);const seen=[],endedBefore=!!this.livePlayEnded,eventStart=this.events.length,timeBefore=this.t;
  const r=original.call(this,dt,p=>{seen.push(p.id);brain(p);},after);ticks++;callbacks+=seen.length;
- if(seen.length!==22||new Set(seen).size!==22)badTicks++;
+ const expected=this.players.map(p=>p.id);
+ const distinct=new Set(seen).size===seen.length&&seen.every(id=>expected.includes(id));
+ const legalTerminal=!endedBefore&&this.livePlayEnded===true&&this.t===timeBefore&&
+   this.events.slice(eventStart).filter(e=>e.type==='whistle').length===1&&this.events.at(-1)?.type==='whistle';
+ if(endedBefore||!distinct||expected.length!==22||new Set(expected).size!==22||seen.length!==22&&!legalTerminal)badTicks++;
+ else if(seen.length!==22)terminalPartialTicks++;
  let holders=0;for(const p of this.players){const v=[p.p.x,p.p.y,p.v.x,p.v.y,p.h];if(!v.every(Number.isFinite))nonfinite++;holders+=Number(!!p.hasBall);const prev=prior.get(p.id);if(prev)maxStep=Math.max(maxStep,Math.hypot(p.p.x-prev[0],p.p.y-prev[1]));prior.set(p.id,v);const a=actorSamples[p.id]??={ticks:0,desired_nonfinite:0,modes:{},distance_m:0};a.ticks++;if(![p.dv.x,p.dv.y].every(Number.isFinite))a.desired_nonfinite++;a.modes[p.mode??'unknown']=(a.modes[p.mode??'unknown']??0)+1;if(prev)a.distance_m+=Math.hypot(p.p.x-prev[0],p.p.y-prev[1]);}
  if(holders>1)multipleHolders++;
  tickHashes.push(sha({players:this.players.map(p=>[p.id,p.p.x,p.p.y,p.v.x,p.v.y,p.h,p.mode,!!p.hasBall,p.dv.x,p.dv.y]),ball:[this.ball.x,this.ball.y,this.ball.z,this.ball.state,this.ball.holder?.id??null]}));
@@ -77,12 +82,12 @@ for(const entry of calls){const {call,...keys}=entry;
  try{const second=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));deterministic=sha(replay)===sha({status:second.status,result:second.result??null,events:second.events??[],failure:second.failure??null});}catch{}
  if(!deterministic)problems.push('replay_mismatch');
  const phases=Object.fromEntries(['snap','snap_receive','handoff','throw','throw_away','catch','interception','tackle','whistle','rpo_read'].map(t=>[t,events.find(e=>e.type===t)?.t??null]));
- const row={...keys,status:record?.status??'exception',kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
+ const row={...keys,status:record?.status??'exception',kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,terminalPartialTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
  rows.push(row);appendFileSync(join(dest,'attempts.jsonl'),JSON.stringify(row)+'\n');
  if(problems.length||keys.seed===manifest.seeds[0])save('fixture-'+keys.id.replaceAll(':','_')+'.json',{call,row,contacts,events,trace});
 }
 const metrics=rs=>{const supported=rs.filter(r=>r.status!=='unsupported'),valid=supported.filter(r=>!r.problems.length);return {attempts:rs.length,supported:supported.length,clean:valid.length,mean_yards:valid.length?valid.reduce((s,r)=>s+(r.result?.yards_gained??0),0)/valid.length:null,catches:valid.filter(r=>r.event_counts.catch).length,positive:valid.filter(r=>r.result?.yards_gained>0).length,mean_contacts:valid.length?valid.reduce((s,r)=>s+r.contact_count,0)/valid.length:null,problems:Object.fromEntries([...new Set(supported.flatMap(r=>r.problems))].map(p=>[p,supported.filter(r=>r.problems.includes(p)).length]))}};
-const summary={...manifest,panels:Object.fromEntries(['ordinary','research'].map(panel=>[panel,Object.fromEntries([...new Set(rows.filter(r=>r.panel===panel).map(r=>r.concept))].map(c=>[c,metrics(rows.filter(r=>r.panel===panel&&r.concept===c))]))]))};
+const summary={...manifest,terminal_partial_ticks:rows.reduce((s,r)=>s+(r.terminalPartialTicks??0),0),panels:Object.fromEntries(['ordinary','research'].map(panel=>[panel,Object.fromEntries([...new Set(rows.filter(r=>r.panel===panel).map(r=>r.concept))].map(c=>[c,metrics(rows.filter(r=>r.panel===panel&&r.concept===c))]))]))};
 save('bisect-summary.json',summary);
 save('bisect-rows.json',rows.map(({actor_samples,...r})=>r));
 console.log(JSON.stringify(summary));

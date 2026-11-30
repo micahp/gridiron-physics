@@ -669,7 +669,13 @@ export function simulateInsideZone(options = {}) {
       }
     }else{
       if(carrier!==rb||W.ball.holder!==rb||!rb.hasBall)return null;
-      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay});
+      // Research repair: independent gaze toward the known mesh, then the
+      // last delivered observation. Never use the live runner position to aim.
+      const look=p.ai.lastRunObservation?.position??at(-2.5,0);
+      const heading=Math.atan2(look.y-p.p.y,look.x-p.p.x);
+      p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
+      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
+      if(seen)p.ai.lastRunObservation=seen;
     }
     if(seen&&!p.ai.runRecognized){
       p.ai.runRecognized=true;
@@ -1099,7 +1105,7 @@ export function simulateInsideZone(options = {}) {
 
       }
       W.auditDecision?.('run_support_observation',{player_id:p.id,estimate:supportSeen,source:cfg.assignments?'memory':'legacy'});
-      if(cfg.legalAlignment&&p.ai.runRecognized&&!supportSeen){
+      if(cfg.assignments&&p.ai.runRecognized&&!supportSeen){
         scanForObservation(p);
         // Search from own heading instead of reverting to a receiver that
         // is no longer the responsibility after a recognized run.
