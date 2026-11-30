@@ -9,7 +9,7 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -389,11 +389,15 @@ export function simulateInsideZone(options = {}) {
     return { x: dx / d * speed, y: dy / d * speed };
   };
   const lead = (p, q, scale = 0.32) => ({ x: q.p.x + q.v.x * scale, y: q.p.y + q.v.y * scale });
+  // Preserve frozen ordinary/unassigned behavior. The viewer's exact assigned
+  // split-run path owns this candidate until cross-executor integration.
+  const repairedContact=!!(cfg.legalAlignment&&cfg.assignments);
   const blockRows = [];
   const activeBlock = new Map();
   const originalEngage = W.engage.bind(W);
   const originalDisengage = W.disengage.bind(W);
   W.engage = (a, b, options = {}) => {
+    if(repairedContact&&W.wraps.some(w=>[w.tackler,w.carrier].includes(a)||[w.tackler,w.carrier].includes(b)))return;
     if (sharedSnapshot && collectingBrains) { pendingEngagements.push({ a, b, options }); return; }
     const existing=b.engaged;
     const added=originalEngage(a, b, options);
@@ -494,7 +498,7 @@ export function simulateInsideZone(options = {}) {
     let o = 0;
     for (const p of W.players) {
       f[o++] = p.p.x / YD; f[o++] = p.p.y / YD; f[o++] = p.h;
-      f[o++] = p.speed; f[o++] = p.down ? POSE.DOWN : p.pose; f[o++] = p.hasBall ? 1 : 0;
+      f[o++] = p.speed; f[o++] = p.down ? POSE.DOWN : repairedContact&&p.stumble>0&&p.pose!==POSE.WRAP?POSE.STUMBLE:p.pose; f[o++] = p.hasBall ? 1 : 0;
       samples.get(p.id).push({
         t: W.t, x: p.p.x / YD, y: p.p.y / YD, vx: p.v.x / YD, vy: p.v.y / YD,
         heading: p.h, speed: p.speed / YD, hasBall: p.hasBall,
@@ -816,21 +820,32 @@ export function simulateInsideZone(options = {}) {
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
 
-  function startTackle(d, contactSource = 'body') {
-    if (terminal || tackle || !carrier || d.team === carrier.team || d.engaged) return;
+  function startTackle(d, contactSource = 'body', contactFact = null) {
+    if (terminal || !carrier || d.team === carrier.team || d.engaged || d.down || (repairedContact&&d.stumble>1e-9) || (d.ai.missUntil??0)>W.t) return;
+    if(tackle){
+      if(!repairedContact||tackle.carrier!==carrier||tackle.tackler===d||tackle.assists.includes(d)||tackle.assists.length>=1)return;
+      tackle.assists.push(d);
+      W.wrap(d,carrier,{fall:0.48,keepCarrier:0.22,assist:{primary_id:tackle.tackler.id,source:contactSource,distance_meters:d2(d,carrier)}});
+      d.mode='tackling';d.pose=POSE.WRAP;
+      setIntent(d,'assist tackle','join existing wrap through physical contact');
+      return;
+    }
     W.event('tackle_contact', {
       defender_id: d.id, carrier_id: carrier.id, source: contactSource,
       distance_meters: d2(d, carrier),
     });
-    const closing = Math.hypot(d.v.x - carrier.v.x, d.v.y - carrier.v.y) / YD;
+    const kinematics=tackleContactKinematics(d,carrier,repairedContact?contactFact:null);
+    const closing = kinematics.relative_mps / YD;
     const tak = d.R.TAK ?? 60;
     const btk = Math.max(carrier.R.BTK ?? 55, carrier.R.ELU ?? 55);
     const strength = (d.R.STR ?? 55) - (carrier.R.STR ?? 55);
     if (attemptForcedFumble(d, carrier, closing)) return;
     const finish = clamp(0.43 + (tak - btk) * 0.006 + strength * 0.0015 + closing * 0.027, 0.08, 0.92);
     d.ai.lastTackleAttempt = W.t;
-    if (rand() < finish) {
-      tackle = { tackler: d, carrier, t0: W.t };
+    const draw=rand();
+    W.auditDecision?.('run_tackle_draw',{player_id:d.id,carrier_id:carrier.id,source:contactSource,...kinematics,chance:finish,draw,success:draw<finish});
+    if (draw < finish) {
+      tackle = { tackler: d, carrier, t0: W.t, assists:[] };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
       W.wrap(d, carrier, { fall: 0.48, keepCarrier: 0.22 });
@@ -838,29 +853,29 @@ export function simulateInsideZone(options = {}) {
       setIntent(carrier, 'protect football', 'fight through contact and keep forward progress');
     } else {
       d.stumble = 0.24;
-      d.ai.missUntil = W.t + 1.0;
+      d.ai.missUntil = W.t + (repairedContact?d.stumble:1.0);
       carrier.stumble = 0.10;
       W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, closing_speed: closing });
       setIntent(d, 'recover pursuit angle', 'regain balance after the carrier escaped contact');
     }
   }
 
-  W.onTouch = (a, b) => {
+  W.onTouch = (a, b, contactFact) => {
     if(!handed&&W.ball.holder===qb&&(a===qb||b===qb)&&
        (cfg.runConcept!=='inside_zone'||Object.values(cfg.assignments??{}).some(t=>t.pre_snap))){
       const d=a===qb?b:a;
       if(d.team==='D'&&!d.down&&!d.engaged&&!tackle&&(d.ai.missUntil??0)<=W.t){
         W.event('pre_exchange_pressure_contact',{defender_id:d.id,quarterback_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}});
         carrier=qb;carrierSince=W.t;lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
-        startTackle(d);
+        startTackle(d,'body',contactFact);
         // A broken tackle does not itself cancel a still-possible exchange.
         if(!tackle&&!fumble){carrier=null;maxForward=null;}
         return;
       }
     }
-    if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
+    if (!carrier || terminal || (a !== carrier && b !== carrier)) return;
     const d = a === carrier ? b : a;
-    if (d.team !== carrier.team && !d.down && !d.engaged && (d.ai.missUntil ?? 0) <= W.t) startTackle(d);
+    if (d.team !== carrier.team && !d.down && !d.engaged && (d.ai.missUntil ?? 0) <= W.t) startTackle(d,'body',contactFact);
   };
 
   function rbBrain(p) {
@@ -1235,7 +1250,7 @@ export function simulateInsideZone(options = {}) {
       }
       let target=at(targetF,targetL);
       if(cfg.assignments&&supportSeen){
-        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
+        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction,allowEarly:cfg.legalAlignment});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }
@@ -1256,7 +1271,7 @@ export function simulateInsideZone(options = {}) {
     }
     if (physicalReason === 'tackle' && tackle) {
       carrier.down = true; carrier.pose = POSE.DOWN; carrier.downT = W.t;
-      tackle.tackler.down = true; tackle.tackler.pose = POSE.DOWN; tackle.tackler.downT = W.t;
+      for(const defender of [tackle.tackler,...tackle.assists]){defender.down=true;defender.pose=POSE.DOWN;defender.downT=W.t;}
     }
     for (const engagement of [...W.engagements]) W.disengage(engagement);
     if (W.ball.holder) W.ball.holder = null;
@@ -1395,6 +1410,9 @@ export function simulateInsideZone(options = {}) {
     W.step(DT, (p) => {
       collectingBrains = true;
       try {
+        if(repairedContact&&tackle&&(p===tackle.tackler||tackle.assists.includes(p)||p===tackle.carrier)){
+          p.dv={...p.v};p.pose=POSE.WRAP;return;
+        }
         if (cfg.assignments) {
           if (p.down) { p.dv = { x: 0, y: 0 }; return; }
           const phase = `${snapped}:${handed}:${W.ball.state}:${carrier?.id ?? ''}:${!!fumble}:${!!fumbleRecovery}:${!!tackle}`;
@@ -1518,14 +1536,14 @@ export function simulateInsideZone(options = {}) {
     }
     if(!terminal)recoverFumble();
     trackForwardProgress();
-    if (!terminal && !tackle && carrier) {
+    if (!terminal && (!tackle||repairedContact) && carrier) {
       for (const tackler of W.players) {
         if (!carrier) break;
         if (tackler.team === carrier.team || tackler.down || tackler.engaged
             || (tackler.ai.missUntil ?? 0) > W.t) continue;
         if (d2(tackler, carrier) <= tackler.r + carrier.r + ARM_TACKLE_REACH) {
           startTackle(tackler, 'arm_reach');
-          if (tackle) break;
+          if (tackle&&(!repairedContact||tackle.assists.length)) break;
         }
       }
     }

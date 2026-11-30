@@ -1,5 +1,5 @@
 // Historical replay pose sampling. No renderer state, random phase, or wall-clock time.
-const POSE = { STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9, WRAP: 10, KNEEL: 11 };
+const POSE = { STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9, WRAP: 10, KNEEL: 11, STUMBLE: 13 };
 function target(pose, speed, phase, carrying) {
   const swing = Math.min(0.95, speed * 0.11);
   let lean = Math.min(0.38, speed * 0.04);
@@ -17,6 +17,10 @@ function target(pose, speed, phase, carrying) {
       legA = [0.5 + Math.sin(phase) * 0.25, -0.2 - Math.sin(phase) * 0.25]; kneeB = [0.7, 0.5]; break;
     case POSE.WRAP:
       lean = 0.85; crouch = 0.15; armF = [1.5, 1.5]; armOut = -0.15; break;
+    case POSE.STUMBLE:
+      // A bounded recovery pose driven by the actual contact recovery state.
+      lean = 0.58; crouch = 0.16; armOut = 0.58; armF = [0.65, 0.9];
+      legA = [0.42, -0.18]; kneeB = [0.8, 0.52]; break;
     case POSE.DOWN:
       lieT = Math.PI / 2; armF = [2.6, 2.4]; legA = [0.1, -0.1]; kneeB = [0.2, 0.2]; break;
     case POSE.THROW:

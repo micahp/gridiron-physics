@@ -69,9 +69,9 @@ export function transferHeldBall(world,from,to,maxReach=1.28,{syncPose=false}={}
 /** After a runner clears the first level, fixed outside offsets cannot
  * finish a tackle. Intercept from an independently delivered estimate.
  * Hold leverage while the runner is still behind/near the LOS. */
-export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction}){
+export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction,allowEarly=false}){
   const f=(estimate.position.x/YD-los)*direction;
-  if(f<3)return {target:leverageTarget,fraction:initialFraction,phase:'gap_or_leverage'};
+  if(f<3&&!allowEarly)return {target:leverageTarget,fraction:initialFraction,phase:'gap_or_leverage'};
   const intercept=pursuitIntercept(position,speed*.98,estimate);
   return {target:intercept.target,fraction:.98,phase:'open_field_intercept',lead_seconds:intercept.seconds,
     reachable:intercept.reachableWithinHorizon};
@@ -124,4 +124,14 @@ export function recordReturnBlockRelease(world,link,shedder){
   world.event('return_block_release',{blocker_id:link.a.id,opponent_id:link.b.id,
     blocker_team:link.a.team,by:shedder?.id??null});
   return true;
+}
+
+/** Read relative motion before a collision impulse changes it; reach-only
+ * opportunities use current motion. Units are metres and seconds. */
+export function tackleContactKinematics(defender,carrier,fact=null){
+ const before=p=>fact?(p.id===fact.a?fact.a_before:p.id===fact.b?fact.b_before:null):null;
+ const dv=before(defender)??defender.v,cv=before(carrier)??carrier.v;
+ const dx=carrier.p.x-defender.p.x,dy=carrier.p.y-defender.p.y,d=Math.hypot(dx,dy);
+ const rx=dv.x-cv.x,ry=dv.y-cv.y;
+ return {relative_mps:Math.hypot(rx,ry),closing_mps:fact?.closing_mps??Math.max(0,d>1e-9?(rx*dx+ry*dy)/d:0),preimpact:!!(before(defender)&&before(carrier))};
 }

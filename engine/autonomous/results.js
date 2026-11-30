@@ -44,7 +44,7 @@ export function toResultRecord(call, run) {
     if (id) tacklers.push(id);
   }
   for (const extra of run.events) {
-    if (extra.type === 'assist' && extra.defender_id && !tacklers.includes(extra.defender_id)) tacklers.push(extra.defender_id);
+    if ((reason==='tackle'||reason==='sack') && extra.type === 'assist' && extra.defender_id && !tacklers.includes(extra.defender_id)) tacklers.push(extra.defender_id);
   }
 
   return {

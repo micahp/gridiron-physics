@@ -28,7 +28,7 @@ export function syncHeldBall(b) {
 
 export const POSE = {
   STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9,
-  WRAP: 10, KNEEL: 11, SLIDE: 12,
+  WRAP: 10, KNEEL: 11, SLIDE: 12, STUMBLE: 13,
 };
 
 export class Player {
@@ -284,7 +284,8 @@ export class World {
     tackler.v.y = vy;
     tackler.pose = POSE.WRAP;
     this.wraps.push(w);
-    this.event('tackle', { by: tackler.id, on: carrier.id, closing, energy: dE });
+    if(opts.assist)this.event('assist',{defender_id:tackler.id,carrier_id:carrier.id,closing,energy:dE,...opts.assist});
+    else this.event('tackle', { by: tackler.id, on: carrier.id, closing, energy: dE });
     this.noteHit(tackler, carrier, closing, dE);
     return w;
   }
