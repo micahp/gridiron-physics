@@ -8,7 +8,7 @@ const failures=[];
 for(const concept of ['power_o','inside_zone']){
  const original=World.prototype.step, prior=World.prototype.auditDecision;
  const close=new Map(),audit=new Map(),rows=[],episodes=new Map();
- let mismatchTicks=0,carrierTicks=0,worst=0;
+ let mismatchTicks=0,carrierTicks=0,worst=0,staleFacingTicks=0; const abandoned=new Map();
  World.prototype.auditDecision=function(type,data){
   if(['front_fit','run_support_observation','run_pursuit_geometry'].includes(type))audit.set(data.player_id+':'+type,data);
   return prior?.call(this,type,data);
@@ -18,8 +18,10 @@ for(const concept of ['power_o','inside_zone']){
   const p=this.ball.holder;
   if(!this.livePlayEnded&&p?.id==='O.RB'&&!p.down&&p.ai.runnerState==='open_field'){
    const err=angle(p.h,Math.atan2(p.v.y,p.v.x));
-   if(p.speed>3){carrierTicks++;worst=Math.max(worst,err);if(err>Math.PI/3)mismatchTicks++;}
+   if(p.speed>3){carrierTicks++;worst=Math.max(worst,err);if(err>Math.PI/3)mismatchTicks++;if(p.face!=null&&err>Math.PI/6)staleFacingTicks++;}
    const defenders=this.players.filter(q=>q.team==='D').map(q=>{
+    const prior=q.ai.observedRunCarrier?.estimate;
+    if(!q.engaged&&!q.down&&q.ai.runRecognized&&prior&&prior.position.x>38*0.9144&&prior.velocity.x>1&&this.t-prior.observedAt>1.6&&q.ai.assignment?.startsWith('fit '))abandoned.set(q.id,(abandoned.get(q.id)??0)+1);
     const d=Math.hypot(q.p.x-p.p.x,q.p.y-p.p.y),last=audit.get(q.id+':front_fit')??audit.get(q.id+':run_support_observation');
     return {id:q.id,d,engaged:q.engaged?.id??null,missUntil:q.ai.missUntil??0,recognized:!!q.ai.runRecognized,assignment:q.ai.assignment,decision:q.ai.decision,position:{...q.p},velocity:{...q.v},desired:{...q.dv},heading:q.h,gaze:q.ai.runGaze,age:last?.observation_age_s??last?.estimate?.ageSeconds??null};
    }).sort((a,b)=>a.d-b.d);
@@ -35,8 +37,9 @@ for(const concept of ['power_o','inside_zone']){
  };
  let execution;try{execution=runViewerPlay({concept});}finally{World.prototype.step=original;if(prior===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=prior;}
  const {record,run}=execution;
- console.log('POWER_O_WITNESS '+JSON.stringify({concept,result:record.result,carrierTicks,mismatchTicks,worst,close:[...close.values()],episodes:[...episodes],rows,events:run.events.filter(e=>['handoff','runner_state','tackle_contact','broken_tackle','defensive_run_read','whistle'].includes(e.type))}));
+ console.log('POWER_O_WITNESS '+JSON.stringify({concept,result:record.result,carrierTicks,mismatchTicks,staleFacingTicks,abandoned:[...abandoned],worst,close:[...close.values()],episodes:[...episodes],rows,events:run.events.filter(e=>['handoff','runner_state','tackle_contact','broken_tackle','defensive_run_read','whistle'].includes(e.type))}));
  if(record.status!=='complete'||!record.diagnostics.reconciliation.ok)failures.push(concept+': unresolved result');
- if(mismatchTicks>0)failures.push(concept+': open-field running body faces more than 60 degrees away from travel at sprint speed');
+ if(mismatchTicks>0||staleFacingTicks>0)failures.push(concept+': stale body facing during open-field sprint');
+ if(abandoned.size)failures.push(concept+': recognized open-field runner abandoned for static gap after expired observation');
 }
 assert.deepEqual(failures,[],'default viewer run physical regression');
