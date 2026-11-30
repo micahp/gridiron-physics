@@ -1284,12 +1284,12 @@ export function simulatePassPlay(options = {}) {
       W.wrap(d, carrier, { fall: 0.48, keepCarrier: 0.25 });
       setIntent(d, 'finish the tackle', 'wrap and drive through the carrier');
       setIntent(carrier, 'protect the football', 'fight for forward progress');
-      W.event('tackle_attempt', { defender_id: d.id, carrier_id: carrier.id, closing_speed: Number(closing.toFixed(2)), chance: Number(finishChance.toFixed(3)) });
+      W.event('tackle_attempt', { defender_id: d.id, carrier_id: carrier.id, carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD }, closing_speed: Number(closing.toFixed(2)), chance: Number(finishChance.toFixed(3)) });
     } else {
       d.stumble = 0.24;
       d.ai.missUntil = W.t + 1.0;
       carrier.stumble = 0.10;
-      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, closing_speed: Number(closing.toFixed(2)) });
+      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD }, closing_speed: Number(closing.toFixed(2)) });
       setIntent(d, 'recover the pursuit angle', 'regain balance after the carrier escaped');
     }
   }
