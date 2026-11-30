@@ -7,6 +7,10 @@
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
+## P0 physical correctness — 2026-11-30
+
+[Film Room snap, contact and pose repair evidence](docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md). Mandatory known-defect gates: `npm run test:physics`; strict all-standing audit remains failing (`npm run test:physics:strict`) until residual non-engaged overlap is repaired. No shared-engine promotion until prospective runtime and visual verification. Investigate pile-up projection, direct-snap handling, foot/mesh contact and existing historical spot mismatch before more gameplay features.
+
 ## Current simulation delivery roadmap — owner decision, 2026-11-29
 
 **Primary target:** a coherent Madden 64-level football game with an autonomous headless mode. Madden NFL 06 is a later fidelity reference, not a requirement for the first playable game. The owner's ~80% estimate is qualitative, not a measured completeness claim. Do not introduce acceleration, reconstruct NFL biomechanics, or add animation/contact complexity as a prerequisite. Understand current abstractions and clock consumption, correct obvious game-interaction defects, and make the systems we already have work together. NFL statistics guide diagnosis; Madden is optional reference evidence, not a gate. Predictive validity is separately evaluated in LP.

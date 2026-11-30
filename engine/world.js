@@ -324,13 +324,19 @@ export class World {
       if (a.down) continue;
       for (let j = i + 1; j < P.length; j++) {
         const b = P[j];
-        if (b.down || a.engaged === b || b.engaged === a) continue;
+        if (b.down) continue;
+        // A grip changes the contact event, not the solid-body constraint.
+        const blockingPair = a.engaged === b || b.engaged === a;
         const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y;
         const R = a.r + b.r;
         const d2 = dx * dx + dy * dy;
         if (d2 >= R * R) continue;
-        const d = Math.sqrt(d2) || 1e-4;
-        const nx = dx / d, ny = dy / d;
+        const d = Math.sqrt(d2);
+        // Coincident centers still need a deterministic unit normal.
+        const rvx = b.v.x - a.v.x, rvy = b.v.y - a.v.y;
+        const rel = Math.hypot(rvx, rvy);
+        const nx = d > 1e-9 ? dx / d : rel > 1e-9 ? -rvx / rel : Math.cos(a.h);
+        const ny = d > 1e-9 ? dy / d : rel > 1e-9 ? -rvy / rel : Math.sin(a.h);
         const over = R - d;
         const im = 1 / a.m + 1 / b.m;
         // positional correction weighted by inverse mass
@@ -347,7 +353,7 @@ export class World {
           a.v.y -= (jimp * ny) / a.m;
           b.v.x += (jimp * nx) / b.m;
           b.v.y += (jimp * ny) / b.m;
-          if (-vn > 2.5 && a.team !== b.team) {
+          if (!blockingPair && -vn > 2.5 && a.team !== b.team) {
             this.event('hit', { a: a.id, b: b.id, closing: -vn, impulse: jimp });
             this.noteHit(a, b, -vn, 0.5 * (vn * vn) / im);
             if (this.onContact) this.onContact(a, b, -vn);
@@ -355,7 +361,8 @@ export class World {
         }
         if (this.livePlayEnded) return;
         if(contactFact){contactFact.a_after={...a.v};contactFact.b_after={...b.v};}
-        if (a.team !== b.team && this.onTouch) this.onTouch(a, b, contactFact);
+        // Keep the existing gameplay callback semantics for sustained grips.
+        if (!blockingPair && a.team !== b.team && this.onTouch) this.onTouch(a, b, contactFact);
         if (this.livePlayEnded) return;
       }
     }

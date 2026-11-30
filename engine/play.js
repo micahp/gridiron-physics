@@ -1664,6 +1664,11 @@ export function simulatePlay(game, S, ctx = {}) {
     }
     updateTackle();
     W.step(DT, (p) => {
+      // Assignments can be prepared before the snap, but set players cannot execute them.
+      // Keep explicitly authored pre-snap penalties and the special-team approach separate.
+      if (!snapped && S.kindGroup !== 'kick' && kind !== 'presnap') {
+        p.dv = { x: 0, y: 0 }; p.face = faceDownfield(p); return;
+      }
       if (S.kindGroup === 'kick' && p.mode !== 'carry' && p.mode !== 'post' && p.mode !== 'pursue' && p.mode !== 'tackle_to') {
         if (kickBrain(p)) return;
       }
