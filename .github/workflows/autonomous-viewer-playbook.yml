@@ -1,0 +1,18 @@
+name: Autonomous viewer playbook
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths: ['autonomous.html', 'web/autonomous*.js', 'engine/**', 'test/autonomous-viewer-playbook.mjs', 'package.json', '.github/workflows/autonomous-viewer-playbook.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check web/autonomous.js
+      - run: npm run test:viewer-playbook

@@ -1,11 +1,10 @@
-import { createInsideZoneRoster, roleKeysForFront, simulateInsideZone } from '../engine/autonomous-run.js';
-import { createPassRoster, simulatePassPlay } from '../engine/autonomous/passing.js';
+import {PLAYS,PACKAGES,FRONTS,viewerSetupSupported,runViewerPlay} from './autonomous-playbook.js';
 import { Renderer } from './render.js';
 
 const $ = (selector) => document.querySelector(selector);
 const el = {
   canvas: $('#field'), snap: $('#snap'), front: $('#front'), side: $('#run-side'), seed: $('#seed'),
-  play: $('#play-call'), coverage: $('#coverage'), coverageRow: $('#coverage-row'),
+  play: $('#play-call'), personnel: $('#personnel'), fieldDirection: $('#field-direction'), setupNote: $('#setup-note'), tha: $('#tha-rating'), coverage: $('#coverage'), coverageRow: $('#coverage-row'),
   ol: $('#ol-rating'), dl: $('#dl-rating'), rb: $('#rb-rating'), scrub: $('#scrub'), toggle: $('#toggle'),
   speed: $('#speed'), clock: $('#clock'), result: $('#result-main'), detail: $('#result-detail'),
   carrier: $('#carrier-readout'), lane: $('#lane-readout'), events: $('#play-events'), compare: $('#compare-runs'),
@@ -14,37 +13,20 @@ const el = {
   overlayAssignments: $('#overlay-assignments'), overlayPursuit: $('#overlay-pursuit'), overlayLanes: $('#overlay-lanes'),
 };
 
-const PASS_FRONTS = new Set(['nickel_over', 'nickel_under']);
-const RUN_FRONT_ROSTER = { nickel: 'nickel' };
-// Contract defensive slot names -> the alignment slots the run roster uses.
-const DEFENSE_SLOT_TO_ROSTER = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' };
-const isPass = () => el.play.value === 'slant_flat';
-
-/** Ratings keyed the way the rushing executor expects for the chosen front. */
-function runRatings() {
-  const allowed = roleKeysForFront(RUN_FRONT_ROSTER[el.front.value] ?? el.front.value);
-  const out = {};
-  for (const [key, value] of Object.entries(currentRatings())) {
-    const [team, slot] = key.split('.');
-    const rosterSlot = team === 'D' ? (DEFENSE_SLOT_TO_ROSTER[slot] ?? slot) : slot;
-    const rosterKey = `${team}.${rosterSlot}`;
-    if (allowed.has(rosterKey)) out[rosterKey] = value;
-  }
-  return out;
+const setup = () => ({concept:el.play.value,personnel:el.personnel.value,front:el.front.value,shell:el.coverage.value,side:el.side.value,direction:Number(el.fieldDirection.value),seed:el.seed.value.trim()||'10000',ol:Number(el.ol.value),dl:Number(el.dl.value),rb:Number(el.rb.value),tha:Number(el.tha.value)});
+function options(select,items){
+ const previous=select.value;select.replaceChildren(...items.map(([v,l])=>new Option(l,v)));
+ if(items.some(([v])=>v===previous))select.value=previous;
 }
-
-function syncControls() {
-  const pass = isPass();
-  el.coverageRow.hidden = !pass;
-  // The pass concepts are nickel-only; keep the front selector honest.
-  for (const option of el.front.options) {
-    if (PASS_FRONTS.has(option.value)) option.hidden = !pass;
-    else option.hidden = pass;
-  }
-  if (pass && !PASS_FRONTS.has(el.front.value)) el.front.value = 'nickel_over';
-  if (!pass && PASS_FRONTS.has(el.front.value)) el.front.value = 'over';
+options(el.play,PLAYS.map(([id,label])=>[id,label]));
+function syncControls(){
+ const selected=PLAYS.find(p=>p[0]===el.play.value);
+ options(el.personnel,selected[2].map(p=>[p,p+' personnel · '+PACKAGES[p].replaceAll('_',' ')]));
+ const current=setup();
+ options(el.front,FRONTS.filter(([front])=>viewerSetupSupported({...current,front})));
+ el.snap.disabled=!el.front.value;
+ el.setupNote.textContent=el.front.value?'Research execution · unsupported combinations omitted · engine path shown after snap.':'No admitted front for this configuration.';
 }
-
 const game = {
   home: 'O', away: 'D',
   teams: {
@@ -67,49 +49,15 @@ el.ol.addEventListener('input', () => setRatingReadout(el.ol, 'ol-value'));
 el.dl.addEventListener('input', () => setRatingReadout(el.dl, 'dl-value'));
 el.rb.addEventListener('input', () => setRatingReadout(el.rb, 'rb-value'));
 
-function currentRatings() {
-  const ratings = {};
-  const ol = Number(el.ol.value);
-  for (const role of ['LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3']) {
-    ratings[`O.${role}`] = { RBK: ol, IBL: ol, PBK: ol, STR: Math.min(99, ol + 3) };
-  }
-  const dl = Number(el.dl.value);
-  for (const role of ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB', 'NB', 'LCB', 'RCB', 'SS', 'FS']) {
-    ratings[`D.${role}`] = { BSH: dl, TAK: dl, STR: Math.min(99, dl + 3) };
-  }
-  const rb = Number(el.rb.value);
-  ratings['O.RB'] = { BCV: rb, AWR: rb, AGI: rb };
-  for (const role of ['WR1', 'WR2', 'WR3', 'TE']) {
-    ratings[`O.${role}`] = { ...ratings[`O.${role}`], CTH: rb, CIT: rb };
-  }
-  return ratings;
-}
-
-function scenarioConfig() {
-  const base = {
-    seed: el.seed.value.trim() || (isPass() ? 'slant-flat-demo-1' : 'inside-zone-demo-1'),
-    los: 35,
-    dir: 1,
-    ballY: 26.667,
-    ratingOverrides: currentRatings(),
-  };
-  if (!isPass()) return { ...base, front: el.front.value, runSide: el.side.value, ratingOverrides: runRatings() };
-  return {
-    ...base,
-    front: el.front.value,
-    coverage: el.coverage.value,
-    concept: 'slant_flat',
-    direction: el.side.value,
-  };
-}
+el.tha.addEventListener('input', () => setRatingReadout(el.tha, 'tha-value'));
 
 function createPlay() {
-  const config = scenarioConfig();
   const previous = simulation;
-  const next = isPass() ? simulatePassPlay(config) : simulateInsideZone(config);
-  simulation = next;
+  const {run,record,rosterInfo}=runViewerPlay(setup());
+  simulation = run;
+  if(record.status==='complete'&&!record.diagnostics.reconciliation.ok)throw Error('Unreconciled engine result: '+record.diagnostics.reconciliation.problems.join('; '));
+  el.setupNote.textContent='Executor: '+record.diagnostics.scrimmage_kernel+(record.diagnostics.scrimmage_admission_reason?' · '+record.diagnostics.scrimmage_admission_reason:'');
   comparison = previous ? { previous, current: simulation } : null;
-  const rosterInfo = isPass() ? createPassRoster(config) : createInsideZoneRoster(config);
   game.players = Object.fromEntries(rosterInfo.map((p) => [p.id, p]));
   renderer.setRoster(simulation.roster);
   renderer.setLines(simulation.line_of_scrimmage, null);
@@ -188,9 +136,7 @@ function renderComparison() {
     el.compare.textContent = 'Run a second seed or front to compare outcomes.';
     return;
   }
-  const callOf = (run) => run.play_call === 'slant_flat'
-    ? `slant–flat · ${run.coverage ?? ''} · ${run.direction}`
-    : `${run.play_call ?? 'inside zone'} · ${run.front} · ${run.run_side}`;
+  const callOf = run => [run.play_call,run.viewer_setup?.personnel+' personnel',run.viewer_setup?.front,run.viewer_setup?.shell,run.viewer_kernel].join(' · ');
   const renderRun = (label, run) => `<div class="compare-run"><b>${label} · ${escapeHtml(run.seed)}</b>`
     + `<span>${escapeHtml(callOf(run))}</span>`
     + `<span>${escapeHtml(formatOutcome(run))}</span></div>`;
@@ -284,6 +230,7 @@ function renderEventLog() {
     'shed', 'broken_tackle', 'tackle', 'touchdown', 'whistle', 'simulation_failure',
     'throw', 'catch', 'interception', 'incomplete', 'pass_deflected', 'catch_contest',
     'sack', 'qb_read', 'throw_away', 'tackle_attempt', 'tackle_contact', 'defensive_run_read',
+    'pitch_release','pitch_acquisition','pitch_deflection','backward_pass_recovery','backward_pass_boundary_ruling','rpo_read','jet_motion_start','jet_motion_snap','pull_complete','screen_release','fumble','fumble_recovery',
   ].includes(event.type));
   const lines = eventRows.map((event) => {
     let detail = '';
@@ -299,7 +246,7 @@ function renderEventLog() {
     else if (event.type === 'touchdown') detail = `${roles.get(event.carrier_id)} crosses the goal line`;
     else if (event.type === 'whistle') detail = `Whistle · ${event.reason.replaceAll('_', ' ')} · spot ${event.ball_spot.x.toFixed(1)} yd`;
     else if (event.type === 'simulation_failure') detail = `No football result · stopped at ${event.time_limit_seconds}s`;
-    else if (event.type === 'throw') detail = `${roles.get(event.quarterback_id)} throws to ${roles.get(event.target_id)} · ${event.separation_yards.toFixed(1)} yd separation · ${event.pressure_yards.toFixed(1)} yd pressure`;
+    else if (event.type === 'throw') detail = `${roles.get(event.quarterback_id)} throws to ${roles.get(event.target_id)} · ${(event.separation_yards??0).toFixed(1)} yd separation · ${(event.pressure_yards??0).toFixed(1)} yd pressure`;
     else if (event.type === 'catch') detail = `${roles.get(event.player_id)} secures the catch`;
     else if (event.type === 'interception') detail = `${roles.get(event.player_id)} intercepts`;
     else if (event.type === 'incomplete') detail = 'Pass falls incomplete';
@@ -309,9 +256,10 @@ function renderEventLog() {
     else if (event.type === 'throw_away') detail = `${roles.get(event.quarterback_id)} throws it away`;
     else if (event.type === 'qb_read') detail = `${roles.get(event.quarterback_id)} holds · best read ${roles.get(event.target_id)} (${event.utility})`;
     else if (event.type === 'tackle_attempt') detail = `${roles.get(event.defender_id)} attempts the tackle on ${roles.get(event.carrier_id)}`;
-    else if (event.type === 'tackle_contact') detail = `${roles.get(event.defender_id)} contacts ${roles.get(event.carrier_id)} · ${event.source.replaceAll('_', ' ')}`;
+    else if (event.type === 'tackle_contact') detail = `${roles.get(event.defender_id)} contacts ${roles.get(event.carrier_id)} · ${(event.source??'contact').replaceAll('_', ' ')}`;
     else if (event.type === 'defensive_run_read') detail = `${roles.get(event.player_id)} recognizes the run after ${event.reaction_delay_seconds.toFixed(2)} s`;
     else if (event.type === 'hit') detail = `${roles.get(event.a)} and ${roles.get(event.b)} collide`;
+    if(!detail)detail=event.type.replaceAll('_',' ')+(event.player_id?' · '+(roles.get(event.player_id)??event.player_id):'');
     return `<li><strong>${event.t.toFixed(2)}s</strong> · ${escapeHtml(detail)}</li>`;
   });
   el.events.innerHTML = lines.length ? lines.join('') : '<li class="muted">No play events yet.</li>';
@@ -334,7 +282,7 @@ function updateOverlay(frame) {
     for (const p of simulation.roster) {
       const s = at(p.id);
       const targetId = s?.assignment_target;
-      const target = targetId ? at(targetId) : null;
+      const target = targetId ? at(targetId) ?? at(simulation.roster.find(p=>p.roleKey===targetId)?.id) : s?.target_id ? at(s.target_id) : null;
       if (!s || !target) continue;
       segments.push({
         x0: s.x, y0: s.y, x1: target.x, y1: target.y,
@@ -401,6 +349,7 @@ el.snap.addEventListener('click', () => {
     try { createPlay(); }
     catch (error) {
       console.error(error);
+      state.playing=false; simulation=null; comparison=null; el.toggle.disabled=true; el.scrub.disabled=true;
       el.result.textContent = 'Simulation failed';
       el.detail.textContent = error.message;
     } finally { el.snap.disabled = false; }
@@ -425,7 +374,7 @@ el.scrub.addEventListener('input', () => {
   draw(1 / 60);
 });
 el.focus.addEventListener('change', () => { renderer.select(el.focus.value); renderDecisionPanel(true); });
-el.play.addEventListener('change', syncControls);
+for(const control of [el.play,el.personnel,el.coverage,el.side,el.fieldDirection])control.addEventListener('change',syncControls);
 for (const box of [el.overlayAssignments, el.overlayPursuit, el.overlayLanes]) {
   box.addEventListener('change', () => draw(1 / 60));
 }
