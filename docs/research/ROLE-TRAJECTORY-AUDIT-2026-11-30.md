@@ -1,3 +1,16 @@
 # Focused role trajectory audit
 
 Run `node test/role-trajectory-audit.mjs` (no browser, no calibration or forced outcomes). Uses actual runViewerPlay and World stepping, four calls: reported Jet Sweep seed 1800 with default side/direction, opposite side, pitch against zone, mesh against man. The exact user side, direction and ratings were not supplied; do not claim reproduction unless terminal and trajectory match. All-22 positions/velocities/commands sampled every quarter second; per-defender relative trajectories sampled at native ticks. Orbit diagnostic measures largest contiguous close free pursuit arc within 1.25s; five-metre search radius and 0.35s minimum are diagnostic windows, not realism gates. Check whether defender closes, contests, is blocked, recovers, deliberately maintains leverage, or circles without useful progress. Inspect pass routes, coverage, pocket, rush and blocking paths from the same evidence. No engine changes or production repin. Compare actual traces before deciding which behavior deserves a permanent hard assertion.
+
+## Executed evidence
+
+Native CI [46448432149](https://github.com/micahp/gridiron-physics/actions/runs/46448432149), engine/fixture commit `b011cc55c4d887e57f0ac44b18897db0b9e982d4`. All four calls completed/reconciled; existing viewer, Power O and contact checks passed. Trajectory audit is diagnostic, not a passed pursuit acceptance gate. Times below are raw World time (Jet Sweep includes about 1.125 s pre-snap motion). Distances in metres.
+
+| Call | Result | Observed trajectory issue |
+|---|---|---|
+| Jet Sweep right, +1, man | tackle +32.445 yd | NB approached to .853 m at 3.25 s without tackle attempt; separated to 7.046 m at 4.75 s, bearing changed 168.83 degrees within 1.008 s. SS approached to 2.398 m then swept around and separated to >4 m before later tackling. FS attempted contact and broke off after legitimate missed tackle. |
+| Jet Sweep left, +1, man | tackle +33.366 yd | NB mirrored the same .853 m closest approach and 168.83-degree sweep, separated to 6.779 m. FS approached to 1.29 m then separated beyond 6 m, no contact. |
+| Pitch right, zone | tackle -7.985 yd; ground recovery | NB approached to 1.338 m then separated to 8.79 m without contact. SS closed to .663 m and attempted tackle; useful positive control. This call runs the recovery pursuit path; inspect separately from ordinary carry. |
+| Mesh right, man | incomplete | WR1/WR2 move downfield then across; LCB trails WR1 and breaks toward thrown ball. WR3 and NB show near head-on movement then reversals; check route progress, collision and man leverage before labeling a defect. |
+
+The user saw +8.2 yd at seed 1800, so neither authored default side with direction +1 is established as the exact user fixture. Direction -1, ratings and viewer revision remain to be matched. The repeated NB pass-by is independently reproduced on the current branch, not evidence of a complete 360-degree orbit or a proven steering root cause. Inspect commanded vs actual velocity, delivered observation and geometry around closest approach. Do not retune tackle odds. Next role-focused cases only if needed: screen OL release and escort vs LB; play-action MIKE false step and recovery; edge rush outside shoulder vs QB escape; receiver stop/curl vs CB recovery. No broad matrix. 
