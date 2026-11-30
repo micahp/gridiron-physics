@@ -59,10 +59,23 @@ export function sampleReplayPose(rec,i,t) {
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;
   return Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
 }
+// Analytic support point of the existing primitive leg/shoe geometry.
+// Same dimensions as buildPlayer: no IK, no physics input, no render-time state.
+// Translate the presentation body as a unit so the lowest shoe is on turf.
+function shoeBottom(hip,knee) {
+  const angle=hip-knee, c=Math.cos(angle), s=Math.sin(angle);
+  return .93-.46*Math.cos(hip)+.05*s-.45*c-.11*Math.abs(s)-.03*Math.abs(c);
+}
 export function applyReplayPose(root,p) {
   const {legs,arms,torso,body}=root.userData;
   legs.forEach((l,i)=>{l.hip.rotation.z=p.legA[i];l.knee.rotation.z=-p.kneeB[i];});
   arms.forEach((a,i)=>{a.sh.rotation.z=p.armF[i];a.sh.rotation.x=(i?-1:1)*p.armOut;a.el.rotation.z=p.elbow;});
   torso.rotation.z=-p.lean;torso.position.y=0.95-p.crouch;
-  body.rotation.z=-p.lie;body.position.y=p.lift+(p.lie>0.1?0.12:0);
+  // Rotate the existing torso around the core center, not an offset that
+  // advances both players' chests through one another in a block.
+  torso.position.x=-.3*Math.sin(p.lean);
+  body.rotation.z=-p.lie;
+  const grounded=p.lie===0&&p.lift===0;
+  const groundOffset=grounded?-Math.min(...p.legA.map((a,i)=>shoeBottom(a,p.kneeB[i]))):0;
+  body.position.y=p.lift+(p.lie>0.1?0.12:0)+groundOffset;
 }

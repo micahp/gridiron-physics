@@ -56,7 +56,7 @@ for(const [concept,shell,dir,side,seed] of panel){
  const roles=new Map(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot,task:call.assignments[team][slot]}])));
  for(const [kernel,runner] of [['split',simulateSplitScrimmage],['unified',simulateAutonomousPlay]]){
   const ctx={call:call.play_id,kernel};
-  const coverage=new Map([...roles].map(([id,v])=>[id,{slot:v.slot,team:v.team,task:v.task.kind,ticks:0,decisions:0,changedIntent:0,transitions:0,displacement:0,observations:0,contacts:0}]));
+  const coverage=new Map([...roles].map(([id,v])=>[id,{slot:v.slot,team:v.team,task:v.task.kind,ticks:0,decisions:0,changedIntent:0,commandedTicks:0,transitions:0,displacement:0,observations:0,contacts:0,mechanisms:{}}]));
   let previous=null,first=null,radii=null,ticks=0;
   const originalStep=World.prototype.step;
   World.prototype.step=function(dt,brains,afterBrains){
@@ -78,9 +78,14 @@ for(const [concept,shell,dir,side,seed] of panel){
    for(const d of row.decisions){
     const c=coverage.get(d.id);if(!c)continue;
     c.ticks++;c.decisions+=d.strategic_evaluation?1:0;
+    if(Math.hypot(d.after.desired_velocity_mps.x,d.after.desired_velocity_mps.y)>1e-6)c.commandedTicks++;
     c.changedIntent+=d.before.ai.assignment!==d.after.ai.assignment||d.before.ai.decision!==d.after.ai.decision?1:0;
     gate(d.before.ai.playAssignment?.kind===roles.get(d.id).task.kind,tick,'assignment_mismatch',{id:d.id,expected:roles.get(d.id).task.kind,actual:d.before.ai.playAssignment});
     verifyTransition(d.before,d.after,'controller',tick,c);
+    const from=d.before.ai.routeIndex,to=d.after.ai.routeIndex;
+    if(Number.isInteger(from)&&Number.isInteger(to))gate(to>=from,tick,'route_progress_reversed',{id:d.id,from,to});
+    const block=d.after.ai.blockOn?.player_ref;
+    if(block&&roles.has(block))gate(roles.get(block).team!==roles.get(d.id).team,tick,'block_target_is_teammate',{id:d.id,block});
     const end=byId(row.after_physics,d.id);
     if(row.after_arbitration){const arb=byId(row.after_arbitration,d.id);verifyTransition(d.after,arb,'arbitration',tick,c);verifyTransition(arb,end,'physics',tick,c);}
     else verifyTransition(d.after,end,'physics',tick,c);
@@ -90,6 +95,18 @@ for(const [concept,shell,dir,side,seed] of panel){
    for(const m of row.memory){
     if(m.observer&&coverage.has(m.observer))coverage.get(m.observer).observations++;
     if(m.op==='estimate'&&m.result)gate(Number.isFinite(m.delivered_at_s)&&Number.isFinite(m.visible_capture_available_at_s)&&m.at_s+1e-8>=m.delivered_at_s&&m.delivered_at_s+1e-8>=m.visible_capture_available_at_s,tick,'premature_observation',m);
+   }
+   for(const reason of row.reasons){
+    const id=reason.player_id,c=coverage.get(id);
+    if(!c)continue;
+    c.mechanisms[reason.type]=(c.mechanisms[reason.type]??0)+1;
+    if(reason.type==='man_coverage_tracking'){
+     const task=roles.get(id).task,man=task.kind==='man'?task:task.pre_snap;
+     if(man?.kind==='man')gate(reason.target_id===call.offense.lineup[man.target_slot],tick,'man_target_mismatch',{id,reason});
+    }
+    if(reason.type==='pass_rush_read')gate(reason.target_id===call.offense.lineup.QB,tick,'rush_wrong_passer',{id,reason});
+    if(reason.type==='local_role_dispatch')gate(reason.source==='delivered_visual_geometry',tick,'invalid_role_information_source',{id,reason});
+    if(reason.type==='rb_read'||reason.type==='rb_steering'||reason.type==='rb_lane_scores')gate(id===call.offense.lineup.RB,tick,'runner_policy_wrong_actor',{id,reason});
    }
    for(const c of row.contacts)for(const p of c.players)if(coverage.has(p.id))coverage.get(p.id).contacts++;
    previous=row.after_physics;
@@ -103,7 +120,9 @@ for(const [concept,shell,dir,side,seed] of panel){
   gate(events.filter(e=>e.type==='whistle').length===1&&events.at(-1)?.type==='whistle',ctx,'whistle',events.at(-1));
   const assignments=events.filter(e=>e.type==='assignment_executed');
   for(const [id,c] of coverage){
-   gate(c.ticks>0&&c.changedIntent>0,ctx,'role_no_live_intent',{id,...c});
+   // A stable valid block/rush is not a failure just because its intent label
+   // never changes. Require actual scheduled decisions and steering instead.
+   gate(c.ticks>0&&c.decisions>0&&c.commandedTicks>0,ctx,'role_no_live_execution',{id,...c});
    gate(assignments.filter(e=>e.player_id===id).length===1,ctx,'role_assignment_event',id);
    const task=roles.get(id).task;
    if(task.kind==='man'){
