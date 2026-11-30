@@ -958,10 +958,10 @@ export function simulatePassPlay(options = {}) {
   function qbDecision() {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
-    if(!cfg.localPossessionDispatch&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
+    if(playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
-    if (!cfg.localPossessionDispatch&&elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
+    if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
     const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
