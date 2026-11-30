@@ -1,0 +1,79 @@
+name: Ordinary run pursuit repair
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - '.github/workflows/football-run-pursuit-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: baseline
+            engine: b5cd378b46b999938cad886d3206f5b9af41ee79
+          - arm: landmark
+            engine: 9656bebc1bb4c907dc3f65deae00ee9b53948bb4
+          - arm: intercept
+            engine: 91400e04ae27aab523a5dadacd6febe39a7bff16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Frozen ordinary inside-zone panel
+        env:
+          ENGINE: ${{ matrix.engine }}
+          FOOTBALL_REGRESSION_PANEL: ordinary_inside_zone
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/engine" "$ENGINE"
+          git worktree add --detach "$RUNNER_TEMP/fixtures" 1cb375c6d95bdb24caea263f5d41801016ef173f
+          node scripts/football-qb-action-integration.mjs "$RUNNER_TEMP/engine" "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-pursuit-${{ matrix.arm }}
+          path: ${{ runner.temp }}/evidence
+  compare:
+    if: always()
+    needs: panel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: run-pursuit-*
+          path: evidence
+      - name: Matched outcome-neutral comparison
+        run: |
+          python - <<'PY'
+          import json, pathlib, statistics as s
+          def load(arm):
+              p=pathlib.Path('evidence')/('run-pursuit-'+arm)/'attempts.jsonl'
+              return {r['id']:r for r in map(json.loads,p.read_text().splitlines())}
+          arms={a:load(a) for a in ('baseline','landmark','intercept')}
+          base=arms['baseline']
+          report={}
+          for arm,rows in arms.items():
+              assert len(rows)==64 and rows.keys()==base.keys()
+              assert all(rows[k]['call_sha256']==base[k]['call_sha256'] for k in rows)
+              rr=list(rows.values())
+              valid=[r for r in rr if not r['problems']]
+              failures=[{'id':r['id'],'problems':r['problems'],'error':r['error']} for r in rr if r['problems']]
+              vals=[r['result']['yards_gained'] for r in valid]
+              report[arm]={'attempts':len(rr),'valid':len(valid),'failures':failures,'mean_yards':s.mean(vals) if vals else None,'median_yards':s.median(vals) if vals else None,'negative_gains':sum(v<0 for v in vals),'touchdowns':sum(r['event_counts'].get('touchdown',0)>0 for r in rr),'mean_tackle_contacts':s.mean(r['event_counts'].get('tackle_contact',0) for r in rr),'mean_recognitions':s.mean(r['event_counts'].get('defensive_run_read',0) for r in rr),'mean_block_engages':s.mean(r['event_counts'].get('block_engage',0) for r in rr),'mean_whistle_s':s.mean(r['phases']['whistle'] for r in valid) if valid else None,'changed_replay':sum(rows[k]['replay_sha256']!=base[k]['replay_sha256'] for k in rows)}
+          pathlib.Path('comparison.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          assert all(x['valid']==64 for x in report.values()), 'structural or replay failure'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-pursuit-comparison
+          path: comparison.json

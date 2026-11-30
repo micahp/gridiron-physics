@@ -50,10 +50,15 @@ if(researchRoot){
   c.output_mode='result_only';calls.push({id:c.play_id,concept,shell,direction,field,seed,call:c,panel:'research'});
  }
 }
-save('calls.json',calls);
+// Optional narrow regression panel; the default remains the full existing census.
+const only=process.env.FOOTBALL_REGRESSION_PANEL;
+if(only&&only!=='ordinary_inside_zone')throw Error('unsupported regression panel');
+const selectedCalls=only?calls.filter(x=>x.panel==='ordinary'&&x.concept==='inside_zone'):calls;
+if(only&&selectedCalls.length!==64)throw Error('expected 64 frozen ordinary inside-zone calls');
+save('calls.json',selectedCalls);
 const rows=[];const module=await imp(root,'engine/autonomous/simulator.js');const native=module.simulateUnifiedScrimmage;
 const traces=new Map();
-for(const entry of calls){const {call,...keys}=entry;
+for(const entry of selectedCalls){const {call,...keys}=entry;
  if(keys.panel==='research'&&!native){rows.push({...keys,call_sha256:sha(call),status:'unsupported',problems:['unified_not_available']});continue;}const original=World.prototype.step;const originalWrap=World.prototype.wrap,originalEngage=World.prototype.engage;
  let ticks=0,callbacks=0,badTicks=0,terminalPartialTicks=0,nonfinite=0,multipleHolders=0,maxStep=0,contacts=[],worlds=new Set(),actorSamples={},prior=new Map(),trace=[],tickHashes=[],firstEvents=[];
  const t0=performance.now();
