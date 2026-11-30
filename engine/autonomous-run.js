@@ -647,6 +647,25 @@ export function simulateInsideZone(options = {}) {
   for (const p of defense.filter(player => player.ai.playAssignment?.kind === 'gap_fit')) {
     p.ai.runReadDelay=clamp(0.40-(p.R.PRC??p.R.AWR??60)*0.003,0.16,0.35);
   }
+  // A recognized runner has cleared the initial fit. If his estimate
+  // expires or falls behind our own body, search along the last delivered
+  // movement direction, rather than returning to the original gap.
+  // This is directional search, not an unobserved current-position estimate.
+  function openFieldSearch(p,estimate) {
+    if(!p.ai.runRecognized||!estimate)return null;
+    const f=(estimate.position.x/YD-cfg.los)*dir;
+    const v=estimate.velocity;
+    if(f<3||v.x*dir<=1)return null;
+    const age=W.t-estimate.observedAt;
+    if(age<=Math.max(.35,(p.ai.runReadDelay??.2)+.2))return null;
+    const heading=unit(v.x,v.y);
+    const dx=estimate.position.x-p.p.x,dy=estimate.position.y-p.p.y;
+    const ahead=dx*heading.x+dy*heading.y;
+    // Approach the known landmark if it is still ahead; once past it,
+    // continue along the observed travel direction and look for a new sample.
+    const u=ahead>0.6?unit(dx,dy):heading;
+    return {heading:Math.atan2(u.y,u.x),direction:u,age,observedAt:estimate.observedAt};
+  }
   function observedFrontRunner(p) {
     let seen;
     if(cfg.legalAlignment){
@@ -654,7 +673,8 @@ export function simulateInsideZone(options = {}) {
       // maintain the observed carrier identity and scan if the cue is lost.
       const prior=p.ai.observedRunCarrier;
       const known=prior?.estimate?.position??at(-2.5,0);
-      const heading=Math.atan2(known.y-p.p.y,known.x-p.p.x);
+      const search=openFieldSearch(p,prior?.estimate);
+      const heading=search?.heading??Math.atan2(known.y-p.p.y,known.x-p.p.x);
       p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
       const opts={maxDistance:24*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze};
       const ball=roleMemory.ball(p,'run-possession-ball',opts);
@@ -1009,6 +1029,19 @@ export function simulateInsideZone(options = {}) {
         p.face = Math.atan2(toward.y, toward.x);
         p.pose = POSE.BLOCK;
         setIntent(p, `shed block from ${blocker.slot}`, 'work hands free and locate the live ball carrier');
+        return;
+      }
+    }
+    // Only after a locally recognized open-field run. A new delivered
+    // observation immediately restores normal intercept / tackle behavior.
+    // Do not bypass blocks, cooldowns, contact geometry or tackle draws.
+    if(cfg.legalAlignment&&cfg.assignments){
+      const search=openFieldSearch(p,p.ai.observedRunCarrier?.estimate);
+      if(search){
+        p.dv={x:search.direction.x*p.vmax*.98,y:search.direction.y*p.vmax*.98};
+        p.face=search.heading;
+        W.auditDecision?.('run_reacquire_direction',{player_id:p.id,source:'last_delivered_runner_velocity',observed_at_s:search.observedAt,observation_age_s:search.age,direction:search.direction});
+        setIntent(p,'reacquire open-field runner','continue along last observed travel direction and scan for a fresh read');
         return;
       }
     }

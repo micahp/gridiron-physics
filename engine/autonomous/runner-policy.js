@@ -112,6 +112,10 @@ export function createRunnerPolicy({ cfg, W, rb, qb, offense, defense, roleMemor
   }
 
   return function runCarrier(p, carrierSince) {
+    // The mesh/receive action explicitly faces a partner. Once running,
+    // relinquish that command to World locomotion (finite heading turn).
+    // Perception may use separate gaze; don't carry a stale mesh facing.
+    p.face = null;
     const forward = fOf(p);
     if (p.ai.aimingLane != null && (p.ai.runnerState === 'open_field' || forward >= 3)) {
       if (p.ai.runnerState !== 'open_field') {
