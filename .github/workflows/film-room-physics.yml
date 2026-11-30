@@ -10,6 +10,9 @@ on:
       - 'web/data/game.json'
       - 'test/film-room-physics-invariants.mjs'
       - 'test/film-room-visual-geometry.mjs'
+      - 'test/full-snap-role-regression.mjs'
+      - 'scripts/liquid-state-native-trace.mjs'
+      - 'scripts/liquid-state-transition-check.mjs'
       - 'package.json'
       - '.github/workflows/film-room-physics.yml'
   workflow_dispatch:
@@ -21,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [historical, visual]
+        suite: [historical, visual, roles]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

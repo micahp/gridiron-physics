@@ -31,6 +31,15 @@ function actor(id,team,x,y=0) {
   assert.equal(w.engage(a,b),true);assert.equal(w.engage(c,b,{combination:true}),true);
   for(let k=0;k<240;k++){w.step(DT,p=>{p.dv={x:p===b?-3:3,y:0};});for(const [x,y] of [[a,b],[c,b],[a,c]])assert.ok(penetration(x,y)<=PENETRATION_LIMIT_M,'double-team standing separation');}
 }
+// Dense standing contacts must not reopen an already solved pair.
+{
+  const w=new World(()=>.5), a=w.add(actor('crowd-a','O',-.1)),
+    b=w.add(actor('crowd-b','D',0)), c=w.add(actor('crowd-c','O',.1));
+  const before=a.p.x*a.m+b.p.x*b.m+c.p.x*c.m;
+  w.collide();
+  for(const [x,y] of [[a,b],[a,c],[b,c]])assert.ok(penetration(x,y)<=PENETRATION_LIMIT_M,'dense contact reopens a solved pair');
+  assert.ok(Math.abs(a.p.x*a.m+b.p.x*b.m+c.p.x*c.m-before)<1e-8,'projection conserves center of mass');
+}
 const game=JSON.parse(readFileSync(new URL('../web/data/game.json',import.meta.url)));
 let current,stats,previous=null,rows=[],target,targetSource;
 const spots=[];
