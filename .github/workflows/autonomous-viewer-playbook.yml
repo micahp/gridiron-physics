@@ -2,7 +2,7 @@ name: Autonomous viewer playbook
 on:
   push:
     branches: [research/football-headless-regression-2026-11-29, feat/v1-complete-autonomous-execution-2026-11-24]
-    paths: ['autonomous.html', 'web/autonomous*.js', 'web/replay-pose.js', 'engine/**', 'test/autonomous-viewer-playbook.mjs', 'test/power-o-viewer-regression.mjs', 'test/run-contact-regression.mjs', 'package.json', '.github/workflows/autonomous-viewer-playbook.yml']
+    paths: ['autonomous.html', 'web/autonomous*.js', 'web/replay-pose.js', 'engine/**', 'test/autonomous-viewer-playbook.mjs', 'test/power-o-viewer-regression.mjs', 'test/run-contact-regression.mjs', 'test/role-trajectory-audit.mjs', 'package.json', '.github/workflows/autonomous-viewer-playbook.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: 22
       - run: node --check web/autonomous.js
+      - name: Focused native role trajectories
+        run: node test/role-trajectory-audit.mjs
       - run: npm run test:viewer-playbook
       - run: node test/power-o-viewer-regression.mjs
 
