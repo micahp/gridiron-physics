@@ -71,7 +71,7 @@ function createPlay() {
   el.focus.disabled = false;
   $('#focus-player').value = 'O.RB';
   renderer.select('O.RB');
-  state.t = 0;
+  state.t = simulation.t0;
   state.playing = true;
   state.lastDecisionFrame = -1;
   previousNow = performance.now();
@@ -80,11 +80,11 @@ function createPlay() {
   el.scrub.value = '0';
   el.toggle.disabled = false;
   el.toggle.textContent = 'Ⅱ Pause';
-  el.clock.textContent = '0.00 s';
+  el.clock.textContent = `${state.t.toFixed(2)} s`;
   showPendingResult();
   renderDecisionPanel(true);
   draw(1 / 60);
-  if (endT <= 0) state.playing = false;
+  if (endT <= simulation.t0) state.playing = false;
 }
 
 function showResult() {
@@ -94,7 +94,7 @@ function showResult() {
   const who = simulation.roster.find((p) => p.id === simulation.tackle_id);
   if (!outcome) {
     el.result.textContent = `Simulation failure · ${simulation.failure?.reason ?? 'unresolved'}`;
-    el.detail.textContent = `No football result is reported. Simulation stopped at ${simulation.failure?.time_limit_seconds ?? 'unknown'} seconds without a terminal event.`;
+    el.detail.textContent = `No football result is reported. Simulation stopped at ${simulation.failure?.time_limit_seconds ?? simulation.failure?.hard_time_limit_seconds ?? 'unknown'} seconds without a terminal event.`;
     el.label.textContent = 'Technical stop · no football result was invented.';
     return;
   }
@@ -161,7 +161,7 @@ function escapeHtml(value) {
 function sampleIndexAt(t) {
   const n = simulation?.trajectories?.['O.RB']?.length ?? 0;
   if (!n) return 0;
-  return Math.min(n - 1, Math.max(0, Math.round(t * simulation.hz)));
+  return Math.min(n - 1, Math.max(0, Math.round((t - simulation.t0) * simulation.hz)));
 }
 
 function renderDecisionPanel(force = false) {
@@ -192,7 +192,7 @@ function renderDecisionPanel(force = false) {
 }
 
 function laneLabel(lateral) {
-  const side = simulation.run_side ?? simulation.call?.direction ?? simulation.direction ?? 'right';
+  const side = simulation.viewer_setup.side;
   const relative = lateral * (side === 'left' ? 1 : -1);
   if (relative < -1.6) return 'backside C';
   if (relative < -0.5) return 'backside A';
@@ -304,7 +304,7 @@ function updateOverlay(frame) {
     const s = laneCarrier ? at(laneCarrier.id) : null;
     if (s) {
       for (const lane of [-2.65, -1.68, -0.58, 0.58, 1.68, 2.65]) {
-        marks.push({ x: s.x + simulation.direction * 2, y: simulation.ball_y + simulation.direction * lane, color: '#b6f36b', radius: 0.5 });
+        marks.push({ x: s.x + simulation.viewer_setup.direction * 2, y: simulation.ball_y + simulation.viewer_setup.direction * lane, color: '#b6f36b', radius: 0.5 });
       }
     }
   }
@@ -314,12 +314,12 @@ function updateOverlay(frame) {
 function draw(dt) {
   if (!simulation) { renderer.updateCamera(dt, { dir: 1 }); renderer.render(); return; }
   const endT = playEndTime(simulation);
-  state.t = Math.max(0, Math.min(endT, state.t));
+  state.t = Math.max(simulation.t0, Math.min(endT, state.t));
   renderer.draw(simulation, state.t, dt);
-  renderer.updateCamera(dt, { dir: simulation.direction });
+  renderer.updateCamera(dt, { dir: simulation.viewer_setup.direction });
   renderer.render();
   if (state.t >= endT - 1e-6 && !state.resultShown) showResult();
-  el.scrub.value = endT > 0 ? String(Math.round(state.t / endT * 1000)) : '0';
+  el.scrub.value = endT > simulation.t0 ? String(Math.round((state.t - simulation.t0) / (endT - simulation.t0) * 1000)) : '0';
   el.clock.textContent = `${state.t.toFixed(2)} s`;
   renderDecisionPanel();
   updateOverlay(Math.min(simulation.frames.length - 1, Math.round((state.t - simulation.t0) * simulation.hz)));
@@ -350,16 +350,17 @@ el.snap.addEventListener('click', () => {
     catch (error) {
       console.error(error);
       state.playing=false; simulation=null; comparison=null; el.toggle.disabled=true; el.scrub.disabled=true;
+      el.label.textContent = 'Simulation failed · no result invented';
       el.result.textContent = 'Simulation failed';
       el.detail.textContent = error.message;
-    } finally { el.snap.disabled = false; }
+    } finally { el.snap.disabled = !el.front.value; }
   });
 });
 el.toggle.addEventListener('click', () => {
   if (!simulation) return;
   const endT = playEndTime(simulation);
   if (state.t >= endT) {
-    state.t = 0;
+    state.t = simulation.t0;
     showPendingResult();
   }
   state.playing = !state.playing;
@@ -368,7 +369,7 @@ el.toggle.addEventListener('click', () => {
 el.scrub.addEventListener('input', () => {
   if (!simulation) return;
   const endT = playEndTime(simulation);
-  state.t = endT * Number(el.scrub.value) / 1000;
+  state.t = simulation.t0 + (endT - simulation.t0) * Number(el.scrub.value) / 1000;
   state.playing = false;
   el.toggle.textContent = state.t >= endT ? '↻ Replay' : '▶ Play';
   draw(1 / 60);

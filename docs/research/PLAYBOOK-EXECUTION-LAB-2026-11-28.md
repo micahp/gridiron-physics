@@ -111,3 +111,7 @@ no new browser UI is claimed here.
    calls, compare original controls and candidate. No play frequency tuning
    or full-game promotion until passing gates. Run Phase B0 and Gate A/B
    before Gate C on the exact named inputs.
+
+## 2026-11-30 — Autonomous viewer integration
+
+The old two-concept standalone UI has been replaced with the existing playbook call interface in `web/autonomous-playbook.js`. All 15 manifest concepts plus play action, the fixture's compatible 11/12/21 packages, both field directions, both concept sides, the four authored shells and schema-compatible physical front choices are exposed. Dime run and non-nickel play action are withheld; 10/20/22 package admission is not expanded. The viewer uses the real `simulateAutonomousPlay` routing and an optional post-execution inspection callback, never reruns a failed call or changes the result contract. The UI identifies unified vs split compatibility. Replay timing includes pre-snap jet motion. Ratings remain authored group controls and QB accuracy, not validated named rosters. The focused viewer suite exercises each concept and representative package/front variants, checks roster/frame/event parity and reports failures without forcing favorable outcomes. Browser visual acceptance, every cross-product cell, full-game admission and LP repin remain separate. 
