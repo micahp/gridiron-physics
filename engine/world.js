@@ -366,6 +366,28 @@ export class World {
         if (this.livePlayEnded) return;
       }
     }
+    // One sweep is not enough for a crowded line: moving B away from C
+    // can reopen A/B. Reuse inverse-mass position projection only. Do not
+    // replay hits, tackle callbacks, impulses or RNG draws in these sweeps.
+    // Stop at the first converged pass, bounded for headless runtime.
+    for (let pass = 0; pass < 8; pass++) {
+      let worst = 0;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i]; if (a.down) continue;
+        for (let j = i + 1; j < P.length; j++) {
+          const b = P[j]; if (b.down) continue;
+          const dx=b.p.x-a.p.x, dy=b.p.y-a.p.y, d=Math.hypot(dx,dy);
+          const depth=a.r+b.r-d;
+          if (depth <= .005) continue;
+          worst=Math.max(worst,depth);
+          const nx=d>1e-9?dx/d:Math.cos(a.h), ny=d>1e-9?dy/d:Math.sin(a.h);
+          const shareA=b.m/(a.m+b.m), shareB=a.m/(a.m+b.m);
+          a.p.x-=nx*depth*shareA; a.p.y-=ny*depth*shareA;
+          b.p.x+=nx*depth*shareB; b.p.y+=ny*depth*shareB;
+        }
+      }
+      if (worst <= .005) break;
+    }
   }
 
   // ---------------------------------------------------------------- ball

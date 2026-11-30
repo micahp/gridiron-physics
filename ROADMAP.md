@@ -9,7 +9,7 @@
 
 ## P0 physical correctness — 2026-11-30
 
-[Film Room snap, contact and pose repair evidence](docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md). Mandatory known-defect gates: `npm run test:physics` (also `test:physics:strict`); deliberately red until remaining historical and visual correctness defects are resolved. `test:physics:focused` is a smoke test only, not acceptance. No shared-engine promotion until prospective runtime and visual verification. Investigate pile-up projection, direct-snap handling, foot/mesh contact and existing historical spot mismatch before more gameplay features.
+[Film Room snap, contact and pose repair evidence](docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md). Mandatory known-defect gates: `npm run test:physics` (also `test:physics:strict`); deliberately red until remaining historical and visual correctness defects are resolved. `test:physics:focused` is a smoke test only, not acceptance. `test:physics:roles` adds a fixed prospective all-22 snap-to-whistle role regression in split and unified execution; run independently alongside historical and renderer suites. No shared-engine promotion until prospective runtime and visual verification. Investigate pile-up projection, direct-snap handling, foot/mesh contact and existing historical spot mismatch before more gameplay features.
 
 ## Current simulation delivery roadmap — owner decision, 2026-11-29
 

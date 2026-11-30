@@ -770,6 +770,8 @@ export function simulatePlay(game, S, ctx = {}) {
     setBlockMuls();
     const carrier = pl(S.carrier) || st.qb;
     const qb = st.qb;
+    // Historical PBP explicitly identifies direct snaps; do not infer a handoff.
+    const directSnap = !!carrier && /\bdirect snap to\b/i.test(S.text || '');
     const gap = { end: 6.5, tackle: 3.4, guard: 1.6, middle: 0.4 }[S.gap] ?? 1.6;
     const side = S.loc === 'left' ? 1 : S.loc === 'right' ? -1 : (rand() < 0.5 ? 1 : -1) * 0.3;
     st.gapL = side * gap;
@@ -828,6 +830,15 @@ export function simulatePlay(game, S, ctx = {}) {
       if (rb2 && rb2 !== carrier) { rb2.mode = 'lead_block'; rb2.ai.leadPt = hole; }
     }
     st.onSnap = () => {
+      if (directSnap) {
+        // The named runner receives the actual snap, then takes over only
+        // on reception. No fictitious QB touch or mesh exchange.
+        carrier.mode = 'idle';
+        if (qb && qb !== carrier) { qb.mode = 'idle'; qb.dv = {x:0,y:0}; }
+        snapTo(carrier, 0.32);
+        st.onSnapReceive = () => makeCarrier(carrier, st.endX, st.endY, {path,oob:S.oob,td});
+        return;
+      }
       snapTo(qb, S.shotgun ? 0.32 : 0.12);
       if (carrier && carrier !== qb) { qb.mode = 'handoff'; carrier.mode = 'to_mesh'; }
       if (carrier === qb && kind === 'scramble') {
@@ -1521,6 +1532,7 @@ export function simulatePlay(game, S, ctx = {}) {
       const r = st.snapTarget;
       Object.assign(W.ball, { state: 'held', holder: r, hand: 'chest' });
       r.hasBall = true;
+      if (st.onSnapReceive) { const receive=st.onSnapReceive; st.onSnapReceive=null; receive(); }
       if (r === st.holder) { st.placed = true; W.ball.holder = null; W.ball.state = 'held'; Object.assign(W.ball, { x: st.spotPt.x, y: st.spotPt.y, z: 0.15 }); r.hasBall = false; r.pose = POSE.HOLD; }
     }
     // pass: throw at the scheduled time
