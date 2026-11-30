@@ -20,7 +20,8 @@
     "test:physics:historical": "node test/film-room-physics-invariants.mjs",
     "test:physics:visual": "node test/film-room-visual-geometry.mjs",
     "test:physics:roles": "node test/full-snap-role-regression.mjs",
-    "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs"
+    "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs",
+    "test:run-contact": "node test/run-contact-regression.mjs"
   },
   "license": "MIT",
   "devDependencies": {
