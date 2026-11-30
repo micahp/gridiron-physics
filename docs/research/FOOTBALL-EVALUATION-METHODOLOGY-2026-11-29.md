@@ -34,3 +34,9 @@ Capability tests include deliberately available and unavailable throw windows, c
 ## Pin policy
 
 Frozen game-facing LP reference stays 1cb375c6. Research QB reference candidate 0fb220068564f9397a96ea330df5d5eb43b6624f, harness b82ad5ad313106b90023828e90276dfe6cd9092a. Exact-placement split candidate and unified lab have distinct wires; changing the exact-placement pin does not activate unified dispatch. Preserve old exact engine as control. No production promotion, no claim that the new candidate has completed LP full games. Raw reference files are not in this checkout; reference extraction and paired empirical comparison are pending actual data access.
+
+## Executable reference extraction
+
+`python scripts/research/build_qb_reference.py --root /path/to/pinned/bdb2025 --pins /path/to/trusted-metadata-sha256.json --out audit-output/qb-reference-2022-dev`
+
+Pins must be a JSON filename-to-SHA256 mapping for games.csv, plays.csv, player_play.csv. Reuse the already verified BDB2025 mirror: plays.csv a103cbc3a1ddf7678cb6d77ea5f9919c4292b5d55c7876f7cad6cce3d62dca04 (existing BDB53 evidence); obtain the matching games and player-play hashes from the original staged source manifest, not an arbitrary replacement. The script produces compact per-play evaluation records, conditional distributions and game-cluster completion intervals. It includes non-positive outcomes, sacks and scrambles. Co-occurrence of SLANT and FLAT labels is deliberately broad; no claim of confirmed same-side concept. Pressure tags describe the whole dropback, not a causal cue. The extraction uses metadata only; actual QB and defender geometry at release and tracking-derived same-side concept remain a separate follow-up using pinned tracking weeks 1–5. No calibration from reserved weeks. Test fixture is synthetic and validates the extraction contract only; real metadata execution needs data access. No simulator parameters changed.
