@@ -1,0 +1,88 @@
+// Headless cross-revision regression census. No browser or historical outcomes.
+import {mkdirSync,writeFileSync,readFileSync,existsSync,appendFileSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {performance} from 'node:perf_hooks';
+const [target,fixtureRoot,out,researchRoot] = process.argv.slice(2);
+if(!target||!fixtureRoot||!out)throw Error('usage: node scripts/football-regression.mjs ENGINE_CHECKOUT FROZEN_FIXTURE_CHECKOUT OUT [EXTERNAL_PLAN.json]');
+const root=resolve(target), frozen=resolve(fixtureRoot), dest=resolve(out);
+if(existsSync(dest))throw Error('output must be new');
+mkdirSync(dest,{recursive:true});
+const head=p=>execFileSync('git',['-C',p,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const clean=p=>!execFileSync('git',['-C',p,'status','--porcelain','--untracked-files=normal'],{encoding:'utf8'}).trim();
+const baseline='1cb375c6d95bdb24caea263f5d41801016ef173f';
+if(head(frozen)!==baseline||!clean(frozen)||!clean(root))throw Error('fixture baseline or clean engine checkout required');
+const manifest={schema:'football-regression-v1',engine_commit:head(root),fixture_commit:head(frozen),harness_commit:head(resolve(import.meta.dirname,'..')),seeds:[0,5,19,1042,7,23,67,311],node:process.version,scope:'ordinary split and explicit unified research calls; not NFL calibration'};
+const save=(name,x)=>writeFileSync(join(dest,name),JSON.stringify(x,null,2)+'\n');
+save('manifest.json',manifest);
+const imp=(p,f)=>import(pathToFileURL(join(p,f)).href);
+const {World,Player}=await imp(root,'engine/world.js');
+const {rng}=await imp(root,'engine/rng.js');
+const {createInsideZoneRoster}=await imp(root,'engine/autonomous-run.js');
+const {simulateAutonomousPlay}=await imp(root,'engine/autonomous/simulator.js');
+const {buildSampleCall}=await imp(frozen,'test/autonomous-fixtures.mjs');
+const {exampleAssignments,exampleRunAssignments}=await imp(frozen,'engine/autonomous/example-assignments.js');
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const calls=[];
+for(const concept of ['inside_zone','slant_flat','curls','four_verticals'])for(const shell of ['man','zone'])for(const direction of ['left','right'])for(const field of [1,-1])for(const seed of manifest.seeds){
+ const run=concept==='inside_zone';const c=buildSampleCall({family:run?'run':'pass',concept:run?'inside_zone':'assigned',direction,snap_type:run?'under_center':'shotgun',coverage:shell==='man'?'cover_1':'cover_3'});
+ c.play_id=[concept,shell,direction,field,seed].join(':');c.seed=String(seed);c.situation.offense_direction=field;c.situation.yardline_100=field===1?45:55;
+ c.assignments=run?exampleRunAssignments(direction):exampleAssignments(concept,shell,direction);c.output_mode='result_only';
+ calls.push({id:c.play_id,concept,shell,direction,field,seed,call:c});
+}
+for(const c of calls)c.panel='ordinary';
+if(researchRoot){
+ const rr=resolve(researchRoot);
+ if(head(rr)!=='09afcbfce38d4e905db7c47bd16ba302d2836fba'||!clean(rr))throw Error('research fixture identity mismatch');
+ const {buildSampleCall:sample}=await imp(rr,'test/autonomous-fixtures.mjs');
+ const {exampleAssignments:pass,exampleRunAssignments:run,withRunCoverage}=await imp(rr,'engine/autonomous/example-assignments.js');
+ const {personnelPosition}=await imp(rr,'engine/autonomous/formation-alignment.js');
+ for(const concept of ['inside_zone','slant_flat','rpo'])for(const shell of ['man','zone','man_blitz','zone_blitz'])for(const field of [1,-1])for(const direction of ['left','right'])for(const seed of [0,5,19,1042,7,23,67,311]){
+  const isRun=concept==='inside_zone';
+  const c=sample({family:isRun?'run':'pass',concept:isRun?'inside_zone':'assigned',direction,snap_type:isRun?'under_center':'shotgun',coverage:shell.startsWith('man')?'cover_1':'cover_3'});
+  c.play_id=['research',concept,shell,field,direction,seed].join(':');c.seed=String(seed);
+  c.situation={...c.situation,legal_placement_version:'exact-legal-placement-v1',offense_direction:field,yardline_100:field===1?45:55};
+  c.research_playbook_version='playbook-lab-v1';c.player_evaluation_mode='shared_snapshot';
+  c.assignments=isRun?withRunCoverage(run(direction),shell,direction):pass(concept,shell,direction);
+  for(const [slot,id] of Object.entries(c.offense.lineup))c.player_profiles[id].personnel_position=personnelPosition(c.offense.formation,slot);
+  c.output_mode='result_only';calls.push({id:c.play_id,concept,shell,direction,field,seed,call:c,panel:'research'});
+ }
+}
+save('calls.json',calls);
+const rows=[];const module=await imp(root,'engine/autonomous/simulator.js');const native=module.simulateUnifiedScrimmage;
+const traces=new Map();
+for(const entry of calls){const {call,...keys}=entry;
+ if(keys.panel==='research'&&!native){rows.push({...keys,call_sha256:sha(call),status:'unsupported',problems:['unified_not_available']});continue;}const original=World.prototype.step;const originalWrap=World.prototype.wrap,originalEngage=World.prototype.engage;
+ let ticks=0,callbacks=0,badTicks=0,nonfinite=0,multipleHolders=0,maxStep=0,contacts=[],worlds=new Set(),actorSamples={},prior=new Map(),trace=[],tickHashes=[],firstEvents=[];
+ const t0=performance.now();
+ World.prototype.step=function(dt,brain,after){worlds.add(this);const seen=[];
+ const r=original.call(this,dt,p=>{seen.push(p.id);brain(p);},after);ticks++;callbacks+=seen.length;
+ if(seen.length!==22||new Set(seen).size!==22)badTicks++;
+ let holders=0;for(const p of this.players){const v=[p.p.x,p.p.y,p.v.x,p.v.y,p.h];if(!v.every(Number.isFinite))nonfinite++;holders+=Number(!!p.hasBall);const prev=prior.get(p.id);if(prev)maxStep=Math.max(maxStep,Math.hypot(p.p.x-prev[0],p.p.y-prev[1]));prior.set(p.id,v);const a=actorSamples[p.id]??={ticks:0,desired_nonfinite:0,modes:{},distance_m:0};a.ticks++;if(![p.dv.x,p.dv.y].every(Number.isFinite))a.desired_nonfinite++;a.modes[p.mode??'unknown']=(a.modes[p.mode??'unknown']??0)+1;if(prev)a.distance_m+=Math.hypot(p.p.x-prev[0],p.p.y-prev[1]);}
+ if(holders>1)multipleHolders++;
+ tickHashes.push(sha({players:this.players.map(p=>[p.id,p.p.x,p.p.y,p.v.x,p.v.y,p.h,p.mode,!!p.hasBall,p.dv.x,p.dv.y]),ball:[this.ball.x,this.ball.y,this.ball.z,this.ball.state,this.ball.holder?.id??null]}));
+ if(ticks%12===1)trace.push({t:this.t,players:this.players.map(p=>[p.id,p.p.x,p.p.y,p.v.x,p.v.y,p.h,p.mode,!!p.hasBall]),ball:[this.ball.x,this.ball.y,this.ball.z,this.ball.state,this.ball.holder?.id??null]});
+ return r;};
+ for(const [name,fn] of [['wrap',originalWrap],['engage',originalEngage]])if(typeof fn==='function')World.prototype[name]=function(a,b,...rest){const distance=a?.p&&b?.p?Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y):null;contacts.push({type:name,t:this.t,a:a?.id,b:b?.id,distance_m:distance,reach_sum_m:(a?.reach??0)+(b?.reach??0)});return fn.call(this,a,b,...rest);};
+ let record,error=null;try{record=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));}catch(e){error=String(e.stack??e);}finally{World.prototype.step=original;World.prototype.wrap=originalWrap;World.prototype.engage=originalEngage;}
+ const events=record?.events??[],types=events.map(e=>e.type),result=record?.result??null,problems=[];
+ if(error)problems.push('execution_exception');if(record?.status!=='complete')problems.push('incomplete');if(record?.diagnostics?.reconciliation?.ok!==true)problems.push('unreconciled');
+ if(worlds.size!==1||ticks===0||badTicks)problems.push('actor_coverage');if(nonfinite||multipleHolders||Object.values(actorSamples).some(a=>a.desired_nonfinite))problems.push('physical_state');
+ if(!types.includes('snap')||!types.includes('snap_receive')||types.indexOf('snap_receive')<=types.indexOf('snap'))problems.push('snap_order');
+ if(types.filter(x=>x==='whistle').length!==1||types.at(-1)!=='whistle')problems.push('whistle_order');
+ if(keys.concept==='inside_zone'&&!types.includes('handoff'))problems.push('missing_handoff');if(types.includes('handoff')&&(types.includes('throw')||types.includes('throw_away')))problems.push('contradictory_actions');
+ const replay={status:record?.status??null,result,events,failure:record?.failure??null};let deterministic=false;
+ try{const second=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));deterministic=sha(replay)===sha({status:second.status,result:second.result??null,events:second.events??[],failure:second.failure??null});}catch{}
+ if(!deterministic)problems.push('replay_mismatch');
+ const phases=Object.fromEntries(['snap','snap_receive','handoff','throw','throw_away','catch','interception','tackle','whistle','rpo_read'].map(t=>[t,events.find(e=>e.type===t)?.t??null]));
+ const row={...keys,status:record?.status??'exception',kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
+ rows.push(row);appendFileSync(join(dest,'attempts.jsonl'),JSON.stringify(row)+'\n');
+ if(problems.length||keys.seed===manifest.seeds[0])save('fixture-'+keys.id.replaceAll(':','_')+'.json',{call,row,contacts,events,trace});
+}
+const metrics=rs=>{const supported=rs.filter(r=>r.status!=='unsupported'),valid=supported.filter(r=>!r.problems.length);return {attempts:rs.length,supported:supported.length,clean:valid.length,mean_yards:valid.length?valid.reduce((s,r)=>s+(r.result?.yards_gained??0),0)/valid.length:null,catches:valid.filter(r=>r.event_counts.catch).length,positive:valid.filter(r=>r.result?.yards_gained>0).length,mean_contacts:valid.length?valid.reduce((s,r)=>s+r.contact_count,0)/valid.length:null,problems:Object.fromEntries([...new Set(supported.flatMap(r=>r.problems))].map(p=>[p,supported.filter(r=>r.problems.includes(p)).length]))}};
+const summary={...manifest,panels:Object.fromEntries(['ordinary','research'].map(panel=>[panel,Object.fromEntries([...new Set(rows.filter(r=>r.panel===panel).map(r=>r.concept))].map(c=>[c,metrics(rows.filter(r=>r.panel===panel&&r.concept===c))]))]))};
+save('bisect-summary.json',summary);
+save('bisect-rows.json',rows.map(({actor_samples,...r})=>r));
+console.log(JSON.stringify(summary));

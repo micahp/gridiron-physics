@@ -2,6 +2,10 @@ name: Football eight-stage headless regression
 on:
   push:
     branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - 'scripts/football-regression.mjs'
+      - 'scripts/football-regression-compare.mjs'
+      - '.github/workflows/football-headless-regression.yml'
   workflow_dispatch:
 permissions:
   contents: read
