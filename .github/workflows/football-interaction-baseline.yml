@@ -1,0 +1,76 @@
+name: Football interaction baseline repair
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - 'engine/autonomous/**'
+      - 'engine/autonomous-run.js'
+      - 'test/football-interaction-baseline.mjs'
+      - '.github/workflows/football-interaction-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [candidate, timed-control]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Matched real headless execution
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/fixtures" 1cb375c6d95bdb24caea263f5d41801016ef173f
+          git worktree add --detach "$RUNNER_TEMP/research" 09afcbfce38d4e905db7c47bd16ba302d2836fba
+          engine="$GITHUB_WORKSPACE"
+          if [ "$ARM" = timed-control ]; then
+            git worktree add --detach "$RUNNER_TEMP/control" 6a44ee7d782c87b4f98778e6438ce7a005296abd
+            engine="$RUNNER_TEMP/control"
+          fi
+          node scripts/football-qb-action-integration.mjs "$engine" "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/research"
+      - name: Explicit mode and server boundary checks
+        if: matrix.arm == 'candidate'
+        run: node test/football-interaction-baseline.mjs "$RUNNER_TEMP/evidence/calls.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interaction-${{ matrix.arm }}
+          path: |
+            ${{ runner.temp }}/evidence/bisect-summary.json
+            ${{ runner.temp }}/evidence/attempts.jsonl
+            ${{ runner.temp }}/evidence/fixture-*.json
+  compare:
+    needs: panel
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: interaction-*
+          path: evidence
+      - name: Check matched baseline and structural regressions
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          def load(arm):
+              p=pathlib.Path('evidence')/('interaction-'+arm)/'attempts.jsonl'
+              return {r['id']:r for r in map(json.loads,p.read_text().splitlines())}
+          a,b=load('timed-control'),load('candidate')
+          assert len(a)==len(b)==640 and a.keys()==b.keys()
+          assert all(a[k]['call_sha256']==b[k]['call_sha256'] for k in a)
+          failures=[k for k in b if b[k]['problems']]
+          changed=[k for k in b if a[k]['replay_sha256']!=b[k]['replay_sha256']]
+          unexpected=[k for k in changed if b[k]['panel']=='research' or b[k]['concept']!='inside_zone']
+          print(json.dumps({'attempts':len(b),'failures':failures,'changed':changed,'unexpected':unexpected},indent=2))
+          assert not failures, 'candidate structural/replay failure'
+          assert not unexpected, 'unexpected change outside ordinary inside-zone'
+          PY

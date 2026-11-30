@@ -1,6 +1,6 @@
 # Gridiron Physics: Stage One Autonomous Football AI
 
-> **2026-11-29 owner clarification (takes precedence):** Read [binding Madden-style product direction](research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md). NFL tracking and statistical realism guide gameplay design; raw NFL timing/distribution equivalence is not required. Choose acceleration and compensations versus Madden, retaining causal rules, balance and accounting. Earlier realism requirements are subordinate to this direction. Existing research and controls remain evidence, not mandatory numerical targets.
+> **2026-11-29 owner clarification (takes precedence):** Read [binding Madden-style product direction](research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md). NFL tracking and statistical realism guide gameplay design; raw NFL timing/distribution equivalence is not required. No new acceleration mechanism; understand existing abstractions and fix obvious interactions first. Madden 64 is the immediate interaction reference; Madden 06-like fidelity is later work. Emulator research is optional. See the [current roadmap](../ROADMAP.md#current-simulation-delivery-roadmap--owner-decision-2026-11-29). Retain causal rules, balance and accounting. Earlier realism requirements are subordinate to this direction. Existing research and controls remain evidence, not mandatory numerical targets.
 
 Technical implementation specification v1.1 (Phase 1 MVP clarification, 2026-10-25)
 
