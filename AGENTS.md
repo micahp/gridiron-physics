@@ -4,7 +4,11 @@
 
 The owner corrected the product direction: build a Madden-style football game engine, not a real-time NFL replica. Use NFL statistical realism and tracking as design guides, not mandatory raw distribution targets. No new acceleration mechanism or mandatory emulator investigation. Inventory existing abstractions and clock consumption; repair blatant interaction regressions first. Read the [current simulation roadmap](ROADMAP.md#current-simulation-delivery-roadmap--owner-decision-2026-11-29). Madden 64 is the immediate interaction reference; Madden 06-level animation and complex contact are later work. Preserve existing specialization and use the simplest viable physical/contact actions; distinguish wall time, live gameplay time and legal game-clock accounting. Preserve causal outcomes, meaningful counterplay, rating differences, rules and reconciliation. Controlled capability and contested execution are outcome-neutral. Held-out forecasting is a separate LP goal. Read the binding product direction in [evaluation methodology](docs/research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md); it supersedes earlier mandatory NFL equivalence language and anatomical-fidelity requirements. No new role expansion or production repin. Do not blindly tune individual mechanisms to real statistics.
 
-**Read this before editing or launching an experiment.**
+**Read this before editing or launching an experiment.** The roadmap's explicit supersession register also governs dated instructions below. Old active/current/next wording is historical. Mandatory 3D solver/articulation, tracking-first, acceleration-selection and large-matrix workflows are superseded for current gameplay delivery; legal rules, causal ownership, frozen controls and integration/forecast gates remain.
+
+## DEFAULT TEST WORKFLOW — SMALL FOCUSED HEADLESS TESTS (2026-11-30)
+
+Follow [the roadmap's active work protocol](ROADMAP.md#active-work-protocol--small-focused-headless-tests-2026-11-30). Start with one actual-engine failing play and matched control (normally 1–4 plays per arm). Compare synchronized trajectories, relevant decisions/observations, contacts, ball state and phase timing. Identify first divergence and physical consequence, not just outcome totals. Change one mechanism; verify causal/legal/ownership/replay invariants; widen to a targeted 8–16 calls only if justified. Counts are defaults, not quotas. Reuse existing fixtures and compact evidence. No default large matrices, browser/emulator runs or new infrastructure. Keep mandatory known-defect and integration/release gates. Visual acceptance is distinct; small headless tests do not prove full-game or predictive validity. Stop at the simplest sufficient fix; preserve failed experiments.
 
 ## PRIOR ART BEFORE NEW GAMEPLAY MECHANISMS — 2026-11-29
 
@@ -145,7 +149,7 @@ The [coordinator materiality decision](docs/research/MOVEMENT-POLICY-MATERIALITY
 
 Before future movement scoring, reconcile the reported **9,456 manifest rows / 9,388 snap plays / 9,289 scored plays** using exact IDs and exclusions. Keep the old prereg unchanged and the movement reports unmerged; source research files were **uncommitted** at the time of this decision. This does **not** supersede full-game gates E0–E2: focus on completing play → drive → game.
 
-## ACTIVE TOP PRIORITY — 2026-10-24: deliver one full generated NFL game
+## Historical delivery priority — 2026-10-24: deliver one full generated NFL game (goal retained; order superseded)
 
 **Required first read:** [End-to-end simulator delivery plan](docs/END-TO-END-FOOTBALL-SIMULATOR-DELIVERY-PLAN-2026-10-24.md). This **supersedes the immediate work ordering** of the football-first tracking directive and the 2026-10-24 observed-movement review, while keeping their verified findings and these safety rules. The goal is to connect existing LP play/drive/game generation to Gridiron Physics' existing visualization, then validate against real football. *Observed motion experiments support delivery; they do not block it.*
 
@@ -155,7 +159,7 @@ Before future movement scoring, reconcile the reported **9,456 manifest rows / 9
 
 **Before new work:** Map exact existing branches, commits, entry points, tests, and missing v1 interface pieces. Coordinate via one pinned cross-repo integration manifest and produce a demonstrable vertical slice before designing another framework. Research branches only; no production system modifications, automatic merges or releases.
 
-## Current priority (2026-10-23)
+## Superseded priority (2026-10-23; historical evidence)
 
 **The active, cross-project source of truth is [Football-first Agent Directive](docs/FOOTBALL-FIRST-AGENT-DIRECTIVE-2026-10-23.md).** It explicitly supersedes older "next experiment" instructions in `ROADMAP.md` and dated M1b/M4b/M4c/M4d reports, without invalidating their findings.
 
@@ -180,7 +184,7 @@ Before future movement scoring, reconcile the reported **9,456 manifest rows / 9
 - Keep legacy `engine/world.js` / `engine/play.js` experimental tackle-hold changes separate from the M4c/M4d Rapier/Jolt research code. The legacy long-distance forced-wrap + unbounded spring defect and M4d possession-retention penetration failures are real open limitations, not defaults to conceal.
 - Do not change Legendary Picks live picks, official locks, grading or production data. Do not auto-push or merge other agents' branches.
 
-## Current work order — 2026-10-24 (supersedes prior ordered audit tasks)
+## Historical work order — 2026-10-24 (superseded by current roadmap)
 
 **The tracking feasibility and first observed movement diagnostic are complete.** Review [observed movement integration decision](docs/research/OBSERVED-FOOTBALL-MOVEMENT-REVIEW-2026-10-24.md), [LP frozen tackler labels and manifest](https://github.com/micahp/legendarypicks/blob/c780bcc6f0e5faf4818e4ea9aba82a5f3c5cc9cc/docs/research/BDB2025-TACKLER-AUDIT-2026-10-24.md), and [Gridiron's 40-play conditional movement result](https://github.com/micahp/gridiron-physics/blob/b4ba357db66fa21222cd31a3b9cf7a70a5ce6956/research/physics-3d-evaluation/m4b/m4d/football-tracking-feasibility/results/observed-tackle-movement-2026-10-24/report.md) before duplicating any data inventory.
 

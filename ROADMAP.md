@@ -17,6 +17,20 @@
 
 **Specialization:** sports/business logic owns rules, legal game state, clock, play selection, personnel and ratings; role controllers own intent and permitted observations; the physical environment owns motion, contact, ball state and possession facts; officiating owns legal rulings; LP owns authoritative reducer and boxscore accounting. Rendering owns animation, not football outcomes. Shared playable and headless mechanics must not fork silently. Existing architecture remains; no additional general subsystem is authorized by this decision.
 
+### Active work protocol — small focused headless tests (2026-11-30)
+
+Start with the smallest actual-engine experiment that answers the question. Reuse the failing play, frozen control, fixed seed and existing instrumentation. No default large playbook matrix, hundreds of simulations, browser run, emulator session or new research infrastructure.
+
+1. Identify one observable defect, the expected behavior, ownership boundary and falsifiable acceptance/stop condition. Trace the real execution path before editing.
+2. Reproduce in one or a few matched plays (normally 1–4 per arm initially), with a mirrored or negative control when relevant. Hold seed, diagram, ratings, geometry and pre-snap state fixed; change one mechanism.
+3. Execute the actual headless engine. Compare time-aligned all-22 and ball trajectories, role observations/decisions, separation, gap/route/leverage, contact opportunities, actual contacts, possession and whistle timing as applicable. Identify the first divergence and its physical consequence; retain compact traces and representative replays. Outcomes alone are insufficient.
+4. If the interaction improves and legal, causal, ownership and deterministic replay invariants hold, run a small targeted regression (normally 8–16 matched calls). Counts are starting defaults, not quotas. Widen only for a specific unresolved question, affected integration boundary or acceptance/release gate.
+5. Stop when the defect is fixed or the simpler mechanism suffices. Discard extra complexity without demonstrated benefit. Preserve negative evidence. Never require positive yardage, catches, touchdowns or NFL rates.
+
+Existing mandatory correctness tests (including the Film Room known-defect gates above) remain in force. Small tests diagnose and repair defects; they do not establish full-game integration, calibration or forecast skill. Browser/visual checks are reserved for rendered/playable claims or relevant integration gates; emulator research is optional.
+
+### Active priorities
+
 | Order | Work | Exit evidence |
 |---|---|---|
 | P0 — scoped verification passed | Timed QB baseline, spatial pocket/local cognition, explicit physical release, throwaway intent and duplicate run gaze repair at b5cd378b. | [640 matched calls per arm](https://github.com/micahp/gridiron-physics/actions/runs/46362363563), [action lab](https://github.com/micahp/gridiron-physics/actions/runs/46362363495), [browser lab](https://github.com/micahp/gridiron-physics/actions/runs/46362363456) passed. Full-game integration and visual interaction acceptance remain separate. |
@@ -32,11 +46,25 @@ Minimum acceptable contact fidelity now: a physically eligible contact may trigg
 
 Existing evidence: [regression repair](docs/research/FOOTBALL-REGRESSION-REPAIR-2026-11-29.md), [Madden/ Grid lifecycle analysis](https://github.com/micahp/legendarypicks/blob/a1e51103ff266c558abf5aff99ceddef38fecdf6/docs/research/MADDEN64-GRIDIRON-PLAY-LIFECYCLE-2026-11-29.md), [Madden 64 25-game audit](https://github.com/micahp/legendarypicks/blob/madden-on-main/docs/research/MADDEN64-25-GAME-VALIDATION-AND-AI-INVESTIGATION-2026-11-26.md). Existing 0fb22006 is an experimental reference, 1cb375c6 remains frozen LP V1 Complete. This roadmap supersedes earlier calibration-first, mandatory emulator, and acceleration-selection language for gameplay; earlier milestones remain historical evidence.
 
-## Autonomous baseline decision — 2026-11-28
+## Status of earlier directions — explicit supersession register
+
+The November 29 delivery direction, November 30 headless protocol and current physical-correctness gates above govern today's work. Everything below preserves the original research history, including past requirements, next tasks, results and failures. Old "active", "mandatory", "next" and unchecked milestone language is not an instruction to resume obsolete work.
+
+| Historical direction | Current status |
+|---|---|
+| Mandatory genuine 3D rigid-body player contact, articulated joints, solver migration (M1/M2/M4b–d) | **Superseded as baseline requirements; deferred research.** Simple geometry- and rating-dependent contact is sufficient when coherent at Madden 64 fidelity. Preserve the original Rapier/Jolt results and no-adoption decision. |
+| NFL tracking-first task order, exact trajectory reconstruction and raw NFL statistical equivalence | **Superseded as gameplay gates.** Generated trajectories are evaluated for causal, plausible interactions, not exact historical paths; tracking is optional reference. Historical reconstruction is separate. |
+| New acceleration selection and mandatory Madden emulator measurements | **Superseded.** Understand existing abstractions and clock use; no new acceleration mechanism or emulator dependency. |
+| Broad synthetic sweeps, large rating/solver matrices and mandatory browser runs on every edit | **Superseded as default workflow.** Small focused headless tests first; expand only when justified. |
+| E0–E3 delivery, M0 contracts, M4 drives, M5 special teams, M6 forecasting, M7 inspectability | **Goals retained; historical status and work order superseded.** Use current P0/P1/P2 priorities and existing interfaces; don't restart completed work from stale checkboxes. |
+| Exact placement, half-kickoff policy, rules, causal ownership, deterministic replay, independent accounting, no unearned promotion | **Active.** Simpler gameplay and smaller tests do not weaken these invariants. |
+| Between-play learning exclusion, frozen controls and chronological held-out forecasting | **Active.** Forecast skill is a separate LP milestone. |
+
+## Autonomous baseline decision — 2026-11-28 (retained constraints; historical calibration sequence)
 
 The [normative Stage One baseline](docs/AUTONOMOUS-STAGE-ONE-SPEC-v1.md#2026-11-28-autonomous-simulation-baseline-decision-normative) controls new autonomous football work: target neutral NFL Simulation (All-Pro qualitative reference), retain within-play perception and memory, exclude between-play learning, and evaluate tracking-derived plausibility/distributions rather than require exact historical paths. B0 frozen executor → B1 shared perception candidate → B2 rating-dependent decisions → B3 calibrated NFL Simulation → optional B4 difficulty sensitivity. Close open causal/legality regressions and verify real game integration before calibration claims. Older motion-research milestones and their trajectory scores are preserved as separate research evidence, not prerequisites for a plausible autonomous game.
 
-## Latest E1/OOB decisions — 2026-10-24
+## Historical E1/OOB decisions — 2026-10-24 (evidence retained)
 
 - **E1 research viewer checkpoint accepted:** [Gridiron `f2a00a09`](https://github.com/micahp/gridiron-physics/commit/f2a00a0973e901c7590220cd569dde80cdf6245c) now pins LP `641e1b2e` and validates the `clock_clamped_plays` summary; agent reports 25 Node passes, E0a regression and 10 headless fixture renders. LP defects A/B/C + play IDs remain and must be fixed before final research-contract acceptance; then Gridiron repins to **new repair SHA**. No complete-game or 3D claim.
 - **OOB candidate NOT ADOPTED:** [M4d paired disc-edge report `1ea4ee63`](https://github.com/micahp/gridiron-physics/commit/1ea4ee63a98ecc379b36bc22e09acff3762ba320) has unchanged median paired timing error despite more near-frame detections and mixed better/worse spot outcomes. Reported p90 baseline/candidate spots use different available-crossing denominators, so no matched-p90 claim. Keep existing 0.3-yard center threshold unchanged. Stop this research line pending independent legal contact labels. Weeks 6–9 reserved.
@@ -61,7 +89,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Verified LP E1 research:** [`b58a19f1`](https://github.com/micahp/legendarypicks/commit/b58a19f1350897b0ded2841bcf441e70a36449af) contains four demonstration drives and 4,396/4,800 completed under the **limited** E1 checker; 404 end in thin-cell failure. Its **2,075 turnovers on downs** are an artifact of no punt/FG decision, and its no-kickoff/score/halftime/quarter-change model **does not establish full NFL legality**. Next critical path: correct game transition model, fourth-down decisions, legal scoreboard and clock and two half-kickoffs before describing a complete game. Remain research-only; keep E0b physical playback separate.
 
-## ACTIVE DELIVERY PRIORITY — 2026-10-24: full end-to-end football game
+## Historical delivery priority — 2026-10-24: full end-to-end football game (goal retained; order superseded)
 
 **Source of truth:** [End-to-end football simulator delivery plan](docs/END-TO-END-FOOTBALL-SIMULATOR-DELIVERY-PLAN-2026-10-24.md) and [Gridiron AGENTS.md](AGENTS.md). This **supersedes earlier suggestions** that further independent tracking, contact, balance, grip, Madden rating or solver experiments must complete before a game can be generated.
 
@@ -71,7 +99,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Agent priorities:** LP sequence/state agent owns E0–E2 statistical game authority; Gridiron integration/viewer agent owns E0–E2 rendering; LP tracking/movement + physics/Madden agents provide specific E3 enhancements **without blocking first game**. One coordinator tracks code and source SHAs, shared event IDs, done/failed gate evidence and reproducible demonstration. No live forecast/release/production changes or unapproved merges.
 
-## ACTIVE BENCHMARK RESULT — 2026-10-24: real 2022 NFL movement, conditional pilot complete
+## Historical benchmark result — 2026-10-24: real 2022 NFL movement (not a gameplay prerequisite)
 
 **Coordinator review:** [Observed football movement integration review](docs/research/OBSERVED-FOOTBALL-MOVEMENT-REVIEW-2026-10-24.md), source commit `b66d969`. [Gridiron 40-development-play report](https://github.com/micahp/gridiron-physics/blob/b4ba357db66fa21222cd31a3b9cf7a70a5ce6956/research/physics-3d-evaluation/m4b/m4d/football-tracking-feasibility/results/observed-tackle-movement-2026-10-24/report.md) used the LP [tackle audit and 49-row manifest](https://github.com/micahp/legendarypicks/blob/c780bcc6f0e5faf4818e4ea9aba82a5f3c5cc9cc/docs/research/BDB2025-TACKLER-AUDIT-2026-10-24.md). Both research branch remote heads were verified to match `b4ba357` and `c780bcc6`. Uses 2022 tracking packaged for the **2025** Big Data Bowl, unofficial mirror, user-reported rights.
 
@@ -79,7 +107,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Now next:** Preserve the existing 49-play event-conditioned manifest. LP data owner creates a new **snap-anchored, all-22-player** eligible cohort with no event time or eventual tackler as model input; Gridiron benchmarks equal-history constant acceleration and bounded kinematics, then the unchanged locomotion on the same from-snap data. Score horizon-wise XY trajectory, nearest defender selected **at origin**, pair/team spacing, turn/speed constraints, and observed football endpoints separately. Weeks 6–9 are reserved for *future comparison*, though aggregate dataset profiling already inspected them. Do not expand synthetic tackling or Madden-attribute sweeps.
 
-## ACTIVE PRIORITY OVERRIDE — 2026-10-23: observed NFL football first
+## Superseded priority override — 2026-10-23: observed NFL football first
 
 **Source of truth:** [Football-first Agent Directive](docs/FOOTBALL-FIRST-AGENT-DIRECTIVE-2026-10-23.md) and [repo agent instructions](AGENTS.md). This **supersedes the work ordering** of older M1–M4d "next" experiments, not their measured results. We are not building a general-purpose physics engine or treating Madden ratings as physical laws.
 
@@ -89,9 +117,9 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Owners:** LP tracking and movement agents own data, information cutoffs and baselines; Gridiron owns execution/replay; LP sequence agent owns play/drive/game grading; one integrator owns adoption decisions. Reproducibility, no future leakage, source rights and no unauthorized production changes remain mandatory.
 
-## Ground rules
+## Original ground rules (3D mandate superseded; causal and accounting requirements retained)
 
-1. **Everything physically modeled should live in 3D.** Preserve the existing **Three.js 3D viewer**, camera modes, and assets. The existing ball flies in 3D, but the custom player's underlying collision/contact model is primarily horizontal circles and impulses with 3D character animation. That is **not** the final player-contact architecture. Use actual 3D rigid bodies, orientations, volumetric collision shapes, forces/torques and, where required, physically effective articulated joints. A visually 3D animation does not satisfy this.
+1. **[SUPERSEDED for current gameplay baseline; deferred 3D research] Everything physically modeled should live in 3D.** Preserve the existing **Three.js 3D viewer**, camera modes, and assets. The existing ball flies in 3D, but the custom player's underlying collision/contact model is primarily horizontal circles and impulses with 3D character animation. That is **not** the final player-contact architecture. Use actual 3D rigid bodies, orientations, volumetric collision shapes, forces/torques and, where required, physically effective articulated joints. A visually 3D animation does not satisfy this.
 2. **Outcomes must be caused, not secretly supplied.** In prospective physics mode, no historical end spot, actual tackler, forced catch, predetermined interception, or postgame information can determine the outcome. Preserve historical outcome-constrained reconstruction as a **separate, visibly labeled mode**.
 3. **A solver isn't a football brain.** Rapier/Jolt can resolve 3D contacts and joints; football policies must still determine coverage, route running, passing, blocking, tackling intentions, body control and recovery. Validate the policies independently of the solver.
 4. **Player ratings are estimates, not truth.** Make uncertainty/imputed data visible, trace attributes into controllers and physics, and test realistic perturbations rather than only extreme interventions.
@@ -116,7 +144,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Important interface caveat:** The shared [`GRIDIRON-CONTRACT-v1.md`](https://github.com/micahp/gridiron-physics/blob/main/docs/GRIDIRON-CONTRACT-v1.md) currently describes **Legendary Picks as owner of sampled play outcomes**, with Gridiron rendering those outcomes. That remains valid for the *statistical-script playback* path. A physically causal experiment needs a **versioned v2/experimental execution contract** in which LP supplies **state, action and allowed inputs** while physics resolves the play **without LP's preselected result**, then LP's reducer applies the resulting events. Do **not** silently reinterpret or edit the byte-identical v1 contract in one repository.
 
-## Priority order and milestone gates
+## Historical priority order and milestone gates (work order superseded)
 
 ### M0. Freeze the existing baseline and interfaces
 
@@ -131,7 +159,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Gate:** Existing historical replay, prospective mock outputs and statistical sequence evaluation remain reproducible, distinguishable and independently runnable. No observed outcome can leak into the prospective result.
 
-### M1. Evaluate a real 3D physics foundation **(historical milestone; see active priority override)**
+### M1. Evaluate a real 3D physics foundation (deferred research)
 
 **Goal:** Stop depending on horizontal-only player contact in a project intended to simulate 3D physical interactions.
 
@@ -181,7 +209,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Related work outside this repo:** [Legendary Picks NFL v0.2 clock intervention `b439fe8`](https://github.com/micahp/legendarypicks/blob/b439fe86e5e0fe6896bcbd87911d2e4e4803ba5e/docs/DRIVE-EVAL-nfl-sequence-v0.2-clock-2026-10-22.md) improved kneel timing and drive endings but still lacks realistic clock runoff. It changes the **statistical play-call model**, not the 3D physics layer, and is not a production predictive improvement.
 
-### M2. Build and validate core physical football interactions
+### M2. Build and validate core physical football interactions (goal retained; advanced 3D requirements superseded)
 
 **Goal:** A tackle, blocked rusher and pass should be genuine 3D interactions that can fail or succeed for explainable reasons.
 
@@ -195,7 +223,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Gate:** At least one independently resolved run, tackle/broken tackle, completion/incompletion and defender contest per matchup direction, with annotated diagnostic replay, physically plausible geometry, stable simulation, and no hidden statistical target spot.
 
-### M3. Player-rating and behavioral sensitivity audit
+### M3. Player-rating and behavioral sensitivity audit (historical plan; focused tests by default)
 
 **Goal:** Make ratings change *behavior and physical capacity* rather than simply assigning a success label.
 
@@ -263,7 +291,7 @@ This document translates the cross-project research notebook into **concrete Gri
 
 **Decision:** M1b **controlled feasibility accepted**, neither solver adopted into production. Move next to M4b adversarial gang-tackle / half-sack / tush-push / loose-ball pileups with archived fixed-camera recordings, and a matched secure ball–hand contact/possession test. When evaluating agent reports, distinguish a completed specific controlled case from unimplemented biomechanical mechanism.
 
-### M4b. Adversarial many-body football physics and visual regression archive (new priority)
+### M4b. Adversarial many-body football physics and visual regression archive (deferred research)
 
 **Requirement, 2026-10-23:** Before replacing the low-level player solver or claiming realistic tackling, stress-test the highest-contact situations in true 3D and keep a reviewable **visual archive for each tested version**. This runs as **isolated physics research** on the current `research/3d-physics-engine-evaluation` workstream, not a production migration.
 
@@ -450,7 +478,7 @@ The mean gap of **3.24 points per team** is “roughly one field goal,” **not*
 | 2026-10-22 | **No premature forecasting claims** | LP sequence v0.1 and prototype free-physics distributions are research baselines until validated. |
 | 2026-10-22 | **Rating audit, not adoption** | 16/35 attribute reads; QB PBK sack mismatch, defender CIT placeholder, THA near-inert and 6,000 unpressured/uncontested pass probes. Fix opportunities, mapping and uncertainty before rating-model promotion. |
 
-## Next actions — active as of 2026-10-24 (end-to-end delivery)
+## Historical next actions — 2026-10-24 (delivery goals retained; order superseded)
 
 1. **E0, one play:** LP sequence agent and Gridiron viewer owner jointly inventory their existing game generator/reducer and Three.js playback adapters, freeze source branches and agree one v1 generated-play example. Demonstrate a complete synthetic play's event, clock/spot/player stats and consistent replay without altering the outcome.
 2. **E1, one drive:** Generate a full legal possession with down/distance, first downs, clock, possession and drive ending correctly advanced by LP. Render every play in Gridiron using the same immutable sequence; test state and stat invariants.

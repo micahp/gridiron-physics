@@ -8,7 +8,13 @@ The owner clarifies that our objective is a Madden-style football game engine wi
 
 Distinguish three clocks: (1) wall-clock execution/rendering, which can be accelerated without changing outcomes; (2) live gameplay time, where movement, decisions, route development, contact, action and ball flight may be intentionally compressed; (3) football game/play-clock accounting, where dead-ball runoff, quarter length, stoppages and explicit live-time mapping determine snap count and drive pace. Never conflate them. LP alone owns authoritative game-clock accounting; do not double-apply runoff or scale timeouts, penalties or restarts blindly. Headless and playable modes share mechanics at a given named pace profile. Animation cannot secretly change outcomes. No universal acceleration multiplier or final quarter length has yet been selected.
 
-### Design and comparison protocol
+### Active diagnostic protocol — 2026-11-30
+
+Default to [small focused headless tests](../../ROADMAP.md#active-work-protocol--small-focused-headless-tests-2026-11-30): one failing actual-engine play, matched frozen control, one changed mechanism, ordinarily 1–4 plays per arm. Inspect synchronized trajectories, contact opportunities and possession/decision windows, not just outcome aggregates. Widen only after the specific interaction improves, or when a stated unresolved question or integration gate requires it. Larger matrices and browser/emulator runs are not default prerequisites. Keep legal/causal/accounting/replay checks and distinguish diagnostics from full-game validation.
+
+### Historical design and comparison protocol — superseded as required work order
+
+The original acceleration/comparison plan below is preserved as historical research and optional reference, not an instruction to select new acceleration or measure Madden before repairs.
 
 First measure a fixed Madden edition/platform/mode/settings panel (retro reference, neutral CPU-vs-CPU, practice and controlled input tests where possible). Record snap-to-release, route break and arrival times, pressure arrival, engagement duration, throw/flight time, receiver and defender access windows, play duration, game-clock debit and snaps/drive/game. Distinguish game ticks, displayed game clock and wall time. Record any inability to obtain emulator evidence; do not claim EA internals from product docs. Compare to frozen Gridiron controls 3518c222 (timed), 60f45ae9 (instant), 6a44ee7d (restored guard), 0fb22006 (physical action) and 1cb375c6 (legacy game pin). NFL distributions supply context and guide design tradeoffs; do not minimize NFL distribution error as the sole objective.
 
