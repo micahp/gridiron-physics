@@ -674,10 +674,7 @@ export function simulateInsideZone(options = {}) {
       const look=p.ai.lastRunObservation?.position??at(-2.5,0);
       const heading=Math.atan2(look.y-p.p.y,look.x-p.p.x);
       p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
-      // Deep/perimeter support needs the existing backfield observation range
-      // used by the exact-placement run controller. Front fits keep 15 yards.
-      const supportRange=p.info.group==='DB'||p.ai.runSupport?24:15;
-      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:supportRange*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
+      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
       if(seen)p.ai.lastRunObservation=seen;
     }
     if(seen&&!p.ai.runRecognized){
@@ -1049,13 +1046,13 @@ export function simulateInsideZone(options = {}) {
       const pursue=!!projected&&(projectedF>=0||Math.abs(projectedL-gap)<=1.12);
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
-      if(cfg.legalAlignment&&seen&&pursue){
+      if(cfg.assignments&&seen&&pursue){
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:seen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }
       p.dv=seek(p,target,fraction,pursue?19:8);
-      if(cfg.legalAlignment&&seen&&pursue)p.face=Math.atan2(seen.position.y-p.p.y,seen.position.x-p.p.x);
+      if(cfg.assignments&&seen&&pursue)p.face=Math.atan2(seen.position.y-p.p.y,seen.position.x-p.p.x);
       W.auditDecision?.('front_fit',{player_id:p.id,assigned_gap:p.ai.playAssignment.gap,
         recognized:!!p.ai.runRecognized,observation_age_s:seen?.ageSeconds??null,
         observed_at_s:seen?.observedAt??null,projected_local_yards:projected?{forward:projectedF,lateral:projectedL}:null,
@@ -1201,7 +1198,7 @@ export function simulateInsideZone(options = {}) {
         return;
       }
       let target=at(targetF,targetL);
-      if(cfg.legalAlignment&&supportSeen){
+      if(cfg.assignments&&supportSeen){
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
