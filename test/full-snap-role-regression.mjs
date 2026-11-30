@@ -102,7 +102,16 @@ for(const [concept,shell,dir,side,seed] of panel){
     c.mechanisms[reason.type]=(c.mechanisms[reason.type]??0)+1;
     if(reason.type==='man_coverage_tracking'){
      const task=roles.get(id).task,man=task.kind==='man'?task:task.pre_snap;
-     if(man?.kind==='man')gate(reason.target_id===call.offense.lineup[man.target_slot],tick,'man_target_mismatch',{id,reason});
+     if(man?.kind==='man'){
+      const expectedId=call.offense.lineup[man.target_slot];
+      gate(reason.target_id===expectedId,tick,'man_target_mismatch',{id,reason});
+      if(reason.target_source==='assigned_landmark'){
+       const initialDef=byId(first,id).position_m,initialTarget=byId(first,expectedId).position_m;
+       const p=reason.search_anchor_m;
+       gate(reason.estimate===null&&vector(p)&&Math.abs(p.x-initialDef.x)<1e-8&&Math.abs(p.y-initialTarget.y)<1e-8,
+        tick,'man_search_uses_unobserved_live_state',{id,reason,initialDef,initialTarget});
+      }else gate(reason.target_source==='memory'&&!!reason.estimate,tick,'man_tracking_without_observation',{id,reason});
+     }
     }
     if(reason.type==='pass_rush_read')gate(reason.target_id===call.offense.lineup.QB,tick,'rush_wrong_passer',{id,reason});
     if(reason.type==='local_role_dispatch')gate(reason.source==='delivered_visual_geometry',tick,'invalid_role_information_source',{id,reason});

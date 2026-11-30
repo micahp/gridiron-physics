@@ -315,6 +315,18 @@ export function simulatePassPlay(options = {}) {
   const slotRec = get('O.WR3') ?? get('O.WR2');
   const xRec = get('O.WR1');
   const center = get('O.C');
+  // A man defender knows the public alignment of his assigned receiver at
+  // the snap. Freeze that landmark once; it is not a live opponent read.
+  // Keep defensive depth while shifting laterally to reacquire an occluded
+  // receiver. Do not expose the receiver's private route or future position.
+  if (cfg.assignments) for (const defender of defense) {
+    const declared=cfg.assignments.defense[defender.slot];
+    const task=cfg.unifiedScrimmage?(declared?.pre_snap??declared):declared;
+    if(task?.kind!=='man')continue;
+    const receiver=get(`O.${task.target_slot}`);
+    if(!receiver)throw new Error('man assignment receiver missing');
+    defender.ai.manInitialLandmark={...receiver.ai.routeStart};
+  }
   const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
   const routeReceivers = cfg.assignments ? offense.filter((p) => cfg.assignments.offense[p.slot].kind === 'route') : [z, slotRec, rb];
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
@@ -2191,11 +2203,14 @@ export function simulatePassPlay(options = {}) {
       if (task.kind === 'man') {
         const target = get(`O.${task.target_slot}`);
         const seen=roleMemory.read(p,target,'man');
+        let searchAnchor=null;
         if(!seen){
-          const anchor=at(p.ai.routeStart.f,p.ai.routeStart.l);
-          p.dv=seek(p,anchor,0.5,8);
-          p.face=p.h+0.4;
-          setIntent(p,`cover ${target.slot} man`,'hold leverage and reacquire assigned receiver');
+          const initial=p.ai.manInitialLandmark;
+          searchAnchor=at(p.ai.routeStart.f,initial.l);
+          p.dv=seek(p,searchAnchor,0.5,8);
+          const look=at(initial.f,initial.l);
+          p.face=Math.atan2(look.y-p.p.y,look.x-p.p.x);
+          setIntent(p,`cover ${target.slot} man`,'hold assigned depth and reacquire from known alignment');
         }else{
           const pursuitTarget=leadEstimate(seen,0.18);
           p.dv=seek(p,pursuitTarget,0.95,16);
@@ -2203,7 +2218,7 @@ export function simulatePassPlay(options = {}) {
           setIntent(p,`cover ${target.slot} man`,'stay in phase from observed receiver movement');
         }
         W.auditDecision?.('man_coverage_tracking',{player_id:p.id,target_id:target.id,
-          target_source:seen?'memory':'assigned_landmark',estimate:seen});
+          target_source:seen?'memory':'assigned_landmark',estimate:seen,search_anchor_m:searchAnchor});
       } else {
         const bounds = task.kind === 'zone' ? task.bounds : [3, 7, p.ai.routeStart.l - 1, p.ai.routeStart.l + 1];
         const landmark = at((bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2);
