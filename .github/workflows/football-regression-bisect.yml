@@ -1,11 +1,5 @@
 name: Football split versus unified regression localization
 on:
-  push:
-    branches: [research/football-headless-regression-2026-11-29]
-    paths:
-      - 'scripts/football-regression-bisect.mjs'
-      - 'scripts/football-regression-bisect-compare.mjs'
-      - '.github/workflows/football-regression-bisect.yml'
   workflow_dispatch:
 permissions:
   contents: read
