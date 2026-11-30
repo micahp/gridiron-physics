@@ -674,7 +674,10 @@ export function simulateInsideZone(options = {}) {
       const look=p.ai.lastRunObservation?.position??at(-2.5,0);
       const heading=Math.atan2(look.y-p.p.y,look.x-p.p.x);
       p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
-      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
+      // Deep/perimeter support needs the existing backfield observation range
+      // used by the exact-placement run controller. Front fits keep 15 yards.
+      const supportRange=p.info.group==='DB'||p.ai.runSupport?24:15;
+      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:supportRange*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
       if(seen)p.ai.lastRunObservation=seen;
     }
     if(seen&&!p.ai.runRecognized){
