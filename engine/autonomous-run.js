@@ -674,7 +674,10 @@ export function simulateInsideZone(options = {}) {
       const look=p.ai.lastRunObservation?.position??at(-2.5,0);
       const heading=Math.atan2(look.y-p.p.y,look.x-p.p.x);
       p.ai.runGaze=turnHeadingToward(p.ai.runGaze??p.h,heading,.55);
-      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:15*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
+      // Deep/perimeter support needs the existing backfield observation range
+      // used by the exact-placement run controller. Front fits keep 15 yards.
+      const supportRange=p.info.group==='DB'||p.ai.runSupport?24:15;
+      seen=roleMemory.read(p,rb,'run-carrier',{maxDistance:supportRange*YD,delay:p.ai.runReadDelay,heading:p.ai.runGaze});
       if(seen)p.ai.lastRunObservation=seen;
     }
     if(seen&&!p.ai.runRecognized){
@@ -684,21 +687,6 @@ export function simulateInsideZone(options = {}) {
         reaction_delay_seconds:p.ai.runReadDelay});
     }
     return seen;
-  }
-  // Keep the last tactical destination derived from a delivered observation.
-  // Losing sight is not a new football assignment. No hidden runner position,
-  // fresh velocity extrapolation, or change to contact/rating coefficients.
-  function rememberRunPursuit(p,target,fraction,decel){
-    p.ai.runPursuitLandmark={target:{...target},fraction,decel};
-  }
-  function continueRunPursuit(p){
-    const last=p.ai.runPursuitLandmark;
-    if(!last||dist(p.p,last.target)<.04){p.ai.runPursuitLandmark=null;return false;}
-    p.dv=seek(p,last.target,last.fraction,last.decel);
-    p.face=Math.atan2(last.target.y-p.p.y,last.target.x-p.p.x);
-    W.auditDecision?.('run_pursuit_reacquire',{player_id:p.id,source:'last_delivered_tactical_landmark',target_m:last.target});
-    setIntent(p,'reacquire runner','continue toward last observed pursuit landmark');
-    return true;
   }
   for (const p of defense.filter((player) => player.info.group === 'DB' || player.ai.runSupport)) {
     p.ai.snapL = lOf(p);
@@ -1053,7 +1041,6 @@ export function simulateInsideZone(options = {}) {
       return;
     }
     if (assignedFit) {
-      if(!cfg.legalAlignment&&p.ai.runRecognized&&!seen&&continueRunPursuit(p))return;
       const gap=p.ai.gapL, isDL=p.info.group==='DL';
       const gapTarget=at(isDL?0.45:0.85,gap);
       const projected=seen?{x:seen.position.x+seen.velocity.x*0.32,y:seen.position.y+seen.velocity.y*0.32}:null;
@@ -1062,17 +1049,13 @@ export function simulateInsideZone(options = {}) {
       const pursue=!!projected&&(projectedF>=0||Math.abs(projectedL-gap)<=1.12);
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
-      if(cfg.assignments&&seen&&pursue){
+      if(cfg.legalAlignment&&seen&&pursue){
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:seen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }
-      if(!cfg.legalAlignment&&seen){
-        if(pursue)rememberRunPursuit(p,target,fraction,19);
-        else p.ai.runPursuitLandmark=null;
-      }
       p.dv=seek(p,target,fraction,pursue?19:8);
-      if(cfg.assignments&&seen&&pursue)p.face=Math.atan2(seen.position.y-p.p.y,seen.position.x-p.p.x);
+      if(cfg.legalAlignment&&seen&&pursue)p.face=Math.atan2(seen.position.y-p.p.y,seen.position.x-p.p.x);
       W.auditDecision?.('front_fit',{player_id:p.id,assigned_gap:p.ai.playAssignment.gap,
         recognized:!!p.ai.runRecognized,observation_age_s:seen?.ageSeconds??null,
         observed_at_s:seen?.observedAt??null,projected_local_yards:projected?{forward:projectedF,lateral:projectedL}:null,
@@ -1128,7 +1111,6 @@ export function simulateInsideZone(options = {}) {
       }
       W.auditDecision?.('run_support_observation',{player_id:p.id,estimate:supportSeen,source:cfg.assignments?'memory':'legacy'});
       if(cfg.assignments&&p.ai.runRecognized&&!supportSeen){
-        if(!cfg.legalAlignment&&continueRunPursuit(p))return;
         scanForObservation(p);
         // Search from own heading instead of reverting to a receiver that
         // is no longer the responsibility after a recognized run.
@@ -1213,19 +1195,17 @@ export function simulateInsideZone(options = {}) {
         assignment = 'close and attempt tackle';
         decision = 'collapse the leverage angle and make contact with the live carrier';
         const toward = unit(runnerPosition.x - p.p.x, runnerPosition.y - p.p.y);
-        if(cfg.assignments&&!cfg.legalAlignment&&supportSeen)rememberRunPursuit(p,runnerPosition,.99,16);
         p.dv = { x: toward.x * p.vmax * 0.99, y: toward.y * p.vmax * 0.99 };
         p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
         setIntent(p, assignment, decision);
         return;
       }
       let target=at(targetF,targetL);
-      if(cfg.assignments&&supportSeen){
+      if(cfg.legalAlignment&&supportSeen){
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }
-      if(cfg.assignments&&!cfg.legalAlignment&&supportSeen)rememberRunPursuit(p,target,fraction,isDeep?11:16);
       p.dv = seek(p, target, fraction, isDeep ? 11 : 16);
       p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
       setIntent(p, assignment, decision);
