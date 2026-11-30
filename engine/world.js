@@ -365,7 +365,9 @@ export class World {
   ballStep(dt) {
     const b = this.ball;
     if (b.state === 'held' && b.holder) {
-      syncHeldBall(b);
+      // A physical held-ball action owns the pose for this tick. Its
+      // post-step integration uses the actual elapsed time and contact facts.
+      if(!this.deferHeldBallPose?.(b))syncHeldBall(b);
     } else if (b.state === 'snap' || b.state === 'air') {
       flyStep(b, dt, b.k);
       b.spin += (b.tumble ? 9 : 60) * dt;

@@ -1,7 +1,7 @@
 // Research action primitive: body-relative hand/ball path, NOT skeletal
 // biomechanics. Tactical intent supplies aim and kind; the action owns
 // preparation, physical release eligibility and cancellation. No opponent
-// truth or snap-age timer is an input. Not yet wired into 22-player policy.
+// truth or snap-age timer is an input. Live callers supply their existing release adjudicator.
 import { AERO,solveLaunch } from '../ball.js';
 import { YD } from '../constants.js';
 import { syncHeldBall,POSE } from '../world.js';
@@ -36,7 +36,7 @@ function poseBall(world,player,action,previous,dt){
  b.x=player.p.x+c*h.x-s*h.y;b.y=player.p.y+s*h.x+c*h.y;b.z=h.z;
  b.vx=(b.x-previous.x)/dt;b.vy=(b.y-previous.y)/dt;b.vz=(b.z-previous.z)/dt;b.rot=player.h;
 }
-export function advanceQbThrowAction(world,player,action,dt,{interrupted=false,previousBall}={}){
+export function advanceQbThrowAction(world,player,action,dt,{interrupted=false,previousBall,release=null}={}){
  if(!Number.isFinite(dt)||dt<=0||!previousBall)throw new TypeError('action requires actual preceding ball position and elapsed physics time');
  if(['complete','cancelled','released'].includes(action.phase))return action.phase;
  const b=world.ball;
@@ -69,10 +69,22 @@ export function advanceQbThrowAction(world,player,action,dt,{interrupted=false,p
    world.event('qb_action_interrupt',{player_id:player.id,reason:action.cancel_reason,geometry});return action.phase;
   }
   const from={x:b.x,y:b.y,z:b.z},T=Math.min(1.25,Math.max(.32,Math.hypot(action.aim.x-from.x,action.aim.y-from.y)/(16*YD)));
-  const flight=solveLaunch(from,action.aim,T,AERO.spiral);
-  Object.assign(b,{state:'air',holder:null,...flight});player.hasBall=false;player.pose=POSE.THROW;
+  // The isolated lab owns a simple flight. The live engine supplies the
+  // existing pass/throwaway release path (accuracy, eligibility, contest setup).
+  let actual;
+  if(release){
+   actual=release({from,aim:action.aim,geometry});
+   if(!actual){action.cancel_reason='release_rejected';action.phase='recover';
+    world.event('qb_action_interrupt',{player_id:player.id,reason:action.cancel_reason});return action.phase;}
+   if(b.state!=='air'||b.holder!==null||player.hasBall)throw Error('QB release callback failed ownership transfer');
+  }else{
+   const flight=solveLaunch(from,action.aim,T,AERO.spiral);
+   Object.assign(b,{state:'air',holder:null,...flight});player.hasBall=false;
+   actual={aim:action.aim,flight_s:T};
+  }
+  player.pose=POSE.THROW;
   action.phase='released';action.released=true;
-  world.event('qb_action_release',{player_id:player.id,from,aim:action.aim,flight_s:T,launch_mps:Math.hypot(flight.vx,flight.vy,flight.vz),body_speed_mps:player.speed,path_m:action.distance_m,geometry});
+  world.event('qb_action_release',{player_id:player.id,from,aim:actual.aim,flight_s:actual.flight_s,launch_mps:Math.hypot(b.vx,b.vy,b.vz),body_speed_mps:player.speed,path_m:action.distance_m,geometry});
  }
  return action.phase;
 }

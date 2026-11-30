@@ -18,6 +18,7 @@ import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
 import {perceivedPressure,pocketLandmark,escapeLandmark} from './qb-pocket.js';
+import {createQbThrowAction,advanceQbThrowAction} from './qb-action.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -458,6 +459,10 @@ export function simulatePassPlay(options = {}) {
   const fumbleRecoveryAttempts = new Set();
   let looseBallRuling = null;
   let pendingPass = null, pendingThrowaway = false;
+  // Candidate only: admitted local unified scrimmage. The ordinary and
+  // frozen v0 executors retain their original release path.
+  let qbAction=null, qbActionIntent=null, qbActionContact=false;
+  if(cfg.localPossessionDispatch)W.deferHeldBallPose=b=>!!qbAction&&b.holder===qb&&!qb.down&&!terminal&&!carrier;
   const pendingSackCandidates = new Set();
   const pendingBlockRequests = new Map();
   const pendingShedRequests = new Map();
@@ -896,8 +901,8 @@ export function simulatePassPlay(options = {}) {
     contestDiagnostics.throws.push(currentThrowDiagnostics);
   }
 
-  function preparePassLaunch(best) {
-    const from = { x: W.ball.x, y: W.ball.y, z: 1.45 };
+  function preparePassLaunch(best, releasePoint=null) {
+    const from = releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.45 };
     // Location error is the quarterback's, not the receiver's: it grows with
     // throw distance and pressure and shrinks with accuracy.
     const accuracy = cfg.assignments ? (qb.R.THA ?? 70) : (qb.R.ACC ?? qb.R.THN ?? qb.R.AWR ?? 70);
@@ -958,10 +963,11 @@ export function simulatePassPlay(options = {}) {
   function qbDecision() {
     if (!received || W.ball.holder !== qb || (mesh && rpoChoice!=='pass')) return;
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
-    if(playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
+    if(qbAction)return;
+    if(!cfg.localPossessionDispatch&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     // A three-step drop from the gun takes about 0.8 s before the first read is live.
-    if (elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
+    if (!cfg.localPossessionDispatch && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
     const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
@@ -1015,10 +1021,13 @@ export function simulatePassPlay(options = {}) {
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
-        const prepared = preparePassLaunch(best);
+        // Freeze the selected observed target; do not draw throwing error
+        // or mutate ball ownership until the physical action releases.
+        const prepared = cfg.localPossessionDispatch?{best}:preparePassLaunch(best);
         if(!prepared){setIntent(qb,'hold ball','no legal forward release direction in this attempt');return;}
         if(cfg.localPossessionDispatch)W.auditDecision?.('qb_release_ready',{player_id:qb.id,target_id:best.receiver.id,elapsed_s:elapsed,observed_at_s:best.observedAt,geometry:best.releaseGeometry,fake_at_s:qb.ai.playActionFakeAt??null});
         if (sharedSnapshot) pendingPass = prepared;
+        else if(cfg.localPossessionDispatch)startQbAction({best});
         else launchPass(prepared);
         return;
       }
@@ -1089,10 +1098,11 @@ export function simulatePassPlay(options = {}) {
     return target;
   }
 
-  function launchThrowaway(target = legalThrowawayTarget()) {
+  function launchThrowaway(target = legalThrowawayTarget(), releasePoint=null) {
     if (!target) return false;
-    const flight = solveLaunch({ x: W.ball.x, y: W.ball.y, z: 1.4 }, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
-    Object.assign(W.ball, { state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });
+    const from=releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.4 };
+    const flight = solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
+    Object.assign(W.ball, { ...(releasePoint??{}), state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });
     W.ball.intentionalGround = true;
     W.ball.thrower = qb;
     W.ball.target = null;
@@ -1103,6 +1113,42 @@ export function simulatePassPlay(options = {}) {
     qb.hasBall = false;
     W.event('throw_away', { quarterback_id: qb.id });
     return true;
+  }
+
+  function startQbAction(intent){
+    if(qbAction||terminal||carrier||W.ball.holder!==qb||!qb.hasBall||qb.down||tackle)return;
+    const aim=intent.best?.aim??legalThrowawayTarget();
+    if(!aim)return;
+    qbActionIntent=intent;
+    qbAction=createQbThrowAction(qb,{...aim,z:intent.best?1.5:.2},{los:cfg.los*YD,direction:dir});
+    W.event('qb_action_intent',{player_id:qb.id,target_id:intent.best?.receiver.id??null,
+      kind:intent.best?'throw':'throwaway',aim:qbAction.aim});
+  }
+
+  function advanceLiveQbAction(previousBall,dt){
+    if(!qbAction)return;
+    if(terminal||carrier||tackle||W.ball.holder!==qb||qb.down){
+      if(!terminal)W.event('qb_action_interrupt',{player_id:qb.id,reason:'lost_control_or_carrier'});
+      qbAction=null;qbActionIntent=null;return;
+    }
+    if(dt<=0)return;
+    const phase=advanceQbThrowAction(W,qb,qbAction,dt,{
+      previousBall,interrupted:qbActionContact,
+      release:({from})=>{
+        if(qbActionIntent.best){
+          // Use the same receiver identity and frozen delivered aim.
+          // Existing accuracy model and RNG now execute at actual release.
+          const prepared=preparePassLaunch(qbActionIntent.best,from);
+          if(!prepared)return null;
+          launchPass(prepared);
+          return {aim:prepared.to,flight_s:prepared.best.flight};
+        }
+        const target=legalThrowawayTarget();
+        if(!target||(target.x-from.x)*dir<=0||!launchThrowaway(target,from))return null;
+        return {aim:{...target,z:.2},flight_s:.9};
+      }
+    });
+    if(['released','complete','cancelled'].includes(phase)){qbAction=null;qbActionIntent=null;}
   }
 
   // ------------------------------------------------------------ ball contest
@@ -1563,7 +1609,9 @@ export function simulatePassPlay(options = {}) {
   }
 
   W.onTouch = (a, b, contactFact) => {
-    if(cfg.localPossessionDispatch&&(a===qb||b===qb)&&a.team!==b.team)qb.ai.contactSinceDecision=true;
+    if(cfg.localPossessionDispatch&&(a===qb||b===qb)&&a.team!==b.team){
+      qb.ai.contactSinceDecision=true;if(qbAction)qbActionContact=true;
+    }
     recordPassInterference(a, b, null, contactFact);
     if (!carrier || tackle || terminal || (a !== carrier && b !== carrier)) return;
     const d = a === carrier ? b : a;
@@ -2371,8 +2419,13 @@ export function simulatePassPlay(options = {}) {
       pendingThrowaway = false;
       return;
     }
-    if (pendingPass) launchPass(pendingPass);
-    else if (pendingThrowaway) launchThrowaway();
+    if(cfg.localPossessionDispatch){
+      if(pendingPass)startQbAction(pendingPass);
+      else if(pendingThrowaway)startQbAction({throwaway:true});
+    }else{
+      if (pendingPass) launchPass(pendingPass);
+      else if (pendingThrowaway) launchThrowaway();
+    }
     pendingPass = null;
     pendingThrowaway = false;
   }
@@ -2624,7 +2677,10 @@ export function simulatePassPlay(options = {}) {
       }
       roleMemory.advanceClock();
     }
+    const qbBallBefore={x:W.ball.x,y:W.ball.y,z:W.ball.z},qbStepBefore=W.t;
+    qbActionContact=false;
     W.step(physicsDt, tickBrains, resolveTickActions);
+    if(cfg.localPossessionDispatch&&!terminal)advanceLiveQbAction(qbBallBefore,W.t-qbStepBefore);
     if(!terminal){
       const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);
       if(snapResolution==='received')received=true;
