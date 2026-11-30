@@ -1,5 +1,7 @@
 # QB prior art and empirical reference plan — 2026-11-29
 
+> **2026-11-29 owner clarification (takes precedence):** Read [binding Madden-style product direction](FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md). NFL tracking and statistical realism guide gameplay design; raw NFL timing/distribution equivalence is not required. Choose acceleration and compensations versus Madden, retaining causal rules, balance and accounting. Earlier realism requirements are subordinate to this direction. Existing research and controls remain evidence, not mandatory numerical targets.
+
 Decision: do not add another throw-timing, hand-path, receiver-choice, pocket-movement, or defensive-response parameter before checking existing evidence. Current physical action integration 0fb22006 is an uncalibrated proxy; 3518c222, 60f45ae9 and 6a44ee7d remain comparison controls. Do not use a desired completion percentage as a target.
 
 ## Sources and applicable mechanisms

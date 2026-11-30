@@ -1,5 +1,9 @@
 # AGENTS.md — Gridiron Physics
 
+## HIGHEST PRIORITY — MADDEN-STYLE GAMEPLAY AND PACE (2026-11-29)
+
+The owner corrected the product direction: build a Madden-style football game engine, not a real-time NFL replica. Use NFL statistical realism and tracking as design guides, not mandatory raw distribution targets. Choose gameplay acceleration and compensating mechanics jointly versus a measured Madden reference; distinguish wall time, live gameplay time and legal game-clock accounting. Preserve causal outcomes, meaningful counterplay, rating differences, rules and reconciliation. Controlled capability and contested execution are outcome-neutral. Held-out forecasting is a separate LP goal. Read the binding product direction in [evaluation methodology](docs/research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md); it supersedes earlier mandatory NFL equivalence language and anatomical-fidelity requirements. No new role expansion or production repin. Do not blindly tune individual mechanisms to real statistics.
+
 **Read this before editing or launching an experiment.**
 
 ## PRIOR ART BEFORE NEW GAMEPLAY MECHANISMS — 2026-11-29
