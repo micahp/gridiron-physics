@@ -1,0 +1,30 @@
+name: Film Room physics correctness
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - 'engine/**'
+      - 'web/render.js'
+      - 'web/replay-pose.js'
+      - 'web/vendor/**'
+      - 'web/data/game.json'
+      - 'test/film-room-physics-invariants.mjs'
+      - 'test/film-room-visual-geometry.mjs'
+      - 'package.json'
+      - '.github/workflows/film-room-physics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [historical, visual]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:physics:${{ matrix.suite }}
