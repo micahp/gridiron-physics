@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import {World} from '../engine/world.js';
-import {ObservationMemory} from '../engine/autonomous/perception.js';
+import {World,Player} from '../engine/world.js';
+import {createInsideZoneRoster} from '../engine/autonomous-run.js';
+import {createRunnerPolicy} from '../engine/autonomous/runner-policy.js';
+import {ObservationMemory,RoleMemory} from '../engine/autonomous/perception.js';
 import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {simulateAutonomousSpecialTeams} from '../engine/autonomous/special-teams.js';
 import {buildSampleCall} from './autonomous-fixtures.mjs';
@@ -20,12 +22,59 @@ const pursuit={time,position:pos,estimate:seen('carrier',5,0,0,3).estimate};
 assert.equal(gradeMovingPursuit({...pursuit,command:{x:5,y:1}}).status,'reasonable');
 assert.equal(gradeMovingPursuit({...pursuit,command:{x:-5,y:0}}).status,'questionable');
 assert.equal(gradeMovingPursuit({...pursuit,estimate:null,command:{x:5,y:1}}).status,'not_assessable');
+// Closing in .1s must not fail because continued motion would pass the
+// target at .25s. This reproduces the category of all three live flags.
+assert.equal(gradeMovingPursuit({...pursuit,estimate:seen('carrier',1,0,-5,0).estimate,command:{x:5,y:0}}).status,'reasonable');
 const gapCall={situation:{yardline_100:45,ball_lateral_yards:26.67,offense_direction:1},offense:{call:{direction:'left'}}};
 const gp={x:44*YD,y:26.67*YD},fit={call:gapCall,time,task:{kind:'gap_fit',gap:'play_side_b'},position:gp,pursuit:false};
 assert.equal(gradeGapFit({...fit,command:{x:2,y:2}}).status,'reasonable');
 assert.equal(gradeGapFit({...fit,command:{x:-2,y:-2}}).status,'questionable');
 assert.equal(gradeGapFit({...fit,pursuit:true,estimate:null,command:{x:2,y:2}}).status,'not_assessable');
 console.log('INDEPENDENT_ROLE_ORACLE_CONTROLS passed');
+// Controlled native RB component. The same createRunnerPolicy and real
+// RoleMemory used by both full-play executors are called after a fixed
+// prior lane commitment. Geometry is stationary practice input; there is
+// no simulated gain, tackle or success outcome. Move just one defender.
+for(const blockedSide of [-1,1]){
+ const W=new World(()=>.5),reasons=[];
+ W.auditDecision=(type,data)=>reasons.push({type,...structuredClone(data)});
+ const byRole=new Map(),offense=[],defense=[],los=45,ballY=26.67;
+ const at=(f,l)=>({x:los*YD+f,y:ballY*YD+l});
+ const assignments=exampleRunAssignments('left');
+ for(const info of createInsideZoneRoster({seed:'role-gap-control',front:'nickel',runSide:'left'})){
+  const p=W.add(new Player(info,info.team,info.slot));p.roleKey=info.roleKey;
+  p.p=at(-20,0);p.down=true;byRole.set(info.roleKey,p);
+  (p.team==='O'?offense:defense).push(p);
+ }
+ const get=id=>byRole.get(id),rb=get('O.RB'),qb=get('O.QB');
+ rb.p=at(-2.4,0);rb.down=false;rb.h=0;rb.R.AWR=90;
+ rb.ai={aimingLane:.58,lane:.58,laneHoldUntil:0,laneLocked:false,nextRead:0,playAssignment:assignments.offense.RB};
+ const blockers=[['RT',-4],['RG',-2],['C',0],['LG',2],['LT',4]].map(([slot,l])=>{
+  const p=get('O.'+slot);p.p=at(0,l);p.down=false;return p;
+ });
+ const threat=defense[0];threat.p=at(-.3,blockedSide*1.02);threat.down=false;
+ const memory=new RoleMemory(W);
+ for(const p of [...blockers,threat])memory.read(rb,p,'rb-front',{maxDistance:12*YD});
+ W.t=.24;reasons.length=0;
+ const d2=(a,b)=>Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y);
+ const seek=(p,target,fraction=1,decel=7)=>{
+  const dx=target.x-p.p.x,dy=target.y-p.p.y,d=Math.hypot(dx,dy);
+  const speed=Math.min(p.vmax*fraction,Math.sqrt(2*decel*d));
+  return d<.04?{x:0,y:0}:{x:dx/d*speed,y:dy/d*speed};
+ };
+ const policy=createRunnerPolicy({cfg:{assignments,los,ballY,runConcept:'inside_zone'},W,rb,qb,offense,defense,roleMemory:memory,get,
+  fOf:p=>p.p.x/YD-los,lOf:p=>p.p.y/YD-ballY,d2,seek,setIntent(){},side:1,dir:1});
+ policy(rb,-.4);
+ const steering=reasons.findLast(x=>x.type==='rb_steering'),read=reasons.findLast(x=>x.type==='rb_read');
+ const observed=[...new Map(reasons.filter(x=>x.type==='role_observation'&&x.channel==='rb-front'&&x.estimate)
+  .map(x=>[x.target_id,{id:x.target_id,estimate:x.estimate}])).values()];
+ const grade=gradeRunnerLane({time:W.t,position:rb.p,selectedY:steering.target_m.y,
+  blockers:observed.filter(x=>blockers.some(p=>p.id===x.id)),defenders:observed.filter(x=>defense.some(p=>p.id===x.id)),direction:1});
+ console.log('RB_CONTROLLED_LANE '+JSON.stringify({blockedSide,read,steering,observed,grade}));
+ assert.ok(read&&!read.first_assigned_read&&!read.locked,'native lane re-evaluation witness');
+ assert.notEqual(grade.status,'not_assessable','controlled lane opportunity must be gradeable');
+}
+
 // Native special teams: no outcome quota; trace and uninstrumented parity.
 for(const kind of ['punt','kickoff','field_goal']){
  const call=specialCall({kind,seed:42});
@@ -40,6 +89,12 @@ for(const kind of ['punt','kickoff','field_goal']){
  assert.equal(plain.status,'complete',JSON.stringify(plain.failure));
  const all=[...reasons,...traced.outside_tick_reasons],aim=all.find(x=>x.type==='special_kick_aim');
  assert.ok(aim&&aim.to.x>aim.from.x&&aim.lateral_sigma_m>0,'native specialist launch witness');
+ if(kind==='field_goal'){
+  const snap=plain.events.find(e=>e.type==='long_snap'),receive=plain.events.find(e=>e.type==='snap_catch'),kick=plain.events.find(e=>e.type==='field_goal_kick');
+  assert.ok(snap&&receive&&kick&&snap.t<receive.t&&receive.t<kick.t,'snap, placement and actual kick must be ordered');
+  assert.equal(snap.snapper_id,call.lineups.kicking.coverage[0]);assert.equal(receive.holder_id,call.lineups.kicking.coverage[1]);
+  assert.equal(kick.kicker_id,call.lineups.kicking.kicker);
+ }
  for(const fair of all.filter(x=>x.type==='special_fair_catch_choice')){
   assert.equal(kind,'punt');assert.ok(fair.ball_estimate&&fair.threat_estimate);
   assert.ok(fair.ball_estimate.observedAt<=fair.t_s&&fair.threat_estimate.observedAt<=fair.t_s);

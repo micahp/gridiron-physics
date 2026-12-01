@@ -64,13 +64,27 @@ export function gradeMovingPursuit({time,position,command,estimate}){
  if(!known(estimate,time)||!vec(position)||!vec(command))return unknown(rule,{reason:'no_fresh_carrier'});
  const speed=mag(command),distance=dist(position,estimate.position);
  if(distance<.8||speed<.3)return unknown(rule,{reason:'contact_or_hold',distance,speed});
+ // A defender need not keep running through the carrier after contact.
+ // The first endpoint-only rubric wrongly penalized three valid closing
+ // commands. Compare closest approach over the whole interval instead.
+ const relative=sub(estimate.position,position);
+ function closest(velocity,horizon){
+  const v=sub(estimate.velocity,velocity),vv=dot(v,v);
+  const at=vv>EPS?Math.max(0,Math.min(horizon,-dot(relative,v)/vv)):0;
+  return {at,min:mag(add(relative,mul(v,at))),end:mag(add(relative,mul(v,horizon)))};
+ }
  const h=[.25,.5].map(t=>{
-  const target=project(estimate,t),idle=dist(position,target),actual=dist(add(position,mul(command,t)),target);
-  return {t,idle,actual,best:Math.max(0,idle-speed*t)};
+  const idle=closest({x:0,y:0},t),actual=closest(command,t);
+  const best=Math.min(...Array.from({length:11},(_,i)=>{const dt=t*i/10;return Math.max(0,dist(position,project(estimate,dt))-speed*dt);}));
+  return {t,idle,actual,best};
  });
- const margin=estimate.uncertaintyMeters+.15,evidence={distance,speed,h,observed_at:estimate.observedAt};
- if(h.every(a=>a.actual>a.idle+margin&&a.actual>a.best+2*margin))return questionable(rule,evidence);
- if(h.every(a=>a.actual<a.idle-margin))return good(rule,evidence);
+ const margin=estimate.uncertaintyMeters+.15,evidence={distance,speed,h,position,command,estimate};
+ const worsens=a=>a.actual.min>a.idle.min+margin||
+  a.actual.min>=distance-EPS&&a.actual.end>a.idle.end+margin;
+ if(h.every(a=>worsens(a)&&a.actual.end>a.best+2*margin))return questionable(rule,evidence);
+ if(h.every(a=>a.actual.min<a.idle.min-margin||
+   a.actual.min<=.35&&a.actual.min<=a.idle.min+EPS&&a.actual.at+EPS<a.idle.at))
+  return good(rule,{...evidence,reason:'closer_or_earlier_projected_interception'});
  return unknown(rule,{...evidence,reason:'leverage_or_uncertain'});
 }
 // Infer interior openings independently from observed adjacent blockers.
@@ -135,7 +149,8 @@ export function gradeRoleDecisionTick(call,row,acc){
   const obs=(channel,team)=>[...new Map(why.filter(x=>x.type==='role_observation'&&x.channel===channel&&roster.get(x.target_id)?.team===team)
    .map(x=>[x.target_id,{id:x.target_id,estimate:x.estimate}])).values()].filter(x=>known(x.estimate,t));
   const carrierEstimate=id=>mem.findLast(m=>m.op==='estimate'&&m.target===id&&m.observer===d.id)?.result;
-  const frontEstimate=d.after.ai.observedRunCarrier?.estimate??d.after.ai.lastRunObservation??carrierEstimate(rb);
+  const frontEstimate=why.findLast(x=>x.type==='local_possession_recognition'&&x.kind==='carrier')?.estimate??
+   d.after.ai.observedRunCarrier?.estimate??d.after.ai.lastRunObservation??carrierEstimate(rb);
   if(d.id===qb&&why.some(x=>x.type==='qb_options')){
    const launch=why.findLast(x=>x.type==='qb_launch');
    const receivers=why.filter(x=>x.type==='qb_receiver_input').map(x=>({id:x.receiver_id,estimate:x.estimate}));
@@ -148,7 +163,8 @@ export function gradeRoleDecisionTick(call,row,acc){
   const pursuit=why.findLast(x=>x.type==='possession_pursuit'||x.type==='local_pursuit_action');
   if(pursuit){
    const id=pursuit.carrier_id??pursuit.target_id;
-   const estimate=pursuit.estimate??mem.findLast(m=>m.op==='estimate'&&m.target===id&&m.observer===d.id)?.result;
+   const estimate=pursuit.estimate??why.findLast(x=>x.type==='local_possession_recognition'&&x.carrier_id===id)?.estimate??
+    mem.findLast(m=>m.op==='estimate'&&m.target===id&&m.observer===d.id)?.result;
    const earlyFit=why.some(x=>x.type==='local_front_fit')||r.task.kind==='run_support'&&known(estimate,t)&&local(estimate.position,call).f<3;
    if(!earlyFit)addGrade(known(estimate,t)&&mag(estimate.velocity)<.5?gradeApproach(pos,cmd,estimate.position,'stationary_observed_carrier'):
     gradeMovingPursuit({time:t,position:pos,command:cmd,estimate}));
@@ -203,9 +219,18 @@ export function gradeSpecialDecisionTick(call,row,acc){
   const record=g=>{const c=a.checks[g.rule]??={reasonable:0,questionable:0,not_assessable:0,examples:{}};c[g.status]++;c.examples[g.status]??={t,...g.evidence};};
   const read=channel=>why.filter(x=>x.type==='role_observation'&&x.channel===channel&&known(x.estimate,t));
   const track=why.findLast(x=>x.type==='special_track_kick');
-  if(track&&known(track.estimate,t)&&track.landing.flightSeconds<.75&&vec(track.landing))
-   record(gradeApproach(pos,cmd,track.landing,'track_observed_kick'));
-  else if(track)record(unknown('track_observed_kick',{reason:'long_flight_uncertainty'}));
+  if(track){
+   // Independent short-flight ballistic approximation from the delivered
+   // sample; do not grade the controller against its own landing target.
+   const e=track.estimate;
+   const disc=e?.vz*e?.vz+2*9.80665*(e?.z-1.5);
+   const flight=disc>=0?(e.vz+Math.sqrt(disc))/9.80665:NaN;
+   if(known(e,t)&&e.vz<0&&flight>=0&&flight<=.75){
+    const point=project(e,flight),g=gradeApproach(pos,cmd,point,'track_observed_kick');
+    record(g.status==='questionable'&&dist(pos,point)<e.uncertaintyMeters+.5?
+     unknown('track_observed_kick',{reason:'landing_uncertainty',flight}):g);
+   }else record(unknown('track_observed_kick',{reason:'long_flight_uncertainty'}));
+  }
   const fair=why.findLast(x=>x.type==='special_fair_catch_choice');
   if(fair){
    const e=fair.threat_estimate,landing=fair.landing;
@@ -231,9 +256,27 @@ export function gradeSpecialDecisionTick(call,row,acc){
     if(chosen!=null&&chosen>1.2)record(good('kick_return_lane',{chosen,alternatives}));
     else record(unknown('kick_return_lane',{chosen,alternatives,reason:'unobserved_or_contested'}));
    }
+   if(/cover lane/.test(d.after.ai.assignment??'')&&Number.isInteger(d.before.ai.lane)){
+    const e=read('air-kick').at(-1)?.estimate;
+    // No visible ball: maintain declared coverage lane. Visible airborne
+    // kick: do not grade exact trajectory tracking as the only valid choice.
+    if(!e){
+     const laneY=(53.3333333333*(d.before.ai.lane+.5)/10)*YD;
+     if(Math.abs(pos.y-laneY)>YD&&cmd.y*(laneY-pos.y)<-.25)
+      record(questionable('kick_coverage_lane',{lane:d.before.ai.lane,reason:'move_away_from_assigned_lane_without_cue'}));
+     else if(cmd.x>0&&(Math.abs(pos.y-laneY)<=YD||cmd.y*(laneY-pos.y)>=0))
+      record(good('kick_coverage_lane',{lane:d.before.ai.lane,reason:'advance_in_declared_lane'}));
+     else record(unknown('kick_coverage_lane',{lane:d.before.ai.lane}));
+    }else if(e.position.x>pos.x+3*YD&&cmd.x>0)
+     record(good('kick_coverage_lane',{lane:d.before.ai.lane,reason:'advance_toward_observed_kick'}));
+    else record(unknown('kick_coverage_lane',{lane:d.before.ai.lane,reason:'contain_or_uncertain'}));
+   }
    if(/protect the catch point/.test(d.after.ai.assignment??'')){
     const e=read('return-block').map(x=>x.estimate).sort((a,b)=>dist(a.position,pos)-dist(b.position,pos))[0];
-    if(e&&mag(e.velocity)<.5)record(gradeApproach(pos,cmd,e.position,'protect_observed_catch_point'));
+    if(e){
+     const g=mag(e.velocity)<.5?gradeApproach(pos,cmd,e.position,'protect_observed_catch_point'):gradeMovingPursuit({time:t,position:pos,command:cmd,estimate:e});
+     record({...g,rule:'protect_observed_catch_point'});
+    }
    }
    if(call.kind==='field_goal'&&/rush the assigned gap/.test(d.after.ai.assignment??'')){
     const los=100-call.yardline_100,through=pos.x<(los-1.5)*YD;
