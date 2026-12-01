@@ -1,5 +1,7 @@
 # Football engine configuration and comparison ledger — 2026-12-01
 
+**Current configuration admission:** ordinary `2e8b5a5c` only. Exact and rejected main have disqualifying full-game scoring evidence; contact is unqualified. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). All prior positive candidate interpretations are historical.
+
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
 

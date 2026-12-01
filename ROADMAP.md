@@ -1,5 +1,9 @@
 # Gridiron Physics — Roadmap
 
+## Immediate priority — isolate full-game scoring regression (2026-12-01)
+
+The restored ordinary engine `2e8b5a5c` is the only active default; the newer engine and its configuration branch are quarantined. First run and inspect same-input LV–CLE 300025 and known TEN–JAX extreme seeds across frozen checkpoints, then narrow individual mechanism changes. [Exact commit sequence, required evidence and release gate](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). No further promotion on isolated play-panel results. Historical roadmap sections describe archived capabilities, not the restored runtime.
+
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
 

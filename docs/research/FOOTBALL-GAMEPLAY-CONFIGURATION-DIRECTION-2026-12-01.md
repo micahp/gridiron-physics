@@ -3,7 +3,7 @@
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
 
-**Decision:** develop the observed-read engine with the repaired contact system. Preserve the other configurations as reproducible controls.
+**Current decision:** only ordinary `2e8b5a5c` is eligible as the active default. All other engines and proposed QB presets are quarantined research controls. Main's prior recommendation is withdrawn; full-game scoring gates take precedence over play-level improvements. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md).
 
 Our goal is accessible, readable football with meaningful player interactions. Madden '95, Madden 64 and real football are references, not destinations.
 
@@ -91,7 +91,7 @@ Ordinary has the more plausible overall positional allocation; main shifts targe
 
 **Unresolved:** main emits penalty-related events on all 250 four-verticals calls. Actual accepted penalties, official statistics and matched real-game situations remain unverified.
 
-## One engine, three configurations
+## Archived experiment — one engine, three proposed configurations
 
 ![Shared football engine with ordinal 75% lead, observed 75% lead, and observed 100% lead](../diagrams/gameplay-configurations.svg)
 
@@ -99,11 +99,11 @@ Ordinary has the more plausible overall positional allocation; main shifts targe
 |---|---|
 | `gameplay-v1-ordinal-control` | Historical contact-repaired QB read control |
 | `gameplay-v1-observed-short-lead` | Isolate changes to QB reads |
-| `gameplay-v1-observed-full-lead` | Main-like candidate and existing default behavior |
+| `gameplay-v1-observed-full-lead` | Rejected main-like research arm; not the active default |
 
 The middle configuration separates improvements in QB decisions from improvements in ball placement. All three share physics, contact, rules and ratings. Broken tackling, missing sacks and incorrect officiating are defects, not configuration choices.
 
-### Implementation status
+### Historical implementation status (not active)
 
 The [configuration branch at 5622ce76](https://github.com/micahp/gridiron-physics/tree/5622ce766593f3e2a7733909885bb18e1779bc61) passed [32 matched parity fixtures and server/CLI tests](https://github.com/micahp/gridiron-physics/actions/runs/46673155450). The branch is not merged into main; LP has not been repinned.
 
@@ -112,7 +112,7 @@ GRIDIRON_GAMEPLAY_PROFILE=gameplay-v1-observed-short-lead \
 node engine/autonomous/slc-server.js
 ```
 
-Next: compare the middle profile, diagnose the four-verticals penalty events, restore defensive stops, and evaluate QB opportunities independently of the play diagrams.
+Current work is the full-game scoring regression investigation. Do not merge or enable these presets before qualification.
 
 ## Evidence and limitations
 

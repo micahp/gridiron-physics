@@ -1,5 +1,9 @@
 # AGENTS.md — Gridiron Physics
 
+## Current owner decision — scoring regression quarantine (2026-12-01)
+
+**Only `2e8b5a5c` is the active ordinary engine reference.** Main's executable tree was restored at `729c6f92`. No experimental runtime profile is admitted on main. `0fb22006` and `8e5e02b8` have disqualifying scoring tails; `80f0f545` is not yet qualified. The three proposed QB configurations are archived, not active. Preserve all historical checkpoints and traces for diagnosis; no config admission, new production pin or broad feature work until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass. See the [scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). Earlier recommendations and configuration diagrams below are historical, not current approval.
+
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
 
