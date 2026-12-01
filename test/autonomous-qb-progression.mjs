@@ -66,9 +66,17 @@ for (const mode of ['legacy_sequential', 'shared_snapshot']) {
       && event.state === 'read' && event.reason === 'pressure_cleared'), `${mode}: escape returns to reading`);
   } finally { World.prototype.step = step; }
 }
+// Controlled no-receiver-available capability test for the ordinary timed
+// policy. Do not confuse a live RB checkdown with an unavailable offense.
 for (const initialLateral of [0, 6]) {
   const step = World.prototype.step;
   const event = World.prototype.event;
+  const priorAudit=World.prototype.auditDecision;
+  const options=[];
+  World.prototype.auditDecision=function(type,data){
+    if(type==='qb_options')options.push({t:this.t,...structuredClone(data)});
+    return priorAudit?.call(this,type,data);
+  };
   let prepared = false;
   let releaseLateral = null;
   World.prototype.event = function (type, data) {
@@ -83,7 +91,7 @@ for (const initialLateral of [0, 6]) {
       const qb = this.players.find((p) => p.roleKey === 'O.QB');
       for (const defender of this.players.filter((p) => p.team === 'D')) defender.down = true;
       for (const receiver of this.players.filter((p) => p.team === 'O'
-        && ['TE', 'WR1', 'WR2', 'WR3'].includes(p.slot))) receiver.down = true;
+        && ['RB', 'TE', 'WR1', 'WR2', 'WR3'].includes(p.slot))) receiver.down = true;
       qb.p.y = (26.67 + initialLateral) * YD;
       qb.ai.nextDecision = this.t;
       prepared = true;
@@ -95,6 +103,9 @@ for (const initialLateral of [0, 6]) {
     const result = simulatePassPlay({ seed: `throwaway-${initialLateral}`, concept: 'assigned', assignments,
       front: 'nickel_over', coverage: 'cover_3', direction: 'right', resultOnly: true });
     assert.ok(prepared);
+    assert.ok(options.length>0,'no QB decision reached the controlled unavailable-receiver fixture');
+    assert.ok(options.some(o=>o.candidates.length===0),'no unavailable-receiver decision witnessed');
+    assert.ok(!result.events.some(e=>e.type==='throw'),'normal pass in controlled no-receiver fixture');
     const throwaway = result.events.find((event) => event.type === 'throw_away');
     if (initialLateral === 0) {
       assert.ok(result.events.some((event) => event.type === 'quarterback_state'
@@ -107,7 +118,10 @@ for (const initialLateral of [0, 6]) {
       'throwaway is released only after the QB leaves the tackle box');
     // Do not make an arbitrary read-progression timeout a role acceptance criterion.
     assert.ok(throwaway.t >= 0.3, 'release follows the controlled setup');
-  } finally { World.prototype.step = step; World.prototype.event = event; }
+  } finally {
+    World.prototype.step = step; World.prototype.event = event;
+    if(priorAudit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=priorAudit;
+  }
 }
 {
   const step = World.prototype.step;
