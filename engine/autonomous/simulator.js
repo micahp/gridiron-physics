@@ -1,3 +1,4 @@
+import { resolveGameplayProfile } from './gameplay-config.js';
 // Stage One entry point: one validated pre-snap call in, one inspectable
 // result record out. Nothing in this path can read a realized outcome; the
 // historical director (engine/play.js) is never imported here.
@@ -138,8 +139,9 @@ export function simulateSplitScrimmage(input) {
   return executeSplit(validatePlayInput(input));
 }
 
-function executeSplit(call, inspect = null) {
+function executeSplit(call, inspect = null, gameplayProfile = null) {
   const scenario = scenarioFromCall(call);
+  if(gameplayProfile!==null && scenario.kind==='pass') Object.assign(scenario.config,resolveGameplayProfile(gameplayProfile));
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
   record.diagnostics.reconciliation = reconcileResult(record);
@@ -214,12 +216,17 @@ export function unifiedResearchAdmission(call) {
  * out-of-scope research compatibility, and NEVER retry a failed unified play
  * on the split executor. Ordinary production-v1 calls are unchanged.
  */
-export function simulateAutonomousPlay(input, {inspect=null}={}) {
+export function simulateAutonomousPlay(input, {inspect=null, gameplayProfile=null}={}) {
   const call=validatePlayInput(input);
+  if(gameplayProfile!==null){
+    resolveGameplayProfile(gameplayProfile);
+    if(call.research_playbook_version)throw new RangeError('ordinary gameplay profiles cannot select lab execution');
+  }
   const reason=unifiedResearchAdmission(call);
   if(reason===null)return executeUnified(call,true,false,inspect);
   if(call.assignments?.offense.QB.play_action)throw new RangeError('play-action requires admitted unified research');
-  const result=executeSplit(call,inspect);
+  const result=executeSplit(call,inspect,gameplayProfile);
+  if(gameplayProfile!==null)result.diagnostics.gameplay_profile=gameplayProfile;
   if(call.research_playbook_version){
     result.diagnostics.scrimmage_kernel='split-compatibility';
     result.diagnostics.scrimmage_admission_reason=reason;
