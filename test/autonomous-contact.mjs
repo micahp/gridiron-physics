@@ -33,6 +33,10 @@ for (const run of runs) {
   const engagementOf = new Map(); // defender id -> current blocker ids
 
   for (const event of run.events) {
+    if (['tackle_contact', 'tackle_attempt', 'broken_tackle'].includes(event.type)) {
+      assert.ok(Number.isFinite(event.carrier_spot?.x) && Number.isFinite(event.carrier_spot?.y),
+        `${run.seed}: contact fact carries the live carrier coordinates`);
+    }
     if (event.type === 'handoff') liveCarrier = event.to;
     else if (event.type === 'catch' || event.type === 'interception') liveCarrier = event.player_id;
     else if (event.type === 'fumble') liveCarrier = null;

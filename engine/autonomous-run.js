@@ -659,6 +659,7 @@ export function simulateInsideZone(options = {}) {
     if (terminal || tackle || !carrier || d.team === carrier.team || d.engaged) return;
     W.event('tackle_contact', {
       defender_id: d.id, carrier_id: carrier.id, source: contactSource,
+      carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD },
       distance_meters: d2(d, carrier),
     });
     const closing = Math.hypot(d.v.x - carrier.v.x, d.v.y - carrier.v.y) / YD;
@@ -679,7 +680,8 @@ export function simulateInsideZone(options = {}) {
       d.stumble = 0.24;
       d.ai.missUntil = W.t + 1.0;
       carrier.stumble = 0.10;
-      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, closing_speed: closing });
+      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id,
+        carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD }, closing_speed: closing });
       setIntent(d, 'recover pursuit angle', 'regain balance after the carrier escaped contact');
     }
   }
