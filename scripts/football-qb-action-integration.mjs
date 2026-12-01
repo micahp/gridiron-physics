@@ -95,6 +95,20 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
  let ticks=0,callbacks=0,badTicks=0,terminalPartialTicks=0,nonfinite=0,multipleHolders=0,maxStep=0,contacts=[],worlds=new Set(),actorSamples={},prior=new Map(),trace=[],tickHashes=[],firstEvents=[];
  const contactRecovery=[], decisions=[];const originalAudit=World.prototype.auditDecision;
  const seenMisses=new Set();
+ let recoveryCursor=0;
+ const captureRecovery=world=>{
+   if(!lpPanel||keys.concept!=='inside_zone')return;
+   for(const e of world.events.slice(recoveryCursor)){
+     if(e.type!=='broken_tackle')continue;
+     const key=e.defender_id+':'+e.t;
+     if(seenMisses.has(key))continue;
+     seenMisses.add(key);
+     const d=world.players.find(p=>p.id===e.defender_id);
+     if(d)contactRecovery.push({player_id:d.id,t:e.t,miss_until:d.ai.missUntil??null,
+       recovery_remaining:d.stumble,observed_at:world.t});
+   }
+   recoveryCursor=world.events.length;
+ };
  if(lpPanel)World.prototype.auditDecision=function(type,data){
    if(/run_tackle_draw|run_pursuit_geometry|front_fit|run_support_observation|qb_|pass_|catch|coverage/.test(type)){
      if(type==='run_tackle_draw'||/qb_|pass_|catch/.test(type)||Math.round(this.t*120)%12===0)
@@ -103,7 +117,7 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
    return originalAudit?.call(this,type,data);
  };
  const t0=performance.now();
- World.prototype.step=function(dt,brain,after){worlds.add(this);const seen=[],endedBefore=!!this.livePlayEnded,eventStart=this.events.length,timeBefore=this.t;
+ World.prototype.step=function(dt,brain,after){worlds.add(this);captureRecovery(this);const seen=[],endedBefore=!!this.livePlayEnded,eventStart=this.events.length,timeBefore=this.t;
  const r=original.call(this,dt,p=>{seen.push(p.id);brain(p);},after);ticks++;callbacks+=seen.length;
  const expected=this.players.map(p=>p.id);
  const distinct=new Set(seen).size===seen.length&&seen.every(id=>expected.includes(id));
@@ -113,19 +127,16 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
  else if(seen.length!==22)terminalPartialTicks++;
  let holders=0;for(const p of this.players){const v=[p.p.x,p.p.y,p.v.x,p.v.y,p.h];if(!v.every(Number.isFinite))nonfinite++;holders+=Number(!!p.hasBall);const prev=prior.get(p.id);if(prev)maxStep=Math.max(maxStep,Math.hypot(p.p.x-prev[0],p.p.y-prev[1]));prior.set(p.id,v);const a=actorSamples[p.id]??={ticks:0,desired_nonfinite:0,modes:{},distance_m:0};a.ticks++;if(![p.dv.x,p.dv.y].every(Number.isFinite))a.desired_nonfinite++;a.modes[p.mode??'unknown']=(a.modes[p.mode??'unknown']??0)+1;if(prev)a.distance_m+=Math.hypot(p.p.x-prev[0],p.p.y-prev[1]);}
  if(holders>1)multipleHolders++;
- if(lpPanel&&keys.concept==='inside_zone')for(const e of this.events.slice(eventStart)){
-   if(e.type!=='broken_tackle')continue;
-   const key=e.defender_id+':'+e.t;if(seenMisses.has(key))continue;seenMisses.add(key);
-   const d=this.players.find(p=>p.id===e.defender_id);
-   if(d)contactRecovery.push({player_id:d.id,t:e.t,miss_until:d.ai.missUntil??null,
-     recovery_remaining:d.stumble,observed_at:this.t});
- }
+ captureRecovery(this);
  tickHashes.push(sha({players:this.players.map(p=>[p.id,p.p.x,p.p.y,p.v.x,p.v.y,p.h,p.mode,!!p.hasBall,p.dv.x,p.dv.y]),ball:[this.ball.x,this.ball.y,this.ball.z,this.ball.state,this.ball.holder?.id??null]}));
  if(ticks%12===1)trace.push({t:this.t,players:this.players.map(p=>[p.id,p.p.x,p.p.y,p.v.x,p.v.y,p.h,p.mode,!!p.hasBall]),ball:[this.ball.x,this.ball.y,this.ball.z,this.ball.state,this.ball.holder?.id??null]});
  return r;};
  for(const [name,fn] of [['wrap',originalWrap],['engage',originalEngage]])if(typeof fn==='function')World.prototype[name]=function(a,b,...rest){const distance=a?.p&&b?.p?Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y):null;contacts.push({type:name,t:this.t,a:a?.id,b:b?.id,distance_m:distance,reach_sum_m:(a?.reach??0)+(b?.reach??0)});return fn.call(this,a,b,...rest);};
  let record,error=null;try{record=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));}catch(e){error=String(e.stack??e);}finally{World.prototype.step=original;World.prototype.wrap=originalWrap;World.prototype.engage=originalEngage;if(lpPanel){if(originalAudit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=originalAudit;}}
+ for(const world of worlds)captureRecovery(world);
  const events=record?.events??[],types=events.map(e=>e.type),result=record?.result??null,problems=[];
+ if(lpPanel&&keys.concept==='inside_zone'&&contactRecovery.length!==types.filter(t=>t==='broken_tackle').length)
+   problems.push('broken_tackle_recovery_evidence_missing');
  const actionIntents=events.filter(e=>e.type==='qb_action_intent'),actionReleases=events.filter(e=>e.type==='qb_action_release');
  const throws=events.filter(e=>e.type==='throw'||e.type==='throw_away');
  const actionExpected=keys.panel==='research'&&manifest.engine_commit===process.env.QB_ACTION_CANDIDATE;
@@ -154,7 +165,7 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
  try{const second=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));deterministic=sha(replay)===sha({status:second.status,result:second.result??null,events:second.events??[],failure:second.failure??null});}catch{}
  if(!deterministic)problems.push('replay_mismatch');
  if(lpPanel&&process.env.FOOTBALL_LP_REQUIRE_CONTACT_REPAIR==='1'&&contactRecovery.some(x=>
-   Number.isFinite(x.miss_until)&&x.miss_until-x.observed_at>x.recovery_remaining+1/60))
+   !Number.isFinite(x.miss_until)||x.miss_until-x.observed_at>x.recovery_remaining+1/60))
     problems.push('tackle_ineligible_after_physical_recovery');
  const phases=Object.fromEntries(['snap','snap_receive','handoff','throw','throw_away','catch','interception','tackle','whistle','rpo_read'].map(t=>[t,events.find(e=>e.type===t)?.t??null]));
  const row={...keys,...(lpPanel?{contact_recovery:contactRecovery}:{}),status:record?.status??'exception',action_metrics:actionMetrics,kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,terminalPartialTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
@@ -169,5 +180,10 @@ console.log(JSON.stringify(summary));
 if(lpPanel){
  console.log(JSON.stringify(rows.map(({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery})=>
    ({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery}))));
- if(process.env.FOOTBALL_LP_REQUIRE_CONTACT_REPAIR==='1'&&rows.some(r=>r.problems.length))process.exitCode=1;
+ if(process.env.FOOTBALL_LP_REQUIRE_CONTACT_REPAIR==='1'){
+   if(!externalCalls&&!rows.some(r=>r.contact_recovery?.length)){
+     console.error('no synthetic broken-tackle recovery witness');process.exitCode=1;
+   }
+   if(rows.some(r=>r.problems.length))process.exitCode=1;
+ }
 }
