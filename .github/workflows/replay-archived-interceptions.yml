@@ -1,0 +1,41 @@
+name: Replay archived interception witnesses
+on:
+  push:
+    branches: ['research/qb-throw-power-wr3-2026-12-01']
+    paths: ['.github/workflows/replay-archived-interceptions.yml','scripts/replay-archived-interceptions.mjs']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: four-engine-1000-call-evidence
+          run-id: 46670565646
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/evidence
+      - name: Frozen witnesses and causal interventions
+        run: |
+          for sha in 2e8b5a5c 0fb22006 80f0f545 ae6c8d40 86a4b220 992b2ace; do
+            git worktree add --detach "$RUNNER_TEMP/$sha" "$sha"
+          done
+          node scripts/replay-archived-interceptions.mjs "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/replay" \
+            2e8b5a5c="$RUNNER_TEMP/2e8b5a5c" 0fb22006="$RUNNER_TEMP/0fb22006" \
+            80f0f545="$RUNNER_TEMP/80f0f545" 992b2ace="$RUNNER_TEMP/992b2ace" \
+            ae6c8d40="$RUNNER_TEMP/ae6c8d40" 86a4b220="$RUNNER_TEMP/86a4b220" \
+            ae6c8d40:shared="$RUNNER_TEMP/ae6c8d40" 992b2ace:shared="$RUNNER_TEMP/992b2ace" \
+            candidate=. candidate:thp30=. candidate:thp95=. candidate:anticipatory:thp95=. \
+            candidate:shared:thp95=.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archived-interception-replay
+          path: ${{ runner.temp }}/replay
