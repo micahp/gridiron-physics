@@ -1,0 +1,26 @@
+name: Gameplay profile parity
+on:
+  push:
+    branches: [feat/gameplay-configuration-v1-2026-12-01]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual historical replay and session tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/control" 80f0f54551ff4ad3bd57c27bcdf0af038b868049
+          git worktree add --detach "$RUNNER_TEMP/main-control" 992b2ace402429f951ba49e589efce7fb99eb26b
+          node test/gameplay-config.mjs "$RUNNER_TEMP/control" "$RUNNER_TEMP/main-control"
+          node test/autonomous-server.mjs
