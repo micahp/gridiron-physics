@@ -42,7 +42,7 @@ export function gradeQbChoice({time,position,chosen,receivers,defenders,directio
  // exists. Require a comparable range and clearly separated uncertainty
  // intervals at both horizons. Unknown defenders are never counted as clear.
  const cleaner=alternatives.filter(a=>a.range<=selected.range+YD&&a.range>=selected.range-5*YD&&
-  a.horizons.every((h,i)=>h.low>2*YD&&h.laneLow>YD&&selected.horizons[i].high<1.25*YD&&selected.horizons[i].laneHigh<YD));
+  a.horizons.every((h,i)=>h.low>3*YD&&h.laneLow>2*YD&&selected.horizons[i].high<2*YD&&selected.horizons[i].laneHigh<2*YD));
  const evidence={chosen,selected,alternatives};
  if(cleaner.length)return questionable('qb_read_choice',{...evidence,reason:'cleaner_comparable_observed_window',cleaner:cleaner.map(a=>a.id)});
  if(alternatives.length&&selected.horizons.every(h=>h.low>2*YD&&h.laneLow>YD))return good('qb_read_choice',{...evidence,reason:'clear_relative_to_observed_defenders'});

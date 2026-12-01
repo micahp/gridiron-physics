@@ -56,6 +56,61 @@ for(const order of [['WR2','WR3','WR1','RB'],['WR3','WR2','WR1','RB']]){
  assert.equal(gradeApproach({x:0,y:0},{x:1,y:0},{x:3,y:0},'pursuit').status,'reasonable');
  assert.equal(gradeApproach({x:0,y:0},{x:-1,y:0},{x:3,y:0},'pursuit').status,'questionable');
 }
+// Controlled native decision opportunity: one variable, the location of a
+// stationary coverage defender. Fix non-QB movements until first release,
+// not the QB's sensor, decision, throwing policy, accuracy or outcome.
+// Deliberately synthetic practice situation, NOT a legal formation test.
+for(const covered of ['WR2','WR3']){
+ const call=buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun',coverage:'cover_1'});
+ call.seed='1';call.assignments=exampleAssignments('slant_flat','man');
+ call.output_mode='result_only';
+ const grades=new Map(),step=World.prototype.step;
+ let started=false,release=false;
+ const frozen=new Map();
+ World.prototype.step=function(dt,brain,afterBrains){
+  if(!started){
+   const los=call.situation.yardline_100,center=call.situation.ball_lateral_yards;
+   for(const p of this.players){
+    if(p.roleKey==='O.QB')continue;
+    const key=p.roleKey;
+    if(key==='O.WR2'||key==='O.WR3'){
+     frozen.set(p.id,{x:(los+5)*YD,y:(center+(key==='O.WR2'?-6:6))*YD});
+    }else if(key==='D.NB'){
+     // Offset in lateral direction, not directly behind receiver's body.
+     frozen.set(p.id,{x:(los+5)*YD,y:(center+(covered==='WR2'?-6:6)+(covered==='WR2'?-1:1))*YD});
+    }else p.down=true;
+   }
+   started=true;
+  }
+  if(release)return step.call(this,dt,brain,afterBrains);
+  for(const p of this.players)if(frozen.has(p.id)){
+   p.p={...frozen.get(p.id)};p.v={x:0,y:0};p.dv={x:0,y:0};
+  }
+  const result=step.call(this,dt,p=>{
+   // Keep actual receiver/defender bodies and sensor occlusion; stationary
+   // practice targets do not execute their own competitive policies here.
+   if(!frozen.has(p.id))brain(p);
+   else p.dv={x:0,y:0};
+  },afterBrains);
+  release=this.events.some(e=>e.type==='throw'||e.type==='throw_away');
+  return result;
+ };
+ let traced;
+ try{
+  // The native tracer normally checks that all 22 callbacks ran; the
+  // controlled stationary agents intentionally have no decisions. Keep the
+  // trace for QB only and leave regular all-22 integration gates untouched.
+  traced=tracePlay(structuredClone(call),simulateAutonomousPlay,{retainTicks:false,compactMemory:true,
+    onTick(row){gradeRoleDecisionTick(call,row,grades);}});
+ }finally{World.prototype.step=step;}
+ assert.ok(started,'controlled practice fixture did not execute');
+ const q=summarizeDecisionQuality(call,grades).find(x=>x.slot==='QB');
+ console.log('QB_CONTROLLED_COVERAGE '+JSON.stringify({covered,q,actions:traced.record.events.filter(e=>['throw','throw_away','qb_read','quarterback_state'].includes(e.type))}));
+ assert.ok(Object.keys(q.checks).length,'no native QB decision in controlled practice fixture');
+ // No catch, release or named receiver quota. Any unassessable result
+ // remains explicit. If a questionable read is observed it is reported,
+ // not masked by adjusting a receiver or seed.
+}
 const invalid = exampleAssignments('slant_flat', 'man');
 invalid.offense.QB.read_order = ['WR2', 'WR2'];
 assert.throws(() => validateAssignments(invalid, { executable: true }), /read order/);
