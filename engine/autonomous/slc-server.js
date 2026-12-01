@@ -5,6 +5,8 @@ import { simulateAutonomousPlay, simulateSplitScrimmage, simulateFrozenUnifiedSc
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
 import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
+import { registryForExperiment } from './qb-decision-attributes.js';
+const qbRegistry=registryForExperiment(process.env.GRIDIRON_QB_ATTRIBUTES);
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
   let request;
@@ -12,9 +14,10 @@ for await (const line of input) {
     request = JSON.parse(line);
     const start = performance.now();
     let value;
+    if(qbRegistry&&request.op?.startsWith('lab_'))throw new RangeError('QB attributes experiment only supports ordinary game route');
     if (request.op === 'play') {
       if(request.call?.research_playbook_version)throw new RangeError('research playbook unavailable through game play operation; use lab_play');
-      value = simulateAutonomousPlay(request.call);
+      value = simulateAutonomousPlay(request.call,{qbRegistry});
     }
     else if(request.op==='lab_play'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateAutonomousPlay(request.call);
     else if(request.op==='lab_play_physical_qb'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulatePhysicalActionScrimmage(request.call);

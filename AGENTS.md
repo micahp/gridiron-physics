@@ -1,5 +1,9 @@
 # AGENTS.md — Gridiron Physics
 
+## Current scoring-regression research quarantine (2026-12-01)
+
+This branch is a research-only one-change experiment starting from rejected `ae6c8d40`. No active pin, main merge, outcome probability or return-pursuit changes. Ordinary `2e8b5a5c` remains the sole active engine. Use the explicit QB identity registry only for reviewed IDs and fail on missing profiles; never map AWR/overall ratings to the qualitative class. Verify original extreme full-game witnesses and unchanged input hashes before recommending promotion. See main's full-game scoring regression protocol.
+
 ## CURRENT FOOTBALL EVALUATION PRIORITY — 2026-11-30
 
 Maintain three independent reports: game winner prediction, player prop prediction, and video game completeness. The latter is the current engineering priority: build coherent Madden-style gameplay and improve prediction through underlying mechanisms, not forced outcomes or Brier-directed tuning. Read the [Gridiron roadmap and ten-dimension completeness rubric](https://github.com/micahp/gridiron-physics/blob/92b94aa1ef9c7a1a8086ff52dc68db93f2e5aa47/ROADMAP.md#current-evaluation-and-delivery-decision--2026-11-30) and [LP benchmark/scoring protocol](https://github.com/micahp/legendarypicks/blob/4012b2c2ca79335adc289da774340510d3234146/docs/research/V1-COMPLETE-DESIGN.md#three-category-evaluation-and-historical-benchmark--2026-11-30). Madden 64 is the immediate reference; Madden 2005/06 is later research. Historical emulator benchmarking is parallel and must not block focused repairs. Do not interpret a small retrospective slate as forecast superiority, or component success as integration. Preserve existing launch, legal, causal, accounting, cutoff and promotion gates. No new model variant, acceleration mechanism, large batch or production repin is authorized by this decision.

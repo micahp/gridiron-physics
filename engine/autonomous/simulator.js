@@ -3,6 +3,7 @@
 // historical director (engine/play.js) is never imported here.
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay } from './passing.js';
+import { profileForQuarterback, QB_ATTRIBUTE_VERSION } from './qb-decision-attributes.js';
 import { validatePlayInput } from './schema.js';
 import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
@@ -138,11 +139,16 @@ export function simulateSplitScrimmage(input) {
   return executeSplit(validatePlayInput(input));
 }
 
-function executeSplit(call, inspect = null) {
+function executeSplit(call, inspect = null, qbRegistry = null) {
   const scenario = scenarioFromCall(call);
+  if(qbRegistry&&scenario.kind==='pass'){
+    scenario.config.qbDecisionProfile=profileForQuarterback(qbRegistry,call.offense.lineup.QB);
+  }
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
   record.diagnostics.reconciliation = reconcileResult(record);
+  if(scenario.config.qbDecisionProfile)record.diagnostics.qb_decision_attributes={version:QB_ATTRIBUTE_VERSION,
+    quarterback_id:call.offense.lineup.QB,profile:scenario.config.qbDecisionProfile};
   if (inspect) inspect(run, scenario);
   return record;
 }
@@ -214,12 +220,13 @@ export function unifiedResearchAdmission(call) {
  * out-of-scope research compatibility, and NEVER retry a failed unified play
  * on the split executor. Ordinary production-v1 calls are unchanged.
  */
-export function simulateAutonomousPlay(input, {inspect=null}={}) {
+export function simulateAutonomousPlay(input, {inspect=null,qbRegistry=null}={}) {
   const call=validatePlayInput(input);
+  if(qbRegistry&&(call.research_playbook_version||call.situation.legal_placement_version))throw new RangeError('QB attributes experiment only supports ordinary game route');
   const reason=unifiedResearchAdmission(call);
   if(reason===null)return executeUnified(call,true,false,inspect);
   if(call.assignments?.offense.QB.play_action)throw new RangeError('play-action requires admitted unified research');
-  const result=executeSplit(call,inspect);
+  const result=executeSplit(call,inspect,qbRegistry);
   if(call.research_playbook_version){
     result.diagnostics.scrimmage_kernel='split-compatibility';
     result.diagnostics.scrimmage_admission_reason=reason;

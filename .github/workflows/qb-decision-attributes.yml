@@ -1,0 +1,15 @@
+name: QB decision attribute research
+on:
+  push:
+    branches: ['research/qb-decision-attributes-2026-12-01']
+permissions:
+  contents: read
+jobs:
+  qb-window:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - run: node test/qb-decision-attributes.mjs

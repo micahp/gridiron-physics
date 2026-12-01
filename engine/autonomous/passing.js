@@ -25,6 +25,7 @@ import { serializeReturnGeometry } from './field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './contact-attempts.js';
+import { resolveQbProfile, evaluatePassingWindow, selectQbRead } from './qb-decision-attributes.js';
 
 export function pruneExitedContactAttempts(attempted, activePlayerIds) {
   const active = new Set(activePlayerIds);
@@ -101,7 +102,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
-  'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
+  'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam', 'qbDecisionProfile',
   'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction',
 ]);
 
@@ -136,8 +137,14 @@ function validateConfig(input) {
     unifiedScrimmage: input.unifiedScrimmage ?? false,
     localPossessionDispatch: input.localPossessionDispatch ?? (input.unifiedScrimmage===true),
     qbPhysicalAction: input.qbPhysicalAction ?? false,
+    qbDecisionProfile: input.qbDecisionProfile ?? null,
     snapType: input.snapType ?? 'shotgun',
   };
+  if(cfg.qbDecisionProfile!==null){
+    resolveQbProfile(cfg.qbDecisionProfile);
+    if(!cfg.assignments?.offense.QB.read_order||cfg.unifiedScrimmage||cfg.exactLegalPlacement||cfg.assignments.offense.QB.rpo_read)
+      throw new RangeError('QB decision attributes require ordinary assigned passing with explicit progression');
+  }
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
   if (typeof cfg.contestDiagnostics !== 'boolean') throw new TypeError('contestDiagnostics must be boolean');
   if (![60, 120, 240].includes(cfg.physicsHz)) throw new RangeError('physicsHz must be 60, 120, or 240');
@@ -327,7 +334,10 @@ export function simulatePassPlay(options = {}) {
     if(!receiver)throw new Error('man assignment receiver missing');
     defender.ai.manInitialLandmark={...receiver.ai.routeStart};
   }
-  const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
+  const qbProfile=cfg.qbDecisionProfile===null?null:resolveQbProfile(cfg.qbDecisionProfile);
+  // Fixed neutral cognitive cadence in the experiment: the identity attribute
+  // chooses reading behavior, never a conversion of the QB's numeric AWR.
+  const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: qbProfile?QB_REACTION_DELAY_SECONDS:cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
   const routeReceivers = cfg.assignments ? offense.filter((p) => cfg.assignments.offense[p.slot].kind === 'route') : [z, slotRec, rb];
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
   const defenderBallObservations = new Map();
@@ -745,7 +755,7 @@ export function simulatePassPlay(options = {}) {
     const readOrder = cfg.assignments?.offense.QB.read_order;
     const readStart = 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0);
     const readSlot = readOrder?.[Math.min(readOrder.length - 1, Math.max(0, Math.floor((elapsed - readStart) / 0.35)))];
-    const activeRead=cfg.localPossessionDispatch?(qb.ai.progressionLookSlot??readOrder?.[0]):null;
+    const activeRead=(cfg.localPossessionDispatch||qbProfile?.adaptive_scan)?(qb.ai.progressionLookSlot??readOrder?.[0]):null;
     const read = readOrder ? get(`O.${activeRead??readSlot}`)
       : cfg.assignments && routeReceivers[Math.floor(elapsed / 0.5) % routeReceivers.length];
     // Look toward the called route landmark or a previously delivered estimate,
@@ -827,8 +837,9 @@ export function simulatePassPlay(options = {}) {
       // protection pocket; actual eligibility remains the contest referee's job.
       if (cfg.assignments?.offense[rec.slot]?.check_release && observedForward < -1.5) return [];
       const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
-      const aim = { x: receiver.position.x + receiver.velocity.x * flight * 0.75,
-        y: receiver.position.y + receiver.velocity.y * flight * 0.75 };
+      const lead=qbProfile?.lead??.75;
+      const aim = { x: receiver.position.x + receiver.velocity.x * flight * lead,
+        y: receiver.position.y + receiver.velocity.y * flight * lead };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
         .map((player) => ({ player, estimate: observe(player) }))
@@ -854,6 +865,9 @@ export function simulatePassPlay(options = {}) {
         const laneRadius = YD + item.estimate.uncertaintyMeters + receiver.uncertaintyMeters;
         if (perp < laneRadius) lane += (1 - perp / laneRadius) * item.estimate.confidence;
       }
+      const passingWindow=qbProfile?evaluatePassingWindow({from:{x:W.ball.x,y:W.ball.y,z:1.45},aim,flight,receiver,
+        defenders:defendersSeen.map(({player,estimate})=>({id:player.id,estimate})),mode:qbProfile.window}):null;
+      if(passingWindow)lane=passingWindow.risk;
       const pressure = sensedPressure().distance;
       const open = clamp((separation - 0.7) / 2.2, 0, 1) * receiver.confidence;
       const utility = open * 1.6 + (1 - clamp(lane / 2.4, 0, 1)) * 0.75
@@ -869,6 +883,7 @@ export function simulatePassPlay(options = {}) {
       return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
+        ...(passingWindow?{passingWindow}:{}),
         ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
@@ -1033,8 +1048,20 @@ export function simulatePassPlay(options = {}) {
       setIntent(qb, 'let routes develop', 'hold the pocket until a route clears the five-yard contact zone');
       return;
     }
-    if (options.length) {
-      const best = options[0];
+    const chosen=qbProfile?selectQbRead(options,progression,qbProfile,pressureThreshold):options[0];
+    if(qbProfile){
+      W.event('qb_window_evaluation',{quarterback_id:qb.id,profile:cfg.qbDecisionProfile,
+        candidates:options.map(o=>({id:o.receiver.id,slot:o.receiver.slot,utility:o.utility,lane_risk:o.lane,
+          aim_m:o.aim,flight_s:o.flight,observation_age_s:o.observationAge,window:o.passingWindow})),
+        selected_id:chosen&&chosen.utility>pressureThreshold?chosen.receiver.id:null});
+      if(qbProfile.adaptive_scan){
+        const current=qb.ai.progressionLookSlot??progression[0];
+        qb.ai.progressionLookSlot=chosen&&chosen.utility>pressureThreshold?chosen.receiver.slot:
+          progression[(progression.indexOf(current)+1)%progression.length];
+      }
+    }
+    if (chosen) {
+      const best = chosen;
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
@@ -2351,7 +2378,7 @@ export function simulatePassPlay(options = {}) {
   }
 
   // ---------------------------------------------------------------- schedule
-  const assignedInterval = p => ratedDecisionInterval(p, p.team === 'D', cfg.behaviorMode === 'detailed' ? 1 / DECISION_HZ : null);
+  const assignedInterval = p => ratedDecisionInterval(p===qb&&qbProfile?{R:{AWR:70},team:'O'}:p, p.team === 'D', cfg.behaviorMode === 'detailed' ? 1 / DECISION_HZ : null);
   const brains = (p) => {
     if (cfg.assignments) {
       if (p.down) { p.dv = { x: 0, y: 0 }; return; }
