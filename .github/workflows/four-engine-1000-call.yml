@@ -1,0 +1,129 @@
+name: Four-engine 1000-call outcome and role benchmark
+on:
+  push:
+    branches: [research/four-engine-1000-call-2026-12-01]
+    paths: ['.github/workflows/four-engine-1000-call.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Run four matched ordinary engine checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/evidence"
+          mkdir -p "$p" "$RUNNER_TEMP/engines"
+          git worktree add --detach "$RUNNER_TEMP/frozen" 1cb375c6d95bdb24caea263f5d41801016ef173f
+          cat > "$RUNNER_TEMP/benchmark.mjs" <<'JS'
+          import {readFileSync,writeFileSync,appendFileSync,mkdirSync} from 'node:fs';
+          import {pathToFileURL} from 'node:url';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {performance} from 'node:perf_hooks';
+          const [root,fixture,out]=process.argv.slice(2);
+          mkdirSync(out,{recursive:true});
+          const imp=(p,f)=>import(pathToFileURL(join(p,f)).href);
+          const {buildSampleCall}=await imp(fixture,'test/autonomous-fixtures.mjs');
+          const {exampleAssignments,exampleRunAssignments}=await imp(fixture,'engine/autonomous/example-assignments.js');
+          const {simulateAutonomousPlay}=await imp(root,'engine/autonomous/simulator.js');
+          const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const concepts=['inside_zone','slant_flat','curls','four_verticals'],calls=[];
+          for(let ci=0;ci<4;ci++)for(let i=0;i<250;i++){
+           const concept=concepts[ci],run=ci===0,cell=(i+2*ci)%8,seed=String(20000+Math.floor(i/8));
+           const shell=cell&1?'zone':'man',direction=cell&2?'right':'left',field=cell&4?-1:1;
+           const c=buildSampleCall({family:run?'run':'pass',concept:run?'inside_zone':'assigned',direction,snap_type:run?'under_center':'shotgun',coverage:shell==='man'?'cover_1':'cover_3'});
+           c.play_id=[concept,shell,direction,field,seed].join(':');c.seed=seed;c.situation.offense_direction=field;c.situation.yardline_100=field===1?45:55;
+           c.assignments=run?exampleRunAssignments(direction):exampleAssignments(concept,shell,direction);c.output_mode='result_only';
+           calls.push({concept,call:c});
+          }
+          if(calls.length!==1000||new Set(calls.map(x=>x.call.play_id)).size!==1000)throw Error('fixture count');
+          writeFileSync(join(out,'calls.json'),JSON.stringify(calls));
+          const empty=()=>({attempted:0,clean:0,invalid:0,yard_sum:0,off_td:0,def_td:0,loss:0,zero:0,positive:0,first_down_gain:0,turnover:0,interceptions:0,off_fumbles:0,off_fumbles_lost:0,targets:0,catches:0,throwaways:0,sacks:0,carry:0,failed_contests:0,failed_contest_incomplete_plays:0,penalty_flag:0,unattributed_turnovers:0});
+          const all=empty(),byConcept=Object.fromEntries(concepts.map(c=>[c,empty()])),roles={},byConceptRoles=Object.fromEntries(concepts.map(c=>[c,{}])),issues={},eventTypes={},times=[];
+          const slots=['QB','RB','LT','LG','C','RG','RT','TE','WR1','WR2','WR3','LEDGE','LDT','RDT','REDGE','MLB','WLB','NB','LCB','RCB','SS','FS'];
+          const roleMetrics=['carry','target','catch','failed_contest','failed_contest_incomplete','fumble','fumble_lost','turnover_committed','interception','fumble_forced','fumble_recovered','turnover_recovered','td'];
+          for(const table of [roles,...Object.values(byConceptRoles)])for(const slot of [...slots,'UNKNOWN'])table[slot]=Object.fromEntries(roleMetrics.map(k=>[k,0]));
+          for(const {concept,call} of calls){
+           const groups=[all,byConcept[concept]],rt=[roles,byConceptRoles[concept]];
+           const roleById=new Map([...Object.entries(call.offense.lineup),...Object.entries(call.defense.lineup)].map(([slot,id])=>[id,slot]));
+           const O=new Set(Object.values(call.offense.lineup)), D=new Set(Object.values(call.defense.lineup));
+           const add=(k,v=1)=>groups.forEach(g=>g[k]+=v),credit=(k,id)=>rt.forEach(t=>t[roleById.get(id)??'UNKNOWN'][k]++);
+           const x=structuredClone(call),start=performance.now();let record,error;
+           try{record=simulateAutonomousPlay(x)}catch(e){error=String(e.stack??e)}
+           const ms=performance.now()-start;times.push(ms);add('attempted');
+           const events=record?.events??[],r=record?.result,types=events.map(e=>e.type),problems=[];
+           if(error)problems.push('exception');if(record?.status!=='complete'||!r)problems.push('incomplete');
+           if(record?.diagnostics?.reconciliation?.ok!==true)problems.push('unreconciled');
+           if(types.filter(t=>t==='whistle').length!==1||types.at(-1)!=='whistle')problems.push('whistle_order');
+           if(!types.includes('snap')||!types.includes('snap_receive')||types.indexOf('snap_receive')<=types.indexOf('snap'))problems.push('snap_order');
+           if(!Number.isFinite(r?.yards_gained))problems.push('invalid_gain');
+           const important=events.filter(e=>/^(snap|snap_receive|handoff|throw|throw_away|catch|catch_contest|incomplete|pass_deflected|pass_body_tip|interception|fumble|fumble_recovery|sack|touchdown|whistle|quarterback_state|pass_interference|penalty|flag)/.test(e.type));
+           appendFileSync(join(out,'attempts.jsonl'),JSON.stringify({id:call.play_id,concept,call_hash:hash(call),ms,problems,error,result:r??null,events:important})+'\n');
+           if(problems.length){add('invalid');for(const p of problems)issues[p]=(issues[p]??0)+1;continue;}
+           add('clean');add('yard_sum',r.yards_gained);
+           const retained=r.possession_team===call.offense.team,turnover=!retained,td=r.is_touchdown===true,penalty=events.some(e=>/penalty|interference|^flag$/.test(e.type));
+           if(td){add(retained?'off_td':'def_td');credit('td',r.carrier_id??events.findLast(e=>e.type==='touchdown')?.carrier_id);}
+           if(r.yards_gained<0)add('loss');else if(r.yards_gained===0)add('zero');else add('positive');
+           if(retained&&!td&&!penalty&&r.yards_gained>=call.situation.yards_to_go)add('first_down_gain');
+           if(penalty)add('penalty_flag');if(turnover)add('turnover');
+           const throws=events.filter(e=>e.type==='throw'),catches=events.filter(e=>e.type==='catch'),ints=events.filter(e=>e.type==='interception'),fumbles=events.filter(e=>e.type==='fumble'),recoveries=events.filter(e=>e.type==='fumble_recovery');
+           for(const e of throws){if(O.has(e.target_id)){add('targets');credit('target',e.target_id);}else credit('target',e.target_id);}
+           for(const e of catches){if(O.has(e.player_id)){add('catches');credit('catch',e.player_id);}}
+           if(events.some(e=>e.type==='throw_away'))add('throwaways');
+           if(r.event==='sack'||events.some(e=>e.type==='sack'))add('sacks');
+           const give=events.find(e=>e.type==='handoff'),scramble=events.find(e=>e.type==='quarterback_state'&&e.state==='carry'&&e.reason==='crossed_line');
+           if(give&&O.has(give.to)){add('carry');credit('carry',give.to);}
+           else if(scramble&&!throws.length){add('carry');credit('carry',scramble.player_id);}
+           else if(concept==='inside_zone'&&O.has(r.carrier_id)&&!throws.length&&!events.some(e=>e.type==='sack')){add('carry');credit('carry',r.carrier_id);}
+           // A catch_contest precedes its random receiver draw; secure emits catch immediately at the same tick.
+           // A failed contest is NOT an official drop, and multiple draws can occur on one play.
+           const incompleteActors=new Set();
+           for(const e of events.filter(e=>e.type==='catch_contest'&&O.has(e.player_id))){
+             if(!catches.some(c=>c.player_id===e.player_id&&c.t===e.t)){add('failed_contests');credit('failed_contest',e.player_id);
+                if(r.event==='incomplete'&&!catches.length&&!ints.length&&!penalty)incompleteActors.add(e.player_id);}
+           }
+           if(incompleteActors.size){add('failed_contest_incomplete_plays');for(const id of incompleteActors)credit('failed_contest_incomplete',id);}
+           let attributed=false;
+           for(const e of ints){add('interceptions');credit('interception',e.player_id);if(turnover&&!attributed){credit('turnover_committed',throws.at(-1)?.quarterback_id);credit('turnover_recovered',e.player_id);attributed=true;}}
+           for(const e of fumbles){credit('fumble',e.fumbler_id);if(e.forced_by_id)credit('fumble_forced',e.forced_by_id);
+            if(O.has(e.fumbler_id)){add('off_fumbles');const rec=recoveries.find(z=>z.fumbler_id===e.fumbler_id&&z.t>=e.t);
+              const lost=rec?D.has(rec.recoverer_id):r.fumble?.fumbler_id===e.fumbler_id&&r.fumble?.recovery_side==='D';
+              if(lost){add('off_fumbles_lost');credit('fumble_lost',e.fumbler_id);if(turnover&&!attributed){credit('turnover_committed',e.fumbler_id);credit('turnover_recovered',rec?.recoverer_id??r.fumble?.recoverer_id);attributed=true;}}
+            }
+           }
+           for(const e of recoveries)credit('fumble_recovered',e.recoverer_id);
+           if(turnover&&!attributed){add('unattributed_turnovers');credit('turnover_committed',null);credit('turnover_recovered',null);}
+           for(const t of types)eventTypes[t]=(eventTypes[t]??0)+1;
+          }
+          const share=t=>Object.fromEntries(roleMetrics.map(k=>{const total=Object.values(t).reduce((s,r)=>s+r[k],0);return [k,{total,roles:Object.fromEntries(Object.entries(t).filter(([_,r])=>r[k]).map(([slot,r])=>[slot,{count:r[k],pct:100*r[k]/total}]))}]}));
+          const summarize=g=>({...g,mean_yards:g.clean?g.yard_sum/g.clean:null});
+          times.sort((a,b)=>a-b);
+          const summary={fixture_sha256:hash(calls),all:summarize(all),concepts:Object.fromEntries(Object.entries(byConcept).map(([k,g])=>[k,summarize(g)])),roles:share(roles),concept_roles:Object.fromEntries(Object.entries(byConceptRoles).map(([k,t])=>[k,share(t)])),issues,eventTypes,latency:{p50_ms:times[499],p95_ms:times[949],mean_ms:times.reduce((a,b)=>a+b,0)/times.length,peak_rss_kib:process.resourceUsage().maxRSS},official_drop_count:null};
+          writeFileSync(join(out,'summary.json'),JSON.stringify(summary,null,2));
+          console.log('BENCHMARK_SUMMARY '+JSON.stringify({...summary,concept_roles:undefined,eventTypes:undefined}));
+          
+          JS
+          for sha in 2e8b5a5c1ca52d3c2760295f9825272bbb1c5b19 0fb220068564f9397a96ea330df5d5eb43b6624f 80f0f54551ff4ad3bd57c27bcdf0af038b868049 992b2ace402429f951ba49e589efce7fb99eb26b; do
+            arm=${sha:0:8}
+            git worktree add --detach "$RUNNER_TEMP/engines/$arm" "$sha"
+            test -z "$(git -C "$RUNNER_TEMP/engines/$arm" status --porcelain)"
+            echo "BENCHMARK_ARM $arm $sha"
+            node "$RUNNER_TEMP/benchmark.mjs" "$RUNNER_TEMP/engines/$arm" "$RUNNER_TEMP/frozen" "$p/$arm"
+          done
+          for arm in 0fb22006 80f0f545 992b2ace; do cmp "$p/2e8b5a5c/calls.json" "$p/$arm/calls.json"; done
+          echo 'MATCHED_INPUTS_VERIFIED 1000 per engine'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: four-engine-1000-call-evidence
+          path: ${{ runner.temp }}/evidence
