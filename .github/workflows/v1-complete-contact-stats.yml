@@ -1,0 +1,26 @@
+name: V1 Complete contact-stats correctness
+on:
+  push:
+    branches: [research/v1-complete-contact-stats-2026-11-30]
+    paths:
+      - 'engine/**'
+      - 'test/**'
+      - 'scripts/liquid-state-native-trace.mjs'
+      - 'package.json'
+      - '.github/workflows/v1-complete-contact-stats.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [roles, contact, special]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:physics:${{ matrix.suite }}

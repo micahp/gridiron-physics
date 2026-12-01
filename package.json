@@ -13,7 +13,10 @@
     "test:autonomous-batch": "node scripts/batch-autonomous-runs.mjs",
     "test:week7": "node test/week7-core.mjs && node test/week7-audit.mjs && node test/week7-audit-mutations.mjs",
     "test:ui": "bash test/serve-ui.sh",
-    "serve": "python3 -m http.server 8080 --directory ."
+    "serve": "python3 -m http.server 8080 --directory .",
+    "test:physics:roles": "node test/contact-stats-role-regression.mjs",
+    "test:physics:contact": "node test/autonomous-contact.mjs && node test/autonomous-perception.mjs && node test/autonomous-pass.mjs",
+    "test:physics:special": "node test/autonomous-special-order.mjs && node test/autonomous-special-teams.mjs"
   },
   "license": "MIT",
   "devDependencies": {
