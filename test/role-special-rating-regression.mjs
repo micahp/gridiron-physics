@@ -116,34 +116,54 @@ function scrimmage(family){
  c.assignments=family==='run'?exampleRunAssignments('right'):exampleAssignments('slant_flat','zone');
  c.output_mode='result_only';c.player_evaluation_mode='shared_snapshot';return c;
 }
-function execute(call,run,id){
- const step=World.prototype.step,capture=ObservationMemory.prototype.capture,audit=World.prototype.auditDecision;
- const evidence={ticks:[],captures:[],launch:[],ratings:null};
+function execute(call,run,id,visiblePractice=false){
+ const step=World.prototype.step,capture=ObservationMemory.prototype.capture,advance=ObservationMemory.prototype.advance,audit=World.prototype.auditDecision;
+ const ownMemories=new WeakSet();
+ const evidence={ticks:[],captures:[],deliveries:[],launch:[],ratings:null};
  World.prototype.step=function(dt,brain,after){
   const actor=this.players.find(p=>p.id===id);
-  if(actor&&!evidence.ratings)evidence.ratings={...actor.R};
+  if(actor&&!evidence.ratings){
+   evidence.ratings={...actor.R};
+   // Keep the ordinary perimeter fixture intact; this separate practice
+   // arm supplies a clear sightline to the live launched ball. Identical
+   // initial geometry in both rating arms, no injected observation.
+   if(visiblePractice){
+    assert.equal(this.ball.state,'air');
+    actor.p={x:this.ball.x-3,y:this.ball.y+3};actor.h=-Math.PI/4;
+   }
+  }
   return step.call(this,dt,p=>{const n=p.ai.tickCount??0;brain(p);if(p.id===id&&(p.ai.tickCount??0)>n)evidence.ticks.push(this.t)},after);
  };
  ObservationMemory.prototype.capture=function(observer,target,blockers,t,options){
   const out=capture.call(this,observer,target,blockers,t,options);
-  if(observer.id===id&&out.visible)evidence.captures.push({target:target.id,t,delay:this.reactionDelaySeconds});
+  if(observer.id===id){
+   ownMemories.add(this);
+   if(out.visible)evidence.captures.push({target:target.id,t,delay:this.reactionDelaySeconds});
+  }
   return out;
+ };
+ ObservationMemory.prototype.advance=function(now){
+  const before=ownMemories.has(this)?new Map(this.lastSeen):null;
+  const result=advance.call(this,now);
+  if(before)for(const [target,o] of this.lastSeen)if(before.get(target)!==o)
+   evidence.deliveries.push({target,observedAt:o.observedAt,at:now,delay:now-o.observedAt});
+  return result;
  };
  World.prototype.auditDecision=function(type,data){
   if(data.player_id===id&&['qb_launch','special_kick_aim'].includes(type))evidence.launch.push({type,t:this.t,...structuredClone(data)});
   return audit?.call(this,type,data);
  };
- let result;try{result=run(structuredClone(call));}finally{World.prototype.step=step;ObservationMemory.prototype.capture=capture;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
+ let result;try{result=run(structuredClone(call));}finally{World.prototype.step=step;ObservationMemory.prototype.capture=capture;ObservationMemory.prototype.advance=advance;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
  return {...evidence,status:result.status,elapsed:result.result?.elapsed_seconds??null};
 }
 const failures=[];
-for(const [family,slot,key] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','RCB','PRC'],['pass','LT','AWR'],['pass','WR3','AWR'],['run','MLB','PRC'],['punt','R','AWR'],['punt','C0','AWR'],['pass','QB','THA'],['punt','K','KAC'],['field_goal','K','KAC']]){
+for(const [family,slot,key,fixture='ordinary'] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','RCB','PRC'],['pass','LT','AWR'],['pass','WR3','AWR'],['run','MLB','PRC'],['punt','R','AWR'],['punt','C0','AWR'],['punt','C0','AWR','visible-practice'],['pass','QB','THA'],['punt','K','KAC'],['field_goal','K','KAC']]){
  try{
  const special=['punt','field_goal'].includes(family),base=special?specialCall({kind:family,seed:42}):scrimmage(family);
  const id=special?slot:(base.offense.lineup[slot]??base.defense.lineup[slot]);
  const arms=[20,90].map(value=>{
   const call=structuredClone(base);call.player_profiles[id].ratings[key]=value;
-  const r=execute(call,special?simulateAutonomousSpecialTeams:simulateAutonomousPlay,id);
+  const r=execute(call,special?simulateAutonomousSpecialTeams:simulateAutonomousPlay,id,fixture==='visible-practice');
   assert.equal(r.ratings[key],value,'actual initialized rating');
   return {value,...r};
  });
@@ -151,11 +171,24 @@ for(const [family,slot,key] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','
  const intervals=a=>a.ticks.slice(1).map((t,i)=>t-a.ticks[i]).filter(x=>x>.05);
  const median=a=>a.length?a.slice().sort((a,b)=>a-b)[Math.floor(a.length/2)]:null;
  const evidence=arms.map(a=>({value:a.value,status:a.status,ticks:a.ticks.length,captures:a.captures.length,median_interval_s:median(intervals(a)),
-  capture_delays:[...new Set(a.captures.map(c=>c.delay))],launch:a.launch}));
- console.log('ISOLATED_RATING '+JSON.stringify({family,slot,key,evidence}));
+  capture_delays:[...new Set(a.captures.map(c=>c.delay))],deliveries:a.deliveries.length,
+  first_delivery:a.deliveries[0]??null,launch:a.launch}));
+ console.log('ISOLATED_RATING '+JSON.stringify({family,slot,key,fixture,evidence}));
  if(key==='AWR'||key==='PRC'){
-  assert.ok(lo.captures.length&&hi.captures.length,'no visible capture opportunity');
-  assert.ok(Math.min(...hi.captures.map(c=>c.delay))<Math.min(...lo.captures.map(c=>c.delay)),'higher awareness must shorten a real sensor delay');
+  // The unmodified peripheral coverage case need not see the ball.
+  // Report this missing opportunity, not a sensor pass or an AI failure.
+  if(slot==='C0'&&fixture==='ordinary'&&(!lo.captures.length||!hi.captures.length)){
+   console.log('RATING_SENSOR_NOT_EXERCISED '+JSON.stringify({family,slot,key,fixture}));
+  }else{
+   assert.ok(lo.captures.length&&hi.captures.length,'no visible capture opportunity');
+   assert.ok(Math.min(...hi.captures.map(c=>c.delay))<Math.min(...lo.captures.map(c=>c.delay)),'higher awareness must shorten a real sensor delay');
+   if(fixture==='visible-practice'){
+    const a=lo.deliveries.find(x=>x.target==='role-ball'),b=hi.deliveries.find(x=>x.target==='role-ball');
+    assert.ok(a&&b,'visible practice must actually deliver ball observations');
+    assert.equal(a.observedAt,b.observedAt,'matched initial capture');
+    assert.ok(b.delay<a.delay,'actual higher-awareness delivery must be earlier');
+   }
+  }
   const low=intervals(lo),high=intervals(hi);
   assert.ok(low.length&&high.length,'no strategic scheduling opportunity');
   assert.ok(median(high)<median(low),'higher awareness must shorten actual typical decision interval');
@@ -171,7 +204,7 @@ for(const [family,slot,key] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','
    assert.ok(Math.abs(b.to.y-b.intended_y_m)<Math.abs(a.to.y-a.intended_y_m),'matched kick draw must reduce lateral aim error');
   }
  }
- }catch(e){failures.push({family,slot,key,error:String(e)})}
+ }catch(e){failures.push({family,slot,key,fixture,error:String(e)})}
 }
 console.log('ISOLATED_RATING_FAILURES '+JSON.stringify(failures));assert.deepEqual(failures,[]);
 console.log('role decision controls, special teams, isolated rating differentiation passed');
