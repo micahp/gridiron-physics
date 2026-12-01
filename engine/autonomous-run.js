@@ -391,7 +391,10 @@ export function simulateInsideZone(options = {}) {
   const lead = (p, q, scale = 0.32) => ({ x: q.p.x + q.v.x * scale, y: q.p.y + q.v.y * scale });
   // Preserve frozen ordinary/unassigned behavior. The viewer's exact assigned
   // split-run path owns this candidate until cross-executor integration.
-  const repairedContact=!!(cfg.legalAlignment&&cfg.assignments);
+  // Contact/recovery is shared physical execution, not a research alignment
+  // feature. LP ordinary assigned calls use the same World and runner.
+  // Keep unassigned historical controls unchanged.
+  const repairedContact=!!cfg.assignments;
   const blockRows = [];
   const activeBlock = new Map();
   const originalEngage = W.engage.bind(W);
