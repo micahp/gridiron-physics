@@ -2,6 +2,7 @@ name: Throw power and WR3 matched regression
 on:
   push:
     branches: ['research/qb-throw-power-wr3-2026-12-01']
+    paths: ['engine/**','test/qb-throw-power.mjs','scripts/qb-throw-power-wr3-panel.mjs','.github/workflows/qb-throw-power-wr3.yml']
 permissions:
   contents: read
 jobs:

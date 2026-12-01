@@ -38,10 +38,21 @@ for(const pair of pairs){
  const [name,root]=pair.split('='),mod=await import(pathToFileURL(path.resolve(root,'engine/autonomous/simulator.js')));
  const arm=name.split(':')[0],mode=name.includes(':shared')?'shared_snapshot':null,thp=name.includes(':thp95')?95:name.includes(':thp30')?30:null;
  const data=[];
+ const {World}=await import(pathToFileURL(path.resolve(root,'engine/world.js')));
+ const priorAudit=World.prototype.auditDecision;
+ let qbOptions=[],launch=null,draws=[];
+ World.prototype.auditDecision=function(type,payload){
+   if(type==='qb_options')qbOptions=payload.candidates;
+   if(type==='qb_launch')launch=payload;
+   if(type==='contest_draw')draws.push({...payload,time:this.t,ball_z:this.ball.z,ball_vz:this.ball.vz});
+   priorAudit?.call(this,type,payload);
+ };
  for(const c of cases){
+  qbOptions=[];launch=null;draws=[];
   const call=structuredClone(c.call);if(mode)call.player_evaluation_mode=mode;
   if(thp!==null)call.player_profiles[call.offense.lineup.QB].ratings.THP=thp;
-  const opts=name.includes(':anticipatory')?{qbRegistry:{[call.offense.lineup.QB]:{profile:'anticipatory'}}}:{};
+  const profile=name.includes(':anticipatory')?'anticipatory':name.includes(':progression')?'progression':null;
+  const opts=profile?{qbRegistry:{[call.offense.lineup.QB]:{profile}}}:{};
   const r=mod.simulateAutonomousPlay(call,opts);const es=r.events??[],target=targetSlot(call,es),it=es.find(e=>e.type==='interception'),t=es.find(e=>e.type==='throw');
   const interceptor=Object.keys(call.defense.lineup).find(s=>call.defense.lineup[s]===it?.player_id)??null;
   if(controls.includes(name)){
@@ -53,10 +64,13 @@ for(const pair of pairs){
   }
   data.push({id:call.play_id,concept:c.concept,coverage:call.defense.call.coverage,reason:c.reason,original_witnesses:c.witnesses,target,route:target?call.assignments.offense[target].route:null,
    catch:es.some(e=>e.type==='catch'),int:!!it,interceptor,def_td:!!r.result?.is_touchdown&&r.result.possession_team===call.defense.team,
-   flight_s:t?.flight_seconds??null,lane_risk:t?.lane_risk??null,release_speed:t?.release_speed_mps??null,clean:r.status==='complete'&&r.diagnostics.reconciliation.ok});
+   flight_s:t?.flight_seconds??null,lane_risk:t?.lane_risk??null,release_speed:t?.release_speed_mps??null,
+   decision:qbOptions.find(o=>o.id===t?.target_id)??null,launch,interception_draw:it?draws.find(d=>d.player_id===it.player_id&&d.kind.includes('interception')&&d.value<d.chance)??null:null,clean:r.status==='complete'&&r.diagnostics.reconciliation.ok});
  }
+ if(priorAudit)World.prototype.auditDecision=priorAudit;else delete World.prototype.auditDecision;
  const grouped={};for(const d of data){const k=[d.concept,d.target??'none',d.route??'none'].join('/');const g=grouped[k]??={n:0,c:0,i:0,td:0};g.n++;g.c+=Number(d.catch);g.i+=Number(d.int);g.td+=Number(d.def_td);}
  const report={name,n:data.length,clean:data.filter(x=>x.clean).length,targets:data.filter(x=>x.target).length,catches:data.filter(x=>x.catch).length,ints:data.filter(x=>x.int).length,def_td:data.filter(x=>x.def_td).length,groups:grouped,interceptions:data.filter(x=>x.int).map(({id,target,route,interceptor,flight_s,lane_risk,def_td})=>({id,target,route,interceptor,flight_s,lane_risk,def_td}))};
- fs.writeFileSync(path.join(out,name.replaceAll(':','-')+'.json'),JSON.stringify(data,null,2));rows.push(report);console.log('REPLAY '+JSON.stringify(report));
+ fs.writeFileSync(path.join(out,name.replaceAll(':','-')+'.json'),JSON.stringify(data,null,2));
+ for(const d of data.filter(d=>d.id==='slant_flat:man:right:1:20019'||d.id==='four_verticals:man:right:1:20004'))console.log('FOCUS '+JSON.stringify({name,id:d.id,target:d.target,catch:d.catch,int:d.int,interceptor:d.interceptor,flight_s:d.flight_s,lane_risk:d.lane_risk,decision:d.decision?{separation:d.decision.separation,utility:d.decision.utility,observationAge:d.decision.observationAge,passingWindow:d.decision.passingWindow}:null,launch:d.launch?{from:d.launch.from,to:d.launch.to,aim:d.launch.aim}:null,draw:d.interception_draw?{kind:d.interception_draw.kind,chance:d.interception_draw.chance,value:d.interception_draw.value,time:d.interception_draw.time,ball_z:d.interception_draw.ball_z,ball_vz:d.interception_draw.ball_vz}:null}));rows.push(report);console.log('REPLAY '+JSON.stringify(report));
 }
 fs.writeFileSync(path.join(out,'summary.json'),JSON.stringify({original_interception_calls:initial,total:cases.length,results:rows},null,2));console.log('WITNESSES '+JSON.stringify({initial,total:cases.length,case_hash:sha(cases)}));
