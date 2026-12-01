@@ -6,7 +6,6 @@
 // credited tackler, completion flag) is rejected rather than ignored, so a
 // caller cannot smuggle a predetermined result into the engine.
 import { validateAssignments } from './assignments.js';
-import {personnelPosition,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePersonnelPosition} from './formation-alignment.js';
 export const PLAY_SCHEMA = 'gridiron.autonomous-play.v1';
 export const RESULT_SCHEMA = 'gridiron.autonomous-result.v1';
 
@@ -33,10 +32,9 @@ export const FRONT_MAP = {
   even: 'even',
   odd: 'odd',
   bear: 'bear',
-  ...Object.fromEntries(Object.keys(LAB_DEFENSIVE_FRONTS).map(k=>[k,k])),
 };
 
-export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch']);
+export const RUN_CONCEPTS = new Set(['inside_zone']);
 export const PASS_CONCEPTS = new Set(['slant_flat', 'assigned']);
 export const COVERAGES = new Set(['cover_1', 'cover_3']);
 export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
@@ -100,21 +98,8 @@ export function validatePlayInput(input) {
   }
   const clock = requireRange(situation.clock_seconds, 0, 3600, 'situation.clock_seconds');
   const down = requireRange(situation.down, 1, 4, 'situation.down');
-  // Additive, explicitly versioned candidate: v1's range is unchanged
-  // for callers without exact legal placement metadata.
-  const placement = situation.legal_placement_version;
-  if (placement !== undefined && placement !== 'exact-legal-placement-v1') {
-    throw new RangeError('unsupported legal placement version');
-  }
-  const exactPlacement = placement === 'exact-legal-placement-v1';
-  const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
-  const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
-  if (exactPlacement) {
-    const relative = situation.offense_direction === 1 ? 100-yardline : yardline;
-    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) {
-      throw new RangeError('exact legal snap/line-to-gain outside the playable field');
-    }
-  }
+  const toGo = requireRange(situation.yards_to_go, 1, 99, 'situation.yards_to_go');
+  const yardline = requireRange(situation.yardline_100, 1, 99, 'situation.yardline_100');
   if (situation.offense_direction !== 1 && situation.offense_direction !== -1) {
     throw new RangeError('situation.offense_direction must be 1 or -1');
   }
@@ -125,11 +110,9 @@ export function validatePlayInput(input) {
   if (typeof offense.team !== 'string' || !offense.team.trim()) throw new TypeError('offense.team must be a team abbreviation');
   if (typeof defense.team !== 'string' || !defense.team.trim()) throw new TypeError('defense.team must be a team abbreviation');
   if (offense.team === defense.team) throw new TypeError('offense and defense must be different teams');
-  if (!OFFENSE_FORMATIONS.includes(offense.formation))
-    throw new RangeError('unsupported offensive formation/personnel package: '+OFFENSE_FORMATIONS.join(', '));
+  if (offense.formation !== 'singleback_11') throw new RangeError('only the singleback_11 formation is supported');
 
   const call = requireObject(offense.call, 'offense.call');
-  if(input.research_playbook_version!=null&&input.research_playbook_version!=='playbook-lab-v1')throw new RangeError('unknown research playbook version');
   if (offense.assignments != null || defense.assignments != null || call.assignments != null || defense.call?.assignments != null) {
     throw new RangeError('custom assignments must be provided at the top level');
   }
@@ -146,27 +129,13 @@ export function validatePlayInput(input) {
   if (call.direction !== 'left' && call.direction !== 'right') throw new RangeError('offense.call.direction must be left or right');
   if (!SNAP_TYPES.has(call.snap_type)) throw new RangeError(`unsupported snap type: ${call.snap_type}`);
   if (call.family === 'pass' && call.snap_type !== 'shotgun') throw new RangeError('quick passing is implemented from the shotgun only');
-  if (offense.formation !== 'singleback_11' && (!input.assignments || call.concept==='jet_sweep' || input.assignments.offense?.QB?.rpo_read))
-    throw new RangeError('this concept has no authored alternate-package execution');
-  if (input.assignments?.offense?.QB?.rpo_read && input.player_evaluation_mode!=='shared_snapshot')
-    throw new RangeError('RPO requires shared-snapshot execution');
   if (call.concept === 'assigned' && input.assignments == null) {
     throw new RangeError('assigned concept requires top-level assignments');
   }
   if (input.assignments && call.family === 'pass' && call.concept !== 'assigned') {
     throw new RangeError('custom passing assignments require the assigned concept');
   }
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
-  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front });
-  const tasks=Object.values(input.assignments?.offense??{});
-  const defenseTasks=Object.values(input.assignments?.defense??{});
-  const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
-    ||tasks.some(t=>t.rpo_read||t.play_action||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
-      ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
-    ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
-  if(research&&input.research_playbook_version!=='playbook-lab-v1')
-    throw new RangeError('research capability not admitted to gameplay: explicit playbook-lab-v1 required');
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
+  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family });
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');
   }
@@ -177,12 +146,6 @@ export function validatePlayInput(input) {
   if (input.output_mode != null && !['full', 'result_only'].includes(input.output_mode)) throw new RangeError('unsupported output_mode');
 
   const dcall = requireObject(defense.call, 'defense.call');
-  if(call.family==='run'&&input.assignments&&Object.values(input.assignments.defense).some(t=>t.pre_snap)){
-    const shell=Object.values(input.assignments.defense).map(t=>t.pre_snap).filter(Boolean);
-    if(!shell.some(t=>t.kind=== (dcall.coverage==='cover_1'?'man':'zone'))||
-      (dcall.coverage==='cover_3'&&shell.some(t=>t.kind==='man')))
-      throw new RangeError('run shell contradicts declared coverage');
-  }
   if (!Object.hasOwn(FRONT_MAP, dcall.front)) throw new RangeError(`unsupported defensive front: ${dcall.front}`);
   if (!COVERAGES.has(dcall.coverage)) throw new RangeError(`unsupported coverage: ${dcall.coverage}`);
   if (dcall.run_fit != null && !['spill_force', 'box', 'cutback'].includes(dcall.run_fit)) {
@@ -190,18 +153,6 @@ export function validatePlayInput(input) {
   }
 
   const lineups = validateLineups(offense.lineup, defense.lineup, dcall);
-  if(input.research_playbook_version==='playbook-lab-v1'){
-    if(!['nickel_over','nickel',...Object.keys(LAB_DEFENSIVE_FRONTS)].includes(dcall.front))throw new RangeError('lab front must have actual physical alignment; unimplemented front cannot be relabeled');
-    if(input.player_evaluation_mode!=='shared_snapshot')throw new RangeError('playbook lab requires shared-snapshot execution');
-    if(call.family==='run'&&call.snap_type!=='under_center')throw new RangeError('lab run snap must be under_center');
-    if(dcall.run_fit!=null&&dcall.run_fit!=='spill_force')throw new RangeError('lab run fit variation not implemented');
-    for(const [slot,id] of Object.entries(lineups.offense))if(input.player_profiles?.[id]?.personnel_position!==personnelPosition(offense.formation,slot))
-      throw new TypeError('declared player position incompatible with formation slot: '+slot);
-    if(Object.hasOwn(LAB_DEFENSIVE_FRONTS,dcall.front)){
-      for(const [slot,id] of Object.entries(lineups.defense))if(input.player_profiles?.[id]?.personnel_position!==defensivePersonnelPosition(dcall.front,slot))
-        throw new TypeError('declared defensive position incompatible with front slot: '+slot);
-    }
-  }
   const profiles = validateProfiles(input.player_profiles, lineups);
   for (const [id, profile] of profiles) {
     if ('THA' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
@@ -217,15 +168,13 @@ export function validatePlayInput(input) {
   return {
     play_id: input.play_id,
     seed: String(input.seed),
-    ...(input.research_playbook_version?{research_playbook_version:input.research_playbook_version}:{}),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
-      ...(exactPlacement ? { legal_placement_version: placement } : {}),
       yardline_100: yardline, offense_direction: situation.offense_direction,
       ball_lateral_yards: lateral,
     },
     offense: {
-      team: offense.team, formation: offense.formation,
+      team: offense.team, formation: 'singleback_11',
       family: call.family, concept: call.concept, direction: call.direction, snap_type: call.snap_type,
       lineup: lineups.offense,
     },

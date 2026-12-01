@@ -1,5 +1,8 @@
 # AGENTS.md — Gridiron Physics
 
+> **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
+
+
 ## Documentation diagram style — owner decision (2026-11-30)
 
 Use visual judgment for each diagram. Prefer the simplest composition that communicates the information: typography and whitespace for simple text sequences; backgrounds, outlines and color when they clarify actual groups, boundaries, states, comparisons or reading order. Avoid gratuitous repeated or nested cards. Do not mechanically remove meaningful visual structure or apply one style to every diagram. Preserve geometry, labels, evidence caveats and links. Inspect the rendered result before changing existing visual assets or claiming visual verification.

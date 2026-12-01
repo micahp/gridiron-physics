@@ -170,8 +170,7 @@ function fmtEvent(e) {
     case 'throw': return { html: `Throw · ${n(e.by)}<span>${(e.speed * MPH).toFixed(0)} mph release · ${e.T.toFixed(2)} s in the air</span>` };
     case 'catch': return e.kick ? { html: `${e.fair ? 'Fair catch' : 'Fielded'} · ${n(e.by)}` } : { html: `Catch · ${n(e.by)}`, big: true };
     case 'handoff': return { html: `Handoff · ${n(e.to)}` };
-    case 'tackle': return { html: `Contact · ${n(e.by)}<span>${e.closing.toFixed(1)} m/s closing · ${(e.energy / 1000).toFixed(2)} kJ absorbed</span>`, big: true };
-    case 'tackle_complete': return { html: `Tackle complete · ${n(e.by)}`, big: true };
+    case 'tackle': return { html: `Tackle · ${n(e.by)}<span>${e.closing.toFixed(1)} m/s closing · ${(e.energy / 1000).toFixed(2)} kJ absorbed</span>`, big: true };
     case 'broken_tackle': return { html: `Broken tackle · ${n(e.by)}<span>${n(e.on)} slips off</span>` };
     case 'kick': return { html: `Kick · ${n(e.by)}<span>${(e.speed * MPH).toFixed(0)} mph off the foot${e.hang ? ` · ${e.hang.toFixed(1)} s hang` : ''}</span>` };
     case 'fg_good': return { html: `It's good · ${e.distance} yards`, big: true };

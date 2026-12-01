@@ -11,24 +11,9 @@
 import { G, MU, BALL_R } from './constants.js';
 import { flyStep, bounce } from './ball.js';
 
-// Shared held-ball pose: also used immediately at an atomic exchange.
-export function syncHeldBall(b) {
-  if(b.state!=='held'||!b.holder)throw Error('held ball pose requires control');
-  const h = b.holder;
-  const hx = Math.cos(h.h), hy = Math.sin(h.h);
-  const side = b.hand === 'chest' ? 0 : 0.18;
-  b.x = h.p.x + hx * (h.r * 0.6) - hy * side;
-  b.y = h.p.y + hy * (h.r * 0.6) + hx * side;
-  b.z = h.down ? 0.25 : b.hand === 'up' ? 1.9 : 1.05;
-  b.vx = h.v.x;
-  b.vy = h.v.y;
-  b.vz = 0;
-  b.rot = h.h;
-}
-
 export const POSE = {
   STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9,
-  WRAP: 10, KNEEL: 11, SLIDE: 12, STUMBLE: 13,
+  WRAP: 10, KNEEL: 11, SLIDE: 12,
 };
 
 export class Player {
@@ -186,7 +171,6 @@ export class World {
     this.wraps = [];
     this.events = [];
     this.biggestHit = null;
-    this.livePlayEnded = false;
   }
 
   add(p) {
@@ -199,31 +183,20 @@ export class World {
   }
 
   // ------------------------------------------------------------ blocks
-  engage(blocker, defender, { combination = false } = {}) {
-    if (blocker.engaged || blocker.down || defender.down || blocker===defender) return false;
-    if (defender.shedCD > 0 || blocker.shedCD > 0) return false;
-    const links=this.engagements.filter(e=>e.a===defender||e.b===defender);
-    if(defender.engaged){
-      // Exactly two distinct offensive blockers may share one defensive
-      // target, only from an explicit coordinated engagement request.
-      if(!combination||blocker.team!=='O'||defender.team!=='D'||links.length!==1||
-        links[0].b!==defender||links[0].a.team!=='O'||
-        Math.hypot(blocker.p.x-defender.p.x,blocker.p.y-defender.p.y)>blocker.r+defender.r+.15)return false;
-    }
+  engage(blocker, defender) {
+    if (blocker.engaged || defender.engaged || blocker.down || defender.down) return;
+    if (defender.shedCD > 0 || blocker.shedCD > 0) return;
     blocker.engaged = defender;
-    if(!defender.engaged)defender.engaged = blocker;
+    defender.engaged = blocker;
     this.engagements.push({ a: blocker, b: defender, t0: this.t });
-    return true;
   }
 
   disengage(e, shedder) {
-    if(!e||!this.engagements.includes(e))return;
+    e.a.engaged = null;
+    e.b.engaged = null;
+    e.a.shedCD = 0.7;
+    e.b.shedCD = 0.35;
     this.engagements = this.engagements.filter((x) => x !== e);
-    const next=p=>{const link=this.engagements.find(x=>x.a===p||x.b===p);return link?(link.a===p?link.b:link.a):null;};
-    e.a.engaged=next(e.a);
-    e.b.engaged=next(e.b);
-    if(!e.a.engaged)e.a.shedCD = 0.7;
-    if(!e.b.engaged)e.b.shedCD = 0.35;
     if (shedder) {
       // swim/rip: a lateral burst past the blocker's shoulder
       const other = shedder === e.a ? e.b : e.a;
@@ -269,7 +242,7 @@ export class World {
   // ----------------------------------------------------------- tackles
   wrap(tackler, carrier, opts = {}) {
     if (this.wraps.some((w) => w.tackler === tackler)) return;
-    if (tackler.engaged) for(const e of this.engagements.filter(e=>e.a===tackler||e.b===tackler))this.disengage(e);
+    if (tackler.engaged) this.disengage(this.engagements.find((e) => e.a === tackler || e.b === tackler));
     const w = { tackler, carrier, t0: this.t, fall: opts.fall ?? 0.45, target: opts.target || null, done: false };
     // perfectly inelastic hit at the moment of the wrap: shared momentum
     const M = tackler.m + carrier.m;
@@ -284,8 +257,7 @@ export class World {
     tackler.v.y = vy;
     tackler.pose = POSE.WRAP;
     this.wraps.push(w);
-    if(opts.assist)this.event('assist',{defender_id:tackler.id,carrier_id:carrier.id,closing,energy:dE,...opts.assist});
-    else this.event('tackle', { by: tackler.id, on: carrier.id, closing, energy: dE });
+    this.event('tackle', { by: tackler.id, on: carrier.id, closing, energy: dE });
     this.noteHit(tackler, carrier, closing, dE);
     return w;
   }
@@ -325,19 +297,13 @@ export class World {
       if (a.down) continue;
       for (let j = i + 1; j < P.length; j++) {
         const b = P[j];
-        if (b.down) continue;
-        // A grip changes the contact event, not the solid-body constraint.
-        const blockingPair = a.engaged === b || b.engaged === a;
+        if (b.down || a.engaged === b) continue;
         const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y;
         const R = a.r + b.r;
         const d2 = dx * dx + dy * dy;
         if (d2 >= R * R) continue;
-        const d = Math.sqrt(d2);
-        // Coincident centers still need a deterministic unit normal.
-        const rvx = b.v.x - a.v.x, rvy = b.v.y - a.v.y;
-        const rel = Math.hypot(rvx, rvy);
-        const nx = d > 1e-9 ? dx / d : rel > 1e-9 ? -rvx / rel : Math.cos(a.h);
-        const ny = d > 1e-9 ? dy / d : rel > 1e-9 ? -rvy / rel : Math.sin(a.h);
+        const d = Math.sqrt(d2) || 1e-4;
+        const nx = dx / d, ny = dy / d;
         const over = R - d;
         const im = 1 / a.m + 1 / b.m;
         // positional correction weighted by inverse mass
@@ -346,7 +312,6 @@ export class World {
         b.p.x += (nx * over * (1 / b.m)) / im;
         b.p.y += (ny * over * (1 / b.m)) / im;
         const vn = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny;
-        const contactFact=this.onTouch?{a:a.id,b:b.id,normal:{x:nx,y:ny},closing_mps:Math.max(0,-vn),a_before:{...a.v},b_before:{...b.v}}:null;
         if (vn < 0) {
           const e = 0.12; // padded bodies: very inelastic
           const jimp = (-(1 + e) * vn) / im;
@@ -354,40 +319,14 @@ export class World {
           a.v.y -= (jimp * ny) / a.m;
           b.v.x += (jimp * nx) / b.m;
           b.v.y += (jimp * ny) / b.m;
-          if (!blockingPair && -vn > 2.5 && a.team !== b.team) {
+          if (-vn > 2.5 && a.team !== b.team) {
             this.event('hit', { a: a.id, b: b.id, closing: -vn, impulse: jimp });
             this.noteHit(a, b, -vn, 0.5 * (vn * vn) / im);
             if (this.onContact) this.onContact(a, b, -vn);
           }
         }
-        if (this.livePlayEnded) return;
-        if(contactFact){contactFact.a_after={...a.v};contactFact.b_after={...b.v};}
-        // Keep the existing gameplay callback semantics for sustained grips.
-        if (!blockingPair && a.team !== b.team && this.onTouch) this.onTouch(a, b, contactFact);
-        if (this.livePlayEnded) return;
+        if (a.team !== b.team && this.onTouch) this.onTouch(a, b);
       }
-    }
-    // One sweep is not enough for a crowded line: moving B away from C
-    // can reopen A/B. Reuse inverse-mass position projection only. Do not
-    // replay hits, tackle callbacks, impulses or RNG draws in these sweeps.
-    // Stop at the first converged pass, bounded for headless runtime.
-    for (let pass = 0; pass < 8; pass++) {
-      let worst = 0;
-      for (let i = 0; i < P.length; i++) {
-        const a = P[i]; if (a.down) continue;
-        for (let j = i + 1; j < P.length; j++) {
-          const b = P[j]; if (b.down) continue;
-          const dx=b.p.x-a.p.x, dy=b.p.y-a.p.y, d=Math.hypot(dx,dy);
-          const depth=a.r+b.r-d;
-          if (depth <= .005) continue;
-          worst=Math.max(worst,depth);
-          const nx=d>1e-9?dx/d:Math.cos(a.h), ny=d>1e-9?dy/d:Math.sin(a.h);
-          const shareA=b.m/(a.m+b.m), shareB=a.m/(a.m+b.m);
-          a.p.x-=nx*depth*shareA; a.p.y-=ny*depth*shareA;
-          b.p.x+=nx*depth*shareB; b.p.y+=ny*depth*shareB;
-        }
-      }
-      if (worst <= .005) break;
     }
   }
 
@@ -395,9 +334,16 @@ export class World {
   ballStep(dt) {
     const b = this.ball;
     if (b.state === 'held' && b.holder) {
-      // A physical held-ball action owns the pose for this tick. Its
-      // post-step integration uses the actual elapsed time and contact facts.
-      if(!this.deferHeldBallPose?.(b))syncHeldBall(b);
+      const h = b.holder;
+      const hx = Math.cos(h.h), hy = Math.sin(h.h);
+      const side = b.hand === 'chest' ? 0 : 0.18;
+      b.x = h.p.x + hx * (h.r * 0.6) - hy * side;
+      b.y = h.p.y + hy * (h.r * 0.6) + hx * side;
+      b.z = h.down ? 0.25 : b.hand === 'up' ? 1.9 : 1.05;
+      b.vx = h.v.x;
+      b.vy = h.v.y;
+      b.vz = 0;
+      b.rot = h.h;
     } else if (b.state === 'snap' || b.state === 'air') {
       flyStep(b, dt, b.k);
       b.spin += (b.tumble ? 9 : 60) * dt;
@@ -416,23 +362,14 @@ export class World {
   }
 
   step(dt, brains, afterBrains = null) {
-    if (this.livePlayEnded) return;
-    for (const p of this.players) {
-      if (this.livePlayEnded) return;
-      brains(p);
-    }
-    if (this.livePlayEnded) return;
+    for (const p of this.players) brains(p);
     if (afterBrains) afterBrains();
-    // Arbitration can rule a sack dead before integration. No new physical
-    // contacts, movement, ball flight or clock advancement after that ruling.
-    if (this.livePlayEnded) return;
     this.engagementForces();
     this.wrapForces(dt);
     for (const p of this.players) p.locomote(dt);
     this.collide();
-    if (this.livePlayEnded) return;
     this.ballStep(dt);
-    if (!this.livePlayEnded) this.t += dt;
+    this.t += dt;
   }
 }
 

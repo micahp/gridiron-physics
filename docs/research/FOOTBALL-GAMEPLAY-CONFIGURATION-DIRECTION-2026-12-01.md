@@ -1,5 +1,8 @@
 # Football gameplay profiles
 
+> **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
+
+
 **Decision:** develop the observed-read engine with the repaired contact system. Preserve the other configurations as reproducible controls.
 
 Our goal is accessible, readable football with meaningful player interactions. Madden '95, Madden 64 and real football are references, not destinations.

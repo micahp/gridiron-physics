@@ -6,7 +6,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 
 const YD = 0.9144;
 const W = 160 / 3;
-import { sampleReplayPose, applyReplayPose } from './replay-pose.js';
+const POSE = { STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9, WRAP: 10, KNEEL: 11 };
 
 // --------------------------------------------------------------- field
 function fieldTexture(teams, home, away, displayFont) {
@@ -171,8 +171,62 @@ function buildPlayer(info, kit) {
   ring.position.y = 0.03;
   ring.visible = false;
   root.add(ring);
-  root.userData = { legs, arms, torso, body, ring, id: info.id };
+  root.userData = { legs, arms, torso, body, ring, phase: Math.random() * 6, lie: 0, id: info.id };
   return root;
+}
+
+function animate(root, pose, speed, dt, carrying) {
+  const u = root.userData;
+  const { legs, arms, torso, body } = u;
+  u.phase += dt * (2.2 + speed * 0.9);
+  const swing = Math.min(0.95, speed * 0.11);
+  let lean = Math.min(0.38, speed * 0.04);
+  let crouch = 0;
+  let armF = [Math.sin(u.phase) * swing * 0.8, -Math.sin(u.phase) * swing * 0.8];
+  let armOut = 0.12;
+  let legA = [Math.sin(u.phase) * swing, -Math.sin(u.phase) * swing];
+  let kneeB = [Math.max(0, -Math.cos(u.phase)) * swing * 1.4, Math.max(0, Math.cos(u.phase)) * swing * 1.4];
+  let lieT = 0, lift = 0;
+  switch (pose) {
+    case POSE.STANCE:
+      crouch = 0.32; lean = 0.75; legA = [0.9, 0.6]; kneeB = [1.4, 1.2]; armF = [0.9, 0.3]; break;
+    case POSE.BLOCK:
+      lean = 0.5; crouch = 0.12; armF = [1.3, 1.3]; armOut = 0.05;
+      legA = [0.5 + Math.sin(u.phase) * 0.25, -0.2 - Math.sin(u.phase) * 0.25]; kneeB = [0.7, 0.5]; break;
+    case POSE.WRAP:
+      lean = 0.85; crouch = 0.15; armF = [1.5, 1.5]; armOut = -0.15; break;
+    case POSE.DOWN:
+      lieT = Math.PI / 2; armF = [2.6, 2.4]; legA = [0.1, -0.1]; kneeB = [0.2, 0.2]; break;
+    case POSE.THROW:
+      armF = [-2.6, 0.6]; lean = 0.1; break;
+    case POSE.CATCH:
+      armF = [2.8, 2.8]; armOut = 0.25; lean = 0.05; break;
+    case POSE.KICK:
+      legA = [-1.3, 0.2]; kneeB = [0, 0.3]; lean = -0.2; armF = [0.6, -0.8]; armOut = 0.7; break;
+    case POSE.HOLD:
+    case POSE.KNEEL:
+      crouch = 0.42; legA = [1.5, -0.2]; kneeB = [1.6, 2.2]; lean = 0.2; armF = [0.9, 0.9]; break;
+    case POSE.CELEBRATE:
+      armF = [3.0, 3.0]; armOut = 0.5; lift = Math.abs(Math.sin(u.phase * 1.3)) * 0.18; break;
+    case POSE.BACKPEDAL:
+      lean = 0.25; crouch = 0.1; break;
+  }
+  if (carrying && pose !== POSE.DOWN) armF[1] = 1.4;
+  const k = 1 - Math.exp(-dt * 14);
+  legs.forEach((l, i) => {
+    l.hip.rotation.z += (legA[i] - l.hip.rotation.z) * k;
+    l.knee.rotation.z += (-kneeB[i] - l.knee.rotation.z) * k;
+  });
+  arms.forEach((a, i) => {
+    a.sh.rotation.z += (armF[i] - a.sh.rotation.z) * k;
+    a.sh.rotation.x = (i ? -1 : 1) * armOut;
+    a.el.rotation.z = pose === POSE.CATCH ? 0.2 : 0.5;
+  });
+  torso.rotation.z += (-lean - torso.rotation.z) * k;
+  torso.position.y += (0.95 - crouch - torso.position.y) * k;
+  u.lie += (lieT - u.lie) * (1 - Math.exp(-dt * 8));
+  body.rotation.z = -u.lie;
+  body.position.y = lift + (u.lie > 0.1 ? 0.12 : 0);
 }
 
 // -------------------------------------------------------------- scene
@@ -419,7 +473,7 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
-      applyReplayPose(o, sampleReplayPose(rec, i, t));
+      animate(o, f0[b + 4], L(b + 3), dt, f0[b + 5] > 0.5);
     }
     const B = n * 6;
     const bx = L(B), by = L(B + 1), bz = L(B + 2) / YD;

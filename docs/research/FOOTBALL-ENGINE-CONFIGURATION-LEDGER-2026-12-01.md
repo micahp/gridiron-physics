@@ -1,5 +1,8 @@
 # Football engine configuration and comparison ledger — 2026-12-01
 
+> **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
+
+
 Decision aid for [consolidation issue #30](https://github.com/micahp/gridiron-physics/issues/30). Preserve useful alternatives as immutable reproducible controls, not as separately maintained production engines. Gameplay completeness (Madden-style coherent interactions), runtime cost, legal/statistical correctness, and winner/prop prediction are distinct axes. No winner/prop superiority, calibration, new runtime switch, pin change, branch deletion, or engine merge is implied by this document. This is a curated recent comparison index, not an exhaustive archive.
 
 ## Current checkpoint comparison: ordinary game-facing API

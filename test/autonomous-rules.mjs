@@ -7,9 +7,7 @@ import { reconcileResult } from '../engine/autonomous/results.js';
 import { buildSampleCall } from './autonomous-fixtures.mjs';
 import { assertFootballInvariant } from './football-assertion.mjs';
 
-import { FIELD_W_YD } from '../engine/constants.js';
-
-const FIELD_W = FIELD_W_YD;
+const FIELD_W = 53.33;
 const ENDINGS = new Set(['tackle', 'touchdown', 'out_of_bounds', 'safety', 'incomplete', 'sack']);
 const SOURCE_HASHES = Object.fromEntries([
   ['autonomous-run.js', new URL('../engine/autonomous-run.js', import.meta.url)],
@@ -72,10 +70,7 @@ for (let i = 0; i < 40; i++) {
   if (t.reason === 'tackle') {
     verify(!!run.tackle_id, 'a tackle must identify its tackler');
     const tackler = run.roster.find((p) => p.id === run.tackle_id);
-    const carrier = run.roster.find((p) => p.id === run.carrier_id);
-    verify(!!carrier && ['O', 'D'].includes(carrier.team), 'a tackle must identify its carrier');
-    verify(carrier?.team === run.possession_team, 'the tackled carrier must own the final possession');
-    const expectedTeam = carrier?.team === 'O' ? 'D' : 'O';
+    const expectedTeam = run.interception_id ? 'O' : 'D';
     verify(tackler?.team === expectedTeam, 'the team without possession must make the tackle');
   }
 
