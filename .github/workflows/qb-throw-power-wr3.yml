@@ -1,0 +1,35 @@
+name: Throw power and WR3 matched regression
+on:
+  push:
+    branches: ['research/qb-throw-power-wr3-2026-12-01']
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Physical capacity and live release invariants
+        run: node test/qb-throw-power.mjs
+      - name: Prepare frozen controls
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ordinary" 2e8b5a5c
+          git worktree add --detach "$RUNNER_TEMP/contact" 80f0f545
+          git worktree add --detach "$RUNNER_TEMP/qb-change" ae6c8d40
+          git worktree add --detach "$RUNNER_TEMP/full-lead" 86a4b220
+      - name: Matched slot and route panel
+        run: |
+          node scripts/qb-throw-power-wr3-panel.mjs "$RUNNER_TEMP/panel" \
+            ordinary="$RUNNER_TEMP/ordinary" contact="$RUNNER_TEMP/contact" \
+            qb-change="$RUNNER_TEMP/qb-change" full-lead="$RUNNER_TEMP/full-lead" \
+            candidate-no-thp=. candidate-thp30=. candidate-thp95=. candidate-anticipatory-thp95=.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: throw-power-wr3-panel
+          path: ${{ runner.temp }}/panel
