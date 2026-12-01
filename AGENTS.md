@@ -2,7 +2,7 @@
 
 ## Documentation diagram style — owner decision (2026-11-30)
 
-Text-based SVGs must use a flat light canvas, dark typography, muted secondary text, whitespace, simple connectors and thin dividers. Do not use dark backgrounds, decorative filled cards or colored panels for text stages and tasks. Reserve color for meaningful status/geometry and outlines for actual boundaries. Preserve the roadmap's at-a-glance content and accessible descriptions. Follow the [shared LP diagram policy](https://github.com/micahp/legendarypicks/blob/dev/docs/DOCUMENTATION-PHILOSOPHY.md#diagram-visual-style--owner-decision-2026-11-30). Render and inspect before claiming visual verification.
+Use visual judgment for each diagram. Prefer the simplest composition that communicates the information: typography and whitespace for simple text sequences; backgrounds, outlines and color when they clarify actual groups, boundaries, states, comparisons or reading order. Avoid gratuitous repeated or nested cards. Do not mechanically remove meaningful visual structure or apply one style to every diagram. Preserve geometry, labels, evidence caveats and links. Inspect the rendered result before changing existing visual assets or claiming visual verification.
 
 ## CURRENT FOOTBALL EVALUATION PRIORITY — 2026-11-30
 
