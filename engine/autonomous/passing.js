@@ -827,8 +827,15 @@ export function simulatePassPlay(options = {}) {
       // protection pocket; actual eligibility remains the contest referee's job.
       if (cfg.assignments?.offense[rec.slot]?.check_release && observedForward < -1.5) return [];
       const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
-      const aim = { x: receiver.position.x + receiver.velocity.x * flight * 0.75,
-        y: receiver.position.y + receiver.velocity.y * flight * 0.75 };
+      // Ordinary explicit reads now compare already-visible routes. The
+      // previous arbitrary 3/4 flight lead systematically trails a receiver
+      // still moving across the field. Test constant-velocity arrival for
+      // this path; keep legacy and unified controls unchanged. A route
+      // break or stale observation can still make this prediction inaccurate.
+      const leadTime = cfg.assignments?.offense.QB.read_order && !cfg.localPossessionDispatch
+        ? flight : flight * .75;
+      const aim = { x: receiver.position.x + receiver.velocity.x * leadTime,
+        y: receiver.position.y + receiver.velocity.y * leadTime };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
         .map((player) => ({ player, estimate: observe(player) }))

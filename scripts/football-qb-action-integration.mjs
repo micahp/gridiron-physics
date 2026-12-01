@@ -110,8 +110,8 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
    recoveryCursor=world.events.length;
  };
  if(lpPanel)World.prototype.auditDecision=function(type,data){
-   if(/run_tackle_draw|run_pursuit_geometry|front_fit|run_support_observation|qb_|pass_|catch|coverage/.test(type)){
-     if(type==='run_tackle_draw'||/qb_|pass_|catch/.test(type)||Math.round(this.t*120)%12===0)
+   if(/run_tackle_draw|run_pursuit_geometry|front_fit|run_support_observation|qb_|pass_|catch|coverage|contact_rejected|contest_draw/.test(type)){
+     if(type==='run_tackle_draw'||/qb_|pass_|catch|contact_rejected|contest_draw/.test(type)||Math.round(this.t*120)%12===0)
        decisions.push({t:this.t,type,data});
    }
    return originalAudit?.call(this,type,data);
@@ -180,7 +180,12 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
    !Number.isFinite(x.miss_until)||x.miss_until-x.observed_at>x.recovery_remaining+1/60))
     problems.push('tackle_ineligible_after_physical_recovery');
  const phases=Object.fromEntries(['snap','snap_receive','handoff','throw','throw_away','catch','interception','tackle','whistle','rpo_read'].map(t=>[t,events.find(e=>e.type===t)?.t??null]));
- const row={...keys,...(lpPanel?{contact_recovery:contactRecovery}:{}),status:record?.status??'exception',action_metrics:actionMetrics,kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,terminalPartialTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
+ const target=events.find(e=>e.type==='throw')?.target_id??null;
+ const catchWindows=decisions.filter(d=>d.type==='catch_candidates'&&d.data.candidates.some(c=>c.id===target));
+ const targetAccess=target?{player_id:target,eligible_contact_ticks:catchWindows.length,
+   geometric_rejection_ticks:decisions.filter(d=>d.type==='receiver_contact_rejected'&&d.data.player_id===target).length,
+   first_contact_s:catchWindows[0]?.t??null,receiver_catch:events.some(e=>e.type==='catch'&&e.player_id===target)}:null;
+ const row={...keys,...(lpPanel?{contact_recovery:contactRecovery,target_access:targetAccess}:{}),status:record?.status??'exception',action_metrics:actionMetrics,kernel:record?.diagnostics?.scrimmage_kernel??(keys.panel==='ordinary'?'ordinary_split':'explicit_unified'),phases,tick_hashes:tickHashes,first_events:events.slice(0,16),call_sha256:sha(call),result,problems,error,ticks,callbacks,badTicks,terminalPartialTicks,nonfinite,multipleHolders,max_step_m:maxStep,actor_samples:actorSamples,contact_count:contacts.length,max_contact_distance_m:contacts.length?Math.max(...contacts.map(c=>c.distance_m??0)):null,event_counts:Object.fromEntries([...new Set(types)].map(t=>[t,types.filter(x=>x===t).length])),replay_sha256:sha(replay),wall_ms:performance.now()-t0};
  rows.push(row);appendFileSync(join(dest,'attempts.jsonl'),JSON.stringify(row)+'\n');
  if(lpPanel||problems.length||keys.seed===manifest.seeds[0])save('fixture-'+keys.id.replaceAll(':','_')+'.json',{call,row,contacts,events,trace,...(lpPanel?{decisions}: {})});
 }
@@ -190,8 +195,8 @@ save('bisect-summary.json',summary);
 save('bisect-rows.json',rows.map(({actor_samples,...r})=>r));
 console.log(JSON.stringify(summary));
 if(lpPanel){
- console.log(JSON.stringify(rows.map(({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery})=>
-   ({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery}))));
+ console.log(JSON.stringify(rows.map(({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery,target_access})=>
+   ({id,comparable_call_sha256,result,problems,event_counts,phases,contact_recovery,target_access}))));
  if(process.env.FOOTBALL_LP_REQUIRE_CONTACT_REPAIR==='1'){
    if(!externalCalls&&!rows.some(r=>r.contact_recovery?.length)){
      console.error('no synthetic broken-tackle recovery witness');process.exitCode=1;
