@@ -223,3 +223,24 @@ Each row uses its own event-type denominator, not total plays or targets. Catch 
 - D: 250/250 four-verticals flagged by the penalty-event filter, vs A 16, B 124, C 125. Thus zero unflagged non-TD first-down gains for D on that concept; raw gains/catches/TDs may be erased or changed by adjudication. Inspect the actual emitted event and restriction/contact geometry; do not equate the filter with accepted penalties. This is a major candidate blocker, alongside role concentration and all-positive designed runs.
 - A vs D mean execution latency 6.414 vs 11.022 ms in this run (single sequential timing pass, not previous repeated timing study). No matched full-game scores, player box-score reconciliation, Brier comparison or production repin. Preserve all four references; no engine acceptance yet.
 
+
+## External NFL statistical reference (2026-12-01)
+
+Contextual checks for the expanded synthetic panel, not a matched actual-play comparison or a calibration target. Sources use completed seasons and clearly separate concepts/routes and aggregate rates.
+
+| Metric | Real reference | A ordinary | B exact | C contact | D main |
+|---|---:|---:|---:|---:|---:|
+| Inside-zone yards/carry | 3.90 (PFF 2020–22) | 0.39 | 19.92 | 5.94 | 5.94 |
+| Inside-zone stopped at/below LOS | ~15% (recent NFL first-and-10 handoffs; different situation) | 76.0% | 0% | 0% | 0% |
+| Catch events / (targeted throws + throwaways) | 65.3% official completions (2024, all concepts) | 26.7% | 29.5% | 29.0% | 50.9% |
+| Sack plays / valid called passes | 6.9% official sack rate (2024) | 0/745 | 79/750 (10.5%) | 68/750 (9.1%) | 49/750 (6.5%) |
+| Interception events / recorded throws | 2.2% official interception rate (2024) | 1.7% | 1.5% | 2.1% | 2.1% |
+| WR targets / all targeted throws | 59.6% (2024) | 67.8% | 80.9% | 81.0% | 58.7% |
+| TE target share | 22.8% | 16.9% | 19.1% | 18.9% | 36.8% |
+| RB target share | 17.6% | 15.3% | 0% | 0.2% | 4.6% |
+
+Sources: [PFF inside-zone concept charting](https://www.pff.com/news/fantasy-football-finding-an-edge-in-offensive-run-concepts-2023); [NFL stuffed-run analysis](https://www.edgehalla.com/nfl/data-stories/nfl-stuffed-runs-history); [PFR league passing](https://www.pro-football-reference.com/years/NFL/passing.htm); [2024 position target distribution](https://fantasyteamadvice.com/nfl/players/12040/dallas-goedert/target-distribution/2024); [PFF 2021–25 route analysis](https://www.pff.com/news/nfl-route-analysis-the-most-and-least-effective-routes-over-the-last-five-years); [PFR 2024 penalties](https://www.pro-football-reference.com/years/2024/penalties.htm).
+
+The 2024 NFL recorded 306 defensive pass interference penalties across all regular-season games. This is not directly comparable to the broad engine event-name filter, especially D's 250/250 flagged four-verticals calls; verify actual event classification and accepted/declined/nullified play adjudication. PFF go-route target completion rate 29.4%, mean completed go-route gain 33.9 yards; engine four-verticals is a multi-route concept, not necessarily a go-route target. Do not treat either as a direct target. PFF charted drops vary by route; failed catch contests are not official drops.
+
+Interpretation: C/D are closest on inside-zone mean but fail to exhibit any stopped runs; D is closest on broad completion and sack reference rates, and WR share, but substitutes TE targets for RB targets and concentrates within WR3. A has much more plausible RB/TE allocation in this broad comparison, but severe run and passing problems. D is a useful development candidate, not a certified realism winner. Raw engine yards, TDs, first downs, fumbles and turnovers must be reduced with legal rules and compared on common situations before a numerical realism ranking. Existing fixed synthetic fixtures start at second-and-six, near midfield, singleback 11/nickel; a real benchmark should stratify by down, distance, field position, personnel/front/coverage where available, actual charted concept, and rating/assignment variation. Use nflverse historical play-by-play plus concept charting where available; no inference of exact route concepts from PBP text. Use no-play/accepted penalty and turnover-return accounting consistently. Keep this diagnostic separate from held-out winner/prop forecast grading and Madden-style gameplay quality. No engine pins changed.
