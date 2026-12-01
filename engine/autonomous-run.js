@@ -33,7 +33,7 @@ const ALLOWED = new Set([
 ]);
 export { RUN_GAP_LATERAL };
 const RATING_NAMES = new Set([
-  'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'THA',
+  'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'THA', 'THP',
   'FMV', 'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT',
 ]);
 

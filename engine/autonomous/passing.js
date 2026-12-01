@@ -26,6 +26,7 @@ import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBo
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './contact-attempts.js';
 import { resolveQbProfile, evaluatePassingWindow, selectQbRead } from './qb-decision-attributes.js';
+import { planRatedPass, ratedRelease } from './qb-throw-power.js';
 
 export function pruneExitedContactAttempts(attempted, activePlayerIds) {
   const active = new Set(activePlayerIds);
@@ -140,6 +141,8 @@ function validateConfig(input) {
     qbDecisionProfile: input.qbDecisionProfile ?? null,
     snapType: input.snapType ?? 'shotgun',
   };
+  if(Object.entries(cfg.ratingOverrides).some(([slot,ratings])=>Object.hasOwn(ratings,'THP')&&(slot!=='O.QB'||!cfg.assignments||cfg.unifiedScrimmage||cfg.exactLegalPlacement)))
+    throw new RangeError('THP requires ordinary assigned passing quarterback');
   if(cfg.qbDecisionProfile!==null){
     resolveQbProfile(cfg.qbDecisionProfile);
     if(!cfg.assignments?.offense.QB.read_order||cfg.unifiedScrimmage||cfg.exactLegalPlacement||cfg.assignments.offense.QB.rpo_read)
@@ -836,9 +839,12 @@ export function simulatePassPlay(options = {}) {
       // Check-release availability is inferred from observed movement out of the
       // protection pocket; actual eligibility remains the contest referee's job.
       if (cfg.assignments?.offense[rec.slot]?.check_release && observedForward < -1.5) return [];
-      const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
       const lead=qbProfile?.lead??.75;
-      const aim = { x: receiver.position.x + receiver.velocity.x * flight * lead,
+      const arm=cfg.ratingOverrides['O.QB']?.THP;
+      const plan=arm==null?null:planRatedPass({from:{x:W.ball.x,y:W.ball.y,z:1.45},position:receiver.position,velocity:receiver.velocity,lead,rating:arm});
+      if(arm!=null&&!plan){W.event('qb_arm_window_unreachable',{quarterback_id:qb.id,target_id:rec.id,throw_power_rating:arm});return [];}
+      const flight = plan?.flight??clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
+      const aim = plan?{x:plan.aim.x,y:plan.aim.y}:{ x: receiver.position.x + receiver.velocity.x * flight * lead,
         y: receiver.position.y + receiver.velocity.y * flight * lead };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
@@ -947,22 +953,26 @@ export function simulatePassPlay(options = {}) {
     // A screen must not turn a backward throw into a fictional incompletion.
     if ((cfg.localPossessionDispatch||cfg.assignments?.offense.RB?.route === 'rb_screen') && (to.x-from.x)*dir <= 0)
       return null;
-    const flight = solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
+    const arm=cfg.ratingOverrides['O.QB']?.THP;
+    const rated=arm==null?null:ratedRelease(from,to,Math.max(.32,best.flight),arm);
+    if(arm!=null&&!rated)return null;
+    const flight = rated?.launch??solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
     W.auditDecision?.('qb_launch',{player_id:qb.id,target_id:best.receiver.id,from,to,
       aim:best.aim,flight_s:best.flight,target_position_m:{...best.receiver.p},
       target_velocity_mps:{...best.receiver.v},accuracy,sigma,utility:best.utility});
-    return { best, from, to, flight, accuracy, sigma };
+    return { best, from, to, flight, accuracy, sigma, rated };
   }
 
   function launchPass(prepared) {
-    const { best, from, to, flight, accuracy, sigma } = prepared;
+    const { best, from, to, flight, accuracy, sigma, rated } = prepared;
+    const arrival=rated?.arrival??to;
     Object.assign(W.ball, {
       state: 'air', holder: null, x: from.x, y: from.y, z: from.z,
       vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
     });
     beginAirborneThrow({ type: 'pass', targetId: best.receiver.id,
       targetSeparation: best.separation, laneRisk: best.lane, pressure: best.pressure,
-      accuracy, sigma, flightSeconds: best.flight, landing: { x: to.x / YD, y: to.y / YD } });
+      accuracy, sigma, flightSeconds: best.flight, landing: { x: arrival.x / YD, y: arrival.y / YD } });
     if (currentThrowDiagnostics) {
       currentThrowDiagnostics.accuracy_offset_yards = Math.hypot(to.x - best.aim.x, to.y - best.aim.y) / YD;
     }
@@ -974,13 +984,15 @@ export function simulatePassPlay(options = {}) {
     }
     W.ball.thrower = qb;
     W.ball.target = best.receiver;
-    W.ball.landing = { x: to.x, y: to.y };
+    W.ball.landing = { x: arrival.x, y: arrival.y };
     W.ball.thrownAt = W.t;
     W.event('throw', {
       quarterback_id: qb.id, target_id: best.receiver.id,
       ...(cfg.assignments ? { accuracy_rating: accuracy, accuracy_sigma_yards: sigma } : {}),
       separation_yards: best.separation, lane_risk: best.lane,
       pressure_yards: best.pressure, flight_seconds: best.flight,
+      ...(rated?{throw_power_rating:cfg.ratingOverrides['O.QB'].THP,release_speed_mps:rated.speed,release_speed_limit_mps:rated.limit,
+        requested_speed_mps:rated.requestedSpeed,arm_limited:rated.limited,nominal_aim_m:best.aim,actual_arrival_m:arrival}:{}),
       target_observation_age_seconds: best.observationAge,
       target_observation_confidence: best.observationConfidence,
       target_observation_uncertainty_meters: best.observationUncertainty,
@@ -1139,23 +1151,28 @@ export function simulatePassPlay(options = {}) {
     const target = at(1.0, (Math.sign(lOf(qb)) || side) * 22);
     const forwardYards = (target.x / YD - cfg.los) * dir;
     if (forwardYards < 0 || target.y < YD || target.y > (FIELD_W_YD - 1) * YD) return null;
+    const arm=cfg.ratingOverrides['O.QB']?.THP;
+    if(arm!=null&&!planRatedPass({from:{x:W.ball.x,y:W.ball.y,z:1.4},position:target,rating:arm,height:.2}))return null;
     return target;
   }
 
   function launchThrowaway(target = legalThrowawayTarget(), releasePoint=null) {
     if (!target) return false;
     const from=releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.4 };
-    const flight = solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
+    const arm=cfg.ratingOverrides['O.QB']?.THP;
+    const plan=arm==null?null:planRatedPass({from,position:target,rating:arm,height:.2});
+    if(arm!=null&&!plan)return false;
+    const flight = plan?.launch??solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
     Object.assign(W.ball, { ...(releasePoint??{}), state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });
     W.ball.intentionalGround = true;
     W.ball.thrower = qb;
     W.ball.target = null;
     W.ball.landing = { x: target.x, y: target.y };
     W.ball.thrownAt = W.t;
-    beginAirborneThrow({ type: 'throwaway', flightSeconds: 0.9,
+    beginAirborneThrow({ type: 'throwaway', flightSeconds: plan?.flight??0.9,
       landing: { x: target.x / YD, y: target.y / YD } });
     qb.hasBall = false;
-    W.event('throw_away', { quarterback_id: qb.id });
+    W.event('throw_away', { quarterback_id: qb.id, ...(plan?{throw_power_rating:arm,release_speed_mps:plan.speed,release_speed_limit_mps:plan.limit,flight_seconds:plan.flight}:{}) });
     return true;
   }
 
