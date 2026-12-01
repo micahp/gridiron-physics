@@ -34,6 +34,12 @@ No change to the frozen V1 Complete engine pin 1cb375c6 or the isolated exact-pl
 
 Evaluation framework: causal, rule-correct Madden-style gameplay; statistical realism is a guide and held-out predictive skill is evaluated separately. The engine must generate its own outcomes. Tracking is a population reference, NOT a trajectory target, historical result, forced play, or input to the autonomous controller. This supplements the Stage One normative baseline; supersedes positive-yardage acceptance quotas in older playbook evidence. Keep every previous artifact and its original interpretation.
 
+## Role-owned acceptance — 2026-11-30
+
+The all-22 test previously verified callback, state and assignment integrity but lacked consistent role-owned decision grades; the old QB test required a fixed first target. Use the existing native trace and `test/role-responsibility-checks.mjs` in `test:physics:roles`. Grade witnessed local decisions: QB delivered receiver reads, declared read-window and launch intent/transport; RB gap choice/steering; blockers' eligible target and protection choice; man assignment, gap fit, rush and coverage recognition; receiver ball reads and intentional contest draws. Each check reports passed, failed or not_exercised with sample count. A missed tackle or failed catch draw is not a role defect; an invalid target, unsupported read or probability outside its domain is. Downstream outcomes remain separate. The current candidate's best-utility rule is a policy-conformance check only, not a claim that every QB should maximize utility or that the utility function is calibrated.
+
+Remaining coverage: actual pressure/no-pressure counterfactuals, rating-isolated response/accuracy distributions, independent decision opportunity oracle, release kinematics, full route waypoint and protection envelope coverage, tackle eligibility/contact and recovery (existing tests), special-teams roles, hidden lexical/global reads, and named LP calls. Do not label these as certified by a witnessed subset. Preserve all structural, causal and rule gates. The negative control alters a launch target and requires a failure; removing downstream outcome events must not change the evaluator grade. No new gameplay coefficients, no seed search, no result quota, no production repin.
+
 ## Preregistered gates
 
 | Stage | Hard acceptance criteria | Diagnostic or empirical quantities |
