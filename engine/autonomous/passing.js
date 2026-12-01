@@ -102,7 +102,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction', 'qbReadPolicy', 'qbLeadFraction',
 ]);
 
 function validateConfig(input) {
@@ -137,7 +137,11 @@ function validateConfig(input) {
     localPossessionDispatch: input.localPossessionDispatch ?? (input.unifiedScrimmage===true),
     qbPhysicalAction: input.qbPhysicalAction ?? false,
     snapType: input.snapType ?? 'shotgun',
+    qbReadPolicy: input.qbReadPolicy ?? 'observed',
+    qbLeadFraction: input.qbLeadFraction ?? 1,
   };
+  if (!['ordinal','observed'].includes(cfg.qbReadPolicy) || ![.75,1].includes(cfg.qbLeadFraction)) throw new RangeError('unsupported QB research policy');
+  if (cfg.unifiedScrimmage && (cfg.qbReadPolicy!=='observed' || cfg.qbLeadFraction!==1)) throw new RangeError('ordinary QB profile cannot alter unified research');
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
   if (typeof cfg.contestDiagnostics !== 'boolean') throw new TypeError('contestDiagnostics must be boolean');
   if (![60, 120, 240].includes(cfg.physicsHz)) throw new RangeError('physicsHz must be 60, 120, or 240');
@@ -833,7 +837,7 @@ export function simulatePassPlay(options = {}) {
       // this path; keep legacy and unified controls unchanged. A route
       // break or stale observation can still make this prediction inaccurate.
       const leadTime = cfg.assignments?.offense.QB.read_order && !cfg.localPossessionDispatch
-        ? flight : flight * .75;
+        ? flight * cfg.qbLeadFraction : flight * .75;
       const aim = { x: receiver.position.x + receiver.velocity.x * leadTime,
         y: receiver.position.y + receiver.velocity.y * leadTime };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
@@ -870,8 +874,9 @@ export function simulatePassPlay(options = {}) {
       const order = cfg.assignments?.offense.QB.read_order;
       // The order describes priority, not an embargo on already-visible
       // routes. The shared drop/fake gate still applies to every throw.
-      const observationBasedRead = cfg.localPossessionDispatch || !!order;
+      const observationBasedRead = cfg.localPossessionDispatch || (!!order && cfg.qbReadPolicy==='observed');
       const readiness = observationBasedRead ? 0
+        : order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
       return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
@@ -993,7 +998,7 @@ export function simulatePassPlay(options = {}) {
     if (!cfg.qbPhysicalAction && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
     const progression = cfg.assignments?.offense.QB.read_order;
-    const observationBasedRead = cfg.localPossessionDispatch || !!progression;
+    const observationBasedRead = cfg.localPossessionDispatch || (!!progression && cfg.qbReadPolicy==='observed');
     const ready = o=>elapsed>=o.readyAt&&(!observationBasedRead||o.routeDeveloped&&o.releaseGeometry.ready);
     const availableOptions = allOptions.filter(ready);
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
@@ -1012,7 +1017,9 @@ export function simulatePassPlay(options = {}) {
       ? availableOptions.filter((option) => option.observedForward >= 5)
       : availableOptions;
     const options = developedOptions.length ? developedOptions : availableOptions;
-    if (progression&&!cfg.localPossessionDispatch) options.sort((a,b)=>b.utility-a.utility||progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot));
+    if (progression&&!cfg.localPossessionDispatch) options.sort(cfg.qbReadPolicy==='ordinal'
+      ? (a,b)=>progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot)
+      : (a,b)=>b.utility-a.utility||progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot));
     const pressureThreshold=pressure<1.5?.34:.62;
     if(cfg.localPossessionDispatch&&progression){
       // Choose the best delivered, developed passing window. Called order
@@ -1041,7 +1048,8 @@ export function simulatePassPlay(options = {}) {
       return;
     }
     if (options.length) {
-      const best = options[0];
+      const best = progression&&!cfg.localPossessionDispatch&&cfg.qbReadPolicy==='ordinal'
+        ? options.find(option=>option.utility>0.62||(pressure<1.5&&option.utility>0.34))??options[0] : options[0];
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
