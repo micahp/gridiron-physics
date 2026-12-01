@@ -9,7 +9,7 @@ import {buildSampleCall} from './autonomous-fixtures.mjs';
 import {specialCall} from './autonomous-special-fixtures.mjs';
 import {exampleAssignments,exampleRunAssignments} from '../engine/autonomous/example-assignments.js';
 import {tracePlay} from '../scripts/liquid-state-native-trace.mjs';
-import {gradeRunnerLane,gradeMovingPursuit,gradeGapFit,gradeSpecialDecisionTick} from './role-decision-quality.mjs';
+import {gradeRunnerLane,gradeMovingPursuit,gradeGapFit,gradeKickReturnLane,gradeSpecialDecisionTick} from './role-decision-quality.mjs';
 const YD=.9144;
 const seen=(id,x,y,vx=0,vy=0,u=.04)=>({id,estimate:{position:{x,y},velocity:{x:vx,y:vy},observedAt:1,uncertaintyMeters:u,down:false}});
 const time=1.1,pos={x:0,y:0};
@@ -30,6 +30,13 @@ const gp={x:44*YD,y:26.67*YD},fit={call:gapCall,time,task:{kind:'gap_fit',gap:'p
 assert.equal(gradeGapFit({...fit,command:{x:2,y:2}}).status,'reasonable');
 assert.equal(gradeGapFit({...fit,command:{x:-2,y:-2}}).status,'questionable');
 assert.equal(gradeGapFit({...fit,pursuit:true,estimate:null,command:{x:2,y:2}}).status,'not_assessable');
+const atGap={...fit,position:{x:45.5*YD,y:(26.67+1.68)*YD}};
+assert.equal(gradeGapFit({...atGap,command:{x:2,y:0}}).status,'reasonable');
+assert.equal(gradeGapFit({...atGap,command:{x:0,y:7}}).status,'questionable');
+const returnBase={time,position:pos,direction:1,candidateYs:[-1.5,1.5],defenders:[seen('coverage',2,-1.2).estimate]};
+assert.equal(gradeKickReturnLane({...returnBase,selectedY:-1.5}).status,'questionable');
+assert.equal(gradeKickReturnLane({...returnBase,selectedY:1.5}).status,'reasonable');
+assert.equal(gradeKickReturnLane({...returnBase,selectedY:1.5,defenders:[]}).status,'not_assessable');
 console.log('INDEPENDENT_ROLE_ORACLE_CONTROLS passed');
 // Controlled native RB component. The same createRunnerPolicy and real
 // RoleMemory used by both full-play executors are called after a fixed
@@ -130,7 +137,7 @@ function execute(call,run,id){
  return {...evidence,status:result.status,elapsed:result.result?.elapsed_seconds??null};
 }
 const failures=[];
-for(const [family,slot,key] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','RCB','PRC'],['punt','R','AWR'],['pass','QB','THA'],['punt','K','KAC'],['field_goal','K','KAC']]){
+for(const [family,slot,key] of [['pass','QB','AWR'],['run','RB','AWR'],['pass','RCB','PRC'],['pass','LT','AWR'],['pass','WR3','AWR'],['run','MLB','PRC'],['punt','R','AWR'],['punt','C0','AWR'],['pass','QB','THA'],['punt','K','KAC'],['field_goal','K','KAC']]){
  try{
  const special=['punt','field_goal'].includes(family),base=special?specialCall({kind:family,seed:42}):scrimmage(family);
  const id=special?slot:(base.offense.lineup[slot]??base.defense.lineup[slot]);

@@ -128,7 +128,14 @@ export function gradeGapFit({call,task,position,command,time,estimate,pursuit}){
   if(runner.f-u>=0||Math.abs(runner.l-gap)+u<1.2)return good(rule,{gap,runner,reason:'observed_threat_to_fit'});
   return unknown(rule,{gap,runner,reason:'exchange_or_leverage'});
  }
- if(Math.abs(own.l-gap)<.6&&Math.abs(own.f-.5)<1.2)return good(rule,{gap,own,reason:'occupies_responsibility'});
+ if(Math.abs(own.l-gap)<.6&&Math.abs(own.f-.5)<1.2){
+  // Occupying the gap at the instant of decision is not enough: a lateral
+  // command can abandon it before the next read, even without a run cue.
+  const projectedL=own.l+command.y*dir*.25/YD;
+  if(Math.abs(projectedL-gap)>1.2&&Math.abs(projectedL-gap)>Math.abs(own.l-gap)+.6)
+   return questionable(rule,{gap,own,projectedL,reason:'command_leaves_gap_without_pursuit'});
+  return good(rule,{gap,own,projectedL,reason:'occupies_responsibility'});
+ }
  return gradeApproach(position,command,landmark,rule);
 }
 
@@ -210,6 +217,24 @@ export function summarizeDecisionQuality(call,acc){
 
 // Special teams share the same observation-only rubric. An aiming error
 // is an athletic execution error, not a decision to miss an upright.
+export function gradeKickReturnLane({time,position,direction,selectedY,candidateYs,defenders}){
+ const rule='kick_return_lane',seen=defenders.filter(e=>known(e,time));
+ if(!seen.length||!Number.isFinite(selectedY))return unknown(rule,{reason:'unobserved_return_threats'});
+ const clearance=y=>{
+  const target={x:position.x+direction*3*YD,y},gaps=seen.map(e=>{
+   const d=segmentDistance(project(e,.25),position,target);
+   return {low:d-e.uncertaintyMeters,high:d+e.uncertaintyMeters};
+  });
+  return {y,low:Math.min(...gaps.map(g=>g.low)),high:Math.min(...gaps.map(g=>g.high))};
+ };
+ const selected=clearance(selectedY),alternatives=candidateYs.filter(y=>Math.abs(y-selectedY)>.5*YD&&
+  Math.abs(y-position.y)<=Math.abs(selectedY-position.y)+YD).map(clearance);
+ const evidence={selected,alternatives};
+ if(selected.high<.85&&alternatives.some(g=>g.low>1.2))return questionable(rule,{...evidence,reason:'cleaner_similar_observed_cut'});
+ if(selected.low>1.2)return good(rule,evidence);
+ return unknown(rule,{...evidence,reason:'contested_return'});
+}
+
 export function gradeSpecialDecisionTick(call,row,acc){
  for(const d of row.decisions){
   if(!d.strategic_evaluation||d.before.down||d.ended_before)continue;
@@ -249,12 +274,8 @@ export function gradeSpecialDecisionTick(call,row,acc){
    }
    const lane=why.findLast(x=>x.type==='special_return_lane');
    if(lane){
-    const ds=read('return-lane').map(x=>x.estimate);
-    const clearance=y=>ds.length?Math.min(...ds.map(e=>segmentDistance(project(e,.25),pos,{x:pos.x+lane.direction*3*YD,y})-e.uncertaintyMeters)):null;
-    const chosen=clearance(lane.selected_y_m);
-    const alternatives=lane.candidate_y_m.filter(y=>Math.abs(y-pos.y)<=Math.abs(lane.selected_y_m-pos.y)+YD).map(clearance).filter(x=>x!=null);
-    if(chosen!=null&&chosen>1.2)record(good('kick_return_lane',{chosen,alternatives}));
-    else record(unknown('kick_return_lane',{chosen,alternatives,reason:'unobserved_or_contested'}));
+    record(gradeKickReturnLane({time:t,position:pos,direction:lane.direction,selectedY:lane.selected_y_m,
+     candidateYs:lane.candidate_y_m,defenders:read('return-lane').map(x=>x.estimate)}));
    }
    if(/cover lane/.test(d.after.ai.assignment??'')&&Number.isInteger(d.before.ai.lane)){
     const e=read('air-kick').at(-1)?.estimate;
