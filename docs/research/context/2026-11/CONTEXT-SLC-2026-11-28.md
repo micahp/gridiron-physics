@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 28](../diagrams/nov28-context.svg)
+
 ## Context and decisions
 
 Major research expansion: explicit playbook assignments, screen/RPO, formations and packages, Power O/jet/pitch, physical snap reception, shared perception and spatial boundary arbitration, return escort, unified versus split kernel, runner policy, local possession dispatch, separate cognition clocks, QB play-action and readiness, Action Lab and browser UI. Persistent-server comparisons and native role traces were built. The role audit warned that structural completion (864/864) hid 165 mechanism gate failures; play-action and QB release panels exposed missing or prematurely released throws. Owner demanded role decision grades and Madden-like interactions rather than required offensive successes.

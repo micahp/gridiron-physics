@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 29](../diagrams/nov29-context.svg)
+
 ## Context and decisions
 
 The engine investigated headless cross-revision regression census and passing readiness alternatives, including physical QB action. Timed research baseline was restored in 88a635dd; pursuit observations, intercept geometry and landmark state were examined independently. Owner set gameplay-first Madden 64 interactions and pace compensation as the target, not NFL trajectory imitation. Outcome-neutral evaluator removed forced positive-yardage gates. The exact placement checkpoint 0fb22006 and later contact repair remained candidates rather than approved full-game engines.

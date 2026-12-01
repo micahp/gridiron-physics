@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 25](../diagrams/nov25-context.svg)
+
 ## Context and decisions
 
 The engine progressed from outcome representation toward live snap-to-whistle execution: punt/kickoff returns, field-goal attempts, blocked kicks, muff recoveries, pass-interference continuation, fumbles and frozen recovery geometry. Passing contest instrumentation and contact sampling were added in response to repeated airborne interception opportunities. LP owns legal game-state reduction; the engine supplies physical facts.

@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 30](../diagrams/nov30-context.svg)
+
 ## Context and decisions
 
 Film Room inspection exposed pre-snap motion, player overlap and weak open-field tackling. Focused regression gates, world contact projection, direct-snap possession, mesh/pursuit and contact recovery repairs were developed. Contact checkpoint 80f0f545 was compared to earlier split calls. The ordinary 1cb lineage received contact evidence only, resulting in 2e8b5a5c; do not confuse that with the newer contact-repair mechanics. QB observed-read commit ae6c8d40 and full-flight-lead commit 86a4b220 modified the ordinary split pass path. Independent role graders separated player decisions from outcomes, including RB, pursuit, gap responsibility, special teams and ratings. Special-team audit instrumentation was added. These later commits became the rejected candidate, not the active engine.

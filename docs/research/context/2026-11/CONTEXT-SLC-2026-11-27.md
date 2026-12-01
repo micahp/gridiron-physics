@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 27](../diagrams/nov27-context.svg)
+
 ## Context and decisions
 
 Return geometry and terminal possession were corrected against nine saved Thanksgiving calls. End-zone and goal-line geometry tests stopped making unsupported assertions about legal crossing. Overlapping assigned-pass/player-order research was reconciled into 1cb375c6, later the frozen ordinary LP V1 Complete engine. This was a historical baseline, not proof of statistical realism or full role intelligence.

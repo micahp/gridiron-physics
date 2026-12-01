@@ -2,6 +2,8 @@
 
 [Week index](../SLC-CONTEXT-2026-11-25-TO-2026-12-01.md)
 
+![Development context for November 26](../diagrams/nov26-context.svg)
+
 ## Context and decisions
 
 Shared-snapshot evaluation and hazard clocks reduced player-order effects; assigned pass protection, QB progression/escape/carry, coverage, interception support, kick tracking and recovery were developed. GPIA-01 matched-seed diagnostic arms separated state changes from outcomes. Live terminal progress, overtime and blocked field-goal execution were addressed. SLC threads highlighted repeated INTs, extremely low completion rates, missing legal transitions and excessive scores as defects, not training targets.
