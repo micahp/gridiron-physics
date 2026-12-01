@@ -99,3 +99,127 @@ Before adoption:
 3. Only after smoke, paired held-out slate winner/prop grading, with common markets, failures retained and pregame cutoff. Preserve the simple statistical baselines. Choose a candidate for coherent gameplay and separate forecast evidence, not solely by lower Brier or newer commit.
 
 This index records evidence, not approval. Full-game, native-role completion, actual contact-stat transport parity, and archival ref retention remain unresolved.
+
+
+## Expanded 1,000-call-per-checkpoint comparison (2026-12-01)
+
+[Successful run 46670565646](https://github.com/micahp/gridiron-physics/actions/runs/46670565646), [artifact 15499703527](https://github.com/micahp/gridiron-physics/actions/runs/46670565646/artifacts/15499703527), [benchmark workflow b6a86f03](https://github.com/micahp/gridiron-physics/blob/b6a86f03db604cb03b79d2a4d039bec5426c652c/.github/workflows/four-engine-1000-call.yml). Same four immutable engines, same ordinary split call path, frozen fixture checkout 1cb375c6, 250 calls each inside zone/slant-flat/curls/four verticals; 32 fresh seed values 20000–20031 balanced across man/zone, left/right, both field directions, with 31–32 calls per cell. Identical serialized input arrays verified with cmp; SHA-256 d774804bfdbd2521b22696848681aaca9dc84a1c12338e36ae0b1281da232742. Node 22.22.0. All 4000 attempts preserved. Five A failures excluded from aggregate statistics (unreconciled and whistle_order); no replacements. This panel is a synthetic diagnostic, not a football game or an NFL frequency estimate.
+
+### Overall
+
+| Metric | 2e8b5a5c | 0fb22006 | 80f0f545 | 992b2ace |
+| --- | ---: | ---: | ---: | ---: |
+| clean | 995 | 1000 | 1000 | 1000 |
+| mean_yards | 7.019 | 10.084 | 6.902 | 8.951 |
+| off_td | 26 | 61 | 18 | 11 |
+| def_td | 1 | 5 | 3 | 5 |
+| loss | 212 | 90 | 79 | 62 |
+| zero | 533 | 463 | 470 | 329 |
+| positive | 250 | 447 | 451 | 609 |
+| first_down_gain | 123 | 229 | 147 | 211 |
+| penalty_flag | 130 | 175 | 181 | 269 |
+| targets | 738 | 654 | 663 | 680 |
+| catches | 199 | 198 | 198 | 357 |
+| sacks | 0 | 79 | 68 | 49 |
+| off_fumbles | 1 | 3 | 4 | 9 |
+| off_fumbles_lost | 1 | 2 | 2 | 7 |
+| interceptions | 13 | 10 | 14 | 15 |
+| turnover | 14 | 12 | 16 | 21 |
+| carry | 250 | 250 | 250 | 250 |
+| failed_contests | 37 | 50 | 47 | 70 |
+| failed_contest_incomplete_plays | 31 | 27 | 24 | 28 |
+| unattributed_turnovers | 0 | 0 | 0 | 0 |
+
+### By concept
+
+| Metric | 2e8b5a5c | 0fb22006 | 80f0f545 | 992b2ace |
+| --- | ---: | ---: | ---: | ---: |
+| inside_zone / clean | 250 | 250 | 250 | 250 |
+| inside_zone / mean_yards | 0.394 | 19.923 | 5.942 | 5.942 |
+| inside_zone / off_td | 0 | 50 | 4 | 4 |
+| inside_zone / def_td | 0 | 0 | 0 | 0 |
+| inside_zone / loss | 190 | 0 | 0 | 0 |
+| inside_zone / zero | 0 | 0 | 0 | 0 |
+| inside_zone / positive | 60 | 250 | 250 | 250 |
+| inside_zone / first_down_gain | 4 | 116 | 32 | 32 |
+| inside_zone / penalty_flag | 0 | 0 | 0 | 0 |
+| inside_zone / targets | 0 | 0 | 0 | 0 |
+| inside_zone / catches | 0 | 0 | 0 | 0 |
+| inside_zone / sacks | 0 | 0 | 0 | 0 |
+| inside_zone / off_fumbles | 0 | 0 | 0 | 0 |
+| inside_zone / off_fumbles_lost | 0 | 0 | 0 | 0 |
+| inside_zone / turnover | 0 | 0 | 0 | 0 |
+| slant_flat / clean | 250 | 250 | 250 | 250 |
+| slant_flat / mean_yards | 6.720 | 6.890 | 7.470 | 8.259 |
+| slant_flat / off_td | 8 | 6 | 11 | 2 |
+| slant_flat / def_td | 0 | 1 | 1 | 1 |
+| slant_flat / loss | 1 | 1 | 1 | 2 |
+| slant_flat / zero | 207 | 198 | 195 | 122 |
+| slant_flat / positive | 42 | 51 | 54 | 126 |
+| slant_flat / first_down_gain | 7 | 41 | 39 | 114 |
+| slant_flat / penalty_flag | 114 | 25 | 25 | 0 |
+| slant_flat / targets | 250 | 250 | 250 | 250 |
+| slant_flat / catches | 38 | 51 | 54 | 126 |
+| slant_flat / sacks | 0 | 0 | 0 | 0 |
+| slant_flat / off_fumbles | 0 | 0 | 0 | 1 |
+| slant_flat / off_fumbles_lost | 0 | 0 | 0 | 1 |
+| slant_flat / turnover | 5 | 1 | 1 | 3 |
+| curls / clean | 245 | 250 | 250 | 250 |
+| curls / mean_yards | 7.956 | -0.101 | 0.384 | 7.686 |
+| curls / off_td | 6 | 1 | 1 | 4 |
+| curls / def_td | 0 | 1 | 1 | 3 |
+| curls / loss | 19 | 81 | 71 | 55 |
+| curls / zero | 156 | 154 | 160 | 119 |
+| curls / positive | 70 | 15 | 19 | 76 |
+| curls / first_down_gain | 56 | 8 | 9 | 65 |
+| curls / penalty_flag | 0 | 26 | 31 | 19 |
+| curls / targets | 238 | 154 | 163 | 180 |
+| curls / catches | 87 | 15 | 17 | 75 |
+| curls / sacks | 0 | 79 | 68 | 49 |
+| curls / off_fumbles | 0 | 1 | 2 | 3 |
+| curls / off_fumbles_lost | 0 | 0 | 0 | 1 |
+| curls / turnover | 2 | 2 | 5 | 8 |
+| four_verticals / clean | 250 | 250 | 250 | 250 |
+| four_verticals / mean_yards | 13.023 | 13.624 | 13.813 | 13.918 |
+| four_verticals / off_td | 12 | 4 | 2 | 1 |
+| four_verticals / def_td | 1 | 3 | 1 | 1 |
+| four_verticals / loss | 2 | 8 | 7 | 5 |
+| four_verticals / zero | 170 | 111 | 115 | 88 |
+| four_verticals / positive | 78 | 131 | 128 | 157 |
+| four_verticals / first_down_gain | 56 | 64 | 67 | 0 |
+| four_verticals / penalty_flag | 16 | 124 | 125 | 250 |
+| four_verticals / targets | 250 | 250 | 250 | 250 |
+| four_verticals / catches | 74 | 132 | 127 | 156 |
+| four_verticals / sacks | 0 | 0 | 0 | 0 |
+| four_verticals / off_fumbles | 1 | 2 | 2 | 5 |
+| four_verticals / off_fumbles_lost | 1 | 2 | 2 | 5 |
+| four_verticals / turnover | 7 | 9 | 10 | 10 |
+
+### Player role shares
+
+Each row uses its own event-type denominator, not total plays or targets. Catch events are actual successful acquisition events; carry attribution uses handoff or observed QB crossing, with run carrier fallback; no post-catch rushing credits. Official drops are unavailable; failed receiver catch contests are inferred from a catch_contest event without same-tick successful catch by the same player, including contested failures; failed_contest_incomplete restricts to incompletion without catch, interception or flagged event. Multiple opportunities can occur in a play. Fumble row includes either side; offensive fumbles/lost separately in overall table. Turnover plays use final possession; interception event totals and lost-fumble totals need not sum to unique turnover plays (D 15+7 vs 21). The turnover attribution is a per-play first-witness diagnostic, not an audited LP stat reducer. First-down gain means final spot advances at least six yards, offensive possession retained, no TD and no event matching the penalty/interference/flag filter. Yardage/loss use signed final spot relative to original LOS, including turnover returns, not official credited offense yards. No official penalty acceptance/reduction is executed.
+
+| Metric | 2e8b5a5c | 0fb22006 | 80f0f545 | 992b2ace |
+| --- | ---: | ---: | ---: | ---: |
+| carry | RB 250 (100.0%) | RB 250 (100.0%) | RB 250 (100.0%) | RB 250 (100.0%) |
+| target | RB 113 (15.3%); TE 125 (16.9%); WR2 375 (50.8%); WR3 125 (16.9%) | TE 125 (19.1%); WR2 377 (57.6%); WR3 152 (23.2%) | RB 1 (0.2%); TE 125 (18.9%); WR2 379 (57.2%); WR3 158 (23.8%) | RB 31 (4.6%); TE 250 (36.8%); WR2 31 (4.6%); WR3 368 (54.1%) |
+| catch | RB 52 (26.1%); TE 60 (30.2%); WR2 73 (36.7%); WR3 14 (7.0%) | TE 60 (30.3%); WR2 62 (31.3%); WR3 76 (38.4%) | TE 55 (27.8%); WR2 66 (33.3%); WR3 77 (38.9%) | RB 6 (1.7%); TE 156 (43.7%); WR2 22 (6.2%); WR3 173 (48.5%) |
+| failed_contest | RB 16 (43.2%); TE 16 (43.2%); WR2 4 (10.8%); WR3 1 (2.7%) | TE 17 (34.0%); WR2 15 (30.0%); WR3 18 (36.0%) | TE 17 (36.2%); WR2 13 (27.7%); WR3 17 (36.2%) | RB 1 (1.4%); TE 38 (54.3%); WR2 2 (2.9%); WR3 29 (41.4%) |
+| failed_contest_incomplete | RB 16 (51.6%); TE 12 (38.7%); WR2 2 (6.5%); WR3 1 (3.2%) | WR2 14 (51.9%); WR3 13 (48.1%) | WR2 11 (45.8%); WR3 13 (54.2%) | RB 1 (3.6%); WR2 1 (3.6%); WR3 26 (92.9%) |
+| fumble | TE 1 (100.0%) | QB 1 (33.3%); TE 1 (33.3%); WR3 1 (33.3%) | QB 2 (50.0%); TE 1 (25.0%); WR3 1 (25.0%) | QB 2 (20.0%); TE 5 (50.0%); WR3 2 (20.0%); SS 1 (10.0%) |
+| fumble_lost | TE 1 (100.0%) | TE 1 (50.0%); WR3 1 (50.0%) | TE 1 (50.0%); WR3 1 (50.0%) | TE 5 (71.4%); WR3 2 (28.6%) |
+| turnover_committed | QB 13 (92.9%); TE 1 (7.1%) | QB 10 (83.3%); TE 1 (8.3%); WR3 1 (8.3%) | QB 14 (87.5%); TE 1 (6.3%); WR3 1 (6.3%) | QB 14 (66.7%); TE 5 (23.8%); WR3 2 (9.5%) |
+| interception | REDGE 1 (7.7%); MLB 1 (7.7%); NB 1 (7.7%); RCB 5 (38.5%); SS 4 (30.8%); FS 1 (7.7%) | NB 2 (20.0%); RCB 1 (10.0%); SS 7 (70.0%) | NB 4 (28.6%); RCB 2 (14.3%); SS 8 (57.1%) | LEDGE 1 (6.7%); RDT 1 (6.7%); REDGE 1 (6.7%); NB 2 (13.3%); RCB 2 (13.3%); SS 8 (53.3%) |
+| fumble_forced | WLB 1 (100.0%) | RDT 1 (33.3%); FS 2 (66.7%) | LEDGE 1 (25.0%); RDT 1 (25.0%); FS 2 (50.0%) | RB 1 (10.0%); LEDGE 1 (10.0%); RDT 1 (10.0%); NB 1 (10.0%); FS 6 (60.0%) |
+| fumble_recovered | FS 1 (100.0%) | QB 1 (33.3%); FS 2 (66.7%) | QB 2 (50.0%); NB 1 (25.0%); FS 1 (25.0%) | QB 2 (20.0%); RB 1 (10.0%); NB 1 (10.0%); SS 3 (30.0%); FS 3 (30.0%) |
+| turnover_recovered | REDGE 1 (7.1%); MLB 1 (7.1%); NB 1 (7.1%); RCB 5 (35.7%); SS 4 (28.6%); FS 2 (14.3%) | NB 2 (16.7%); RCB 1 (8.3%); SS 7 (58.3%); FS 2 (16.7%) | NB 5 (31.3%); RCB 2 (12.5%); SS 8 (50.0%); FS 1 (6.3%) | LEDGE 1 (4.8%); RDT 1 (4.8%); REDGE 1 (4.8%); NB 3 (14.3%); RCB 2 (9.5%); SS 10 (47.6%); FS 3 (14.3%) |
+| td | TE 7 (25.9%); WR2 14 (51.9%); WR3 5 (18.5%); SS 1 (3.7%) | RB 50 (75.8%); TE 1 (1.5%); WR2 7 (10.6%); WR3 3 (4.5%); NB 2 (3.0%); SS 3 (4.5%) | RB 4 (19.0%); TE 2 (9.5%); WR2 12 (57.1%); NB 2 (9.5%); SS 1 (4.8%) | RB 4 (25.0%); TE 1 (6.3%); WR2 2 (12.5%); WR3 4 (25.0%); NB 1 (6.3%); RCB 1 (6.3%); SS 3 (18.8%) |
+
+### Implications and unresolved gates
+
+- A: 190/250 designed runs have negative final gain, only 4 non-TD unflagged first-down gains, no rushing TDs, zero sacks across all calls, and five invalid curls records. Do not equate its low yardage/fast runtime with realism.
+- B: all 250 runs positive, 50 rushing TDs, mean 19.923 yd. C and D: all 250 runs positive, 4 rushing TDs, identical 5.942-yd mean. Contact repair strongly reduces explosive runs but **does not restore negative-yardage rushing counterplay** on these fixtures.
+- D: 357 catches vs A 199, but TE+WR3 receive 618/680 targets and record 329/357 catches; WR1 receives zero targets in every arm. This may reflect the frozen route/read assignments as well as selection; vary assignments/ratings and grade actual local decisions before claiming diverse selection. No QB carries witnessed in this panel.
+- D: 250/250 four-verticals flagged by the penalty-event filter, vs A 16, B 124, C 125. Thus zero unflagged non-TD first-down gains for D on that concept; raw gains/catches/TDs may be erased or changed by adjudication. Inspect the actual emitted event and restriction/contact geometry; do not equate the filter with accepted penalties. This is a major candidate blocker, alongside role concentration and all-positive designed runs.
+- A vs D mean execution latency 6.414 vs 11.022 ms in this run (single sequential timing pass, not previous repeated timing study). No matched full-game scores, player box-score reconciliation, Brier comparison or production repin. Preserve all four references; no engine acceptance yet.
+
