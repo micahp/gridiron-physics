@@ -65,3 +65,29 @@ Defensive TD column is all defensive touchdowns on the selected calls; here the 
 These are the legacy-sequential selected witness cases, not league-average rates. The actual LP ordinary route uses shared snapshot. The remaining seam problem is primarily TE in later revisions, not WR3. Stronger-arm THP95 alone did not reduce INTs; in several four-verticals calls the intercepting player changed from SS to RDT/REDGE, consistent with a changed flight corridor and timing. The exact cause requires acquisition-height, defender observation, physical contest and receiver position evidence. Do not tune arm rating to suppress interceptions. No post-INT pursuit changes, no full-game qualification.
 
 LP research wire: [228099c1](https://github.com/micahp/legendarypicks/commit/228099c10c7143086db46b03dea23cf11581babc) with [10 tests passing](https://github.com/micahp/legendarypicks/actions/runs/46762079295) (two boundary + eight launcher tests). Explicit THP-only or THP+named-attributes factor. Engine code pin 028be57e; later commits modify only research tests/docs. Actual named frozen LV-CLE calls and full-game seed 300025 remain host-only; no claims of resolution.
+
+
+## Matched physical-versus-cognitive ablation and actual interception mechanism
+
+[CI 46762646447](https://github.com/micahp/gridiron-physics/actions/runs/46762646447) passed, including original event/result parity. All new arms replay the same 74 selected calls. LP uses shared_snapshot; do not prefer a legacy-sequential result over these.
+
+![Shared-snapshot ablation](../diagrams/qb-throw-power-shared-ablation.svg)
+
+| Shared-snapshot arm | Targets | Catches | INT | Defensive TD |
+|---|---:|---:|---:|---:|
+| ae6 QB change control | 70 | 25 | 6 | 2 |
+| THP30 only | 70 | 24 | 5 | 3 |
+| THP95 only | 70 | 25 | 12 | 0 |
+| Anticipatory only | 68 | 34 | 3 | 1 |
+| Anticipatory + THP95 | 68 | 31 | 3 | 0 |
+| Progression only | 70 | 17 | 9 | 4 |
+| Progression + THP95 | 70 | 20 | 5 | 0 |
+
+Legacy sequential anticipatory-only: 69 throws, 28 catches, 11 INT, 3 defensive TD. Legacy combined: 69, 29, 4, 0. Shared combined is not better on total INT than shared anticipatory alone, and loses 3 catches. Progression continues to underperform; do not change the named registry to fit the witnesses. No proof of full-game scoring repair.
+
+### Two causal witnesses, shared snapshot
+
+- `slant_flat:man:right:1:20019`: historical ae6 WR3 throw had lane risk 0, flight .857s, RCB uncontested interception (chance .05874, draw .04421). THP95 alone shortens flight to .710s but same RCB intercepts, same random draw; anticipatory only detects NB risk .639, still throws and RCB intercepts. Combined arm detects NB risk .470, adjusts lead and duration, and the pass is incomplete rather than intercepted. Not a complete fix to decision risk: the actual RCB was not identified as a projected threat. The same target was selected in all four arms.
+- `four_verticals:man:right:1:20004`: original ae6 and anticipatory-only TE throws caught. THP95 alone and combined produce RDT uncontested interceptions. Combined nominal assessment assigns RDT static risk .16657 but projected risk zero, so flight-mode aggregate discards the static warning. At acquisition the ball is descending, z=1.91364m, vz=-1.82501m/s (chance .06058, draw .01062). This is direct evidence of a short/low trajectory becoming interceptable by a rusher; do not simply increase velocity or penalize DL catch probabilities. Receiver prediction and defender reach are only constant-velocity estimates; actual trajectory/contact can differ. Review shared ball flight / reach geometry and compare a reachable higher-arc alternative, with no outcome-driven target forcing. Preserve ability to throw a bullet when its corridor is genuinely safe.
+
+Next focused step: compare two physically reachable trajectories (driven and higher arc) at the same target, using the same arm limit and perceived defender reach over the entire flight. Reuse solver and catch geometry, avoid new skill/rating knobs and outcome probability hacks. Measure route-break timing, own marker, neighboring marker, rushers, observed vs realized reach, actual release vector and catchable trajectory. Investigate whether RDT observation is stale/insufficient or projected corridor misclassified before selecting a general fix. Full-game LV–CLE 300025 and original ten named calls still unavailable in CI; do not promote. LP ordinary pin verified unchanged.
