@@ -863,13 +863,13 @@ export function simulatePassPlay(options = {}) {
       const order = cfg.assignments?.offense.QB.read_order;
       // The order describes priority, not an embargo on already-visible
       // routes. The shared drop/fake gate still applies to every throw.
-      const readiness = cfg.localPossessionDispatch ? 0
-        : order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
+      const observationBasedRead = cfg.localPossessionDispatch || !!order;
+      const readiness = observationBasedRead ? 0
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
       return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
-        ...(cfg.localPossessionDispatch?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
+        ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
 
@@ -985,9 +985,12 @@ export function simulatePassPlay(options = {}) {
     // retains its earlier readiness semantics for comparison.
     if (!cfg.qbPhysicalAction && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
-    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
+    const progression = cfg.assignments?.offense.QB.read_order;
+    const observationBasedRead = cfg.localPossessionDispatch || !!progression;
+    const ready = o=>elapsed>=o.readyAt&&(!observationBasedRead||o.routeDeveloped&&o.releaseGeometry.ready);
+    const availableOptions = allOptions.filter(ready);
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
-      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped&&rest.releaseGeometry.ready),...rest}))});
+      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:ready(rest),...rest}))});
     const pressureCue = sensedPressure();
     const pressure = pressureCue.distance;
     if(cfg.localPossessionDispatch)W.auditDecision?.('qb_pressure_cue',{player_id:qb.id,level:pressureCue.level,distance_yards:pressure,source:pressureCue.source,nearest:pressureCue.nearest,threats:pressureCue.threats});
@@ -998,12 +1001,11 @@ export function simulatePassPlay(options = {}) {
       qb.ai.quarterbackState = 'read';
       W.event('quarterback_state', { player_id: qb.id, state: 'read', reason: 'pressure_cleared' });
     }
-    const progression = cfg.assignments?.offense.QB.read_order;
     const developedOptions = cfg.assignments && !progression
       ? availableOptions.filter((option) => option.observedForward >= 5)
       : availableOptions;
     const options = developedOptions.length ? developedOptions : availableOptions;
-    if (progression&&!cfg.localPossessionDispatch) options.sort((a, b) => progression.indexOf(a.receiver.slot) - progression.indexOf(b.receiver.slot));
+    if (progression&&!cfg.localPossessionDispatch) options.sort((a,b)=>b.utility-a.utility||progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot));
     const pressureThreshold=pressure<1.5?.34:.62;
     if(cfg.localPossessionDispatch&&progression){
       // Choose the best delivered, developed passing window. Called order
@@ -1032,8 +1034,7 @@ export function simulatePassPlay(options = {}) {
       return;
     }
     if (options.length) {
-      const best = progression&&!cfg.localPossessionDispatch ? options.find((option) => option.utility > 0.62
-        || (pressure < 1.5 && option.utility > 0.34)) ?? options[0] : options[0];
+      const best = options[0];
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
