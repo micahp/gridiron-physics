@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { tracePlay } from '../scripts/liquid-state-native-trace.mjs';
 import { gradeRoleResponsibilities } from './role-responsibility-checks.mjs';
+import { gradeRoleDecisionTick, summarizeDecisionQuality, gradeQbChoice, gradeApproach } from './role-decision-quality.mjs';
 import { exampleAssignments } from '../engine/autonomous/example-assignments.js';
 import { validateAssignments } from '../engine/autonomous/assignments.js';
 import { simulatePassPlay } from '../engine/autonomous/passing.js';
@@ -16,9 +17,9 @@ for(const order of [['WR2','WR3','WR1','RB'],['WR3','WR2','WR1','RB']]){
  const call=buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun',coverage:'cover_1'});
  call.seed='1';call.assignments=exampleAssignments('slant_flat','man');
  call.assignments.offense.QB.read_order=order;call.output_mode='result_only';
- const reasons=[];
+ const reasons=[],decisionQuality=new Map();
  const plain=simulateAutonomousPlay(structuredClone(call));
- const traced=tracePlay(structuredClone(call),simulateAutonomousPlay,{retainTicks:false,compactMemory:true,onTick(t){reasons.push(...t.reasons);}});
+ const traced=tracePlay(structuredClone(call),simulateAutonomousPlay,{retainTicks:false,compactMemory:true,onTick(t){reasons.push(...t.reasons);gradeRoleDecisionTick(call,t,decisionQuality);}});
  assert.deepEqual(traced.record.events,plain.events,'observer changes events');
  assert.deepEqual(traced.record.result,plain.result,'observer changes result');
  assert.equal(plain.diagnostics.reconciliation.ok,true);
@@ -38,7 +39,22 @@ for(const order of [['WR2','WR3','WR1','RB'],['WR3','WR2','WR1','RB']]){
  // A downstream outcome edit cannot change any role responsibility grade.
  const noOutcomes=plain.events.filter(e=>!['catch','interception','incomplete','pass_deflected','touchdown','sack','fumble','fumble_recovery','whistle'].includes(e.type));
  assert.deepEqual(gradeRoleResponsibilities(call,observed,noOutcomes,{orderedReadPolicy:true}),grade);
+ console.log('QB_INDEPENDENT_DECISIONS '+JSON.stringify({order,roles:summarizeDecisionQuality(call,decisionQuality)}));
  console.log('QB_ROLE_RESPONSIBILITIES '+JSON.stringify({order,qb}));
+}
+// Independent authored positive/negative grading controls. Two reasonable
+// targets are accepted. Outcome inversion must leave the grade unchanged.
+{
+ const o=(id,x,y)=>({id,estimate:{position:{x,y},velocity:{x:0,y:0},observedAt:1,uncertaintyMeters:.1,down:false}});
+ const base={time:1.2,position:{x:0,y:0},direction:1,receivers:[o('covered',12,0),o('clear',10,6),o('other',10,-6)],defenders:[o('d1',12,.2),o('d2',6,.1)]};
+ assert.equal(gradeQbChoice({...base,chosen:'covered'}).status,'questionable');
+ assert.equal(gradeQbChoice({...base,chosen:'clear'}).status,'reasonable');
+ assert.equal(gradeQbChoice({...base,chosen:'other'}).status,'reasonable');
+ assert.equal(gradeQbChoice({...base,chosen:'covered',defenders:[]}).status,'not_assessable');
+ assert.deepEqual(gradeQbChoice({...base,chosen:'clear',result:{event:'interception'}}),gradeQbChoice({...base,chosen:'clear'}));
+ assert.deepEqual(gradeQbChoice({...base,chosen:'covered',result:{event:'touchdown'}}),gradeQbChoice({...base,chosen:'covered'}));
+ assert.equal(gradeApproach({x:0,y:0},{x:1,y:0},{x:3,y:0},'pursuit').status,'reasonable');
+ assert.equal(gradeApproach({x:0,y:0},{x:-1,y:0},{x:3,y:0},'pursuit').status,'questionable');
 }
 const invalid = exampleAssignments('slant_flat', 'man');
 invalid.offense.QB.read_order = ['WR2', 'WR2'];

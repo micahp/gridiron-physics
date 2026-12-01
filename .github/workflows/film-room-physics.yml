@@ -12,6 +12,7 @@ on:
       - 'test/film-room-visual-geometry.mjs'
       - 'test/full-snap-role-regression.mjs'
       - 'test/role-responsibility-checks.mjs'
+      - 'test/role-decision-quality.mjs'
       - 'test/autonomous-qb-progression.mjs'
       - 'scripts/liquid-state-native-trace.mjs'
       - 'scripts/liquid-state-transition-check.mjs'
