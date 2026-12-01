@@ -1,0 +1,137 @@
+name: Four-engine matched consolidation benchmark
+on:
+  push:
+    branches: [research/four-engine-benchmark-2026-12-01]
+    paths: ['.github/workflows/four-engine-benchmark.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Prepare frozen clean checkouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/engines"
+          git worktree add --detach "$RUNNER_TEMP/fixtures" 1cb375c6d95bdb24caea263f5d41801016ef173f
+          for sha in 2e8b5a5c1ca52d3c2760295f9825272bbb1c5b19 0fb220068564f9397a96ea330df5d5eb43b6624f 80f0f54551ff4ad3bd57c27bcdf0af038b868049 992b2ace402429f951ba49e589efce7fb99eb26b; do
+            git worktree add --detach "$RUNNER_TEMP/engines/${sha:0:8}" "$sha"
+          done
+          { node --version; uname -a; lscpu; free -m; } > "$RUNNER_TEMP/evidence/host.txt"
+      - name: Identical ordinary calls and narrow exact-placement comparison
+        shell: bash
+        run: |
+          set -uo pipefail
+          # Newer existing harness corrects the terminal partial-tick false positive.
+          # Ordinary 256-call panel uses the same frozen inputs for all four engines.
+          for arm in 2e8b5a5c 0fb22006 80f0f545 992b2ace; do
+            node scripts/football-qb-action-integration.mjs "$RUNNER_TEMP/engines/$arm" "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/evidence/$arm" > "$RUNNER_TEMP/evidence/$arm.log" 2>&1
+            echo "$arm census exit=$?"
+            tail -n 3 "$RUNNER_TEMP/evidence/$arm.log"
+          done
+          # Exact placement wire is a separate cohort: never compare marked calls to unmarked as identical.
+          for arm in 0fb22006 80f0f545 992b2ace; do
+            FOOTBALL_REGRESSION_PANEL=lp_game_route FOOTBALL_LP_EXACT=1 node scripts/football-qb-action-integration.mjs "$RUNNER_TEMP/engines/$arm" "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/evidence/exact-$arm" > "$RUNNER_TEMP/evidence/exact-$arm.log" 2>&1
+            echo "$arm exact exit=$?"
+            tail -n 2 "$RUNNER_TEMP/evidence/exact-$arm.log"
+          done
+      - name: Check frozen calls and report paired correctness
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,json,os,hashlib,collections
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'evidence'
+          groups=[['2e8b5a5c','0fb22006','80f0f545','992b2ace'],['exact-0fb22006','exact-80f0f545','exact-992b2ace']]
+          report={}
+          for group in groups:
+              arms={}
+              for n in group:
+                  d=p/n
+                  if not (d/'calls.json').exists() or not (d/'attempts.jsonl').exists():
+                      arms[n]={'status':'missing_evidence'};continue
+                  calls=json.loads((d/'calls.json').read_text())
+                  rows=[json.loads(s) for s in (d/'attempts.jsonl').read_text().splitlines()]
+                  byid={r['id']:r for r in rows}
+                  callhash=hashlib.sha256((d/'calls.json').read_bytes()).hexdigest()
+                  expected=4 if n.startswith('exact-') else 256
+                  if len(calls)!=expected or len(rows)!=expected or len(byid)!=expected or set(byid)!={c['id'] for c in calls}:
+                      arms[n]={'status':'incomplete','calls':len(calls),'rows':len(rows)};continue
+                  arms[n]={'status':'measured','calls_sha256':callhash,'attempted':expected,'clean':sum(not r['problems'] for r in rows),'problems':dict(collections.Counter(x for r in rows for x in r['problems'])),'kernels':dict(collections.Counter(r.get('kernel','unknown') for r in rows)),'by_concept':{}}
+                  for c in sorted({r['concept'] for r in rows}):
+                      rs=[r for r in rows if r['concept']==c]
+                      gains=[r['result']['yards_gained'] for r in rs if r.get('result') and isinstance(r['result'].get('yards_gained'),(int,float))]
+                      arms[n]['by_concept'][c]={'attempts':len(rs),'clean':sum(not r['problems'] for r in rs),'mean_gain_among_results':sum(gains)/len(gains) if gains else None,'gain_count':len(gains),'catches':sum(r['event_counts'].get('catch',0) for r in rs),'throws':sum(r['event_counts'].get('throw',0) for r in rs),'contacts':sum(r['contact_count'] for r in rs)}
+              hashes={r.get('calls_sha256') for r in arms.values()}
+              report[group[0]]={'matched':len(hashes)==1 and None not in hashes,'arms':arms}
+          (p/'comparison.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          if not all(r['matched'] for r in report.values()):raise SystemExit('missing or unmatched call evidence')
+          PY
+      - name: Raw uninstrumented latency on the same machine
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/raw-benchmark.mjs" <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {pathToFileURL} from 'node:url';
+          import {join} from 'node:path';
+          import {performance} from 'node:perf_hooks';
+          import {createHash} from 'node:crypto';
+          const [root,fixture,out]=process.argv.slice(2);
+          const bytes=readFileSync(fixture),calls=JSON.parse(bytes);
+          if(calls.length!==256)throw Error('expected 256 common ordinary calls');
+          const {simulateAutonomousPlay}=await import(pathToFileURL(join(root,'engine/autonomous/simulator.js')).href);
+          for(const {call} of calls.filter((_,i)=>i%32===0))try{simulateAutonomousPlay(structuredClone(call))}catch{}
+          const rows=[];
+          for(const {id,call} of calls){
+            const input=structuredClone(call),start=performance.now();
+            let result,error;
+            try{result=simulateAutonomousPlay(input)}catch(e){error=String(e)}
+            const ms=performance.now()-start;
+            rows.push({id,ms,status:result?.status??'exception',reconciled:result?.diagnostics?.reconciliation?.ok===true,error});
+          }
+          const times=rows.map(r=>r.ms).sort((a,b)=>a-b);
+          const result={fixture_sha256:createHash('sha256').update(bytes).digest('hex'),node:process.version,attempts:rows.length,complete:rows.filter(r=>r.status==='complete'&&r.reconciled).length,total_ms:times.reduce((a,b)=>a+b,0),p50_ms:times[Math.ceil(times.length*.5)-1],p95_ms:times[Math.ceil(times.length*.95)-1],peak_rss_kib:process.resourceUsage().maxRSS,rows};
+          writeFileSync(out,JSON.stringify(result,null,2));console.log(JSON.stringify({...result,rows:undefined}));
+          JS
+          p="$RUNNER_TEMP/evidence"
+          fixture="$p/2e8b5a5c/calls.json"
+          for arm in 0fb22006 80f0f545 992b2ace; do cmp "$fixture" "$p/$arm/calls.json"; done
+          # Each repetition uses a new process, same warm-up calls, rotated arm order and no concurrent simulations.
+          for order in '2e8b5a5c 0fb22006 80f0f545 992b2ace' '0fb22006 80f0f545 992b2ace 2e8b5a5c' '992b2ace 2e8b5a5c 0fb22006 80f0f545'; do
+            round=$(( ${round:-0}+1 ))
+            for arm in $order; do
+              echo "round=$round arm=$arm"
+              node "$RUNNER_TEMP/raw-benchmark.mjs" "$RUNNER_TEMP/engines/$arm" "$fixture" "$p/raw-$arm-$round.json"
+            done
+          done
+      - name: Revision-local role and contact tests (not matched grades)
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          p="$RUNNER_TEMP/evidence"
+          for arm in 2e8b5a5c 0fb22006 80f0f545 992b2ace; do
+            root="$RUNNER_TEMP/engines/$arm"
+            for test in full-snap-role-regression autonomous-qb-progression role-special-rating-regression autonomous-contact autonomous-recovery-opportunity autonomous-special-teams; do
+              if [ ! -f "$root/test/$test.mjs" ]; then echo "$arm $test unsupported"; continue; fi
+              (cd "$root" && timeout 180 node "test/$test.mjs") > "$p/native-$arm-$test.log" 2>&1
+              status=$?
+              echo "$arm $test exit=$status"
+            done
+          done | tee "$p/native-status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: four-engine-benchmark-evidence
+          path: ${{ runner.temp }}/evidence
