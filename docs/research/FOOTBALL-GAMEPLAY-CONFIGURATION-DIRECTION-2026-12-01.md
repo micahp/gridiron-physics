@@ -64,6 +64,30 @@ The QB still favors the TE and WR3 (90.9% of targets), no designed run loses yar
 
 These are qualitative reference comparisons, not measured Madden statistics or observations of human-controlled gameplay.
 
+## Statistical comparison with real football
+
+These are diagnostic references, not targets we must match. The full comparison, source links and denominators are in the [NFL reference section of the ledger](FOOTBALL-ENGINE-CONFIGURATION-LEDGER-2026-12-01.md#external-nfl-statistical-reference-2026-12-01).
+
+### Rushing vs. real football
+
+![Inside-zone rushing yards per carry: NFL 3.90, ordinary 0.39, exact 19.92, contact repair 5.94, main 5.94](../diagrams/gameplay-nfl-rushing.svg)
+
+Contact repair and main are closest on average, but neither produces a stopped run in the 250-call panel. Ordinary is too easily stopped; exact is excessively explosive. The NFL figure is concept-specific, not a gameplay quota.
+
+### Passing vs. real football
+
+![Passing completion rate: NFL 65.3%, ordinary 26.7%, exact 29.5%, contact repair 29.0%, main 50.9%](../diagrams/gameplay-nfl-completion.svg)
+
+Main is closest to broad NFL completion and sack benchmarks. A mixed synthetic concept panel is not the same as NFL playcalling or accepted-play statistics.
+
+### Player usage vs. real football
+
+![Positional target shares: NFL 59.6% WR, 22.8% TE, 17.6% RB; ordinary 67.8% WR, 16.9% TE, 15.3% RB; exact 80.9% WR, 19.1% TE, 0% RB; contact 81.0% WR, 18.9% TE, 0.2% RB; main 58.7% WR, 36.8% TE, 4.6% RB](../diagrams/gameplay-nfl-target-share.svg)
+
+Ordinary has the more plausible overall positional allocation; main shifts targets toward TE and away from RB. The fixed play diagrams may contribute to the difference.
+
+**Unresolved:** main emits penalty-related events on all 250 four-verticals calls. Actual accepted penalties, official statistics and matched real-game situations remain unverified.
+
 ## One engine, three configurations
 
 ![Shared football engine with ordinal 75% lead, observed 75% lead, and observed 100% lead](../diagrams/gameplay-configurations.svg)

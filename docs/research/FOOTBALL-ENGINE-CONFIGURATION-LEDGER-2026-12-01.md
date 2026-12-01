@@ -228,6 +228,26 @@ Each row uses its own event-type denominator, not total plays or targets. Catch 
 
 Contextual checks for the expanded synthetic panel, not a matched actual-play comparison or a calibration target. Sources use completed seasons and clearly separate concepts/routes and aggregate rates.
 
+### Rushing vs. real football
+
+![Inside-zone rushing yards per carry: NFL 3.90, ordinary 0.39, exact 19.92, contact repair 5.94, main 5.94](../diagrams/gameplay-nfl-rushing.svg)
+
+Contact repair and main are closest on average, but neither produces a stopped run in the 250-call panel. Ordinary is too easily stopped; exact is excessively explosive. The NFL figure is concept-specific, not a gameplay quota.
+
+### Passing vs. real football
+
+![Passing completion rate: NFL 65.3%, ordinary 26.7%, exact 29.5%, contact repair 29.0%, main 50.9%](../diagrams/gameplay-nfl-completion.svg)
+
+Main is closest to broad NFL completion and sack benchmarks. A mixed synthetic concept panel is not the same as NFL playcalling or accepted-play statistics.
+
+### Player usage vs. real football
+
+![Positional target shares: NFL 59.6% WR, 22.8% TE, 17.6% RB; ordinary 67.8% WR, 16.9% TE, 15.3% RB; exact 80.9% WR, 19.1% TE, 0% RB; contact 81.0% WR, 18.9% TE, 0.2% RB; main 58.7% WR, 36.8% TE, 4.6% RB](../diagrams/gameplay-nfl-target-share.svg)
+
+Ordinary has the more plausible overall positional allocation; main shifts targets toward TE and away from RB. The fixed play diagrams may contribute to the difference.
+
+### Exact reference values
+
 | Metric | Real reference | A ordinary | B exact | C contact | D main |
 |---|---:|---:|---:|---:|---:|
 | Inside-zone yards/carry | 3.90 (PFF 2020–22) | 0.39 | 19.92 | 5.94 | 5.94 |
