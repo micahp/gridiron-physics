@@ -1,7 +1,7 @@
 name: Film Room physics correctness
 on:
   push:
-    branches: [research/football-headless-regression-2026-11-29]
+    branches: [main, research/football-headless-regression-2026-11-29]
     paths:
       - 'engine/**'
       - 'web/render.js'
