@@ -1,3 +1,4 @@
+import { resolveGameplayProfile } from './gameplay-config.js';
 // Long-lived newline-delimited JSON boundary. One response per request.
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
@@ -5,6 +6,8 @@ import { simulateAutonomousPlay, simulateSplitScrimmage, simulateFrozenUnifiedSc
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
 import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
+const gameplayProfile=process.env.GRIDIRON_GAMEPLAY_PROFILE??null;
+if(gameplayProfile!==null)resolveGameplayProfile(gameplayProfile);
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
   let request;
@@ -12,9 +15,10 @@ for await (const line of input) {
     request = JSON.parse(line);
     const start = performance.now();
     let value;
+    if(gameplayProfile!==null && request.op.startsWith('lab_'))throw new RangeError('ordinary gameplay profile session cannot execute lab operations');
     if (request.op === 'play') {
       if(request.call?.research_playbook_version)throw new RangeError('research playbook unavailable through game play operation; use lab_play');
-      value = simulateAutonomousPlay(request.call);
+      value = simulateAutonomousPlay(request.call,{gameplayProfile});
     }
     else if(request.op==='lab_play'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateAutonomousPlay(request.call);
     else if(request.op==='lab_play_physical_qb'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulatePhysicalActionScrimmage(request.call);
