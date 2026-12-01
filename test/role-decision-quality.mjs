@@ -56,6 +56,68 @@ export function gradeApproach(position,command,target,rule){
  const cosine=dot(delta,command)/(d*v);
  return cosine<-.25?questionable(rule,{distance_m:d,cosine}):cosine>.25?good(rule,{distance_m:d,cosine}):unknown(rule,{distance_m:d,cosine,reason:'lateral_or_leverage'});
 }
+// Independent geometry, using only delivered observations. Compare commanded
+// motion rather than physical outcomes, at short horizons; do not mandate a
+// particular intercept algorithm or require a tackle.
+export function gradeMovingPursuit({time,position,command,estimate}){
+ const rule='moving_carrier_pursuit';
+ if(!known(estimate,time)||!vec(position)||!vec(command))return unknown(rule,{reason:'no_fresh_carrier'});
+ const speed=mag(command),distance=dist(position,estimate.position);
+ if(distance<.8||speed<.3)return unknown(rule,{reason:'contact_or_hold',distance,speed});
+ const h=[.25,.5].map(t=>{
+  const target=project(estimate,t),idle=dist(position,target),actual=dist(add(position,mul(command,t)),target);
+  return {t,idle,actual,best:Math.max(0,idle-speed*t)};
+ });
+ const margin=estimate.uncertaintyMeters+.15,evidence={distance,speed,h,observed_at:estimate.observedAt};
+ if(h.every(a=>a.actual>a.idle+margin&&a.actual>a.best+2*margin))return questionable(rule,evidence);
+ if(h.every(a=>a.actual<a.idle-margin))return good(rule,evidence);
+ return unknown(rule,{...evidence,reason:'leverage_or_uncertain'});
+}
+// Infer interior openings independently from observed adjacent blockers.
+// No lane-score inputs, no unseen defender locations, no gain requirement.
+export function gradeRunnerLane({time,position,selectedY,blockers,defenders,direction}){
+ const rule='runner_lane_choice';
+ const os=blockers.filter(x=>known(x.estimate,time)).map(x=>x.estimate).filter(x=>(x.position.x-position.x)*direction>.15&&
+  (x.position.x-position.x)*direction<4*YD).sort((a,b)=>a.position.y-b.position.y);
+ const ds=defenders.filter(x=>known(x.estimate,time)).map(x=>x.estimate);
+ if(os.length<2||!ds.length||!Number.isFinite(selectedY))return unknown(rule,{reason:'insufficient_observed_front'});
+ const gaps=[];
+ for(let i=1;i<os.length;i++){
+  const a=os[i-1],b=os[i],width=b.position.y-a.position.y-a.uncertaintyMeters-b.uncertaintyMeters;
+  if(Math.abs(a.position.x-b.position.x)>1.5*YD||width<.65||width>4*YD)continue;
+  const target={x:(a.position.x+b.position.x)/2+direction*.6*YD,y:(a.position.y+b.position.y)/2};
+  if(Math.abs(target.y-position.y)>2.5*YD)continue;
+  const clear=ds.map(d=>{const separation=segmentDistance(project(d,.25),position,target);return {low:separation-d.uncertaintyMeters,high:separation+d.uncertaintyMeters};});
+  gaps.push({target,width,cut:Math.abs(target.y-position.y),low:Math.min(...clear.map(x=>x.low)),high:Math.min(...clear.map(x=>x.high))});
+ }
+ const selected=gaps.find(g=>Math.abs(g.target.y-selectedY)<.65*YD);
+ if(!selected)return unknown(rule,{reason:'selected_gap_not_observed',gaps});
+ const alternatives=gaps.filter(g=>g!==selected&&g.cut<=selected.cut+YD),evidence={selected,alternatives};
+ if(selected.high<.85&&alternatives.some(g=>g.low>1.2))return questionable(rule,{...evidence,reason:'observed_blocked_gap_cleaner_similar_cut'});
+ if(selected.low>1.2)return good(rule,evidence);
+ return unknown(rule,{...evidence,reason:'contested_gap'});
+}
+// Fixed named gap coordinates are part of the authored assignment. No
+// requirement to win the block, or to abandon the assignment for a tackle.
+const GAP={backside_c:-2.65,backside_b:-1.68,backside_a:-.58,play_side_a:.58,play_side_b:1.68,play_side_c:2.65};
+export function gradeGapFit({call,task,position,command,time,estimate,pursuit}){
+ const rule='gap_fit_leverage',dir=call.situation.offense_direction;
+ const gap=GAP[task.gap]*(call.offense.call.direction==='left'?1:-1);
+ if(!Number.isFinite(gap)||!vec(position)||!vec(command))return unknown(rule,{reason:'no_declared_gap'});
+ const los=call.situation.yardline_100,ballY=call.situation.ball_lateral_yards;
+ const landmark={x:(los+.5*dir)*YD,y:(ballY+gap*dir)*YD},own=local(position,call);
+ if(pursuit){
+  if(!known(estimate,time))return unknown(rule,{reason:'unwitnessed_carrier'});
+  const runner=local(project(estimate,.25),call),u=estimate.uncertaintyMeters/YD;
+  if(runner.f+u<0&&Math.abs(runner.l-gap)-u>2.5&&Math.abs(own.l-gap)<1&&Math.sign(command.y*dir)===Math.sign(runner.l-gap)&&Math.abs(command.y)>.7)
+   return questionable(rule,{gap,runner,reason:'abandon_gap_before_observed_threat'});
+  if(runner.f-u>=0||Math.abs(runner.l-gap)+u<1.2)return good(rule,{gap,runner,reason:'observed_threat_to_fit'});
+  return unknown(rule,{gap,runner,reason:'exchange_or_leverage'});
+ }
+ if(Math.abs(own.l-gap)<.6&&Math.abs(own.f-.5)<1.2)return good(rule,{gap,own,reason:'occupies_responsibility'});
+ return gradeApproach(position,command,landmark,rule);
+}
+
 export function gradeRoleDecisionTick(call,row,acc){
  const roster=new Map(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot,task:call.assignments[team][slot]}])));
  const qb=call.offense.lineup.QB,rb=call.offense.lineup.RB,dir=call.situation.offense_direction;
@@ -70,8 +132,10 @@ export function gradeRoleDecisionTick(call,row,acc){
    const c=a.checks[g.rule]??={reasonable:0,questionable:0,not_assessable:0,examples:{}};
    c[g.status]++;c.examples[g.status]??={t,...g.evidence};acc.set(d.id,a);
   };
-  const obs=(channel,team)=>why.filter(x=>x.type==='role_observation'&&x.channel===channel&&roster.get(x.target_id)?.team===team)
-   .map(x=>({id:x.target_id,estimate:x.estimate})).filter(x=>known(x.estimate,t));
+  const obs=(channel,team)=>[...new Map(why.filter(x=>x.type==='role_observation'&&x.channel===channel&&roster.get(x.target_id)?.team===team)
+   .map(x=>[x.target_id,{id:x.target_id,estimate:x.estimate}])).values()].filter(x=>known(x.estimate,t));
+  const carrierEstimate=id=>mem.findLast(m=>m.op==='estimate'&&m.target===id&&m.observer===d.id)?.result;
+  const frontEstimate=d.after.ai.observedRunCarrier?.estimate??d.after.ai.lastRunObservation??carrierEstimate(rb);
   if(d.id===qb&&why.some(x=>x.type==='qb_options')){
    const launch=why.findLast(x=>x.type==='qb_launch');
    const receivers=why.filter(x=>x.type==='qb_receiver_input').map(x=>({id:x.receiver_id,estimate:x.estimate}));
@@ -85,8 +149,9 @@ export function gradeRoleDecisionTick(call,row,acc){
   if(pursuit){
    const id=pursuit.carrier_id??pursuit.target_id;
    const estimate=pursuit.estimate??mem.findLast(m=>m.op==='estimate'&&m.target===id&&m.observer===d.id)?.result;
-   addGrade(known(estimate,t)&&mag(estimate.velocity)<.5?gradeApproach(pos,cmd,estimate.position,'stationary_observed_carrier'):
-    unknown('moving_carrier_intercept',{id}));
+   const earlyFit=why.some(x=>x.type==='local_front_fit')||r.task.kind==='run_support'&&known(estimate,t)&&local(estimate.position,call).f<3;
+   if(!earlyFit)addGrade(known(estimate,t)&&mag(estimate.velocity)<.5?gradeApproach(pos,cmd,estimate.position,'stationary_observed_carrier'):
+    gradeMovingPursuit({time:t,position:pos,command:cmd,estimate}));
   }
   if(r.team==='defense'){
    const man=why.findLast(x=>x.type==='man_coverage_tracking');
@@ -96,7 +161,10 @@ export function gradeRoleDecisionTick(call,row,acc){
    const rush=why.findLast(x=>x.type==='pass_rush_read');
    if(rush&&known(rush.estimate,t)&&r.task.rush_lane!=='outside'&&mag(rush.estimate.velocity)<.5)
     addGrade(gradeApproach(pos,cmd,rush.estimate.position,'interior_rush_stationary_passer'));
-   if(why.some(x=>x.type==='front_fit'||x.type==='local_front_fit'))addGrade(unknown('gap_fit_leverage'));
+   const fit=why.findLast(x=>x.type==='front_fit'||x.type==='local_front_fit');
+   if(fit)addGrade(gradeGapFit({call,task:r.task,position:pos,command:cmd,time:t,estimate:frontEstimate,pursuit:fit.pursuit??fit.pursue}));
+   if(!pursuit&&why.some(x=>x.type==='run_pursuit_geometry')&&known(frontEstimate,t)&&local(frontEstimate.position,call).f>=3)
+    addGrade(gradeMovingPursuit({time:t,position:pos,command:cmd,estimate:frontEstimate}));
   }else{
    const ball=why.findLast(x=>x.type==='receiver_ball_read');
    if(ball?.estimate&&d.after.ai.assignment==='adjust to observed pass')addGrade(gradeApproach(pos,cmd,ball.estimate,'receiver_adjust_observed_ball'));
@@ -111,11 +179,72 @@ export function gradeRoleDecisionTick(call,row,acc){
    if(d.id===rb&&why.some(x=>x.type==='rb_read')){
     const read=why.findLast(x=>x.type==='rb_read'),steer=why.findLast(x=>x.type==='rb_steering');
     if(steer&&vec(steer.target_m)&&!read.locked)addGrade(gradeApproach(pos,cmd,steer.target_m,'runner_execute_selected_lane'));
-    addGrade(unknown('runner_lane_choice',{selected:read.selected_lane,reason:'requires independent gap opportunity fixture'}));
+    if(read.first_assigned_read||d.before.ai.laneLocked||(d.before.ai.laneHoldUntil??-Infinity)>t)
+     addGrade(unknown('runner_lane_choice',{reason:'called_press_or_existing_commitment'}));
+    else if(steer)addGrade(gradeRunnerLane({time:t,position:pos,selectedY:steer.target_m.y,direction:dir,
+      blockers:obs('rb-front','offense').filter(x=>['C','LG','RG','LT','RT','TE'].includes(roster.get(x.id)?.slot)),defenders:obs('rb-front','defense')}));
+    else addGrade(unknown('runner_lane_choice',{reason:'no_lane_command'}));
    }
   }
  }
 }
 export function summarizeDecisionQuality(call,acc){
  return ['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>acc.get(id)??{id,slot,team,checks:{},status:'not_assessable'}));
+}
+
+// Special teams share the same observation-only rubric. An aiming error
+// is an athletic execution error, not a decision to miss an upright.
+export function gradeSpecialDecisionTick(call,row,acc){
+ for(const d of row.decisions){
+  if(!d.strategic_evaluation||d.before.down||d.ended_before)continue;
+  const why=row.reasons.slice(d.reason_start,d.reason_end).filter(x=>x.player_id===d.id);
+  const t=row.before.time_s,pos=d.before.position_m,cmd=d.after.desired_velocity_mps;
+  const a=acc.get(d.id)??{id:d.id,role:d.role,team:d.before.team,checks:{}};
+  const record=g=>{const c=a.checks[g.rule]??={reasonable:0,questionable:0,not_assessable:0,examples:{}};c[g.status]++;c.examples[g.status]??={t,...g.evidence};};
+  const read=channel=>why.filter(x=>x.type==='role_observation'&&x.channel===channel&&known(x.estimate,t));
+  const track=why.findLast(x=>x.type==='special_track_kick');
+  if(track&&known(track.estimate,t)&&track.landing.flightSeconds<.75&&vec(track.landing))
+   record(gradeApproach(pos,cmd,track.landing,'track_observed_kick'));
+  else if(track)record(unknown('track_observed_kick',{reason:'long_flight_uncertainty'}));
+  const fair=why.findLast(x=>x.type==='special_fair_catch_choice');
+  if(fair){
+   const e=fair.threat_estimate,landing=fair.landing;
+   const nearby=known(e,t)&&vec(landing)&&dist(project(e,Math.min(.5,landing.flightSeconds)),landing)+e.uncertaintyMeters<5*YD;
+   record(fair.signaled&&nearby?good('fair_catch_decision',{threat:fair.threat_id}):
+    unknown('fair_catch_decision',{signaled:fair.signaled,nearby,reason:'return_risk_preference'}));
+  }
+  if(!d.before.engaged_with&&!d.after.engaged_with){
+   for(const channel of ['return-carrier','blocked-carrier']){
+    const e=read(channel).at(-1)?.estimate;
+    if(e&&/pursue/.test(d.after.ai.assignment??''))record(gradeMovingPursuit({time:t,position:pos,command:cmd,estimate:e}));
+   }
+   for(const channel of ['loose-kick','blocked-loose']){
+    const e=read(channel).at(-1)?.estimate;
+    if(e&&/recover/.test(d.after.ai.assignment??'')&&mag(e.velocity)<.5)record(gradeApproach(pos,cmd,e.position,'recover_observed_loose_kick'));
+   }
+   const lane=why.findLast(x=>x.type==='special_return_lane');
+   if(lane){
+    const ds=read('return-lane').map(x=>x.estimate);
+    const clearance=y=>ds.length?Math.min(...ds.map(e=>segmentDistance(project(e,.25),pos,{x:pos.x+lane.direction*3*YD,y})-e.uncertaintyMeters)):null;
+    const chosen=clearance(lane.selected_y_m);
+    const alternatives=lane.candidate_y_m.filter(y=>Math.abs(y-pos.y)<=Math.abs(lane.selected_y_m-pos.y)+YD).map(clearance).filter(x=>x!=null);
+    if(chosen!=null&&chosen>1.2)record(good('kick_return_lane',{chosen,alternatives}));
+    else record(unknown('kick_return_lane',{chosen,alternatives,reason:'unobserved_or_contested'}));
+   }
+   if(/protect the catch point/.test(d.after.ai.assignment??'')){
+    const e=read('return-block').map(x=>x.estimate).sort((a,b)=>dist(a.position,pos)-dist(b.position,pos))[0];
+    if(e&&mag(e.velocity)<.5)record(gradeApproach(pos,cmd,e.position,'protect_observed_catch_point'));
+   }
+   if(call.kind==='field_goal'&&/rush the assigned gap/.test(d.after.ai.assignment??'')){
+    const los=100-call.yardline_100,through=pos.x<(los-1.5)*YD;
+    const landmark={x:(los-(through?7:3))*YD,y:(call.ball_lateral_yards+(through?0:(d.before.ai.index-5)*.8))*YD};
+    record(gradeApproach(pos,cmd,landmark,'field_goal_rush_gap'));
+   }
+   if(call.kind==='field_goal'&&d.after.ai.protectionTarget){
+    const e=read('fg-protection').find(x=>x.target_id===d.after.ai.protectionTarget)?.estimate;
+    if(e&&mag(e.velocity)<.5)record(gradeApproach(pos,cmd,e.position,'field_goal_protection'));
+   }
+  }
+  if(Object.keys(a.checks).length)acc.set(d.id,a);
+ }
 }
