@@ -55,15 +55,17 @@ function resize(){renderer?.resize();}
 function frame(tr){return tr.frames[Math.min(index,tr.frames.length-1)];}
 function draw3d(){
  if(!renderer||!traces.length||!group||activeArm===-1||traceKey!==JSON.stringify(configuration()))return;selectArm();const tr=traces[activeArm],rec=records[activeArm];
+ renderer.qbAnimationEnabled=$('animation').value==='coordinated';
  renderer.draw(rec,Math.min(index,tr.frames.length-1)/rec.hz,0);
+ const d=renderer.qbAnimationDiagnostics;$('animation-detail').textContent=d?d.phase+' · '+d.before_m.toFixed(3)+' → '+d.after_m.toFixed(3)+' m'+(d.clamped?' · reach limited':''):renderer.qbAnimationEnabled?'No active recorded anchor':'Original pose (same trace)';
  const f=frame(tr),qb=tr.roster.find(p=>p.slot==='QB'),root=renderer.players.get(qb.id),hand=worldHand(f);
  // Measure the actual articulated arm endpoint after the real pose sampler.
  // +body-y is the recorded throwing-side anchor; this is a mesh endpoint
  // diagnostic, not anatomical grasp or permission to change ball physics.
  const elbow=root?.userData.arms?.[0]?.el;
- const valid=!!(hand&&elbow&&f.ball.state==='held'&&f.ball.holder===qb.id);
+ const valid=!!(hand&&elbow&&((f.ball.state==='held'&&f.ball.holder===qb.id)||d?.phase==='release'));
  handMarker.visible=visualMarker.visible=gapLine.visible=valid;
- if(valid){root.updateMatrixWorld(true);const actual=elbow.localToWorld(new THREE.Vector3(0,-.3,0)),expected=point(hand);
+ if(valid){root.updateMatrixWorld(true);const actual=elbow.localToWorld(new THREE.Vector3(0,-.3,0)),expected=point(f.ball);
  handMarker.position.copy(expected);visualMarker.position.copy(actual);
  const a=gapLine.geometry.attributes.position;a.setXYZ(0,expected.x,expected.y,expected.z);a.setXYZ(1,actual.x,actual.y,actual.z);a.needsUpdate=true;gapLine.frustumCulled=false;
  const gap=actual.distanceTo(expected)*YD;$('hand-gap').textContent=gap.toFixed(3)+' m';
@@ -91,9 +93,10 @@ function showMetrics(){
  const table=document.createElement('table'),head=table.insertRow();['Metric','Control','Candidate'].forEach(s=>{const c=document.createElement('th');c.textContent=s;head.append(c);});rows.forEach(([name,get])=>{const r=table.insertRow();[name,...traces.map(get)].forEach(v=>r.insertCell().textContent=v);});$('metrics').replaceChildren(table);
 }
 function sample(){if(!traces.length)return;$('clock').value=(index/120).toFixed(3)+' s';$('scrub').value=index;$('sample').textContent=JSON.stringify(traces.map((r,i)=>{const f=frame(r);return {arm:r.throwProbe.arm,t:f.t,phase:f.phase,qb:f.qb,hand_world:worldHand(f),ball:f.ball};}),null,2);}
-function displayMode(){if($('view').value!=='3d')$('hand-gap').textContent='— (3D view only)';const three=$('view').value==='3d';canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1)reset3d();resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
+function displayMode(){const three=['3d','close'].includes($('view').value);if(!three){$('hand-gap').textContent='— (3D view only)';$('animation-detail').textContent='—';}canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1)reset3d();if($('view').value==='close'){const p=point(frame(traces[activeArm]).qb.p);renderer.controls.target.set(p.x,p.y+1.1,p.z);renderer.camera.position.set(p.x+2,p.y+2.2,p.z+3.8);renderer.controls.update();}resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
 $('view').onchange=displayMode;
 $('arm').onchange=()=>{if(!canvas.hidden)draw3d();};
+$('animation').onchange=()=>{if(!canvas.hidden)draw3d();};
 function runSelection(){
  clearTimeout(pendingRun);playing=false;$('run').disabled=true;$('status').textContent='Executing selected configuration…';$('executed').textContent='Pending';canvas.dataset.executed='';
  pendingRun=setTimeout(()=>{try{
