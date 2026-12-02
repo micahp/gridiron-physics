@@ -1,0 +1,47 @@
+name: QB CMU live replay
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'assets/motion/qb/cmu/**'
+      - 'test/qb-*.mjs'
+      - 'scripts/build-qb-cmu-library.mjs'
+      - '.github/workflows/qb-cmu-live.yml'
+  push:
+    branches: [feat/qb-cmu-live-replay-2026-12-02]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/qb-cmu-motion-library.mjs test/qb-live-replay.mjs
+      - run: node scripts/build-qb-cmu-library.mjs --cache=/tmp/qb-cmu-cache --download --check
+      - run: node test/autonomous-pass.mjs
+      - run: node test/autonomous-run.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/autonomous.html >/dev/null && break; sleep 1; done
+          node test/qb-live-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-cmu-live-screenshots
+          path: audit-output/qb-cmu-live
+          if-no-files-found: warn
