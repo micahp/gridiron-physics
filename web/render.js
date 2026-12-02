@@ -447,8 +447,6 @@ export class Renderer {
     for (const c of this.paths.children) c.geometry.dispose();
     this.paths.clear();
     const n = rec.roster.length;
-    const qbTrack=this.qbCmuClip&&this.qbCmuEnabled!==false?buildLiveQbTrack(rec):null;
-    this.qbAnimationDiagnostics=null;
     for (let i = 0; i < n; i++) {
       const pts = [];
       for (let k = 0; k <= upto; k += 2) {
@@ -471,6 +469,8 @@ export class Renderer {
     const f0 = rec.frames[k0], f1 = rec.frames[Math.min(rec.frames.length - 1, k0 + 1)];
     const L = (i) => f0[i] + (f1[i] - f0[i]) * a;
     const n = rec.roster.length;
+    const qbTrack=this.qbCmuClip&&this.qbCmuEnabled!==false?buildLiveQbTrack(rec):null;
+    this.qbAnimationDiagnostics=null;
     for (let i = 0; i < n; i++) {
       const o = this.players.get(rec.roster[i].id);
       if (!o) continue;
