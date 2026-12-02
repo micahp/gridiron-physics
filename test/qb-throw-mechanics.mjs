@@ -41,3 +41,25 @@ test('same launch inputs and stricter cap cannot make an impossible throw feasib
   for(const r of [a,b])if(r.feasible){assert.ok(r.relative_mps<=r.cap_mps+1e-9);assert.ok(r.solver_error_m<=.6);}
  }
 });
+
+test('three throw families have distinct actual flights at the same start and target',()=>{
+ const traces=['bullet','touch','lob'].map(trajectory=>run(probe({trajectory})));
+ const bands=[[-10,15],[15,32],[32,65]];
+ for(let i=0;i<traces.length;i++){
+  const a=traces[i],r=a.probeResult;
+  assert.deepEqual(a.errors,[]);assert.ok(r.feasible,'15yd THP95 '+a.throwProbe.trajectory);
+  assert.ok(r.angle_deg>=bands[i][0]&&r.angle_deg<bands[i][1]);
+  assert.equal(a.frames[0].players.find(p=>p.slot==='QB').pose,1);
+  const release=a.events.find(e=>e.type==='qb_action_release');
+  assert.ok(release);
+  const air=a.frames.filter(f=>f.ball.state==='air');
+  assert.ok(air.length>1);
+  assert.ok(Math.hypot(air[0].ball.x-release.from.x,air[0].ball.y-release.from.y,air[0].ball.z-release.from.z)<1e-6);
+  assert.ok(Math.abs(Math.max(...air.map(f=>f.ball.z))-r.apex_m)<.1);
+  assert.deepEqual(r.aim,traces[0].probeResult.aim);
+ }
+ for(let i=1;i<traces.length;i++){
+  assert.ok(traces[i].probeResult.flight_s>traces[i-1].probeResult.flight_s);
+  assert.ok(traces[i].probeResult.apex_m>traces[i-1].probeResult.apex_m+.2);
+ }
+});
