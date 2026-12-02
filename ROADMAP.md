@@ -7,6 +7,10 @@
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
+### QB throw mechanics — isolated research branch (2026-12-01)
+
+[Throw mechanics specification and editable diagrams](docs/research/FOOTBALL-QB-THROW-MECHANICS-2026-12-01.md) · [3D throw lab](qb-throw-lab.html). Start with planted, lateral moving and retreating throws crossed with bullet/touch/lob; use the existing decision archetypes separately from numeric THP probes. Run the small matched control/candidate action test before expanding. No change to approved engine, scoring quarantine, live policy or production pin. This branch descends from the archived Action Lab and is not eligible for merge as a runtime replacement. Physical hypotheses, visual acceptance and tracking calibration remain unverified.
+
 ## At a glance — current status and next assignments (2026-11-30)
 
 ![Gridiron Physics capability map: scoped demonstrated, partial, known-defect and unverified capabilities grouped into physical engine, football intelligence, full-game simulation and video game quality.](docs/diagrams/roadmap-capability-map.svg)
