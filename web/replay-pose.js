@@ -53,6 +53,37 @@ function phases(rec) {
   phaseCache.set(rec,cached);return cached;
 }
 const mix=(a,b,t)=>a+(b-a)*t;
+// Presentation-only action from recorded contact facts. Incidental body tips
+// do not cause a fabricated swat. No effect on the controller or ball solver.
+const contactCache=new WeakMap();
+function contactActions(rec){
+  let m=contactCache.get(rec);if(m)return m;
+  m=new Map();for(const e of rec.events??[]){
+    if(e.type!=='pass_deflected'||e.contact_kind!=='contest'||!e.by||!e.contact_m||!e.actor_m)continue;
+    if(!m.has(e.by))m.set(e.by,[]);m.get(e.by).push(e);
+  }
+  contactCache.set(rec,m);return m;
+}
+function applyContactAction(rec,i,t,p){
+  const events=contactActions(rec).get(rec.roster[i].id)??[];
+  for(const e of events){
+    const elapsed=t-e.t;
+    // Small replay-only interpolation window, peaking at the recorded impulse.
+    if(elapsed<-.065||elapsed>.16||p.lie>0)continue;
+    const w=elapsed<0?1+elapsed/.065:1-elapsed/.16;
+    const dx=e.contact_m.x-e.actor_m.x,dy=e.contact_m.y-e.actor_m.y,h=e.actor_m.heading;
+    const forward=dx*Math.cos(h)+dy*Math.sin(h);
+    const lateral=-dx*Math.sin(h)+dy*Math.cos(h);
+    const arm=lateral>=0?0:1;
+    // Aim the primitive arm toward the recorded contact height and side;
+    // approximate pose, not an articulated contact solver.
+    const angle=Math.atan2(forward,1.47-e.contact_m.z);
+    p.armF[arm]=mix(p.armF[arm],angle,w);
+    p.armOut=mix(p.armOut,-Math.min(1.05,Math.abs(Math.atan2(lateral,Math.hypot(forward,e.contact_m.z-1.47)))),w);
+    p.elbow=mix(p.elbow,.12,w);
+  }
+  return p;
+}
 export function sampleReplayPose(rec,i,t) {
   const fi=Math.max(0,Math.min(rec.frames.length-1,(t-rec.t0)*rec.hz));
   const k=Math.floor(fi),next=Math.min(k+1,rec.frames.length-1),a=fi-k,b=i*6;
@@ -61,7 +92,8 @@ export function sampleReplayPose(rec,i,t) {
   const x=target(f[b+4],speed,phase,f[b+5]>0.5),y=target(g[b+4],speed,phase,g[b+5]>0.5);
   // Do not start rising while the recorded body is still set before the snap.
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;
-  return Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
+  const sampled=Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
+  return applyContactAction(rec,i,t,sampled);
 }
 // Analytic support point of the existing primitive leg/shoe geometry.
 // Same dimensions as buildPlayer: no IK, no physics input, no render-time state.
