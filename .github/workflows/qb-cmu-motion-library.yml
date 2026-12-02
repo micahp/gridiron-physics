@@ -14,6 +14,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/qb-cmu-motion-library.mjs
+      - run: node --test test/qb-cmu-motion-library.mjs test/qb-cmu-retarget.mjs test/qb-replay-animation.mjs test/qb-throw-mechanics.mjs
       - run: node scripts/build-qb-cmu-library.mjs --cache=/tmp/qb-cmu-cache --download --check
-      - run: node --test test/qb-throw-mechanics.mjs test/qb-replay-animation.mjs
+  actual-renderer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/qb-cmu-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/qb-throw-lab.html >/dev/null && break; sleep 1; done
+          node test/qb-cmu-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-cmu-visual
+          path: audit-output/qb-cmu-visual
+          if-no-files-found: warn
