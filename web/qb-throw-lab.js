@@ -6,9 +6,10 @@ import {YD} from '../engine/constants.js';
 const $=id=>document.getElementById(id);
 const colors=[0x68aaff,0xffb64d],css=['#68aaff','#ffb64d'];
 const canvas=$('three'),flat=$('flat'),ctx=flat.getContext('2d');
-let renderer,group,traces=[],records=[],activeArm=-1,index=0,playing=false,last=0,accum=0,maxIndex=0;
+let renderer,group,handMarker,visualMarker,gapLine,pendingRun,traceKey='',traces=[],records=[],activeArm=-1,index=0,playing=false,last=0,accum=0,maxIndex=0;
 let origin={x:0,y:0,z:0};
 const point=p=>new THREE.Vector3(p.x/YD,(p.z??0)/YD,p.y/YD);
+const configuration=()=>({mechanic:$('mechanic').value,trajectory:$('trajectory').value,distanceYd:Number($('distance').value),thp:$('thp').valueAsNumber});
 function make3d(){
  if(renderer)return;
  renderer=new Renderer(canvas,labGame(),{displayFont:'"Saira Condensed", "Arial Narrow", sans-serif'});
@@ -47,13 +48,26 @@ function reset3d(){
  renderer.camera.fov=42;renderer.camera.updateProjectionMatrix();
  renderer.camera.position.set(from.x+dist*.30,Math.max(5,dist*.48),from.z+Math.max(8,dist*.9));
  renderer.controls.update();renderer.sun.target.position.copy(from);renderer.sun.position.set(from.x+30,90,from.z+40);
+ handMarker=marker(.065,0x00eeff);visualMarker=marker(.065,0xff50be);gapLine=line([{x:0,y:0,z:0},{x:0,y:0,z:0}],0xff50be);
  resize();
 }
 function resize(){renderer?.resize();}
 function frame(tr){return tr.frames[Math.min(index,tr.frames.length-1)];}
 function draw3d(){
- if(!renderer||!traces.length)return;selectArm();const tr=traces[activeArm],rec=records[activeArm];
+ if(!renderer||!traces.length||!group||activeArm===-1||traceKey!==JSON.stringify(configuration()))return;selectArm();const tr=traces[activeArm],rec=records[activeArm];
  renderer.draw(rec,Math.min(index,tr.frames.length-1)/rec.hz,0);
+ const f=frame(tr),qb=tr.roster.find(p=>p.slot==='QB'),root=renderer.players.get(qb.id),hand=worldHand(f);
+ // Measure the actual articulated arm endpoint after the real pose sampler.
+ // +body-y is the recorded throwing-side anchor; this is a mesh endpoint
+ // diagnostic, not anatomical grasp or permission to change ball physics.
+ const elbow=root?.userData.arms?.[0]?.el;
+ const valid=!!(hand&&elbow&&f.ball.state==='held'&&f.ball.holder===qb.id);
+ handMarker.visible=visualMarker.visible=gapLine.visible=valid;
+ if(valid){root.updateMatrixWorld(true);const actual=elbow.localToWorld(new THREE.Vector3(0,-.3,0)),expected=point(hand);
+ handMarker.position.copy(expected);visualMarker.position.copy(actual);
+ const a=gapLine.geometry.attributes.position;a.setXYZ(0,expected.x,expected.y,expected.z);a.setXYZ(1,actual.x,actual.y,actual.z);a.needsUpdate=true;gapLine.frustumCulled=false;
+ const gap=actual.distanceTo(expected)*YD;$('hand-gap').textContent=gap.toFixed(3)+' m';
+ }else $('hand-gap').textContent='— (not held)';
  renderer.clearTrail(); // recorded full flight overlays are separate; no accumulated phantom trail
  renderer.controls.update();renderer.render();
 }
@@ -77,20 +91,22 @@ function showMetrics(){
  const table=document.createElement('table'),head=table.insertRow();['Metric','Control','Candidate'].forEach(s=>{const c=document.createElement('th');c.textContent=s;head.append(c);});rows.forEach(([name,get])=>{const r=table.insertRow();[name,...traces.map(get)].forEach(v=>r.insertCell().textContent=v);});$('metrics').replaceChildren(table);
 }
 function sample(){if(!traces.length)return;$('clock').value=(index/120).toFixed(3)+' s';$('scrub').value=index;$('sample').textContent=JSON.stringify(traces.map((r,i)=>{const f=frame(r);return {arm:r.throwProbe.arm,t:f.t,phase:f.phase,qb:f.qb,hand_world:worldHand(f),ball:f.ball};}),null,2);}
-function displayMode(){const three=$('view').value==='3d';canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1)reset3d();resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
+function displayMode(){if($('view').value!=='3d')$('hand-gap').textContent='— (3D view only)';const three=$('view').value==='3d';canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1)reset3d();resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
 $('view').onchange=displayMode;
 $('arm').onchange=()=>{if(!canvas.hidden)draw3d();};
-$('run').onclick=()=>{
- playing=false;$('run').disabled=true;$('status').textContent='Executing matched isolated traces…';
- setTimeout(()=>{try{
- const mechanic=$('mechanic').value,trajectory=$('trajectory').value,distanceYd=Number($('distance').value),thp=$('thp').valueAsNumber;
+function runSelection(){
+ clearTimeout(pendingRun);playing=false;$('run').disabled=true;$('status').textContent='Executing selected configuration…';$('executed').textContent='Pending';canvas.dataset.executed='';
+ pendingRun=setTimeout(()=>{try{
+ const {mechanic,trajectory,distanceYd,thp}=configuration();
  traces=['control','candidate'].map(arm=>runActionLab('prepared_throw',{hz:120,dir:1,side:1,seed:10000,throwProbe:{mechanic,trajectory,distanceYd,thp,arm}}));
  origin={...traces[0].frames[0].qb.p,z:0};index=0;accum=0;maxIndex=Math.max(...traces.map(r=>r.frames.length-1));$('scrub').max=maxIndex;
- records=traces.map(packLabReplay);activeArm=-1;if(renderer)disposeGroup();showMetrics();sample();for(const id of ['play','step','scrub','export'])$(id).disabled=false;
+ records=traces.map(packLabReplay);traceKey=JSON.stringify(configuration());$('executed').textContent=mechanic+' / '+trajectory+' / '+distanceYd+' yd / THP '+thp;canvas.dataset.executed=trajectory;activeArm=-1;if(renderer)disposeGroup();showMetrics();sample();for(const id of ['play','step','scrub','export'])$(id).disabled=false;
  $('status').textContent=traces.some(r=>r.errors.length)?'Validation failures retained. Inspect the trace.':'Matched traces ready. No release is a recorded capability limit.';
  $('play').textContent='Play';displayMode();
- }catch(e){$('status').textContent='Execution failed: '+e.message;traces=[];for(const id of ['play','step','scrub','export'])$(id).disabled=true;$('metrics').textContent='No valid trace';$('sample').textContent='—';records=[];activeArm=-1;if(renderer){disposeGroup();renderer.setRoster([]);renderer.clearTrail();renderer.ball.visible=false;renderer.render();}if(!flat.hidden)drawFlat();}finally{$('run').disabled=false;}},0);
-};
+ }catch(e){$('status').textContent='Execution failed: '+e.message;$('executed').textContent='No valid execution';traceKey='';traces=[];for(const id of ['play','step','scrub','export'])$(id).disabled=true;$('metrics').textContent='No valid trace';$('sample').textContent='—';records=[];activeArm=-1;if(renderer){disposeGroup();renderer.setRoster([]);renderer.clearTrail();renderer.ball.visible=false;renderer.render();}if(!flat.hidden)drawFlat();}finally{$('run').disabled=false;}},0);
+}
+$('run').onclick=runSelection;
+for(const id of ['mechanic','trajectory','distance','thp'])$(id).addEventListener('change',runSelection);
 $('play').onclick=()=>{if(!traces.length)return;if(index>=maxIndex)index=0;playing=!playing;accum=0;$('play').textContent=playing?'Pause':'Play';sample();};
 function seek(i){playing=false;index=Math.max(0,Math.min(maxIndex,i));$('play').textContent='Play';sample();if(!flat.hidden)drawFlat();}
 $('step').onclick=()=>seek(index+1);$('scrub').oninput=()=>seek(Number($('scrub').value));
