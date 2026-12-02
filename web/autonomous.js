@@ -318,10 +318,12 @@ function draw(dt) {
   renderer.draw(simulation, state.t, dt);
   renderer.updateCamera(dt, { dir: simulation.viewer_setup.direction });
   renderer.render();
-  if (state.t >= endT - 1e-6 && !state.resultShown) showResult();
+  const terminal=state.t>=endT-1e-6;
+  const resultChanged=terminal!==state.resultShown;
+  if(resultChanged){if(terminal)showResult();else showPendingResult();}
   el.scrub.value = endT > simulation.t0 ? String(Math.round((state.t - simulation.t0) / (endT - simulation.t0) * 1000)) : '0';
   el.clock.textContent = `${state.t.toFixed(2)} s`;
-  renderDecisionPanel();
+  renderDecisionPanel(resultChanged);
   updateOverlay(Math.min(simulation.frames.length - 1, Math.round((state.t - simulation.t0) * simulation.hz)));
 }
 
