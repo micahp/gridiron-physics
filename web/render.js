@@ -7,6 +7,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 const YD = 0.9144;
 const W = 160 / 3;
 import { sampleReplayPose, applyReplayPose } from './replay-pose.js';
+import { sampleQbAnimation, applyQbAnimation } from './qb-replay-animation.js';
 
 // --------------------------------------------------------------- field
 function fieldTexture(teams, home, away, displayFont) {
@@ -99,7 +100,7 @@ function jerseyTexture(num, base, ink, trim) {
 }
 
 // ------------------------------------------------------------- players
-function buildPlayer(info, kit) {
+export function buildPlayer(info, kit) {
   const root = new THREE.Group(); // positioned & yawed on the field
   const body = new THREE.Group(); // tipped over when down
   root.add(body);
@@ -159,10 +160,11 @@ function buildPlayer(info, kit) {
     el.position.y = -0.32;
     const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.3, 7), skin);
     fore.position.y = -0.15;
-    el.add(fore);
+    const hand = new THREE.Object3D(); hand.position.set(0,-0.3,0);
+    el.add(fore,hand);
     sh.add(up, el);
     torso.add(sh);
-    arms.push({ sh, el });
+    arms.push({ sh, el, hand });
   }
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   // selection ring
@@ -409,6 +411,7 @@ export class Renderer {
     const f0 = rec.frames[k0], f1 = rec.frames[Math.min(rec.frames.length - 1, k0 + 1)];
     const L = (i) => f0[i] + (f1[i] - f0[i]) * a;
     const n = rec.roster.length;
+    this.qbAnimationDiagnostics = null;
     for (let i = 0; i < n; i++) {
       const o = this.players.get(rec.roster[i].id);
       if (!o) continue;
@@ -419,7 +422,10 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
-      applyReplayPose(o, sampleReplayPose(rec, i, t));
+      const coordinated=this.qbAnimationEnabled!==false&&rec.qbAnimation?.id===rec.roster[i].id;
+      const recover=coordinated&&rec.qbAnimation.releaseIndex>=0&&k0>=rec.qbAnimation.releaseIndex;
+      applyReplayPose(o, sampleReplayPose(rec,i,t,{recover}));
+      if(coordinated)this.qbAnimationDiagnostics=applyQbAnimation(o,sampleQbAnimation(rec,rec.roster[i].id,k0,a));
     }
     const B = n * 6;
     const bx = L(B), by = L(B + 1), bz = L(B + 2) / YD;
