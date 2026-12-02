@@ -1,0 +1,19 @@
+name: QB CMU motion library
+on:
+  push:
+    branches: [research/qb-cmu-motion-library-2026-12-02]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  data-and-animation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/qb-cmu-motion-library.mjs
+      - run: node scripts/build-qb-cmu-library.mjs --cache=/tmp/qb-cmu-cache --download --check
+      - run: node --test test/qb-throw-mechanics.mjs test/qb-replay-animation.mjs
