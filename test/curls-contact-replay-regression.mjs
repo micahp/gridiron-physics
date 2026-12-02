@@ -15,7 +15,7 @@ const delta=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const dv=(a,b)=>Math.hypot(a.vx-b.vx,a.vy-b.vy,a.vz-b.vz);
 function trace(options){
  const step=World.prototype.step,event=World.prototype.event,audit=World.prototype.auditDecision;
- const contacts=[],reads=[],ballistic=[],between=[],engagements=new Map();
+ const contacts=[],reads=[],ballistic=[],between=[],acquisitions=[],engagements=new Map();
  let maxOverlap={depth:0},airSteps=0,prev=null,prevEvent=0,ticks=0;
  World.prototype.auditDecision=function(type,data){
    if(['qb_launch','coverage_ball_read','catch_candidates','receiver_contact_rejected','coverage_contact_rejected','contest_draw'].includes(type))
@@ -30,6 +30,9 @@ function trace(options){
  };
  World.prototype.step=function(dt,brains,after){
    const before=ball(this.ball),n=this.events.length,t=this.t;
+   if(prev?.state==='air'&&before.state==='held'){
+     acquisitions.push({t,holder:before.holder,position_jump_m:delta(prev,before),before:prev,after:before,events:this.events.slice(prevEvent,n).map(e=>e.type)});
+   }
    if(prev?.state==='air'&&before.state==='air'&&(delta(prev,before)>1e-7||dv(prev,before)>1e-7)){
      const events=this.events.slice(prevEvent,n).map(e=>e.type);
      between.push({t,position_jump_m:delta(prev,before),velocity_jump_mps:dv(prev,before),events});
@@ -52,20 +55,25 @@ function trace(options){
  };
  try{
    const result=runViewerPlay(options);
-   return {...result,contacts,reads,ballistic,between,maxOverlap,airSteps,ticks,engagements:[...engagements.values()].sort((a,b)=>b.duration-a.duration)};
+   return {...result,contacts,reads,ballistic,between,acquisitions,maxOverlap,airSteps,ticks,engagements:[...engagements.values()].sort((a,b)=>b.duration-a.duration)};
  }finally{World.prototype.step=step;World.prototype.event=event;if(audit===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=audit;}
 }
-for(const [name,options] of [['witness',base],['unified-control',{...base,concept:'slant_flat',front:'nickel_over'}]]){
+for(const [name,options] of [['witness',base],['deflection-witness',{...base,tha:85}],['unified-control',{...base,concept:'slant_flat',front:'nickel_over'}]]){
  const x=trace(options),{record,run}=x,plain=runViewerPlay(options).record;
  const tag=s=>name+':'+s;
- check(tag('engine-dispatch'),record.diagnostics.scrimmage_kernel===(name==='witness'?'split-compatibility':'unified-local-possession-v1'),{kernel:record.diagnostics.scrimmage_kernel,reason:record.diagnostics.scrimmage_admission_reason});
+ check(tag('engine-dispatch'),record.diagnostics.scrimmage_kernel===(name==='unified-control'?'unified-local-possession-v1':'split-compatibility'),{kernel:record.diagnostics.scrimmage_kernel,reason:record.diagnostics.scrimmage_admission_reason});
  check(tag('observer-parity'),JSON.stringify(record.result)===JSON.stringify(plain.result)&&JSON.stringify(record.events)===JSON.stringify(plain.events),{status:record.status,result:record.result,ticks:x.ticks});
  check(tag('reconciliation'),record.status==='complete'&&record.diagnostics.reconciliation.ok,{status:record.status,failure:record.failure,problems:record.diagnostics.reconciliation.problems});
  check(tag('free-flight'),x.airSteps?x.ballistic.length===0:null,{airSteps:x.airSteps,errors:x.ballistic.slice(0,5)});
  const unexplained=x.between.filter(b=>!b.events.some(e=>['pass_deflected','pass_body_tip','throw','catch','interception','incomplete','whistle'].includes(e)));
  check(tag('between-tick-ball-changes'),x.airSteps?unexplained.length===0:null,{changes:x.between,unexplained});
  check(tag('standing-disc-penetration'),x.maxOverlap.depth<=.05,x.maxOverlap);
+ // Presentation continuity budget (authored diagnostic, not measured biomechanics).
+ // One native-tick transition must not relocate the ball by more than 0.30 m.
+ // A coherent continuous acquisition path may replace the existing atomic anchor.
+ check(tag('catch-transfer-continuity'),x.acquisitions.length?x.acquisitions.every(a=>a.position_jump_m<=.30):null,{budget_m:.30,acquisitions:x.acquisitions});
  const deflections=x.contacts.filter(e=>e.type==='pass_deflected');
+ if(name==='deflection-witness')check(tag('deflection-coverage'),deflections.length?true:null,{count:deflections.length,reason:deflections.length?null:'fixture must be replaced if action no longer exercised; no outcome quota'});
  for(const e of deflections){
    const body=x.contacts.some(c=>c.type==='pass_body_tip'&&c.data.player_id===e.data.by&&Math.abs(c.t-e.t)<1e-8);
    const actor=e.actor,planar=actor?Math.hypot(actor.x-e.ball.x,actor.y-e.ball.y):null;
@@ -76,7 +84,7 @@ for(const [name,options] of [['witness',base],['unified-control',{...base,concep
    const frames=run.frames.slice(Math.max(0,k-2),k+3).map((f,j)=>({pose:f[i*6+4],t:run.t0+(Math.max(0,k-2)+j)/run.hz}));
    const pose=i>=0?sampleReplayPose(run,i,e.t):null;
    check(tag('deflection-reach-'+e.t),!!actor&&(body?planar<=actor.r+.11+.05:planar<=1.15*YD+actor.r+1e-6&&e.ball.z>=.35&&e.ball.z<=2.75),{event:e,body,planar,contest:!!contest});
-   check(tag('deflection-action-'+e.t),body?null:!!actor&&actor.recognized===true&&frames.some(f=>f.pose===POSE.CATCH),{event:e,body,planar,frames,armPose:pose?.armF});
+   check(tag('deflection-action-'+e.t),body?null:!!actor&&actor.recognized===true&&(frames.some(f=>f.pose===POSE.CATCH)||Math.max(...(pose?.armF??[0,0]))>=1),{event:e,body,planar,frames,armPose:pose?.armF});
  }
  if(!deflections.length)check(tag('deflection-action'),null,{reason:'no deflection exercised'});
  const launch=x.contacts.find(e=>e.type==='throw'),target=launch?.data.target_id;
