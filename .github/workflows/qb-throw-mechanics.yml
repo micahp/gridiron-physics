@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/qb-throw-mechanics.mjs
+      - run: node --test test/qb-throw-mechanics.mjs test/qb-replay-animation.mjs
       - run: node scripts/qb-throw-mechanics.mjs audit-output/qb-throw-smoke
         if: always()
       - uses: actions/upload-artifact@v4
