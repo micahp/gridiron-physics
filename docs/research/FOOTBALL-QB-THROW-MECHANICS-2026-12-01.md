@@ -1,0 +1,37 @@
+# QB throw mechanics — isolated research specification
+
+**Quarantine:** based on the archived Action Lab at 8e5e02b8, not the approved ordinary engine 2e8b5a5c. No registry admission, live policy change, repin or full-game qualification. See [scoring regression protocol](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md) and [Action Lab baseline](FOOTBALL-ACTION-LAB-2026-11-28.md).
+
+## Design
+
+![Trajectory families](../diagrams/qb-throw-trajectories.svg)
+
+![Throw mechanics](../diagrams/qb-throw-mechanics.svg)
+
+![Capability matrix](../diagrams/qb-throw-capability-matrix.svg)
+
+![Execution architecture](../diagrams/qb-throw-execution.svg)
+
+Three flight families are continuous launch-angle ranges, not preset curves. Five proposed mechanic labels are planted, on-run, back-foot, across-body and off-platform. Start with the first three only; the latter two can overlap with body motion and need evidence before distinct mechanisms are added.
+
+Existing decision archetypes: Reactive, Progression, Coverage-aware, Anticipatory, Elite field general. These are **decision profiles**, not arm strength tiers; never gate physical throws by decision label. THP governs attainable release speed, THA placement variability, AWR perception/decision timing, AGI and ACC locomotion. No verified TOR/TUP input in current rating schema; do not invent replacements. THA is held out of this first controlled test: endpoint error is numerical, not QB accuracy. Named ratings and decision-profile execution remain later work. The exact prior experimental THP 30 and 95 witnesses were 17.50 and 23.73 m/s respectively; interpolate for diagnostic sweeps, not a calibrated NFL speed mapping. Do not confuse those two rating probes with the five decision archetypes.
+
+## First experiment
+
+The existing shared World, QB hand action, possession transfer and ball solver run each requested isolated throw; no receiver/defender, no forced catch, no pass-selection logic. Requested distance is from initial root to fixed target, so actual release-to-target distance is also reported. Planted root is stationary; lateral and retreating root have 2 m/s commanded movement. Existing hand path is unchanged. Back-foot is a retreat proxy, not measured foot placement. Candidate retention factors (1.0, 0.90, 0.80) are explicitly authored hypotheses, **not** calibrated mechanics; control retains 1.0 in every posture. Both use the same solver and hand path. The cap applies to launch velocity relative to QB body translation. Bullet [-10,15), touch [15,32), lob [32,65) degrees are authored test bands. Infeasible requests are recorded as capability limits, not failed catches. Candidate uses the same power endpoints as the control; neither is a production configuration.
+
+Start with a single matched pair, then expand only if useful. Run:
+```sh
+node scripts/qb-throw-mechanics.mjs audit-output/qb-throw-smoke
+node scripts/qb-throw-mechanics.mjs audit-output/qb-throw-matrix --matrix
+node scripts/qb-throw-mechanics.mjs audit-output/qb-throw-custom --matrix --powers=30,70,95
+```
+Default smoke: planted / bullet / 15 yd / THP 95, two arms. Matrix: 3 mechanics × 3 trajectories × 4 distances × 2 existing power probes × 2 arms = 144 cases. An optional third numeric THP is a diagnostic point, not a new QB tier. Preserve every trace, hash, failure and no-release witness. Inspect actual movement, release time, launch vector, angle, apex, endpoint error and capability. Visualize via `npm run serve` → [QB Throw Lab](../../qb-throw-lab.html); also linked from Action Lab. Both execute the same fixture. The schematic 3D body and recorded hand/ball traces are not anatomical animation.
+
+Numerical gates: deterministic repeated traces; finite states; controlled release and possession; relative speed cap; angle band; numerical endpoint <=0.6 m; infeasible requested throw must not release. No desired completion rate or forced result. Stop if a simple existing control suffices or the candidate worsens mechanics; do not tune against scores. Visual acceptance, tracking classification, empirical power/retention calibration, named profiles and live integration are not certified.
+
+## Tracking reference (next, not a prerequisite for the first script)
+
+Reuse existing 2022/2023 inventory and holdouts, release-event aligned. Planar speed, velocity direction relative to target, heading, release distance, flight time, pressure context and acceleration may distinguish stationary, lateral and retreating throws. Body orientation is a proxy; 10 Hz tracking does not resolve feet, arm slot or vertical ball apex. Leave uncertain cases unknown. Horizontal flight speed cannot uniquely identify vertical trajectory. No computer vision or exact trajectory reconstruction prerequisite.
+
+Prior art and evidence limits: [QB prior-art plan](FOOTBALL-QB-PRIOR-ART-2026-11-29.md), [Fleisig et al.](https://doi.org/10.1123/jab.12.2.207), [overhead football throw phases](https://pubmed.ncbi.nlm.nih.gov/12435650/), [BDB schema](https://github.com/nfl-football-ops/Big-Data-Bowl/blob/master/schema.md), [Madden 26 gameplay deep dive](https://www.ea.com/games/madden-nfl/madden-nfl-26/news/madden-26-gridiron-notes-gameplay-deep-dive). The existing plan identifies these references; no new numerical biomechanics extraction is claimed.
