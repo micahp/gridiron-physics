@@ -34,3 +34,7 @@ The second command fetches only the four named source files and verifies their e
 ## Next acceptance gate
 
 Inspect the original full sessions and candidate windows to label preparation, plant, arm cocking, acceleration, possible release and recovery. Actual ball release is unobserved in these BVH files; mark uncertain frame labels as estimates, not truth. Confirm whether a candidate is a planted football throw before retargeting. The eventual comparison must use the existing QB Throw Lab/Renderer and identical physical trace, bounded IK, release-event alignment, limb length and foot sliding measurements, and actual visual review. No engine, renderer, ratings, animation ownership or production configuration is changed by this data-only library.
+
+## Subject 143, trial 22 addition (2026-12-02)
+
+CMU's [trial index](https://mocap.cs.cmu.edu/search.php?subjectnumber=143) identifies **Catch And Throw Football**, captured at 120 Hz. Added 1,091 original samples (excluding calibration T-pose) to the source inventory, with three 169-sample candidate windows centered on left wrist speed peaks at source rows 381, 603 and 870. Full source remains recoverable by the pinned importer. All three clips preserve native 120 Hz timing. Five source recordings, 9,069 measured samples, 15 candidate windows; the original four recordings still use 60 Hz. No new clip is labeled a verified throw, release or planted action. The previous inventory above describes the initial four-source slice.

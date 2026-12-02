@@ -89,6 +89,24 @@
       "observation": "moving transition with raised arm; ambiguous",
       "action_class": "provisional",
       "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0381",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0603",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0870",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
     }
   ],
   "source_phase_review": {
