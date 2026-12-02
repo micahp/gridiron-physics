@@ -8,3 +8,18 @@ Owner accepted the original CMU motion direction and requested live integration,
 - `web/autonomous.js` loads the clip before starting a pass replay, default-on in the existing viewer. Load failure is visible and falls back. Shared renderer does not change historical replays. The lab is not ported wholesale because it depends on quarantined research runtime code.
 
 Acceptance: actual ordinary 22-player pass trace through shared Renderer.draw, immutable trace, unchanged root/ball, bounded correction, deterministic seeking, no CMU outside recorded window or on run/no-throw/missing ownership, moving legs match deterministic locomotion, stationary branch tested with explicitly synthetic playback contract. Actual browser screenshots and native CI are separate from headless math evidence. No engine pin or main merge authorized by this branch alone.
+
+## Executed integration evidence
+
+Execution revision `c007efd68c7a4fd584df0da7b304399c200ced80`. Actual ordinary main engine and repository Three.js/Renderer.draw were executed in V8 with an ESM live-binding loader and Node API adapters. Four new live replay test bodies passed. Three existing library-test bodies passed with the GitHub-returned blob SHA for each retrieved asset in place of native crypto; all 15 assets match pinned hashes and frame metadata. Native Node runner, network source-cache rebuild and WebGL browser gate not executed in this environment.
+
+| Actual engine fixture | Replay samples | Active CMU draws (includes explicit repeated anchors) | Mean held proxy gap | Release proxy gap | Max correction | Timing rate |
+|---|---:|---:|---:|---:|---:|---:|
+| slant-flat-1, forward | 162 | 43 | 55.82 cm | 64.35 cm | 12 cm | 1.0× |
+| slant-flat-demo-1, reverse | 223 | 43 | 55.82 cm | 64.35 cm | 12 cm | 1.0× |
+
+Both throws are moving-QB cases. Actual root, heading and ball samples remained identical, complete immutable records were unchanged and repeat engine runs reproduced them. Limb lengths stayed within floating-point precision, locomotion joint transforms matched the deterministic control, and no post-release IK was applied. Seeking repeated the same pose. Run, no throw, throwaway, missing ownership and missing asset controls were rejected or fell back to base. The full-body stationary path passed on an explicitly synthetic presentation contract only; it is not a stationary live-engine witness.
+
+**Open visual/contact issue:** the ordinary main runtime lacks the isolated lab's physical QB hand preparation and exact launch-point event witness. Its last held packed sample is far from the CMU hand; 64.35 cm is a proxy gap, not a verified physical launch discrepancy or directly comparable to the lab's 12.86 cm. Do not claim visual acceptance. The original candidate is unchanged with the exception of the adapter option to retain locomotion on moving throws; the 26 cm revised IK experiment is excluded. Do not conceal this gap by moving the ball or revising the approved candidate.
+
+**Broader regression gates:** executing the untouched `test/autonomous-pass.mjs` in the V8 harness stopped at line 185, `forcedFumble.fumble.recovery_team` (null fumble). This test and all engine files are identical to main; the native failure has not been independently established. The untouched `test/autonomous-run.mjs` needs the native filesystem/fixture interface and was not completed. The native CI workflow and browser capture script are committed, but no Actions run was visible. Seven focused test bodies pass; no blanket green-suite or merge-readiness claim. Keep main and its physics pin unchanged pending native test and visual review.
