@@ -1,0 +1,25 @@
+name: QB throw mechanics smoke
+on:
+  push:
+    branches: [research/qb-throw-mechanics-2026-12-01]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused-headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/qb-throw-mechanics.mjs
+      - run: node scripts/qb-throw-mechanics.mjs audit-output/qb-throw-smoke
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-throw-smoke
+          path: audit-output/qb-throw-smoke
+          if-no-files-found: warn
