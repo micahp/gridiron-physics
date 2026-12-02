@@ -1,0 +1,16 @@
+/* Throw lab reuses the bounded research-lab shell and dark application theme. */
+.throw-lab{grid-template-rows:auto 66px 38px minmax(0,1fr)}
+.throw-lab #status{margin:0;height:38px;overflow:auto;font-size:12px}
+.throw-lab .stage-head{height:36px}
+.throw-lab .stage{grid-template-rows:36px minmax(0,1fr) 24px 44px}
+.throw-lab #metrics{display:block;margin:0}
+.throw-lab table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.throw-lab td,.throw-lab th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+.throw-lab td:not(:first-child),.throw-lab th:not(:first-child){text-align:right}
+.throw-lab .blue{color:#68aaff}.throw-lab .orange{color:#ffb64d}
+.throw-lab #clock{color:var(--accent);white-space:nowrap}
+.throw-lab #sample{height:200px;max-height:200px}
+.throw-lab .transport{overflow-x:auto}
+.throw-lab .transport input{min-width:65px}
+@media(max-width:760px){.throw-lab{grid-template-rows:48px 66px 32px minmax(0,1fr)}.throw-lab #status{height:32px}.throw-lab .stage{grid-template-rows:28px minmax(0,1fr) 20px 38px}.throw-lab .stage-head{height:28px}}
+@media(max-width:1000px) and (max-height:520px) and (orientation:landscape){.throw-lab{grid-template-rows:0 60px 24px minmax(0,1fr)}.throw-lab #status{height:24px}}
