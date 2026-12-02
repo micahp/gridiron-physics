@@ -1,5 +1,6 @@
 // Shared physical trace -> Autonomous Playbook Renderer record adapter.
 import {YD} from '../engine/constants.js';
+import {qbAnimationTrack} from './qb-replay-animation.js';
 export function packLabReplay(trace){
  const roster=trace.roster;
  if(!roster?.length||!trace.frames?.length||!Number.isFinite(trace.hz)||trace.hz<=0)throw Error('Invalid lab trace');
@@ -18,7 +19,7 @@ export function packLabReplay(trace){
  // Renderer clamps just before last frame; duplicate final sample so the last
  // physical sample is reachable, with stable pose phase history for all frames.
  frames.push([...frames.at(-1)]);
- return {roster,frames,hz:trace.hz,t0:0};
+ return {roster,frames,hz:trace.hz,t0:0,qbAnimation:qbAnimationTrack(trace)};
 }
 export function labGame(roster=[]){
  return {home:'O',away:'D',teams:{
