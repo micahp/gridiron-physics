@@ -3,6 +3,9 @@
 // (0..53.33), Y is up. Player bodies are built in metres and scaled.
 import * as THREE from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import {sampleReplayPose,applyReplayPose} from './replay-pose.js';
+import {applyCmuMotion} from './qb-cmu-motion.js';
+import {buildLiveQbTrack,sampleLiveQb} from './qb-live-replay.js';
 
 const YD = 0.9144;
 const W = 160 / 3;
@@ -99,7 +102,7 @@ function jerseyTexture(num, base, ink, trim) {
 }
 
 // ------------------------------------------------------------- players
-function buildPlayer(info, kit) {
+export function buildPlayer(info, kit) {
   const root = new THREE.Group(); // positioned & yawed on the field
   const body = new THREE.Group(); // tipped over when down
   root.add(body);
@@ -131,7 +134,7 @@ function buildPlayer(info, kit) {
     knee.add(shin, foot);
     hip.add(thigh, knee);
     body.add(hip);
-    legs.push({ hip, knee });
+    legs.push({ hip, knee, foot });
   }
   const torso = new THREE.Group();
   torso.position.y = 0.95;
@@ -148,7 +151,9 @@ function buildPlayer(info, kit) {
   mask.rotation.set(0, Math.PI / 2, Math.PI / 2);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.04), mat(kit.trim));
   stripe.position.set(0.0, 0.905, 0);
-  torso.add(chest, pads, head, mask, stripe);
+  const headPivot=new THREE.Group();headPivot.position.copy(head.position);
+  for(const part of [head,mask,stripe]){part.position.sub(headPivot.position);headPivot.add(part);}
+  torso.add(chest,pads,headPivot);
   const arms = [];
   for (const side of [1, -1]) {
     const sh = new THREE.Group();
@@ -159,10 +164,11 @@ function buildPlayer(info, kit) {
     el.position.y = -0.32;
     const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.3, 7), skin);
     fore.position.y = -0.15;
-    el.add(fore);
+    const hand=new THREE.Group();hand.position.y=-0.30;
+    el.add(fore,hand);
     sh.add(up, el);
     torso.add(sh);
-    arms.push({ sh, el });
+    arms.push({ sh, el, hand });
   }
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   // selection ring
@@ -171,7 +177,7 @@ function buildPlayer(info, kit) {
   ring.position.y = 0.03;
   ring.visible = false;
   root.add(ring);
-  root.userData = { legs, arms, torso, body, ring, phase: Math.random() * 6, lie: 0, id: info.id };
+  root.userData = { legs, arms, torso, body, headPivot, ring, phase: Math.random() * 6, lie: 0, id: info.id };
   return root;
 }
 
@@ -441,6 +447,8 @@ export class Renderer {
     for (const c of this.paths.children) c.geometry.dispose();
     this.paths.clear();
     const n = rec.roster.length;
+    const qbTrack=this.qbCmuClip&&this.qbCmuEnabled!==false?buildLiveQbTrack(rec):null;
+    this.qbAnimationDiagnostics=null;
     for (let i = 0; i < n; i++) {
       const pts = [];
       for (let k = 0; k <= upto; k += 2) {
@@ -473,7 +481,25 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
-      animate(o, f0[b + 4], L(b + 3), dt, f0[b + 5] > 0.5);
+      if(qbTrack?.index===i){
+        // Deterministic base only for the admitted quarterback. Other players
+        // and non-throw records retain the ordinary renderer untouched.
+        applyReplayPose(o,sampleReplayPose(rec,i,t));
+        const sample=sampleLiveQb(rec,qbTrack,this.qbCmuClip,t);
+        if(sample){
+          const d=applyCmuMotion(o,sample.pose,sample.anchor,{upperBodyOnly:sample.upperBodyOnly});
+          if(d)this.qbAnimationDiagnostics={...d,player_id:qbTrack.id,upper_body_only:sample.upperBodyOnly,release_witness:qbTrack.releaseWitness};
+        }
+        o.userData.cmuBase=true;
+      }else{
+        // Clear axes used only by CMU when switching off an admitted replay.
+        if(o.userData.cmuBase){
+          applyReplayPose(o,sampleReplayPose(rec,i,t));
+          o.userData.lie=Math.max(0,-o.userData.body.rotation.z);
+          o.userData.cmuBase=false;
+        }
+        animate(o, f0[b + 4], L(b + 3), dt, f0[b + 5] > 0.5);
+      }
     }
     const B = n * 6;
     const bx = L(B), by = L(B + 1), bz = L(B + 2) / YD;

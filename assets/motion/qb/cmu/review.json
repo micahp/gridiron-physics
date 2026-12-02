@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "selected": "cmu_33_01_f1953",
+  "status": "experimental_throw_like_motion_only",
+  "source_direction_from_partner_at_anchor": [
+    4.3624,
+    0,
+    -71.1816
+  ],
+  "source_direction_note": "At source row 1953, subject 34 pelvis minus subject 33 pelvis (horizontal). Both paired trials were retrieved; ball is not tracked.",
+  "reviewed_frames_per_window": [
+    0,
+    14,
+    28,
+    42,
+    56,
+    70,
+    84
+  ],
+  "clip_reviews": [
+    {
+      "id": "cmu_33_01_f0556",
+      "observation": "throw-like forward arm sweep, mostly stationary feet",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_33_01_f1225",
+      "observation": "throw-like forward arm sweep, small stance adjustment",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_33_01_f1953",
+      "observation": "throw-like forward arm sweep, weight shift and recovery; selected",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_33_02_f0128",
+      "observation": "upward reaching and stepping; catch-like",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_33_02_f0162",
+      "observation": "raised-arm reaching and jumping; catch-like; overlaps previous",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_33_02_f1003",
+      "observation": "moving raised-arm reception/recovery-like",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_01_f0671",
+      "observation": "forward/upward one-arm sweep; incomplete recovery",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_01_f1264",
+      "observation": "two-arm reach followed by different motion; ambiguous",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_01_f2103",
+      "observation": "one-arm forward/upward sweep; uncertain throw versus reach",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_02_f0311",
+      "observation": "overhead reaching and jumping; catch-like",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_02_f0948",
+      "observation": "upward reaching and step; catch-like",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_34_02_f1226",
+      "observation": "moving transition with raised arm; ambiguous",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0381",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0603",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    },
+    {
+      "id": "cmu_143_22_f0870",
+      "observation": "Left-wrist relative-pelvis speed peak; unclassified candidate, no release witness",
+      "action_class": "provisional",
+      "ball_release_observed": false
+    }
+  ],
+  "source_phase_review": {
+    "preparation": [
+      1911,
+      1938
+    ],
+    "windup_transition": [
+      1939,
+      1946
+    ],
+    "forward_acceleration": [
+      1947,
+      1959
+    ],
+    "release_proxy": 1953,
+    "extended_reach": [
+      1960,
+      1967
+    ],
+    "recovery": [
+      1968,
+      1995
+    ],
+    "support_window": [
+      1946,
+      1960
+    ],
+    "support_note": "Both ankle positions move little across this interval (about 0.24 and 0.18 unscaled source units). Plant onset and ground contact are unobserved; not a measured foot-plant event.",
+    "release_note": "1953 is central right-hand relative-pelvis speed maximum within this clip. Not observed ball release; no ball channel. Full overhand cocking and NFL-grade technique not demonstrated."
+  },
+  "admission": "Only isolated planted feasible QB Throw Lab comparison; no runtime eligibility, no production, no moving/back-foot classification."
+}

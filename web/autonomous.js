@@ -1,6 +1,7 @@
 import { createInsideZoneRoster, roleKeysForFront, simulateInsideZone } from '../engine/autonomous-run.js';
 import { createPassRoster, simulatePassPlay } from '../engine/autonomous/passing.js';
 import { Renderer } from './render.js';
+import {loadCmuClip} from './qb-cmu-motion.js';
 
 const $ = (selector) => document.querySelector(selector);
 const el = {
@@ -55,6 +56,8 @@ const game = {
 };
 const renderer = new Renderer(el.canvas, game, { displayFont: '"Saira Condensed", "Arial Narrow", sans-serif' });
 renderer.resize();
+// Default-on only in the autonomous viewer; a missing asset falls back visibly.
+const cmuReady=loadCmuClip().then(clip=>{renderer.qbCmuClip=clip;el.canvas.dataset.qbMotionAsset='ready';}).catch(error=>{el.canvas.dataset.qbMotionAsset='unavailable';console.warn('QB CMU animation unavailable',error);});
 new ResizeObserver(() => renderer.resize()).observe(el.canvas);
 
 let simulation = null;
@@ -368,6 +371,8 @@ function draw(dt) {
   const endT = playEndTime(simulation);
   state.t = Math.max(0, Math.min(endT, state.t));
   renderer.draw(simulation, state.t, dt);
+  const qbMotion=renderer.qbAnimationDiagnostics;
+  el.canvas.dataset.qbMotion=qbMotion?(qbMotion.upper_body_only?'cmu-upper-body':'cmu-full-body'):'base';
   renderer.updateCamera(dt, { dir: simulation.direction });
   renderer.render();
   if (state.t >= endT - 1e-6 && !state.resultShown) showResult();
@@ -397,8 +402,9 @@ requestAnimationFrame(animate);
 el.snap.addEventListener('click', () => {
   el.snap.disabled = true;
   el.label.textContent = 'Snap · all 22 players are reading the live play.';
-  requestAnimationFrame(() => {
-    try { createPlay(); }
+  requestAnimationFrame(async () => {
+    try { if(isPass())await cmuReady;createPlay();
+      if(isPass()&&el.canvas.dataset.qbMotionAsset==='unavailable')el.label.textContent+=' · CMU unavailable (base animation)'; }
     catch (error) {
       console.error(error);
       el.result.textContent = 'Simulation failed';

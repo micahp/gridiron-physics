@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "execution_commit": "f8ef09cc29202f0485034b0ce18aa9cb9db9a02f",
+  "execution_environment": "Connected GitHub files executed in V8 with minimal ESM loader and Node assert/test/fs/URL/crypto adapters; Three r160 and actual World and Renderer.draw unchanged; no WebGL or native Node runner",
+  "source_library_tests": {
+    "passed": 3,
+    "failed": 0,
+    "committed_clip_git_sha1_verified": 12,
+    "sha1_adapter_self_test": "abc standard vector"
+  },
+  "cmu_retarget_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "existing_throw_mechanics_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "existing_qb_animation_tests": {
+    "passed": 3,
+    "failed": 0,
+    "sha256_adapter_self_test": "abc standard vector",
+    "cases": [
+      "planted bullet",
+      "planted touch",
+      "planted lob",
+      "on_run touch",
+      "back_foot touch"
+    ]
+  },
+  "matched_planted_bullet": {
+    "seed": 10000,
+    "distance_yards": 15,
+    "thp": 95,
+    "hz": 120,
+    "arm": "candidate",
+    "trace_sha256": "63ed96633ec61e0ec9478796018d13c35b0c5669402ebb3a91682ef871b35e1f",
+    "trace_frames": 114,
+    "held_and_release_samples": 39,
+    "release_index": 38,
+    "release_s": 0.3166666666666668,
+    "source_proxy_frame": 1953,
+    "pre_release_rate": 2.2105263157894735,
+    "modes": [
+      "original",
+      "coordinated",
+      "cmu"
+    ],
+    "mean_hand_gap_m": [
+      0.5708423540004429,
+      0.0029713461061244024,
+      0.19316948920312182
+    ],
+    "release_gap_m": [
+      0.8852701743334954,
+      2.0303758674344863e-16,
+      0.12859519294032476
+    ],
+    "max_cmu_correction_m": 0.12000000000000738,
+    "max_segment_length_difference_yards": 4.718447854656915e-15,
+    "max_floor_error_m": 1.268984917146554e-16,
+    "cmu_clamped_or_rejected_samples": 2,
+    "cmu_pose_frames": 114,
+    "pre_release_shoe_path_m": [
+      0.2529044103982521,
+      0.26670920854240526
+    ],
+    "physics_trace_unchanged": true,
+    "repeat_engine_trace_equal": true,
+    "pose_seek_deterministic": true,
+    "post_release_ik": false
+  },
+  "visual": {
+    "source_contact_sheet_inspected": true,
+    "source_windows_reviewed": 12,
+    "frames_per_window": 7,
+    "actual_webgl_screenshots": false,
+    "browser_gate": "implemented, not executed",
+    "ci_run_visible": false,
+    "acceptance": "not accepted; release gap, shoe travel, compressed windup and QB fidelity unresolved"
+  }
+}
