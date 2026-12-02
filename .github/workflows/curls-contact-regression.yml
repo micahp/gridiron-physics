@@ -1,0 +1,15 @@
+name: Curls contact regression
+on:
+  push:
+    branches: [research/curls-contact-replay-regression-2026-12-02]
+  workflow_dispatch:
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test/curls-contact-replay-regression.mjs
