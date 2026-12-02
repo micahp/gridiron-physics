@@ -8,6 +8,7 @@ const YD = 0.9144;
 const W = 160 / 3;
 import { sampleReplayPose, applyReplayPose } from './replay-pose.js';
 import { sampleQbAnimation, applyQbAnimation } from './qb-replay-animation.js';
+import {sampleCmuMotion,applyCmuMotion} from './qb-cmu-motion.js';
 
 // --------------------------------------------------------------- field
 function fieldTexture(teams, home, away, displayFont) {
@@ -132,7 +133,7 @@ export function buildPlayer(info, kit) {
     knee.add(shin, foot);
     hip.add(thigh, knee);
     body.add(hip);
-    legs.push({ hip, knee });
+    legs.push({ hip, knee, foot });
   }
   const torso = new THREE.Group();
   torso.position.y = 0.95;
@@ -149,7 +150,9 @@ export function buildPlayer(info, kit) {
   mask.rotation.set(0, Math.PI / 2, Math.PI / 2);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.04), mat(kit.trim));
   stripe.position.set(0.0, 0.905, 0);
-  torso.add(chest, pads, head, mask, stripe);
+  const headPivot=new THREE.Group();headPivot.position.copy(head.position);
+  for(const part of [head,mask,stripe]){part.position.sub(headPivot.position);headPivot.add(part);}
+  torso.add(chest,pads,headPivot);
   const arms = [];
   for (const side of [1, -1]) {
     const sh = new THREE.Group();
@@ -173,7 +176,7 @@ export function buildPlayer(info, kit) {
   ring.position.y = 0.03;
   ring.visible = false;
   root.add(ring);
-  root.userData = { legs, arms, torso, body, ring, id: info.id };
+  root.userData = { legs, arms, torso, body, headPivot, ring, id: info.id };
   return root;
 }
 
@@ -422,10 +425,17 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
-      const coordinated=this.qbAnimationEnabled!==false&&rec.qbAnimation?.id===rec.roster[i].id&&f0[b+4]!==3;
-      const recover=coordinated&&rec.qbAnimation.releaseIndex>=0&&k0>=rec.qbAnimation.releaseIndex;
+      const action=rec.qbAnimation?.id===rec.roster[i].id&&f0[b+4]!==3;
+      const cmu=this.qbAnimationMode==='cmu'&&this.qbCmuClip&&rec.qbCmuEligible&&action;
+      const coordinated=this.qbAnimationMode!=='cmu'&&this.qbAnimationEnabled!==false&&action;
+      const recover=(coordinated||cmu)&&rec.qbAnimation.releaseIndex>=0&&k0>=rec.qbAnimation.releaseIndex;
       applyReplayPose(o, sampleReplayPose(rec,i,t,{recover}));
-      if(coordinated)this.qbAnimationDiagnostics=applyQbAnimation(o,sampleQbAnimation(rec,rec.roster[i].id,k0,a));
+      if(cmu){
+        const release=rec.qbAnimation.releaseIndex;
+        const pose=sampleCmuMotion(this.qbCmuClip,fi/rec.hz,release/rec.hz);
+        const anchor=fi<=release+1e-8?sampleQbAnimation(rec,rec.roster[i].id,k0,a):null;
+        this.qbAnimationDiagnostics=applyCmuMotion(o,pose,anchor);
+      }else if(coordinated)this.qbAnimationDiagnostics=applyQbAnimation(o,sampleQbAnimation(rec,rec.roster[i].id,k0,a));
     }
     const B = n * 6;
     const bx = L(B), by = L(B + 1), bz = L(B + 2) / YD;

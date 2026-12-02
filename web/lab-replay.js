@@ -19,7 +19,8 @@ export function packLabReplay(trace){
  // Renderer clamps just before last frame; duplicate final sample so the last
  // physical sample is reachable, with stable pose phase history for all frames.
  frames.push([...frames.at(-1)]);
- return {roster,frames,hz:trace.hz,t0:0,qbAnimation:qbAnimationTrack(trace)};
+ const qbAnimation=qbAnimationTrack(trace);
+ return {roster,frames,hz:trace.hz,t0:0,qbAnimation,qbCmuEligible:trace.throwProbe?.mechanic==='planted'&&trace.probeResult?.feasible===true&&qbAnimation?.releaseIndex>0};
 }
 export function labGame(roster=[]){
  return {home:'O',away:'D',teams:{

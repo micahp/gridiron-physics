@@ -3,6 +3,8 @@ import * as THREE from './vendor/three.module.js';
 import {Renderer} from './render.js';
 import {packLabReplay,labGame} from './lab-replay.js';
 import {YD} from '../engine/constants.js';
+import {loadCmuClip} from './qb-cmu-motion.js';
+let cmuClip=null,cmuLoading=false,cmuError='';
 const $=id=>document.getElementById(id);
 const colors=[0x68aaff,0xffb64d],css=['#68aaff','#ffb64d'];
 const canvas=$('three'),flat=$('flat'),ctx=flat.getContext('2d');
@@ -55,9 +57,11 @@ function resize(){renderer?.resize();}
 function frame(tr){return tr.frames[Math.min(index,tr.frames.length-1)];}
 function draw3d(){
  if(!renderer||!traces.length||!group||activeArm===-1||traceKey!==JSON.stringify(configuration()))return;selectArm();const tr=traces[activeArm],rec=records[activeArm];
- renderer.qbAnimationEnabled=$('animation').value==='coordinated';
+ const mode=$('animation').value;
+ renderer.qbAnimationMode=mode;renderer.qbAnimationEnabled=mode==='coordinated';renderer.qbCmuClip=cmuClip;
  renderer.draw(rec,Math.min(index,tr.frames.length-1)/rec.hz,0);
- const d=renderer.qbAnimationDiagnostics;$('animation-detail').textContent=d?d.phase+' · '+d.before_m.toFixed(3)+' → '+d.after_m.toFixed(3)+' m'+(d.clamped?' · reach limited':''):renderer.qbAnimationEnabled?'No active recorded anchor':'Original pose (same trace)';
+ const d=renderer.qbAnimationDiagnostics;
+ $('animation-detail').textContent=mode==='cmu'?(cmuError?'CMU unavailable: '+cmuError+' (original pose)':!cmuClip?'Loading CMU (original pose)':!rec.qbCmuEligible?'CMU unsupported for this trace (original pose)':d?.mode==='cmu'?'CMU experimental · source frame '+d.source_frame.toFixed(1)+' · timing '+d.pre_release_rate.toFixed(2)+'×'+(d.before_m==null?' · recorded recovery':' · '+d.before_m.toFixed(3)+' → '+d.after_m.toFixed(3)+' m')+(d.clamped?' · correction limited':''):'CMU recovery complete (base pose)'):d?d.phase+' · '+d.before_m.toFixed(3)+' → '+d.after_m.toFixed(3)+' m'+(d.clamped?' · reach limited':''):renderer.qbAnimationEnabled?'No active recorded anchor':'Original pose (same trace)';
  const f=frame(tr),qb=tr.roster.find(p=>p.slot==='QB'),root=renderer.players.get(qb.id),hand=worldHand(f);
  // Measure the actual articulated arm endpoint after the real pose sampler.
  // +body-y is the recorded throwing-side anchor; this is a mesh endpoint
@@ -96,7 +100,13 @@ function sample(){if(!traces.length)return;$('clock').value=(index/120).toFixed(
 function displayMode(){const three=['3d','close'].includes($('view').value);if(!three){$('hand-gap').textContent='— (3D view only)';$('animation-detail').textContent='—';}canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1||$('view').value==='3d')reset3d();if($('view').value==='close'){const p=point(frame(traces[activeArm]).qb.p);renderer.controls.target.set(p.x,p.y+1.1,p.z);renderer.camera.position.set(p.x+2,p.y+2.2,p.z+3.8);renderer.controls.update();}resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
 $('view').onchange=displayMode;
 $('arm').onchange=()=>{if(!canvas.hidden)draw3d();};
-$('animation').onchange=()=>{if(!canvas.hidden)draw3d();};
+$('animation').onchange=async()=>{
+ if($('animation').value==='cmu'&&!cmuClip&&!cmuLoading){
+  cmuLoading=true;cmuError='';if(!canvas.hidden)draw3d();
+  try{cmuClip=await loadCmuClip();}catch(e){cmuError=e.message;}finally{cmuLoading=false;}
+ }
+ if(!canvas.hidden)draw3d();
+};
 function runSelection(){
  clearTimeout(pendingRun);playing=false;$('run').disabled=true;$('status').textContent='Executing selected configuration…';$('executed').textContent='Pending';canvas.dataset.executed='';
  pendingRun=setTimeout(()=>{try{
