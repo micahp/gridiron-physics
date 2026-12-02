@@ -31,6 +31,18 @@ Renderer.prototype.render=function(...args){
  }
  await page.goto(base+'/qb-throw-lab.html');
  await verify('#three',1,'throw-start');
+ const familyMetrics=[];
+ for(const family of ['bullet','touch','lob']){
+  await page.locator('#trajectory').selectOption(family);
+  await page.waitForFunction(f=>document.querySelector('#three').dataset.executed===f,family,{timeout:30000});
+  const row=await page.locator('#metrics tr').filter({hasText:'Launch angle'}).locator('td').nth(1).textContent();
+  const apex=await page.locator('#metrics tr').filter({hasText:'Actual apex'}).locator('td').nth(1).textContent();
+  familyMetrics.push([Number(row),Number(apex)]);
+  await page.screenshot({path:out+'/throw-'+family+'.png'});
+ }
+ assert.ok(familyMetrics.every(([angle,apex])=>Number.isFinite(angle)&&Number.isFinite(apex)));
+ for(let i=1;i<familyMetrics.length;i++){assert.ok(familyMetrics[i][0]>familyMetrics[i-1][0]);assert.ok(familyMetrics[i][1]>familyMetrics[i-1][1]);}
+ assert.match(await page.locator('#hand-gap').textContent(),/^\\d+\\.\\d+ m$/);
  await page.locator('#arm').selectOption('0');
  await page.locator('#scrub').evaluate(el=>{el.value=el.max;el.dispatchEvent(new Event('input',{bubbles:true}));});
  await verify('#three',1,'throw-end-control');
