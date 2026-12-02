@@ -63,7 +63,7 @@ function draw3d(){
  // +body-y is the recorded throwing-side anchor; this is a mesh endpoint
  // diagnostic, not anatomical grasp or permission to change ball physics.
  const elbow=root?.userData.arms?.[0]?.el;
- const valid=!!(hand&&elbow&&((f.ball.state==='held'&&f.ball.holder===qb.id)||d?.phase==='release'));
+ const valid=!!(hand&&elbow&&((f.ball.state==='held'&&f.ball.holder===qb.id)||index===rec.qbAnimation?.releaseIndex));
  handMarker.visible=visualMarker.visible=gapLine.visible=valid;
  if(valid){root.updateMatrixWorld(true);const actual=elbow.localToWorld(new THREE.Vector3(0,-.3,0)),expected=point(f.ball);
  handMarker.position.copy(expected);visualMarker.position.copy(actual);
@@ -93,7 +93,7 @@ function showMetrics(){
  const table=document.createElement('table'),head=table.insertRow();['Metric','Control','Candidate'].forEach(s=>{const c=document.createElement('th');c.textContent=s;head.append(c);});rows.forEach(([name,get])=>{const r=table.insertRow();[name,...traces.map(get)].forEach(v=>r.insertCell().textContent=v);});$('metrics').replaceChildren(table);
 }
 function sample(){if(!traces.length)return;$('clock').value=(index/120).toFixed(3)+' s';$('scrub').value=index;$('sample').textContent=JSON.stringify(traces.map((r,i)=>{const f=frame(r);return {arm:r.throwProbe.arm,t:f.t,phase:f.phase,qb:f.qb,hand_world:worldHand(f),ball:f.ball};}),null,2);}
-function displayMode(){const three=['3d','close'].includes($('view').value);if(!three){$('hand-gap').textContent='— (3D view only)';$('animation-detail').textContent='—';}canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1)reset3d();if($('view').value==='close'){const p=point(frame(traces[activeArm]).qb.p);renderer.controls.target.set(p.x,p.y+1.1,p.z);renderer.camera.position.set(p.x+2,p.y+2.2,p.z+3.8);renderer.controls.update();}resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
+function displayMode(){const three=['3d','close'].includes($('view').value);if(!three){$('hand-gap').textContent='— (3D view only)';$('animation-detail').textContent='—';}canvas.hidden=!three;flat.hidden=three;if(three&&traces.length)try{if(activeArm===-1||$('view').value==='3d')reset3d();if($('view').value==='close'){const p=point(frame(traces[activeArm]).qb.p);renderer.controls.target.set(p.x,p.y+1.1,p.z);renderer.camera.position.set(p.x+2,p.y+2.2,p.z+3.8);renderer.controls.update();}resize();}catch(e){$('status').textContent='3D unavailable: '+e.message+'; recorded side view retained.';$('view').value='side';canvas.hidden=true;flat.hidden=false;}if(!flat.hidden)drawFlat();}
 $('view').onchange=displayMode;
 $('arm').onchange=()=>{if(!canvas.hidden)draw3d();};
 $('animation').onchange=()=>{if(!canvas.hidden)draw3d();};
