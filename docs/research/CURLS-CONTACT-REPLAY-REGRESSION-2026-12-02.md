@@ -34,3 +34,23 @@ Fixed Curls seed 300025, THA 65/50 complete; THA 85/95 incomplete via D.NB defle
 ## Next repair
 
 Keep free-flight solver unchanged. Establish continuous catch acquisition and action-specific deflection presentation on actual contact events; separate incidental body tips from intentional swats. Fix replay result rewind independently. Re-execute the three-arm witness before widening. No new solver, forced outcomes, or promotion based on these tests.
+
+
+## Scoped repair — 2026-12-02
+
+Candidate source and expanded tests committed through `b1f15f11fd853376195e894b1d771f914bfb6e19`. Executed the same three-arm headless suite against the candidate contents before writing them to the branch. **33 passed, zero failed, eight diagnostic/unexercised checks.** Same 436 free-flight steps without discrepancy. Observer parity, reconciliation and disc penetration gates passed for all three arms.
+
+- `engine/world.js`: `beginCatchAcquisition` preserves the actual contact position at acquisition. The existing shared held anchor retracts the residual world-coordinate offset by at most 6 m/s of relative motion per tick until zero. Holder identity is guarded; loose/air transitions clear the offset. Velocity during retraction is measured from consecutive ball positions. This is an authored arcade carry transition, not a measured anatomical reach model.
+- `engine/autonomous/passing.js`: removes instantaneous `pCarrierReset`. Possession is still atomic; contact recognition, catch probability, RNG, release, free flight and deflection impulse law are unchanged. Deflection events include contact position, actor heading/position, incoming/outgoing velocities and contest versus accidental body tip.
+- `web/replay-pose.js`: deterministic event-local arm action for a contest deflection, peaking at the recorded impulse with authored 65 ms lead-in and 160 ms recovery. No action for incidental body tips; no policy influence. Synthetic presentation-only counterfactual event replacement verifies body-tip exclusion. Seeking order and outside-window parity passed.
+- `web/autonomous.js`: restores pending result when seeking before the terminal time and refreshes the decision panel on terminal state changes.
+
+| Arm | Acquisition discontinuity before → after | Retraction ticks (120 Hz) | Largest ball step during retraction | Before → after gain |
+|---|---:|---:|---:|---:|
+| Curls accuracy 75 | 1.205965 → 0 m | 25 | 0.096302 m | 18.78 → 18.78 yd |
+| Curls accuracy 85 | not exercised | — | — | incomplete → incomplete |
+| Slant-flat accuracy 75 | 1.282507 → 0 m | 26 | 0.087378 m | 19.71 → 19.573 yd |
+
+The unified control's post-catch result changes slightly (0.137 yd, whistle 4.675 → 4.683 s). This is a consequence of the changed physical ball path, not evidence of improved forecasting. The witnessed deflection impulse and timing are unchanged; sampled arm rotation at impact changes from (+0.09394,-0.09394) to (+0.09394,-2.24647) rad. Replay backward and forward tests pass.
+
+Remaining limitation: the broad catch/deflection envelope still permits contact beyond the primitive rendered arms' anatomical reach, and the new arm pose is only a proxy. Neither actual hand/ball intersection nor catch hand tracking through retraction has been certified. The held-ball transition speed and replay action duration are authored diagnostic parameters. No changes to reach, tactical policies, scoring targets, or production pin. Native Node/CI, browser/mesh geometry, interception/fumble during acquisition and boundary/goal-line cases have not been verified. No merge or deployment. Do not promote on this evidence alone. The next narrowly scoped physical investigation should measure real contact feasibility and hand-to-ball alignment, with a reachable and unreachable control; avoid adding animation complexity to conceal an invalid contact.
