@@ -422,7 +422,7 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
-      const coordinated=this.qbAnimationEnabled!==false&&rec.qbAnimation?.id===rec.roster[i].id;
+      const coordinated=this.qbAnimationEnabled!==false&&rec.qbAnimation?.id===rec.roster[i].id&&f0[b+4]!==3;
       const recover=coordinated&&rec.qbAnimation.releaseIndex>=0&&k0>=rec.qbAnimation.releaseIndex;
       applyReplayPose(o, sampleReplayPose(rec,i,t,{recover}));
       if(coordinated)this.qbAnimationDiagnostics=applyQbAnimation(o,sampleQbAnimation(rec,rec.roster[i].id,k0,a));
