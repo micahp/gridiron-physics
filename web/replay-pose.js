@@ -53,12 +53,12 @@ function phases(rec) {
   phaseCache.set(rec,cached);return cached;
 }
 const mix=(a,b,t)=>a+(b-a)*t;
-export function sampleReplayPose(rec,i,t) {
+export function sampleReplayPose(rec,i,t,{recover=false}={}) {
   const fi=Math.max(0,Math.min(rec.frames.length-1,(t-rec.t0)*rec.hz));
   const k=Math.floor(fi),next=Math.min(k+1,rec.frames.length-1),a=fi-k,b=i*6;
   const f=rec.frames[k],g=rec.frames[next],p=phases(rec);
   const speed=mix(f[b+3],g[b+3],a),phase=mix(p[k][i],p[next][i],a)+i*0.618;
-  const x=target(f[b+4],speed,phase,f[b+5]>0.5),y=target(g[b+4],speed,phase,g[b+5]>0.5);
+  const x=target(recover?POSE.RUN:f[b+4],speed,phase,!recover&&f[b+5]>0.5),y=target(recover?POSE.RUN:g[b+4],speed,phase,!recover&&g[b+5]>0.5);
   // Do not start rising while the recorded body is still set before the snap.
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;
   return Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
@@ -73,7 +73,7 @@ function shoeBottom(hip,knee) {
 export function applyReplayPose(root,p) {
   const {legs,arms,torso,body}=root.userData;
   legs.forEach((l,i)=>{l.hip.rotation.z=p.legA[i];l.knee.rotation.z=-p.kneeB[i];});
-  arms.forEach((a,i)=>{a.sh.rotation.z=p.armF[i];a.sh.rotation.x=(i?-1:1)*p.armOut;a.el.rotation.z=p.elbow;});
+  arms.forEach((a,i)=>{a.sh.rotation.set((i?-1:1)*p.armOut,0,p.armF[i]);a.el.rotation.set(0,0,p.elbow);});
   torso.rotation.z=-p.lean;torso.position.y=0.95-p.crouch;
   // Rotate the existing torso around the core center, not an offset that
   // advances both players' chests through one another in a block.
