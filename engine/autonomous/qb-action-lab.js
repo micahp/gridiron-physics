@@ -22,6 +22,10 @@ export function runActionLab(name,{hz=120,dir=1,side=1,seed=10000,throwProbe=nul
  let probeResult=null;
  const probeVelocity=throwProbe?.mechanic==='on_run'?{x:0,y:dir*side*2}:throwProbe?.mechanic==='back_foot'?{x:-dir*2,y:0}:{x:0,y:0};
  if(throwProbe)qb.v={...probeVelocity};
+ // The isolated prepared action begins AFTER snap reception, not in a
+ // pre-snap three-point stance. Reuse existing upright/retreat pose codes;
+ // these describe presentation state, not newly simulated footwork.
+ if(['prepared_throw','prepared_throwaway','moving_throw','pump_fake','contact_abort','contact_after_release'].includes(name))qb.pose=throwProbe?.mechanic==='back_foot'?POSE.BACKPEDAL:POSE.RUN;
  let rb,def,action,phase='start',done=false,abort=false,contactTime=null,launch=null,flightEnd=null,target=null,firstReady=null;
  const errors=[],frames=[];let peakSpeed=0,peakAccel=0,maxHandStep=0,maxBallStep=0,priorHand=null;
  const hold=p=>{for(const q of W.players)q.hasBall=q===p;Object.assign(W.ball,{holder:p,state:'held',hand:'chest'});syncHeldBall(W.ball);};
