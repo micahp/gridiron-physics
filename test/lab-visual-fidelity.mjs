@@ -31,6 +31,17 @@ Renderer.prototype.render=function(...args){
  }
  await page.goto(base+'/qb-throw-lab.html');
  await verify('#three',1,'throw-start');
+ await page.locator('#view').selectOption('close');
+ const physicalSample=await page.locator('#sample').textContent();
+ await page.locator('#animation').selectOption('original');
+ const originalGap=parseFloat(await page.locator('#hand-gap').textContent());
+ await page.screenshot({path:out+'/qb-original-hold.png'});
+ await page.locator('#animation').selectOption('coordinated');
+ const alignedGap=parseFloat(await page.locator('#hand-gap').textContent());
+ assert.ok(Number.isFinite(originalGap)&&Number.isFinite(alignedGap)&&alignedGap<originalGap);
+ assert.equal(await page.locator('#sample').textContent(),physicalSample);
+ await page.screenshot({path:out+'/qb-coordinated-hold.png'});
+ await page.locator('#view').selectOption('3d');
  const familyMetrics=[];
  for(const family of ['bullet','touch','lob']){
   await page.locator('#trajectory').selectOption(family);
