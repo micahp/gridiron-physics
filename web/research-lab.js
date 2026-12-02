@@ -9,7 +9,7 @@ let replay=null;
 let mode='action',trace=null,control=null,request=0,playing=false,time=0,last=0,worker=null,renderer=null,renderRecord=null,bounds=null,detailKey=null,auditIndex=new Map(),lastEventIndex=-1;
 const show=(id,v)=>ui[id].hidden=!v,fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
 function selectMode(next){
- mode=next;replay=null;request++;worker?.terminate();worker=null;trace=control=null;playing=false;time=0;ui.run.disabled=false;
+ mode=next;replay=null;renderRecord=null;if(renderer){renderer.setRoster([]);renderer.clearTrail();renderer.ball.visible=false;renderer.render();}request++;worker?.terminate();worker=null;trace=control=null;playing=false;time=0;ui.run.disabled=false;
  ui['action-tab'].setAttribute('aria-pressed',String(mode==='action'));ui['play-tab'].setAttribute('aria-pressed',String(mode==='play'));ui['progression-tab'].setAttribute('aria-pressed',String(mode==='progression'));
  ui.concept.replaceChildren(...(mode==='action'?CASES:mode==='progression'?progressionConcepts:playConcepts).map(c=>new Option(name(c),c)));
  ui.concept.value=mode==='action'?'prepared_throw':'slant_flat';
@@ -49,7 +49,7 @@ function load(data){
  ui.actor.replaceChildren(...trace.roster.map(p=>new Option(p.team+' '+p.slot,p.id)));ui.actor.value=trace.roster.find(p=>p.slot==='QB')?.id??trace.roster[0].id;
  ui.events.replaceChildren(...trace.events.filter(e=>!['decision','assignment_executed'].includes(e.type)).map(e=>{const b=document.createElement('button');b.dataset.t=String(e.t);b.textContent=fmt(e.t,3)+'  '+name(e.type)+'  '+(e.target_id??e.player_id??e.reason??'');b.onclick=()=>{playing=false;time=Math.min(end(),e.t);draw(0);details();};return b;}));
  ui.comparison.textContent=data.comparisonError??(control?control.engine+' · '+name(control.name)+' · '+(control.result?name(control.result.event)+' '+fmt(control.result.yards_gained)+' yd':'duration '+fmt(control.frames.at(-1).t,3)+' s')+' · release '+fmt(control.metrics?.release_s??control.events.find(e=>e.type==='throw')?.t,3)+' s':'No comparison requested');
- ui.notice.textContent='Engine trace ready. '+(trace.errors.length?'Failed validation retained.':'Replay from any recorded frame.');
+ ui.notice.textContent='Engine trace ready. '+(mode==='progression'?'FTN calibration unverified. ':'')+(trace.errors.length?'Failed validation retained.':'Replay from any recorded frame.');
  ui.scrub.max=String(trace.frames.length-1);for(const id of ['toggle','step','scrub','actor','download'])ui[id].disabled=false;
  if(ui.view.value==='3d')setup3d();draw(0);details();
 }
@@ -109,14 +109,14 @@ async function setup3d(){
   if(!renderer){const {Renderer}=await import('./render.js');if(trace!==active)return;
    renderer=new Renderer(ui.field3d,labGame(),{displayFont:'"Saira Condensed", "Arial Narrow", sans-serif'});
   }
-  if(trace!==active)return;renderer.game.players=Object.fromEntries(trace.roster.map(p=>[p.id,p]));renderer.setRoster(trace.roster);renderer.setLines(trace.los,null);renderer.setCamera(ui.camera.value);renderer.select(ui.actor.value);renderer.resize();renderer.clearTrail();renderRecord=active;draw(0);
+  if(trace!==active)return;renderer.game.players=labGame(trace.roster).players;renderer.setRoster(trace.roster);renderer.ball.visible=true;renderer.setLines(trace.los,null);renderer.setCamera(ui.camera.value);renderer.select(ui.actor.value);renderer.resize();renderer.clearTrail();renderRecord=active;draw(0);
  }catch(e){ui.notice.textContent='3D unavailable: '+e.message+'; tactical trace remains available.';ui.view.value='top';show('field',true);show('field3d',false);show('camera-wrap',false);}
 }
 function draw(dt){
  if(ui.view.value==='top'){draw2d();return;}
  if(!trace||!renderer||renderRecord!==trace)return;
  const index=frameAt(trace,time);
- renderer.draw(replay,index/replay.hz,0);renderer.updateCamera(dt||.05,{dir:trace.dir});renderer.render();
+ renderer.draw(replay,index/replay.hz,0);renderer.clearTrail();renderer.updateCamera(dt||.05,{dir:trace.dir});renderer.render();
 }
 ui.view.onchange=()=>{const three=ui.view.value==='3d';show('field',!three);show('field3d',three);show('camera-wrap',three);if(three)setup3d();else draw(0);};
 ui.camera.onchange=()=>renderer?.setCamera(ui.camera.value);
