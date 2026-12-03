@@ -1,5 +1,6 @@
 // Runs the actual browser-compatible engine in an isolated worker. No
 // prerecorded trajectories, outcome synthesis, or hidden fallback.
+import {runContactLab} from './contact-lab.js';
 import {runActionLab} from '../engine/autonomous/qb-action-lab.js';
 import {build} from '../engine/autonomous/research-call.js';
 import {simulateAutonomousPlay,simulateFrozenUnifiedScrimmage,unifiedResearchAdmission} from '../engine/autonomous/simulator.js';
@@ -37,6 +38,11 @@ function play(input,revision){
  return {kind:'play',name:input.concept,engine:expected,revision,dir:input.dir,los:c.situation.yardline_100,seed:input.seed,hz:120,roster,frames,events:r.events,audit,result:r.result,status:r.status,failure:r.failure,reconciliation:r.diagnostics.reconciliation,errors:r.status==='complete'&&r.diagnostics.reconciliation.ok?[]:[r.failure?.reason??'reconciliation failed']};
 }
 export function executeResearchLab(data){
+  if(data.kind==='contact'){
+   if(typeof data.contactFixes!=='boolean')throw Error('Explicit contact arm required');
+   const primary=runContactLab(data,data.contactFixes);
+   return {id:data.id,primary,comparison:data.compare?runContactLab(data,!data.contactFixes):null,comparisonError:null};
+  }
   const primary=data.kind==='action'?action(data):play(data,'current');
   let comparison=null,comparisonError=null;
   if(data.compare)try{

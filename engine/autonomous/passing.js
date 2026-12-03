@@ -8,7 +8,7 @@
 import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
-import { Player, POSE, World } from '../world.js';
+import { Player, POSE, World, beginCatchAcquisition } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
@@ -212,7 +212,7 @@ export function createPassRoster(options = {}) {
  * Simulate one quick-pass snap. Returns the same prospective record shape as
  * the rushing executor so the Stage One result adapter treats both identically.
  */
-export function simulatePassPlay(options = {}) {
+export function simulatePassPlay(options = {}, {contactFixes=false} = {}) {
   const cfg = validateConfig(options);
   const rand = rng(cfg.seed);
   const sharedSnapshot = cfg.playerEvaluationMode === 'shared_snapshot';
@@ -1413,10 +1413,16 @@ export function simulatePassPlay(options = {}) {
     return value;
   }
 
-  function knockDown(by) {
-    W.ball.vz = -Math.abs(W.ball.vz) * 0.4 - 1.2;
-    W.ball.vx *= 0.3; W.ball.vy *= 0.3;
-    W.event('pass_deflected', { by: by?.id ?? null });
+  function knockDown(by,contactKind='contest') {
+    const b=W.ball;
+    const contact={x:b.x,y:b.y,z:b.z};
+    const incoming={x:b.vx,y:b.vy,z:b.vz};
+    b.vz = -Math.abs(b.vz) * 0.4 - 1.2;
+    b.vx *= 0.3; b.vy *= 0.3;
+    if(!contactFixes){W.event('pass_deflected',{by:by?.id??null});return;}
+    W.event('pass_deflected', {by:by?.id??null,contact_kind:contactKind,
+      contact_m:contact,actor_m:by?{x:by.p.x,y:by.p.y,heading:by.h}:null,
+      incoming_velocity_mps:incoming,outgoing_velocity_mps:{x:b.vx,y:b.vy,z:b.vz}});
   }
 
   function secure(player) {
@@ -1448,18 +1454,18 @@ export function simulatePassPlay(options = {}) {
     const carrierDir = player.team === 'O' ? dir : -dir;
     maxForward = { f: (catchX - cfg.los) * carrierDir, x: b.x, y: b.y, direction: carrierDir };
     lastCarrierX = catchX;
-    pCarrierReset();
+    if(contactFixes)beginCatchAcquisition(b);
+    else {
+      // Exact pre-repair atomic anchor, not a second simulated play path.
+      b.x=carrier.p.x+Math.cos(carrier.h)*carrier.r*0.6;
+      b.y=carrier.p.y+Math.sin(carrier.h)*carrier.r*0.6;
+      b.z=1.05;
+    }
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     resolveAttempt = null;
     throwInfo = null;
     W.ball.thrower = null;
     W.ball.target = null;
-  }
-
-  function pCarrierReset() {
-    W.ball.x = carrier.p.x + Math.cos(carrier.h) * carrier.r * 0.6;
-    W.ball.y = carrier.p.y + Math.sin(carrier.h) * carrier.r * 0.6;
-    W.ball.z = 1.05;
   }
 
   W.onBallGround = () => {
@@ -1482,6 +1488,7 @@ export function simulatePassPlay(options = {}) {
     fumble = { fumbler: victim, forcedBy: d, spot };
     victim.hasBall = false; victim.mode = 'loose_ball';
     W.ball.state = 'loose'; W.ball.holder = null; W.ball.hand = 'carry';
+    delete W.ball.catchAcquisition;
     const away = unit(victim.p.x - d.p.x, victim.p.y - d.p.y);
     W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.72;
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
@@ -2494,6 +2501,7 @@ export function simulatePassPlay(options = {}) {
     }
     for (const engagement of [...W.engagements]) W.disengage(engagement);
     if (W.ball.holder) W.ball.holder = null;
+    delete W.ball.catchAcquisition;
     if (reason !== 'incomplete') {
       W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
     }
@@ -2519,7 +2527,7 @@ export function simulatePassPlay(options = {}) {
           const hit=tip.hit;
           Object.assign(b,{x:hit.x,y:hit.y,z:hit.z});
           W.event('pass_body_tip',{player_id:tip.p.id,contact_height_m:hit.z,contact_distance_m:hit.planar_m});
-          knockDown(tip.p);
+          knockDown(tip.p,'body_tip');
           return;
         }
       }

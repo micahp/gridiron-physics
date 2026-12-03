@@ -11,19 +11,43 @@
 import { G, MU, BALL_R } from './constants.js';
 import { flyStep, bounce } from './ball.js';
 
+// Existing held-ball anchor plus a short continuous acquisition from the
+// actual point of forward-pass contact. Relative motion is authored arcade
+// execution, not measured limb biomechanics. No change to flight or ownership.
+export const CATCH_RETRACTION_MPS = 6;
+function heldAnchor(b) {
+  const h=b.holder, hx=Math.cos(h.h), hy=Math.sin(h.h);
+  const side=b.hand==='chest'?0:.18;
+  return {x:h.p.x+hx*(h.r*.6)-hy*side,y:h.p.y+hy*(h.r*.6)+hx*side,
+    z:h.down?.25:b.hand==='up'?1.9:1.05};
+}
+export function beginCatchAcquisition(b) {
+  if(b.state!=='held'||!b.holder)throw Error('catch acquisition requires possession');
+  const a=heldAnchor(b);
+  b.catchAcquisition={holder_id:b.holder.id,offset:{x:b.x-a.x,y:b.y-a.y,z:b.z-a.z}};
+  // Contact stops free flight without translating the ball.
+  b.vx=b.holder.v.x; b.vy=b.holder.v.y; b.vz=0; b.rot=b.holder.h;
+}
 // Shared held-ball pose: also used immediately at an atomic exchange.
-export function syncHeldBall(b) {
+export function syncHeldBall(b,dt=0) {
   if(b.state!=='held'||!b.holder)throw Error('held ball pose requires control');
   const h = b.holder;
-  const hx = Math.cos(h.h), hy = Math.sin(h.h);
-  const side = b.hand === 'chest' ? 0 : 0.18;
-  b.x = h.p.x + hx * (h.r * 0.6) - hy * side;
-  b.y = h.p.y + hy * (h.r * 0.6) + hx * side;
-  b.z = h.down ? 0.25 : b.hand === 'up' ? 1.9 : 1.05;
-  b.vx = h.v.x;
-  b.vy = h.v.y;
-  b.vz = 0;
-  b.rot = h.h;
+  const a=heldAnchor(b);
+  const old={x:b.x,y:b.y,z:b.z};
+  let acq=b.catchAcquisition;
+  if(acq&&acq.holder_id!==h.id){delete b.catchAcquisition;acq=null;}
+  if(acq){
+    const o=acq.offset, d=Math.hypot(o.x,o.y,o.z);
+    const scale=d>0?Math.max(0,1-CATCH_RETRACTION_MPS*Math.max(0,dt)/d):0;
+    for(const k of ['x','y','z']){o[k]*=scale;b[k]=a[k]+o[k];}
+    if(scale===0)delete b.catchAcquisition;
+    b.vx=dt>0?(b.x-old.x)/dt:h.v.x;
+    b.vy=dt>0?(b.y-old.y)/dt:h.v.y;
+    b.vz=dt>0?(b.z-old.z)/dt:0;
+  }else{
+    Object.assign(b,a,{vx:h.v.x,vy:h.v.y,vz:0});
+  }
+  b.rot=h.h;
 }
 
 export const POSE = {
@@ -397,8 +421,9 @@ export class World {
     if (b.state === 'held' && b.holder) {
       // A physical held-ball action owns the pose for this tick. Its
       // post-step integration uses the actual elapsed time and contact facts.
-      if(!this.deferHeldBallPose?.(b))syncHeldBall(b);
+      if(!this.deferHeldBallPose?.(b))syncHeldBall(b,dt);
     } else if (b.state === 'snap' || b.state === 'air') {
+      delete b.catchAcquisition;
       flyStep(b, dt, b.k);
       b.spin += (b.tumble ? 9 : 60) * dt;
       if (b.z <= 0.1 && b.vz < 0) {
@@ -406,6 +431,7 @@ export class World {
         if (b.state === 'air') b.state = 'loose';
       }
     } else if (b.state === 'loose') {
+      delete b.catchAcquisition;
       flyStep(b, dt, b.k);
       b.spin += 12 * dt;
       bounce(b, this.rand);

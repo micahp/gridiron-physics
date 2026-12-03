@@ -138,9 +138,9 @@ export function simulateSplitScrimmage(input) {
   return executeSplit(validatePlayInput(input));
 }
 
-function executeSplit(call, inspect = null) {
+function executeSplit(call, inspect = null, contactFixes = false) {
   const scenario = scenarioFromCall(call);
-  const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
+  const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config,{contactFixes});
   const record = toResultRecord(call, run);
   record.diagnostics.reconciliation = reconcileResult(record);
   if (inspect) inspect(run, scenario);
@@ -168,7 +168,7 @@ export function simulatePhysicalActionScrimmage(input){
   return executeUnified(call,true,true);
 }
 
-function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false,inspect=null) {
+function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false,inspect=null,contactFixes=false) {
   if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
       (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
       (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
@@ -176,7 +176,7 @@ function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false
   // Reuse the contract-slot scenario conversion, never dispatch to run loop.
   const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
   const config={...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
-  const execution=simulatePassPlay(config);
+  const execution=simulatePassPlay(config,{contactFixes});
   const record=toResultRecord(call,execution);
   record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
   if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
@@ -214,12 +214,12 @@ export function unifiedResearchAdmission(call) {
  * out-of-scope research compatibility, and NEVER retry a failed unified play
  * on the split executor. Ordinary production-v1 calls are unchanged.
  */
-export function simulateAutonomousPlay(input, {inspect=null}={}) {
+export function simulateAutonomousPlay(input, {inspect=null,contactFixes=false}={}) {
   const call=validatePlayInput(input);
   const reason=unifiedResearchAdmission(call);
-  if(reason===null)return executeUnified(call,true,false,inspect);
+  if(reason===null)return executeUnified(call,true,false,inspect,contactFixes);
   if(call.assignments?.offense.QB.play_action)throw new RangeError('play-action requires admitted unified research');
-  const result=executeSplit(call,inspect);
+  const result=executeSplit(call,inspect,contactFixes);
   if(call.research_playbook_version){
     result.diagnostics.scrimmage_kernel='split-compatibility';
     result.diagnostics.scrimmage_admission_reason=reason;

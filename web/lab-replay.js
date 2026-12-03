@@ -2,6 +2,12 @@
 import {YD} from '../engine/constants.js';
 import {qbAnimationTrack} from './qb-replay-animation.js';
 export function packLabReplay(trace){
+ if(trace.kind==='contact'){
+  const r=trace.nativeReplay;
+  // Real packed record, original event timestamps and pose history. Duplicate
+  // only final sample for the renderer's endpoint clamp.
+  return {...r,frames:[...r.frames,[...r.frames.at(-1)]]};
+ }
  const roster=trace.roster;
  if(!roster?.length||!trace.frames?.length||!Number.isFinite(trace.hz)||trace.hz<=0)throw Error('Invalid lab trace');
  const frames=trace.frames.map(f=>{

@@ -1,0 +1,63 @@
+name: Action Lab contact toggle
+on:
+  push:
+    branches: [research/action-lab-contact-toggle-2026-12-03]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/contact-lab-toggle.mjs
+      - run: node test/curls-contact-replay-regression.mjs
+      - run: node scripts/qb-action-lab.mjs /tmp/action-lab-regression
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/contact-lab-server.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/research-lab.html >/dev/null && break; sleep 1; done
+          node test/contact-lab-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-lab-ab-screenshots
+          path: audit-output/contact-lab
+  frozen-control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 4648367275fb3c0606aa6f6aa2a43f50ec888a4b
+          path: control
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {runViewerPlay as before} from './control/web/autonomous-playbook.js';
+          import {runViewerPlay as after} from './candidate/web/autonomous-playbook.js';
+          import {CONTACT_CASES,contactSetup} from './candidate/web/contact-lab.js';
+          for(const concept of CONTACT_CASES){
+            const setup=contactSetup({concept,seed:300025,dir:1,side:'right'});
+            assert.deepEqual(after(setup,{contactFixes:false}),before(setup));
+            assert.deepEqual(after(setup),before(setup));
+            console.log('FROZEN_CONTROL '+concept+' identical');
+          }
+          NODE

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+page.on('pageerror',e=>errors.push(String(e)));
+const out='audit-output/contact-lab';await mkdir(out,{recursive:true});
+const ready=()=>page.waitForFunction(()=>!document.querySelector('#run').disabled&&document.querySelector('#notice').textContent.startsWith('Engine trace ready.'));
+try{
+ await page.goto('http://127.0.0.1:8080/research-lab.html');
+ await page.selectOption('#concept','contact_curls_deflection');
+ assert.equal(await page.locator('#seed').inputValue(),'300025');
+ assert.ok(await page.locator('#contact-fixes').isVisible());
+ await page.click('#run');await ready();
+ assert.match(await page.locator('#scenario-title').innerText(),/OFF/);
+ assert.match(await page.locator('#comparison').innerText(),/ON/);
+ const event=page.locator('#events button').filter({hasText:'pass deflected'}).first();
+ await event.click();assert.equal(await page.locator('#view').inputValue(),'3d');
+ await page.screenshot({path:out+'/deflection-off.png'});
+ await page.check('#contact-fixes');await ready();
+ assert.match(await page.locator('#scenario-title').innerText(),/ON/);
+ assert.match(await page.locator('#comparison').innerText(),/OFF/);
+ assert.match(await page.locator('#result').innerText(),/pending/);
+ await page.locator('#events button').filter({hasText:'pass deflected'}).first().click();
+ await page.screenshot({path:out+'/deflection-on.png'});
+ const seek=v=>page.locator('#scrub').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},v);
+ await seek(await page.locator('#scrub').getAttribute('max'));assert.doesNotMatch(await page.locator('#result').innerText(),/pending/);
+ await seek('0');assert.match(await page.locator('#result').innerText(),/pending/);
+ await page.selectOption('#concept','contact_curls_catch');await page.click('#run');await ready();
+ await page.locator('#events button').filter({hasText:/\bcatch\b/}).first().click();
+ await page.screenshot({path:out+'/catch-on.png'});
+ assert.deepEqual(errors,[]);
+ console.log('CONTACT_BROWSER passed');
+}finally{await browser.close();}

@@ -50,10 +50,10 @@ export function buildViewerCall({concept='inside_zone',personnel='11',front='nic
  return call;
 }
 export function viewerSetupSupported(options){try{validatePlayInput(buildViewerCall(options));return true;}catch{return false;}}
-export function runViewerPlay(options){
+export function runViewerPlay(options,{contactFixes=false}={}){
  const call=buildViewerCall(options);
  let run,scenario;
- const record=simulateAutonomousPlay(call,{inspect(execution,s){run=execution;scenario=s;}});
+ const record=simulateAutonomousPlay(call,{contactFixes,inspect(execution,s){run=execution;scenario=s;}});
  if(!run||!scenario)throw Error('executor did not return replay evidence');
  const rosterInfo=scenario.kind==='pass'?createPassRoster(scenario.config):createInsideZoneRoster(scenario.config);
  const ids=new Set(rosterInfo.map(p=>p.id));
