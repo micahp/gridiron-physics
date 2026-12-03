@@ -1,0 +1,126 @@
+name: QB CMU independent regression
+on:
+  push:
+    branches: [feat/qb-cmu-live-replay-2026-12-02]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-suites:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [ac8ee50852492478b1ba762433e10c16a28f399b, candidate]
+        suite: [autonomous-pass, autonomous-run]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref == 'candidate' && github.sha || matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: git rev-parse HEAD && node test/${{ matrix.suite }}.mjs
+  matched-plays:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ac8ee50852492478b1ba762433e10c16a28f399b
+          path: control
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify engine and physics test source identity
+        run: |
+          git -C control rev-parse HEAD
+          git -C candidate rev-parse HEAD
+          test "$(git -C control rev-parse HEAD:engine)" = "$(git -C candidate rev-parse HEAD:engine)"
+          for suite in autonomous-pass autonomous-run; do
+            cmp "control/test/$suite.mjs" "candidate/test/$suite.mjs"
+          done
+      - name: Matched full play records and enabled replay render
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import fs from 'node:fs/promises';
+          import * as THREE from './candidate/web/vendor/three.module.js';
+          import {simulatePassPlay as controlPass} from './control/engine/autonomous/passing.js';
+          import {simulateInsideZone as controlRun} from './control/engine/autonomous-run.js';
+          import {simulatePassPlay as candidatePass,createPassRoster} from './candidate/engine/autonomous/passing.js';
+          import {simulateInsideZone as candidateRun,createInsideZoneRoster} from './candidate/engine/autonomous-run.js';
+          import {Renderer,buildPlayer} from './candidate/web/render.js';
+          import {buildLiveQbTrack} from './candidate/web/qb-live-replay.js';
+          import {buildCmuClip} from './candidate/web/qb-cmu-motion.js';
+          globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeText(){},fillText(){}})})};
+          const root='./candidate/assets/motion/qb/cmu/';
+          const manifest=JSON.parse(await fs.readFile(root+'manifest.json','utf8'));
+          const review=JSON.parse(await fs.readFile(root+'review.json','utf8'));
+          const clip=buildCmuClip(await fs.readFile(root+manifest.clips.find(c=>c.id==='cmu_33_01_f1953').file,'utf8'),manifest,review);
+          const kit={jersey:'#f3cf4b',number:'#fff',trim:'#174e38',pants:'#174e38',sock:'#174e38',helmet:'#174e38',mask:'#ccc'};
+          const cases=[
+            ['pass',{seed:'slant-flat-1',front:'nickel_over',coverage:'cover_1',direction:'right',dir:1}],
+            ['pass',{seed:'slant-flat-demo-1',front:'nickel_under',coverage:'cover_3',direction:'left',dir:-1}],
+            ['pass',{seed:300025,front:'nickel_over',coverage:'cover_1',direction:'right',dir:1,los:43,ballY:26.67}],
+            ['pass',{seed:300025,front:'nickel_under',coverage:'cover_3',direction:'left',dir:-1,los:43,ballY:26.67}],
+            ['pass',{seed:3,front:'nickel_over',coverage:'cover_1',direction:'right',dir:-1,los:43,ballY:26.67}],
+            ['pass',{seed:19,front:'nickel_over',coverage:'cover_1',direction:'right',dir:-1,los:49,ballY:26.67}],
+            ['run',{seed:'inside-zone-demo-1',front:'over',runSide:'right'}],
+            ['run',{seed:'inside-zone-1',front:'even',runSide:'left'}],
+          ];
+          for(let i=0;i<8;i++)cases.push(['pass',{seed:'autonomous-pass-batch-'+String(i+1).padStart(3,'0'),front:['nickel_over','nickel_under'][i%2],coverage:['cover_1','cover_3'][i%2],direction:i%2?'right':'left',dir:i%4<2?1:-1,los:20+i*11%61,ballY:[23.583,26.667,29.75][i%3]}]);
+          function fixture(info,asset){
+            return {players:new Map(info.map(p=>[p.id,buildPlayer(p,kit)])),ball:new THREE.Group(),ballMesh:new THREE.Group(),trailN:0,trailPos:new Float32Array(360),trailGeo:{setDrawRange(){},attributes:{position:{needsUpdate:false}}},qbCmuClip:asset};
+          }
+          const rows=[];let failed=0;
+          for(const [family,cfg] of cases){
+            const row={family,config:cfg};rows.push(row);
+            try{
+              const a=(family==='pass'?controlPass:controlRun)(cfg);
+              const b=(family==='pass'?candidatePass:candidateRun)(cfg);
+              const json=JSON.stringify(b);
+              assert.equal(json,JSON.stringify(a),'full play records differ');
+              row.sha256=createHash('sha256').update(json).digest('hex');
+              row.resolved=b.resolved;row.terminal=b.terminal?.reason;row.frames=b.frames.length;
+              const info=(family==='pass'?createPassRoster:createInsideZoneRoster)(cfg);
+              const track=buildLiveQbTrack(b);row.track=!!track;row.activeDraws=0;row.releaseProxyGapM=null;
+              const enabled=fixture(info,clip),disabled=fixture(info,null);
+              const times=b.frames.map((_,i)=>b.t0+i/b.hz);
+              if(track)times.push(track.start,track.release,track.end);
+              for(const t of times){
+                enabled.trailN=disabled.trailN=0;
+                Renderer.prototype.draw.call(enabled,b,t,1/60);
+                Renderer.prototype.draw.call(disabled,b,t,1/60);
+                assert.deepEqual(enabled.ball.position.toArray(),disabled.ball.position.toArray(),'ball moved');
+                for(const [id,p] of enabled.players){
+                  const q=disabled.players.get(id);
+                  assert.deepEqual(p.position.toArray(),q.position.toArray(),'player root moved: '+id);
+                  assert.equal(p.rotation.y,q.rotation.y,'player heading moved: '+id);
+                }
+                const d=enabled.qbAnimationDiagnostics;
+                if(d){assert.ok(track);row.activeDraws++;assert.ok(d.corrected_m<=.120001);}
+                if(track&&Math.abs(t-track.release)<1e-8&&d)row.releaseProxyGapM=d.after_m;
+              }
+              if(track)assert.ok(row.activeDraws>0,'eligible track never rendered');
+              else assert.equal(row.activeDraws,0);
+              assert.equal(JSON.stringify(b),json,'rendering mutated full record');
+              assert.equal(JSON.stringify((family==='pass'?candidatePass:candidateRun)(cfg)),json,'rendering altered subsequent seeded execution');
+              row.status='pass';
+            }catch(e){row.status='fail';row.error=String(e.stack??e);failed++;}
+            console.log(JSON.stringify(row));
+          }
+          await fs.mkdir('audit-output',{recursive:true});
+          await fs.writeFile('audit-output/qb-matched-plays.json',JSON.stringify({scope:'ordinary standalone plays; not LP full games or original Curls 3-4 fixture',attempted:rows.length,failed,eligible:rows.filter(r=>r.track).length,rows},null,2));
+          assert.equal(failed,0);
+          assert.ok(rows.some(r=>r.activeDraws>0));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-matched-plays
+          path: audit-output/qb-matched-plays.json
+          if-no-files-found: error
