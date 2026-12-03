@@ -16,12 +16,14 @@ try{
  assert.match(await page.locator('#comparison').innerText(),/ON/);
  const event=page.locator('#events button').filter({hasText:'pass deflected'}).first();
  await event.click();assert.equal(await page.locator('#view').inputValue(),'3d');
+ await page.waitForFunction(()=>document.querySelector('#field3d').dataset.contactArm==='off'&&Math.abs(Number(document.querySelector('#field3d').dataset.contactTime)-1.9666666666666621)<1e-6);
  await page.screenshot({path:out+'/deflection-off.png'});
  await page.check('#contact-fixes');await ready();
  assert.match(await page.locator('#scenario-title').innerText(),/ON/);
  assert.match(await page.locator('#comparison').innerText(),/OFF/);
  assert.match(await page.locator('#result').innerText(),/pending/);
  await page.locator('#events button').filter({hasText:'pass deflected'}).first().click();
+ await page.waitForFunction(()=>document.querySelector('#field3d').dataset.contactArm==='on'&&Math.abs(Number(document.querySelector('#field3d').dataset.contactTime)-1.9666666666666621)<1e-6);
  await page.screenshot({path:out+'/deflection-on.png'});
  const seek=v=>page.locator('#scrub').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},v);
  await seek(await page.locator('#scrub').getAttribute('max'));assert.doesNotMatch(await page.locator('#result').innerText(),/pending/);

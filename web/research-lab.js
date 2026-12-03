@@ -127,6 +127,7 @@ function draw(dt){
  if(!trace||!renderer||renderRecord!==trace)return;
  const index=frameAt(trace,time);
  renderer.draw(replay,trace.kind==='contact'?time:index/replay.hz,0);renderer.clearTrail();renderer.updateCamera(dt||.05,{dir:trace.dir});renderer.render();
+  if(trace.kind==='contact'){ui.field3d.dataset.contactArm=trace.contactFixes?'on':'off';ui.field3d.dataset.contactTime=String(time);}else{delete ui.field3d.dataset.contactArm;delete ui.field3d.dataset.contactTime;}
 }
 ui.view.onchange=()=>{const three=ui.view.value==='3d';show('field',!three);show('field3d',three);show('camera-wrap',three);if(three)setup3d();else draw(0);};
 ui.camera.onchange=()=>renderer?.setCamera(ui.camera.value);
