@@ -1,0 +1,16 @@
+name: Ordinary exact placement candidate
+on:
+  push:
+    branches: ['fix/v1-complete-ordinary-legal-placement-2026-12-03']
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test/autonomous-ordinary-exact-placement.mjs

@@ -56,7 +56,7 @@ function validateInput(input) {
   requireObject(input, 'special-teams input');
   assertNoOutcomeFields(input);
   const allowed = new Set(['schema_version', 'kind', 'seed', 'kicking_team', 'receiving_team',
-    'yardline_100', 'ball_lateral_yards', 'lineups', 'player_profiles', 'player_evaluation_mode']);
+    'yardline_100', 'ball_lateral_yards', 'lineups', 'player_profiles', 'player_evaluation_mode', 'legal_placement_version']);
   for (const key of Object.keys(input)) if (!allowed.has(key)) throw new TypeError(`unsupported special-teams input: ${key}`);
   if (input.schema_version !== 'gridiron.autonomous-special-teams.v1') throw new TypeError('unsupported special-teams schema');
   if (!['punt', 'kickoff', 'field_goal'].includes(input.kind)) throw new RangeError('special-teams kind must be punt, kickoff, or field_goal');
@@ -66,7 +66,10 @@ function validateInput(input) {
   if (!(typeof input.seed === 'string' && input.seed.trim()) && !Number.isInteger(input.seed)) throw new TypeError('seed must be a non-empty string or integer');
   for (const key of ['kicking_team', 'receiving_team']) if (typeof input[key] !== 'string' || !input[key].trim()) throw new TypeError(`${key} must be a team identity`);
   if (input.kicking_team === input.receiving_team) throw new TypeError('special-teams units must belong to different teams');
-  if (!Number.isInteger(input.yardline_100) || input.yardline_100 < 1 || input.yardline_100 > 99) throw new RangeError('yardline_100 must be an integer from 1 to 99');
+  if (input.legal_placement_version !== undefined && input.legal_placement_version !== 'exact-legal-placement-v1') throw new RangeError('unsupported legal placement version');
+  if (input.legal_placement_version === 'exact-legal-placement-v1') {
+    if (!Number.isFinite(input.yardline_100) || input.yardline_100 <= 0 || input.yardline_100 >= 100) throw new RangeError('invalid exact kick spot');
+  } else if (!Number.isInteger(input.yardline_100) || input.yardline_100 < 1 || input.yardline_100 > 99) throw new RangeError('yardline_100 must be an integer from 1 to 99');
   const lateral = input.ball_lateral_yards ?? FIELD_W_YD / 2;
   if (!Number.isFinite(lateral) || lateral < 1 || lateral > FIELD_W_YD - 1) throw new RangeError('ball_lateral_yards must be inside the field');
   const lineups = requireObject(input.lineups, 'lineups');
@@ -707,6 +710,7 @@ export function simulateAutonomousSpecialTeams(input) {
       dead_ball_at: { ...deadBall },
       fair_catch: false, out_of_bounds: deadReason === 'out_of_bounds' };
   }
+  if (cfg.legal_placement_version === 'exact-legal-placement-v1') result.dead_ball_at ??= { ...deadBall };
   result.elapsed_seconds = terminal;
   result.catch_elapsed_seconds = catchAt;
   // Scrimmage kicks charge time from the snap through the whistle. Free kicks

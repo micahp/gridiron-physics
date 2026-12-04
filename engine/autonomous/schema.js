@@ -98,8 +98,15 @@ export function validatePlayInput(input) {
   }
   const clock = requireRange(situation.clock_seconds, 0, 3600, 'situation.clock_seconds');
   const down = requireRange(situation.down, 1, 4, 'situation.down');
-  const toGo = requireRange(situation.yards_to_go, 1, 99, 'situation.yards_to_go');
-  const yardline = requireRange(situation.yardline_100, 1, 99, 'situation.yardline_100');
+  const placement = situation.legal_placement_version;
+  if (placement !== undefined && placement !== 'exact-legal-placement-v1') throw new RangeError('unsupported legal placement version');
+  const exactPlacement = placement === 'exact-legal-placement-v1';
+  const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
+  const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
+  if (exactPlacement) {
+    const relative = situation.offense_direction === 1 ? 100 - yardline : yardline;
+    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) throw new RangeError('invalid exact legal placement');
+  }
   if (situation.offense_direction !== 1 && situation.offense_direction !== -1) {
     throw new RangeError('situation.offense_direction must be 1 or -1');
   }
@@ -170,6 +177,7 @@ export function validatePlayInput(input) {
     seed: String(input.seed),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
+      ...(exactPlacement ? { legal_placement_version: placement } : {}),
       yardline_100: yardline, offense_direction: situation.offense_direction,
       ball_lateral_yards: lateral,
     },

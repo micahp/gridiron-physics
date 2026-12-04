@@ -8,6 +8,7 @@ import { Player, POSE, World } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import { nextRecoveryAttempt } from './autonomous/contact-attempts.js';
+import { establishedOffenseDeadBallRuling } from './autonomous/carrier-rulings.js';
 import { engagementHazardUniform, hazardDeadline } from './autonomous/retro-cadence.js';
 
 // A moving carrier remains live until a football terminal event. This ceiling
@@ -24,7 +25,7 @@ const unit = (x, y) => {
 };
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides',
-  'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode',
+  'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
 const RUN_GAP_LATERAL = {
   backside_c: -2.65, backside_b: -1.68, backside_a: -0.58,
@@ -107,6 +108,7 @@ function validateConfig(input) {
   const cfg = {
     seed: input.seed ?? 'inside-zone-demo-1',
     los: input.los ?? 35,
+    exactLegalPlacement: input.exactLegalPlacement ?? false,
     dir: input.dir ?? 1,
     ballY: input.ballY ?? FIELD_W_YD / 2,
     runSide: input.runSide ?? 'left',
@@ -122,7 +124,8 @@ function validateConfig(input) {
   };
   if (!['legacy_sequential', 'shared_snapshot'].includes(cfg.playerEvaluationMode)) throw new RangeError('unsupported player evaluation mode');
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
-  if (!Number.isFinite(cfg.los) || cfg.los < 1 || cfg.los > 99) throw new RangeError('los must be between 1 and 99 yards');
+  if (typeof cfg.exactLegalPlacement !== 'boolean') throw new TypeError('exactLegalPlacement must be boolean');
+  if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
   if (!['left', 'right'].includes(cfg.runSide)) throw new RangeError('runSide must be left or right');
@@ -939,6 +942,7 @@ export function simulateInsideZone(options = {}) {
 
   function finish(reason, spot) {
     if (terminal) return;
+    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({ reason, spot } = establishedOffenseDeadBallRuling(reason, spot, dir));
     terminal = { reason, spot: { x: spot.x / YD, y: clamp(spot.y / YD, 0, FIELD_W_YD) }, time: W.t };
     if (reason === 'safety') {
       W.event('safety', { carrier_id: carrier.id, team: carrier.team === 'O' ? 'D' : 'O',
@@ -981,8 +985,8 @@ export function simulateInsideZone(options = {}) {
       return;
     }
     lastInBounds = { x: W.ball.x, y: W.ball.y };
-    if ((carrierDir > 0 && previousX >= 0 && x < 0)
-        || (carrierDir < 0 && previousX <= 100 && x > 100)) {
+    if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && ((carrierDir > 0 && previousX >= 0 && x < 0)
+        || (carrierDir < 0 && previousX <= 100 && x > 100))) {
       finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
       return;
     }

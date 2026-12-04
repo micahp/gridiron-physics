@@ -17,6 +17,7 @@ import { engagementHazardUniform, hazardDeadline, retroDecisionInterval } from '
 import { serializeReturnGeometry } from './field-geometry.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt } from './contact-attempts.js';
+import { establishedOffenseDeadBallRuling } from './carrier-rulings.js';
 
 export function pruneExitedContactAttempts(attempted, activePlayerIds) {
   const active = new Set(activePlayerIds);
@@ -87,7 +88,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'resultOnly', 'contestDiagnostics', 'physicsHz',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'exactLegalPlacement',
 ]);
 
 function validateConfig(input) {
@@ -98,6 +99,7 @@ function validateConfig(input) {
   const cfg = {
     seed: input.seed ?? 'slant-flat-demo-1',
     los: input.los ?? 35,
+    exactLegalPlacement: input.exactLegalPlacement ?? false,
     dir: input.dir ?? 1,
     ballY: input.ballY ?? FIELD_W_YD / 2,
     concept: input.concept ?? 'slant_flat',
@@ -129,7 +131,8 @@ function validateConfig(input) {
   if (cfg.direction !== 'left' && cfg.direction !== 'right') throw new RangeError('direction must be left or right');
   if (!FRONT_TO_ROSTER[cfg.front]) throw new RangeError(`unsupported passing front: ${cfg.front}`);
   if (cfg.coverage !== 'cover_1' && cfg.coverage !== 'cover_3') throw new RangeError(`unsupported coverage: ${cfg.coverage}`);
-  if (!Number.isFinite(cfg.los) || cfg.los < 1 || cfg.los > 99) throw new RangeError('los must be between 1 and 99 yards');
+  if (typeof cfg.exactLegalPlacement !== 'boolean') throw new TypeError('exactLegalPlacement must be boolean');
+  if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
   return cfg;
@@ -1790,6 +1793,7 @@ export function simulatePassPlay(options = {}) {
   function finish(reason, spot) {
     if (terminal) return;
     const physicalReason = reason;
+    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({ reason, spot } = establishedOffenseDeadBallRuling(reason, spot, dir));
     if (carrier?.team === 'D' && interceptionPossession && !fumble) {
       const ownGoal = interceptionPossession.ownGoal;
       const inOwnEndZone = ownGoal === 100 ? spot.x / YD >= 100 : spot.x / YD <= 0;
@@ -1868,7 +1872,7 @@ export function simulatePassPlay(options = {}) {
         finish('out_of_bounds', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;
       }
-      if (!interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
+      if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
           || (carrierDir < 0 && previousX <= 100 && x > 100))) {
         finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;
