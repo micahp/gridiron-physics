@@ -51,12 +51,14 @@ function execute(input, seed) {
 // Positive witnesses found in CI 46165530653 at 49e1cf21; preserve originals.
 // Catch seed 3 and interception seed 7 re-pinned after the QB read timing change
 // (ae6c8d4); the old seeds 33 and 170 no longer produce these events.
+// The interception negative control is seed 84 after the full-flight throw lead;
+// seed 83 now has an interception.
 const cases = [
   { input: call, original: 0, seed: 3, acquisition: 'catch', side: 'offense',
     support: 'escort the carrier', pursue: 'pursue the carrier',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
-  { input: interceptionCall, original: 83, seed: 7, acquisition: 'interception', side: 'defense',
+  { input: interceptionCall, original: 84, seed: 7, acquisition: 'interception', side: 'defense',
     support: 'escort the carrier', pursue: 'pursue the returner',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
