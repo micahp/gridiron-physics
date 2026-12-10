@@ -176,12 +176,24 @@ const fumbleDefenseRatings = Object.fromEntries(
     .map((role) => [`D.${role}`, { TAK: 99, STR: 99, PRC: 99 }]));
 const fumbleOffenseRatings = (carrying) => Object.fromEntries(
   ['QB', 'RB', 'TE', 'WR1', 'WR2', 'WR3'].map((role) => [`O.${role}`, { CAR: carrying }]));
-const forcedFumble = simulatePassPlay({ seed: 6, front: 'nickel', coverage: 'cover_1',
+const fumbleScenario = (seed, carrying) => simulatePassPlay({ seed, front: 'nickel', coverage: 'cover_1',
   direction: 'right', dir: 1, los: 40, ballY: 26.67, resultOnly: true,
-  ratingOverrides: { ...fumbleOffenseRatings(1), ...fumbleDefenseRatings } });
-const protectedBall = simulatePassPlay({ seed: 6, front: 'nickel', coverage: 'cover_1',
-  direction: 'right', dir: 1, los: 40, ballY: 26.67, resultOnly: true,
-  ratingOverrides: { ...fumbleOffenseRatings(99), ...fumbleDefenseRatings } });
+  ratingOverrides: { ...fumbleOffenseRatings(carrying), ...fumbleDefenseRatings } });
+// Preserve the original seed exactly. Audited shared draw 0.7090613486 is
+// above both chances (0.14 and 0.015117); forcing a fumble here is incorrect.
+const seed6Low = fumbleScenario(6, 1), seed6High = fumbleScenario(6, 99);
+assert.equal(seed6Low.fumble, null);
+assert.equal(seed6High.fumble, null);
+assert.deepEqual(seed6Low.terminal, seed6High.terminal);
+// CAR also serves as the catch skill fallback when CTH is absent. The
+// catch_contest chance can legitimately differ even at identical trajectories.
+// The audit independently checks same first fumble contact and actual draw.
+const contactEvents = result => result.events.filter(e =>
+  ['catch','tackle_attempt','broken_tackle','fumble','fumble_recovery','whistle'].includes(e.type));
+assert.deepEqual(contactEvents(seed6Low), contactEvents(seed6High));
+// CI 46163972557 established seed 27 as the positive legacy witness.
+const forcedFumble=fumbleScenario(27,1), protectedBall=fumbleScenario(27,99);
+assert.ok(forcedFumble.fumble,'pinned seed 27 must still produce a fumble');
 assert.equal(forcedFumble.fumble.recovery_team, 'D', 'a generated catch fumble can change possession');
 assert.ok(forcedFumble.fumble.return_yards > 0, 'the live recovery advances before the whistle');
 assert.equal(forcedFumble.fumble.return_yards,

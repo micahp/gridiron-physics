@@ -1,0 +1,20 @@
+name: QB empirical reference extraction contract
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - 'scripts/research/build_qb_reference.py'
+      - 'test/test_qb_reference.py'
+      - '.github/workflows/qb-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s test -p test_qb_reference.py -v

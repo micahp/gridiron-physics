@@ -24,3 +24,33 @@ export function engagementHazardUniform(seed, pairKey, ordinal = 0) {
   }
   return rng(`engagement-hazard:${String(seed)}:${pairKey}:${ordinal}`)();
 }
+
+// Authored neutral timing, not measured NFL cognitive coefficients.
+export function footballAwareness(player, defensive = player.team === 'D') {
+  const r = player.R ?? {};
+  return Math.min(99, Math.max(1, defensive ? (r.PRC ?? r.AWR ?? 60) : (r.AWR ?? 60)));
+}
+export function ratedReactionDelay(rating, referenceSeconds = 0.158) {
+  return Math.min(0.34, Math.max(0.08, referenceSeconds + (70 - rating) * 0.0026));
+}
+export function ratedDecisionInterval(player, defensive, referenceSeconds = null) {
+  const interval = retroDecisionInterval(footballAwareness(player, defensive));
+  return referenceSeconds == null ? interval : interval * referenceSeconds / retroDecisionInterval(70);
+}
+// The phase wake schedules an evaluation; it does not provide coordinates.
+export function strategicDecisionDue(player, now, interval, phase) {
+  const ai = player.ai;
+  const interrupted = ai.lastPhase !== phase;
+  if (!interrupted && now + 1e-9 < (ai.nextDecision ?? 0)) return false;
+  ai.lastPhase = phase;
+  ai.nextDecision = now + interval;
+  ai.tickCount = (ai.tickCount ?? 0) + 1;
+  ai.interruptCount = (ai.interruptCount ?? 0) + (interrupted ? 1 : 0);
+  return true;
+}
+export function cadenceRecord(players, intervalFor) {
+  return Object.fromEntries(players.map(p => [p.id, {
+    ticks: p.ai.tickCount ?? 0, interrupts: p.ai.interruptCount ?? 0,
+    interval_seconds: intervalFor(p),
+  }]));
+}

@@ -1,0 +1,66 @@
+name: LP ordinary game-route focused regression
+on:
+  push:
+    branches: [research/football-headless-regression-2026-11-29]
+    paths:
+      - '.github/workflows/football-lp-game-route.yml'
+      - 'scripts/football-qb-action-integration.mjs'
+      - 'engine/autonomous-run.js'
+      - 'engine/autonomous/passing.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Four matched actual-engine calls per arm
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=1cb375c6d95bdb24caea263f5d41801016ef173f
+          EXACT=0fb220068564f9397a96ea330df5d5eb43b6624f
+          RESEARCH=2eff3a3fbd71c0c96dea964cc4581f1417ac3d2f
+          git worktree add --detach "$RUNNER_TEMP/frozen" "$BASE"
+          git worktree add --detach "$RUNNER_TEMP/exact" "$EXACT"
+          git worktree add --detach "$RUNNER_TEMP/research" "$RESEARCH"
+          mkdir -p "$RUNNER_TEMP/evidence"
+          export FOOTBALL_REGRESSION_PANEL=lp_game_route
+          run_arm() {
+            FOOTBALL_LP_EXACT="$3" FOOTBALL_LP_REQUIRE_CONTACT_REPAIR="$4" node scripts/football-qb-action-integration.mjs "$2" "$RUNNER_TEMP/frozen" "$RUNNER_TEMP/evidence/$1"
+          }
+          run_arm frozen "$RUNNER_TEMP/frozen" 0 0
+          run_arm exact_unmarked "$RUNNER_TEMP/exact" 0 0
+          run_arm exact_marked "$RUNNER_TEMP/exact" 1 0
+          run_arm research_before "$RUNNER_TEMP/research" 1 0
+          run_arm research_candidate "$GITHUB_WORKSPACE" 1 1
+      - name: Compare unchanged substantive calls and event metrics
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib, os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'evidence'
+          names=('frozen','exact_unmarked','exact_marked','research_before','research_candidate')
+          arms={n:{r['id']:r for r in map(json.loads,(p/n/'attempts.jsonl').read_text().splitlines())} for n in names}
+          base=arms['frozen']
+          assert len(base)==4
+          for n,rows in arms.items():
+              assert rows.keys()==base.keys()
+              assert all(rows[k]['comparable_call_sha256']==base[k]['comparable_call_sha256'] for k in base)
+          report={k:{n:{'gain':r['result']['yards_gained'] if r['result'] else None,'terminal':r['result']['event'] if r['result'] else None,'problems':r['problems'],'events':r['event_counts'],'phases':r['phases'],'misses':r.get('contact_recovery',[])} for n,rows in arms.items() for r in [rows[k]]} for k in base}
+          (p/'comparison.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          assert all(not r['problems'] for r in arms['research_candidate'].values())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lp-game-route-evidence
+          path: ${{ runner.temp }}/evidence

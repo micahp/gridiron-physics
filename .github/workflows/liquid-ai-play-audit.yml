@@ -1,0 +1,85 @@
+name: Liquid AI play audit
+on:
+  push:
+    branches: [research/liquid-ai-play-audit-2026-11-28, research/football-state-reducer-2026-11-28]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared memory contracts
+        run: node test/autonomous-role-memory.mjs
+      - name: Rating-dependent execution timing
+        if: always()
+        run: node test/autonomous-rated-timing.mjs
+      - name: Special-teams historical fixtures and bounded witness discovery
+        if: always()
+        run: node scripts/audit-special-team-fixtures.mjs
+      - name: Candidate component sweep (same frozen calls)
+        if: always()
+        run: node scripts/verify-liquid-role-candidate.mjs audit-output
+      - name: Positive transition witness coverage (bounded)
+        if: always()
+        run: node scripts/verify-liquid-role-witnesses.mjs
+      - name: Positive assigned scrimmage capability (fixed seeds, both directions)
+        if: always()
+        run: node scripts/verify-positive-scrimmage.mjs audit-output/positive-scrimmage
+      - name: Frozen unassigned passing parity
+        if: always()
+        run: |
+          git cat-file -e 1cb375c6d95bdb24caea263f5d41801016ef173f^{commit} || git fetch --depth=1 origin 1cb375c6d95bdb24caea263f5d41801016ef173f
+          git worktree add --detach /tmp/liquid-frozen-control 1cb375c6d95bdb24caea263f5d41801016ef173f
+          node scripts/compare-unassigned-fumble.mjs /tmp/liquid-frozen-control
+          git worktree remove /tmp/liquid-frozen-control
+      - name: Full autonomous regression (all suites, no early exit)
+        if: always()
+        run: |
+          failed=0
+          for test in $(node --input-type=module -e "import fs from 'node:fs';console.log(JSON.parse(fs.readFileSync('package.json')).scripts['test:autonomous'].split(' && ').map(x=>x.replace(/^node /,'')).join(' '))"); do
+            if node "$test"; then echo "REGRESSION_PASS $test"; else echo "REGRESSION_FAIL $test"; failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: liquid-ai-candidate
+          path: audit-output/
+  historical-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ad1e4f21c311ae95cc917596f7db083b7d84a6dd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Historical sweep (unchanged original source)
+        run: node scripts/sweep-liquid-components.mjs audit-output
+      - name: Historical man tracking and possession audit
+        if: always()
+        run: |
+          node scripts/audit-liquid-man.mjs audit-output
+          node scripts/audit-liquid-possession.mjs audit-output
+      - name: Historical support regression (assert exact known seed 19 failure)
+        if: always()
+        run: |
+          set +e
+          node test/autonomous-possession-support.mjs > audit-output/frozen-support.log 2>&1
+          status=$?
+          set -e
+          cat audit-output/frozen-support.log
+          test "$status" -eq 1
+          grep -F 'AssertionError [ERR_ASSERTION]: fixture has a defensive fumble recovery' audit-output/frozen-support.log
+          grep -F 'test/autonomous-possession-support.mjs:73:8' audit-output/frozen-support.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: liquid-ai-frozen-baseline
+          path: audit-output/

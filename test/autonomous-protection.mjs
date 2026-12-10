@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { World } from '../engine/world.js';
+import { FIELD_W_YD, YD } from '../engine/constants.js';
 import { simulatePassPlay } from '../engine/autonomous/passing.js';
 import { exampleAssignments } from '../engine/autonomous/example-assignments.js';
 
@@ -68,9 +69,22 @@ assert.notDeepEqual(contain.trajectories[edgeId], direct.trajectories[edgeId],
   'declared edge responsibility changes live movement');
 function tackleTarget(mode) {
   const step = World.prototype.step;
-  let captured = null;
+  const priorAudit = World.prototype.auditDecision;
+  let captured = null, injectedAt = null;
+  const targets = [], observations = [];
+  World.prototype.auditDecision = function(type, data) {
+    const tackle = this.players.find(p => p.roleKey === 'O.LT');
+    if (data.player_id === tackle?.id) {
+      const target = this.players.find(p => p.id === data.target_id)?.roleKey;
+      if (type === 'protection_target') targets.push({ t: this.t, target, area: data.area });
+      if (type === 'role_observation' && data.channel === 'protection' && data.estimate)
+        observations.push({ t: this.t, target, ...data });
+    }
+    priorAudit?.call(this, type, data);
+  };
   World.prototype.step = function (dt, brains, afterBrains) {
-    if (captured === null && this.t >= 0.25) {
+    if (injectedAt === null && this.t >= 0.25) {
+      injectedAt = this.t;
       for (const pair of [...this.engagements]) this.disengage(pair);
       const tackle = this.players.find((p) => p.roleKey === 'O.LT');
       const edge = this.players.find((p) => p.roleKey === 'D.LEDGE');
@@ -93,10 +107,28 @@ function tackleTarget(mode) {
     simulatePassPlay({ seed: 'protection-area', concept: 'assigned',
       assignments: exampleAssignments('slant_flat', 'zone'), front: 'nickel_over',
       coverage: 'cover_3', direction: 'right', resultOnly: true, playerEvaluationMode: mode });
-    return captured;
-  } finally { World.prototype.step = step; }
+    return { captured, injectedAt, targets, observations };
+  } finally {
+    World.prototype.step = step;
+    if (priorAudit === undefined) delete World.prototype.auditDecision;
+    else World.prototype.auditDecision = priorAudit;
+  }
 }
 for (const mode of ['legacy_sequential', 'shared_snapshot']) {
-  assert.equal(tackleTarget(mode), 'D.LEDGE', `${mode}: left tackle retains its protection area`);
+  const { captured, injectedAt, targets, observations } = tackleTarget(mode);
+  assert.ok(injectedAt !== null, `${mode}: relocation occurred`);
+  assert.equal(captured, 'D.LDT', `${mode}: retain the previously observed threat at relocation`);
+  const reacquired = targets.find(e => e.t > injectedAt && e.target === 'D.LEDGE');
+  assert.ok(reacquired, `${mode}: left tackle eventually reacquires its edge`);
+  const seen = observations.find(o => o.target === 'D.LEDGE'
+    && Math.abs(o.t - reacquired.t) < 1e-8
+    && o.estimate.observedAt >= injectedAt - 1e-8
+    && o.estimate.observedAt + o.reaction_delay_s <= reacquired.t + 1e-8);
+  assert.ok(seen, `${mode}: edge selection requires a delivered post-relocation observation`);
+  const lateral = seen.estimate.position.y / YD - FIELD_W_YD / 2;
+  assert.ok(lateral >= reacquired.area[0] && lateral <= reacquired.area[1],
+    `${mode}: selected observed edge is in the declared protection area`);
+  assert.ok(!targets.some(e => e.t >= injectedAt && e.target === 'D.REDGE'),
+    `${mode}: opposite edge does not steal the left tackle's responsibility`);
 }
 console.log('check-release blitz pickup passed in both evaluation modes');

@@ -7,13 +7,15 @@ import { readFileSync } from 'node:fs';
 import { AERO, solveLaunch } from '../engine/ball.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, observationVisibility, turnHeadingToward } from '../engine/autonomous/perception.js';
 import { assertFootballInvariant } from './football-assertion.mjs';
+import { receiverAcquisitionChance } from '../engine/autonomous/contact-attempts.js';
 
 const passingPath = new URL('../engine/autonomous/passing.js', import.meta.url);
 const source = readFileSync(passingPath, 'utf8');
 const sourceSha256 = createHash('sha256').update(source).digest('hex');
 const perceptionSha256 = createHash('sha256')
   .update(readFileSync(new URL('../engine/autonomous/perception.js', import.meta.url))).digest('hex');
-const sourceHashes = { 'passing.js': sourceSha256, 'perception.js': perceptionSha256 };
+const contactSha256 = createHash('sha256').update(readFileSync(new URL('../engine/autonomous/contact-attempts.js', import.meta.url))).digest('hex');
+const sourceHashes = { 'passing.js': sourceSha256, 'perception.js': perceptionSha256, 'contact-attempts.js': contactSha256 };
 
 function perceptionCheck(passes, violated_assertion, details = {}) {
   assertFootballInvariant(passes, {
@@ -186,7 +188,15 @@ check(/if\s*\(!cfg\.assignments\s*&&\s*cfg\.behaviorMode\s*===\s*'detailed'\)[\s
     && /ball\.landing/.test(legacyDetailedReceiverPursuit),
   'the future-landing compatibility path is restricted to unassigned detailed legacy execution',
   'an assigned or retro V1 Complete receiver can enter the legacy future-landing helper');
-check(/const chance = clamp\([\s\S]*?0\.35,\s*0\.97\)/.test(resolveContest)
+// The chance moved to the shared acquisition primitive: verify its actual
+// bounds over the rating/height/traffic envelope and the caller's random gate.
+const sharedChanceBounds = [0, 50, 70, 99, 100].every(CTH =>
+  [0, 50, 99, 100].every(AWR => [.35, 1.6, 2.75].every(z =>
+    [0, .9, 1.8].every(traffic => {
+      const chance = receiverAcquisitionChance({R:{CTH,AWR}},z,traffic);
+      return Number.isFinite(chance) && chance >= .35 && chance <= .97;
+    }))));
+check(sharedChanceBounds && /const chance\s*=\s*receiverAcquisitionChance\(receiver\.player,\s*ballZ,\s*traffic\)/.test(resolveContest)
     && /if\s*\(contestRoll\('receiver_catch',\s*receiver\.player,\s*chance\)\s*<\s*chance\)\s*\{\s*secure\(receiver\.player\)/.test(resolveContest),
   'selecting a receiver must not guarantee a catch',
   'resolveContest must resolve the ball at the catch point using a probability below one');

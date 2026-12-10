@@ -9,7 +9,7 @@
 // be whistled dead where the real one was.
 import { YD, FIELD_W, FIELD_W_YD, DT, REC_HZ, CROSSBAR, GOAL_W } from './constants.js';
 import { rng } from './rng.js';
-import { World, Player, POSE } from './world.js';
+import { World, Player, POSE, syncHeldBall } from './world.js';
 import { solveLaunch, AERO, dragK } from './ball.js';
 import { routeWaypoints } from './routes.js';
 
@@ -326,6 +326,7 @@ export function simulatePlay(game, S, ctx = {}) {
   function startTackle(d, c) {
     st.tTackle = W.t;
     const w = W.wrap(d, c, { fall: 0.5 });
+    if(!w){st.tTackle=null;return;}
     st.wrap = w;
     st.tackler = d;
     c.pose = POSE.WRAP;
@@ -337,22 +338,14 @@ export function simulatePlay(game, S, ctx = {}) {
     const c = st.carrier;
     const fall = 0.55;
     const el = W.t - st.tTackle;
-    // forward progress: the pile falls toward where the real play was spotted
-    const tx = st.endX * YD;
-    const rem = fall - el;
-    if (rem > 0) {
-      const k = Math.min(1, DT / rem);
-      const dx = (tx - c.p.x) * k;
-      for (const q of [c, st.tackler]) q.p.x += dx;
-    }
+    // Historical yardage is a reference, never a positional constraint
+    // during contact. World.wrapForces and locomote own all pile movement.
+    // The existing timed fall is still a schematic contact proxy.
     if (el >= fall) {
-      c.p.x = tx;
       for (const q of [c, st.tackler]) {
         q.down = true;
         q.pose = POSE.DOWN;
         q.downT = W.t;
-        q.v.x *= 0.3;
-        q.v.y *= 0.3;
       }
       // second tackler piles on
       for (const id of st.tacklers) {
@@ -363,6 +356,8 @@ export function simulatePlay(game, S, ctx = {}) {
           q.downT = W.t;
         }
       }
+      if(W.ball.state==='held'&&W.ball.holder===c)syncHeldBall(W.ball);
+      ev('tackle_complete',{by:st.tackler.id,on:c.id,physical_spot_m:{x:W.ball.x,y:W.ball.y},historical_end_x:st.endX});
       whistle('tackle', { by: st.tackler.id });
     }
   }
@@ -389,7 +384,7 @@ export function simulatePlay(game, S, ctx = {}) {
   // carrier brain: path following with defender avoidance (ELU/AGI)
   function carryBrain(p) {
     const a = p.ai;
-    if (st.tTackle != null) return { x: p.v.x, y: p.v.y };
+    if (st.tTackle != null) return { x: 0, y: 0 };
     while (a.wp < a.path.length - 1 && (d2(p.p, a.path[a.wp]) < 1.2 || (a.path[a.wp].x - p.p.x) * dir * (p.team === off ? 1 : -1) < -0.5)) a.wp++;
     const tgt = a.path[a.wp];
     let dv = seek(p, tgt, 1, 2.5);
@@ -439,6 +434,9 @@ export function simulatePlay(game, S, ctx = {}) {
   function brain(p) {
     p.face = null;
     const t = W.t;
+    if(!st.dead&&st.tTackle!=null&&(p===st.carrier||p===st.tackler)){
+      p.dv={x:0,y:0};return;
+    }
     switch (p.mode) {
       case 'stance':
         p.dv = { x: 0, y: 0 };
@@ -772,6 +770,8 @@ export function simulatePlay(game, S, ctx = {}) {
     setBlockMuls();
     const carrier = pl(S.carrier) || st.qb;
     const qb = st.qb;
+    // Historical PBP explicitly identifies direct snaps; do not infer a handoff.
+    const directSnap = !!carrier && /\bdirect snap to\b/i.test(S.text || '');
     const gap = { end: 6.5, tackle: 3.4, guard: 1.6, middle: 0.4 }[S.gap] ?? 1.6;
     const side = S.loc === 'left' ? 1 : S.loc === 'right' ? -1 : (rand() < 0.5 ? 1 : -1) * 0.3;
     st.gapL = side * gap;
@@ -830,6 +830,15 @@ export function simulatePlay(game, S, ctx = {}) {
       if (rb2 && rb2 !== carrier) { rb2.mode = 'lead_block'; rb2.ai.leadPt = hole; }
     }
     st.onSnap = () => {
+      if (directSnap) {
+        // The named runner receives the actual snap, then takes over only
+        // on reception. No fictitious QB touch or mesh exchange.
+        carrier.mode = 'idle';
+        if (qb && qb !== carrier) { qb.mode = 'idle'; qb.dv = {x:0,y:0}; }
+        snapTo(carrier, 0.32);
+        st.onSnapReceive = () => makeCarrier(carrier, st.endX, st.endY, {path,oob:S.oob,td});
+        return;
+      }
       snapTo(qb, S.shotgun ? 0.32 : 0.12);
       if (carrier && carrier !== qb) { qb.mode = 'handoff'; carrier.mode = 'to_mesh'; }
       if (carrier === qb && kind === 'scramble') {
@@ -1523,6 +1532,7 @@ export function simulatePlay(game, S, ctx = {}) {
       const r = st.snapTarget;
       Object.assign(W.ball, { state: 'held', holder: r, hand: 'chest' });
       r.hasBall = true;
+      if (st.onSnapReceive) { const receive=st.onSnapReceive; st.onSnapReceive=null; receive(); }
       if (r === st.holder) { st.placed = true; W.ball.holder = null; W.ball.state = 'held'; Object.assign(W.ball, { x: st.spotPt.x, y: st.spotPt.y, z: 0.15 }); r.hasBall = false; r.pose = POSE.HOLD; }
     }
     // pass: throw at the scheduled time
@@ -1660,12 +1670,17 @@ export function simulatePlay(game, S, ctx = {}) {
       const budget = Math.abs(st.endX - c.ai.startX) * YD / (pace * c.vmax) + 2.5;
       if (W.t - st.carrierSince > budget) {
         const near = W.players.filter((q) => q.team !== c.team && !q.down).sort((a, b) => d2(a.p, c.p) - d2(b.p, c.p))[0];
-        if (near && d2(near.p, c.p) < 3) startTackle(near, c);
+        if (near && d2(near.p, c.p) <= near.r+c.r+0.12) startTackle(near, c);
         else if (near) near.mode = "tackle_to"; // nearest defender closes the play
       }
     }
     updateTackle();
     W.step(DT, (p) => {
+      // Assignments can be prepared before the snap, but set players cannot execute them.
+      // Keep explicitly authored pre-snap penalties and the special-team approach separate.
+      if (!snapped && S.kindGroup !== 'kick' && kind !== 'presnap') {
+        p.dv = { x: 0, y: 0 }; p.face = faceDownfield(p); return;
+      }
       if (S.kindGroup === 'kick' && p.mode !== 'carry' && p.mode !== 'post' && p.mode !== 'pursue' && p.mode !== 'tackle_to') {
         if (kickBrain(p)) return;
       }
@@ -1679,7 +1694,7 @@ export function simulatePlay(game, S, ctx = {}) {
     if (st.dead && W.t - st.deadT > POST) break;
     // A wrap that is already in progress is real contact, not a truncated
     // play: let it finish rather than reporting a technical timeout.
-    if (!st.dead && st.tTackle != null && W.t > maxT - 0.05) whistle('tackle', { by: st.tackler.id });
+    if (!st.dead && st.tTackle != null && W.t > maxT - 0.05) whistle('timeout_sim', { reason_detail:'unfinished_wrap', by: st.tackler.id });
     else if (!st.dead && st.tTackle == null && W.t > maxT - POST - 0.05) whistle('timeout_sim');
   }
 

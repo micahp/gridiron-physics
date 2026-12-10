@@ -1,0 +1,102 @@
+name: Liquid state native trace smoke
+on:
+  push:
+    branches: [research/liquid-ai-state-lab-2026-11-28]
+  workflow_dispatch:
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and auditor controls
+        run: |
+          for f in scripts/liquid-state-native-{trace,lab}.mjs scripts/liquid-state-rare-fixtures.mjs scripts/liquid-state-ratings.mjs scripts/liquid-playbook-witness-breakdown.mjs; do node --check "$f" || exit 1; done
+          node test/liquid-state-audit.mjs
+      - name: Native runtime trace smoke
+        run: node test/liquid-state-native-trace.mjs
+
+      - name: Causal read observer and transition controls
+        run: node test/liquid-state-causal-checks.mjs
+
+      - name: Named rating ingest syntax
+        run: |
+          python3 -m py_compile scripts/liquid-lp-rating-ingest.py
+          node --check scripts/liquid-named-rating-init.mjs
+
+      - name: Local possession candidate smoke
+        run: node test/local-possession-recognition.mjs
+
+      - name: Independent cognition clocks
+        run: node test/autonomous-cognition-clock.mjs
+      - name: Default unified versus frozen control (48 pairs)
+        run: node scripts/verify-local-possession.mjs audit-output/local-possession-ci 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-possession-ci
+          path: audit-output/local-possession-ci/summary.json
+
+      - name: Compact trace harness syntax
+        run: node --check scripts/liquid-state-native-lab.mjs
+
+      - name: QB factorial smoke (historical v0 vs default)
+        run: node scripts/verify-qb-cognition.mjs audit-output/qb-cognition-ci 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-cognition-ci
+          path: audit-output/qb-cognition-ci/summary.json
+
+      - name: Atomic exchange and local assignment transition witnesses
+        run: node test/autonomous-run-possession-transition.mjs
+      - name: Paired immediate-control run and RPO comparison
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before-run-repair" 05dc14e597f83007010f0df9e037cb99cfdf449c
+          node scripts/verify-run-possession-repair.mjs audit-output/run-possession-ci "$RUNNER_TEMP/before-run-repair" 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-possession-repair-ci
+          path: audit-output/run-possession-ci
+
+      - name: Play-action execution and control
+        run: node test/autonomous-play-action.mjs
+      - name: Per-player deception panel
+        if: success() || failure()
+        run: node scripts/verify-play-action-deception.mjs audit-output/deception-ci 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-action-deception-ci
+          path: audit-output/deception-ci
+
+      - name: QB progression paired counterfactual
+        if: success() || failure()
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before-qb-progression" c32db0846be686276d0faf433d9572e461c4031f
+          node scripts/verify-qb-progression.mjs audit-output/qb-progression-ci 1 "$RUNNER_TEMP/before-qb-progression"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-progression-ci
+          path: audit-output/qb-progression-ci
+
+      - name: Spatial QB pressure and early-release controls
+        if: success() || failure()
+        run: node test/autonomous-qb-pocket.mjs
+      - name: Three-arm QB timing and movement comparison
+        if: success() || failure()
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/qb-timed" 3518c2227826b3cb45523db16e432bbfd44bfa52
+          git worktree add --detach "$RUNNER_TEMP/qb-ready" 5d378b31701842214eb239f759c98100596b82cd
+          node scripts/verify-qb-spatial-readiness.mjs audit-output/qb-spatial-ci 1 "$RUNNER_TEMP/qb-timed" "$RUNNER_TEMP/qb-ready"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qb-spatial-ci
+          path: audit-output/qb-spatial-ci
