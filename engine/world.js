@@ -297,13 +297,19 @@ export class World {
       if (a.down) continue;
       for (let j = i + 1; j < P.length; j++) {
         const b = P[j];
-        if (b.down || a.engaged === b) continue;
+        if (b.down) continue;
+        // A grip changes the contact event, not the solid-body constraint.
+        const blockingPair = a.engaged === b || b.engaged === a;
         const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y;
         const R = a.r + b.r;
         const d2 = dx * dx + dy * dy;
         if (d2 >= R * R) continue;
-        const d = Math.sqrt(d2) || 1e-4;
-        const nx = dx / d, ny = dy / d;
+        const d = Math.sqrt(d2);
+        // Coincident centers still need a deterministic unit normal.
+        const rvx = b.v.x - a.v.x, rvy = b.v.y - a.v.y;
+        const rel = Math.hypot(rvx, rvy);
+        const nx = d > 1e-9 ? dx / d : rel > 1e-9 ? -rvx / rel : Math.cos(a.h);
+        const ny = d > 1e-9 ? dy / d : rel > 1e-9 ? -rvy / rel : Math.sin(a.h);
         const over = R - d;
         const im = 1 / a.m + 1 / b.m;
         // positional correction weighted by inverse mass
@@ -312,6 +318,7 @@ export class World {
         b.p.x += (nx * over * (1 / b.m)) / im;
         b.p.y += (ny * over * (1 / b.m)) / im;
         const vn = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny;
+        const contactFact=this.onTouch?{a:a.id,b:b.id,normal:{x:nx,y:ny},closing_mps:Math.max(0,-vn),a_before:{...a.v},b_before:{...b.v}}:null;
         if (vn < 0) {
           const e = 0.12; // padded bodies: very inelastic
           const jimp = (-(1 + e) * vn) / im;
@@ -319,14 +326,40 @@ export class World {
           a.v.y -= (jimp * ny) / a.m;
           b.v.x += (jimp * nx) / b.m;
           b.v.y += (jimp * ny) / b.m;
-          if (-vn > 2.5 && a.team !== b.team) {
+          if (!blockingPair && -vn > 2.5 && a.team !== b.team) {
             this.event('hit', { a: a.id, b: b.id, closing: -vn, impulse: jimp });
             this.noteHit(a, b, -vn, 0.5 * (vn * vn) / im);
             if (this.onContact) this.onContact(a, b, -vn);
           }
         }
-        if (a.team !== b.team && this.onTouch) this.onTouch(a, b);
+        if (this.livePlayEnded) return;
+        if(contactFact){contactFact.a_after={...a.v};contactFact.b_after={...b.v};}
+        // Keep the existing gameplay callback semantics for sustained grips.
+        if (!blockingPair && a.team !== b.team && this.onTouch) this.onTouch(a, b, contactFact);
+        if (this.livePlayEnded) return;
       }
+    }
+    // One sweep is not enough for a crowded line: moving B away from C
+    // can reopen A/B. Reuse inverse-mass position projection only. Do not
+    // replay hits, tackle callbacks, impulses or RNG draws in these sweeps.
+    // Stop at the first converged pass, bounded for headless runtime.
+    for (let pass = 0; pass < 8; pass++) {
+      let worst = 0;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i]; if (a.down) continue;
+        for (let j = i + 1; j < P.length; j++) {
+          const b = P[j]; if (b.down) continue;
+          const dx=b.p.x-a.p.x, dy=b.p.y-a.p.y, d=Math.hypot(dx,dy);
+          const depth=a.r+b.r-d;
+          if (depth <= .005) continue;
+          worst=Math.max(worst,depth);
+          const nx=d>1e-9?dx/d:Math.cos(a.h), ny=d>1e-9?dy/d:Math.sin(a.h);
+          const shareA=b.m/(a.m+b.m), shareB=a.m/(a.m+b.m);
+          a.p.x-=nx*depth*shareA; a.p.y-=ny*depth*shareA;
+          b.p.x+=nx*depth*shareB; b.p.y+=ny*depth*shareB;
+        }
+      }
+      if (worst <= .005) break;
     }
   }
 

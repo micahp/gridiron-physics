@@ -68,3 +68,12 @@ This fourth-quarter, 3rd-and-3, down-four scenario reuses the existing Gridiron 
 **Honesty:** All scenario outcomes and probability values are hand-authored illustrative fixtures, not trained Legendary Picks forecasts or a real historical play. The outcome is sampled *before* playback, and the existing physical director steers the players toward it. This is a visualization prototype, not a validated autonomous football model. The roster and physical parameter estimates are adapted from the original reconstructed game.
 
 `node --test test/what-if.mjs` tests the model script, deterministic seeds and normalization. `npm test` still validates the existing reconstruction. No existing Film Room page was replaced.
+
+### Expanded playbook movement lab
+
+Run `git submodule update --init research/expanded-playbook` and change into
+`research/expanded-playbook`. Run `node scripts/replay-archived-movement-panel.mjs`
+to repeat the matched and expanded team-neutral calls. Serve the movement-panel
+directory over HTTP and open index.html to switch engine revisions.
+The pinned lab retains the archived research execution modes. The ordinary
+engine incorporates the engaged-body collision correction in engine/world.js.

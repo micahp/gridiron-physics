@@ -1,0 +1,52 @@
+[
+  {
+    "seed": 6000,
+    "min_center_yards": 0.6594781267276845,
+    "gain": -0.509
+  },
+  {
+    "seed": 6001,
+    "min_center_yards": 0.6693349257164777,
+    "gain": -1.93
+  },
+  {
+    "seed": 6002,
+    "min_center_yards": 0.6616342263924262,
+    "gain": -0.509
+  },
+  {
+    "seed": 6003,
+    "min_center_yards": 0.6660086974753107,
+    "gain": -1.157
+  },
+  {
+    "seed": 6004,
+    "min_center_yards": 0.6660082473030098,
+    "gain": -0.552
+  },
+  {
+    "seed": 6005,
+    "min_center_yards": 0.6578291412927314,
+    "gain": 50
+  },
+  {
+    "seed": 6006,
+    "min_center_yards": 0.6627283814127577,
+    "gain": -0.509
+  },
+  {
+    "seed": 6007,
+    "min_center_yards": 0.6627288592645442,
+    "gain": -0.509
+  },
+  {
+    "seed": 6008,
+    "min_center_yards": 0.6616347476063485,
+    "gain": -0.51
+  },
+  {
+    "seed": 6009,
+    "min_center_yards": 0.6606342667179298,
+    "gain": -0.102
+  }
+]
