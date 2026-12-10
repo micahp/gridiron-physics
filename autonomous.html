@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1016">
-  <title>Autonomous Inside Zone · Gridiron Physics</title>
+  <title>Autonomous Playbook · Gridiron Physics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -15,15 +15,15 @@
     <header class="lab-head">
       <div>
         <p class="eyebrow">Gridiron Physics · prospective execution</p>
-        <h1>Inside Zone</h1>
-        <p class="dek">22 authored player profiles · decisions update from live positions · outcome resolved by simulated ball motion and contact</p>
+        <h1>Autonomous Playbook</h1>
+        <p class="dek">Research playbook · 22 authored player profiles · live ball motion and contact · executor identified for each snap</p>
       </div>
-      <a class="back" href="index.html">Film Room ↗</a>
+      <div><a class="back" href="research-lab.html">Action Lab ↗</a> · <a class="back" href="research-lab.html#play">Play Lab ↗</a> · <a class="back" href="index.html">Film Room ↗</a></div>
     </header>
 
     <section class="stage" aria-label="Autonomous 3D football play">
       <canvas id="field" aria-label="3D football field with 22 autonomous players"></canvas>
-      <div class="stage-label" id="stage-label">Set the front and seed, then snap the ball.</div>
+      <div class="stage-label" id="stage-label">Choose a play, personnel, defense and seed, then snap.</div>
       <div class="cams" aria-label="Camera controls">
         <button data-cam="broadcast" class="on">Broadcast</button>
         <button data-cam="all22">All-22</button>
@@ -45,24 +45,21 @@
           <option value="slant_flat">Slant–flat (quick pass)</option>
         </select>
       </label>
+      <label>Personnel package <select id="personnel"></select></label>
       <div class="row">
         <label>Defense front
-          <select id="front">
-            <option value="even">Even 4–3</option><option value="over">Over 4–3</option>
-            <option value="under">Under 4–3</option><option value="nickel">Nickel 4–2–5</option>
-            <option value="odd">Odd 3–4</option><option value="bear">Bear 5–2</option>
-            <option value="nickel_over" selected>Nickel over (pass)</option>
-            <option value="nickel_under">Nickel under (pass)</option>
-          </select>
+          <select id="front"></select>
         </label>
         <label>Run side / concept side
           <select id="run-side"><option value="left">Left</option><option value="right" selected>Right</option></select>
         </label>
       </div>
       <label id="coverage-row">Coverage
-        <select id="coverage"><option value="cover_1" selected>Cover 1 man</option><option value="cover_3">Cover 3 zone</option></select>
+        <select id="coverage"><option value="man">Man</option><option value="zone">Zone</option><option value="man_blitz">Man blitz</option><option value="zone_blitz">Zone blitz</option></select>
       </label>
-      <label>Fixed seed <input id="seed" value="inside-zone-demo-1" autocomplete="off"></label>
+      <label>Field direction <select id="field-direction"><option value="1">Toward right goal</option><option value="-1">Toward left goal</option></select></label>
+      <p class="note" id="setup-note">Research calls only; not LP full-game admission.</p>
+      <label>Fixed seed <input id="seed" value="10000" autocomplete="off"></label>
       <details class="ratings">
         <summary>Player ratings <span>authored 1–99 inputs</span></summary>
         <label>OL run block <output id="ol-value">76</output>
@@ -74,6 +71,7 @@
         <label>RB ball-carrier vision <output id="rb-value">78</output>
           <input id="rb-rating" type="range" min="40" max="99" value="78">
         </label>
+        <label>QB throwing accuracy <output id="tha-value">75</output><input id="tha-rating" type="range" min="1" max="99" value="75"></label>
         <p class="note">Ratings alter movement capacity, blocking drive, lane reads and tackle contests. They are sandbox inputs, not measured NFL forces.</p>
       </details>
       <button id="snap" class="snap">Snap</button>
