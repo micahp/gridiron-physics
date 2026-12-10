@@ -351,8 +351,8 @@ el.snap.addEventListener('click', () => {
   el.snap.disabled = true;
   el.label.textContent = 'Snap · all 22 players are reading the live play.';
   requestAnimationFrame(async () => {
-    try { if(isPass())await cmuReady;createPlay();
-      if(isPass()&&el.canvas.dataset.qbMotionAsset==='unavailable')el.label.textContent+=' · CMU unavailable (base animation)'; }
+    try { await cmuReady;createPlay();
+      if(el.canvas.dataset.qbMotionAsset==='unavailable')el.label.textContent+=' · CMU unavailable (base animation)'; }
     catch (error) {
       console.error(error);
       state.playing=false; simulation=null; comparison=null; el.toggle.disabled=true; el.scrub.disabled=true;

@@ -8,8 +8,9 @@ page.on('pageerror',e=>errors.push(String(e)));
 try{
  await page.goto((process.env.BASE_URL||'http://127.0.0.1:8080')+'/autonomous.html');
  await page.locator('#play-call').selectOption('slant_flat');
+ // The playbook viewer names shells; man maps to cover_1. Coverage changes refresh the fronts.
+ await page.locator('#coverage').selectOption('man');
  await page.locator('#front').selectOption('nickel_over');
- await page.locator('#coverage').selectOption('cover_1');
  await page.locator('#seed').fill('slant-flat-1');
  await page.waitForFunction(()=>document.querySelector('#field').dataset.qbMotionAsset==='ready');
  await page.locator('#snap').click();
