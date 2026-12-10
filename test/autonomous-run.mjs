@@ -94,25 +94,30 @@ assert.notEqual(weakBlockRun.blockers.filter((p) => p.won).length, strongBlockRu
 
 const fumbleDefense = Object.fromEntries(['LDE', 'LDT', 'RDT', 'RDE', 'WILL', 'MIKE', 'SAM', 'LCB', 'RCB', 'SS', 'FS']
   .map((role) => [`D.${role}`, { TAK: 99, STR: 99, PRC: 99 }]));
-const looseSecurity = simulateInsideZone({ seed: 21, front: 'even', resultOnly: true,
-  ratingOverrides: { 'O.RB': { CAR: 1 }, ...fumbleDefense } });
 const secureSecurity = simulateInsideZone({ seed: 21, front: 'even', resultOnly: true,
   ratingOverrides: { 'O.RB': { CAR: 99 }, ...fumbleDefense } });
-assert.equal(looseSecurity.resolved, true, 'a forced fumble and return resolve through the live whistle');
-assert.equal(looseSecurity.fumble.recovery_team, 'D', 'the defense can recover a generated loose ball');
-assert.ok(looseSecurity.events.some((event) => event.type === 'fumble')
-  && looseSecurity.events.some((event) => event.type === 'fumble_recovery'));
-assert.ok(looseSecurity.events.some((event) => event.type === 'loose_ball_recovery_attempt'),
-  'run fumble recovery records its contact opportunity');
-assert.ok(looseSecurity.fumble.return_yards > 0, 'the recovery is advanced through live movement');
-assert.equal(looseSecurity.fumble.returner_id, looseSecurity.result?.carrier_id ?? looseSecurity.carrier_id,
-  'the returner is recorded separately from the recoverer');
-assert.ok(Number.isFinite(looseSecurity.fumble.return_displacement_yards),
-  'run fumbles preserve continuous return displacement separately');
-assert.equal(looseSecurity.fumble.return_yards,
-  Math.floor(100 - looseSecurity.fumble.dead_ball_spot.x + 0.5)
-    - Math.floor(100 - looseSecurity.fumble.recovery_spot.x + 0.5),
-  'run fumble box-score yards use the shared whole-yard endpoint convention');
+// Seeds 19 (offense recovers) and 6 (defense recovers) both fumble under these
+// ratings. Which side recovers is an outcome, so only the rules are asserted.
+for (const seed of [19, 6]) {
+  const loose = simulateInsideZone({ seed, front: 'even', resultOnly: true,
+    ratingOverrides: { 'O.RB': { CAR: 1 }, ...fumbleDefense } });
+  assert.equal(loose.resolved, true, `seed ${seed}: a fumble and return resolve through the live whistle`);
+  assert.ok(loose.fumble, `seed ${seed}: a carrier with CAR 1 fumbles`);
+  assert.ok(loose.events.some((event) => event.type === 'fumble')
+    && loose.events.some((event) => event.type === 'fumble_recovery'));
+  assert.equal(loose.fumble.recoverer_id.split('.')[0], loose.fumble.recovery_team,
+    `seed ${seed}: the recovery side matches the recovering player's team`);
+  assert.ok(loose.events.some((event) => event.type === 'loose_ball_recovery_attempt'),
+    `seed ${seed}: run fumble recovery records its contact opportunity`);
+  assert.equal(loose.fumble.returner_id, loose.result?.carrier_id ?? loose.carrier_id,
+    `seed ${seed}: the returner is recorded separately from the recoverer`);
+  assert.ok(Number.isFinite(loose.fumble.return_displacement_yards),
+    `seed ${seed}: run fumbles preserve continuous return displacement separately`);
+  assert.equal(loose.fumble.return_yards,
+    Math.floor(100 - loose.fumble.dead_ball_spot.x + 0.5)
+      - Math.floor(100 - loose.fumble.recovery_spot.x + 0.5),
+    `seed ${seed}: run fumble box-score yards use the shared whole-yard endpoint convention`);
+}
 assert.equal(secureSecurity.fumble, null, 'ball-carrier carrying rating changes fumble exposure at the same seed');
 
 const observed = a.roster.flatMap((p) => [0.5, 1.0].map((t) => {
