@@ -1,0 +1,103 @@
+{
+  "engine": "2367b10",
+  "plays": [
+    {
+      "id": "pass-slant_flat",
+      "concept": "slant_flat",
+      "seed": "7100",
+      "family": "pass",
+      "path": "collision/replays/pass-slant_flat.json"
+    },
+    {
+      "id": "pass-flat_first",
+      "concept": "flat_first",
+      "seed": "7101",
+      "family": "pass",
+      "path": "collision/replays/pass-flat_first.json"
+    },
+    {
+      "id": "pass-curls",
+      "concept": "curls",
+      "seed": "7102",
+      "family": "pass",
+      "path": "collision/replays/pass-curls.json"
+    },
+    {
+      "id": "pass-four_verticals",
+      "concept": "four_verticals",
+      "seed": "7103",
+      "family": "pass",
+      "path": "collision/replays/pass-four_verticals.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6000",
+      "concept": "inside_zone",
+      "seed": "6000",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6000.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6001",
+      "concept": "inside_zone",
+      "seed": "6001",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6001.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6002",
+      "concept": "inside_zone",
+      "seed": "6002",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6002.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6003",
+      "concept": "inside_zone",
+      "seed": "6003",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6003.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6004",
+      "concept": "inside_zone",
+      "seed": "6004",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6004.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6005",
+      "concept": "inside_zone",
+      "seed": "6005",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6005.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6006",
+      "concept": "inside_zone",
+      "seed": "6006",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6006.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6007",
+      "concept": "inside_zone",
+      "seed": "6007",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6007.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6008",
+      "concept": "inside_zone",
+      "seed": "6008",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6008.json"
+    },
+    {
+      "id": "run-inside-zone-seed-6009",
+      "concept": "inside_zone",
+      "seed": "6009",
+      "family": "run",
+      "path": "collision/replays/run-inside-zone-seed-6009.json"
+    }
+  ]
+}

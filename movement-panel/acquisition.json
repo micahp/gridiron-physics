@@ -1,0 +1,85 @@
+{
+  "curls": [
+    {
+      "event": "catch_contest",
+      "t": 4.983333333333371,
+      "data": {
+        "player_id": "ne-wr2",
+        "team": "O",
+        "chance": 0.93,
+        "separation_yards": 6,
+        "ball_z": 1.76
+      },
+      "last": {
+        "t": 4.983333333333371,
+        "ball": {
+          "x": 49.927320365086615,
+          "y": 9.55943319387745,
+          "z": 1.7637538204332959
+        },
+        "candidates": [
+          {
+            "id": "ne-wr2",
+            "role": "O.WR2",
+            "team": "O",
+            "planar_yards": 1.4514625506284287,
+            "engaged": null,
+            "heading": 8.035795531493621,
+            "assignment": {
+              "kind": "route",
+              "route": "curl"
+            },
+            "recognized": null
+          }
+        ],
+        "targetDistanceYards": 2.88863219573028
+      }
+    }
+  ],
+  "flood": [
+    {
+      "event": "catch_contest",
+      "t": 2.2166666666666615,
+      "data": {
+        "player_id": "ne-wr2",
+        "team": "O",
+        "chance": 0.878,
+        "separation_yards": 6,
+        "ball_z": 1
+      },
+      "last": {
+        "t": 2.2166666666666615,
+        "ball": {
+          "x": 45.24720769244603,
+          "y": 11.667219767914851,
+          "z": 1.000100972667858
+        },
+        "candidates": [
+          {
+            "id": "ne-wr2",
+            "role": "O.WR2",
+            "team": "O",
+            "planar_yards": 1.4298631632015943,
+            "engaged": null,
+            "heading": -0.2801527065250154,
+            "assignment": {
+              "kind": "route",
+              "route": "go"
+            },
+            "recognized": null
+          }
+        ],
+        "targetDistanceYards": 1.8170508552118012
+      }
+    }
+  ],
+  "rb_screen": [
+    {
+      "event": "pass_deflected",
+      "t": 1.7333333333333296,
+      "data": {
+        "by": "chi-ledge"
+      }
+    }
+  ]
+}

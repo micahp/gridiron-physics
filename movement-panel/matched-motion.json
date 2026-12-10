@@ -1,0 +1,556 @@
+[
+  {
+    "seed": 6000,
+    "control": "ordinary",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        49.206,
+        26.207,
+        -0.677,
+        0.749
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 2.199999999999995,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 49.526365327469136,
+        "y": 25.996518670219956
+      }
+    }
+  },
+  {
+    "seed": 6000,
+    "control": "collision",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        49.196,
+        26.242,
+        -0.677,
+        0.393
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 2.2999999999999945,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 49.490667958337575,
+        "y": 26.29639959899755
+      }
+    }
+  },
+  {
+    "seed": 6000,
+    "control": "archive",
+    "first_block": {
+      "t": 0.24999999999999997,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.502,
+        27.412,
+        -0.677,
+        3.771
+      ],
+      [
+        47.755,
+        26.564,
+        -0.516,
+        3.595
+      ],
+      [
+        49.828,
+        25.864,
+        -0.184,
+        2.207
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      },
+      {
+        "t": 1.3166666666666644,
+        "type": "decision",
+        "player_id": "D.LEDGE",
+        "role": "D.LDE",
+        "assignment": "pursue from backside c gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.691666666666663,
+        "type": "decision",
+        "player_id": "D.WLB",
+        "role": "D.WILL",
+        "assignment": "pursue from backside b gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.8166666666666627,
+        "type": "decision",
+        "player_id": "D.REDGE",
+        "role": "D.RDE",
+        "assignment": "pursue from play side c gap",
+        "decision": "pursue delayed observed runner path"
+      }
+    ],
+    "whistle": {
+      "t": 2.391666666666661,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 51.69253521194419,
+        "y": 25.058469512589188
+      }
+    }
+  },
+  {
+    "seed": 6003,
+    "control": "ordinary",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        48.313,
+        25.118,
+        -0.677,
+        2.825
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 2.2166666666666615,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 48.72421338612434,
+        "y": 26.09667074733659
+      }
+    }
+  },
+  {
+    "seed": 6003,
+    "control": "collision",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        48.264,
+        25.847,
+        -0.677,
+        1.639
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 2.174999999999995,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 48.842917844846326,
+        "y": 26.01227958336821
+      }
+    }
+  },
+  {
+    "seed": 6003,
+    "control": "archive",
+    "first_block": {
+      "t": 0.24999999999999997,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.502,
+        27.412,
+        -0.677,
+        3.771
+      ],
+      [
+        47.755,
+        26.564,
+        -0.516,
+        3.595
+      ],
+      [
+        49.804,
+        25.873,
+        -0.164,
+        2.236
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      },
+      {
+        "t": 1.3166666666666644,
+        "type": "decision",
+        "player_id": "D.LDT",
+        "role": "D.LDT",
+        "assignment": "pursue from backside a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.5666666666666635,
+        "type": "decision",
+        "player_id": "D.WLB",
+        "role": "D.WILL",
+        "assignment": "pursue from backside b gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.8166666666666627,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.9416666666666622,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 2.1916666666666615,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      }
+    ],
+    "whistle": {
+      "t": 4.016666666666656,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 64.9611587736559,
+        "y": 24.823866384062654
+      }
+    }
+  },
+  {
+    "seed": 6005,
+    "control": "ordinary",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        48.309,
+        25.672,
+        -0.677,
+        0.753
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 3.5833333333333233,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 53.01494168096839,
+        "y": 23.225786734363574
+      }
+    }
+  },
+  {
+    "seed": 6005,
+    "control": "collision",
+    "first_block": {
+      "t": 0,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.5,
+        27.414,
+        -0.677,
+        3.691
+      ],
+      [
+        47.757,
+        26.618,
+        -0.677,
+        3.527
+      ],
+      [
+        47.856,
+        26.228,
+        -0.677,
+        0.858
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      }
+    ],
+    "whistle": {
+      "t": 9.64166666666676,
+      "type": "whistle",
+      "reason": "touchdown",
+      "ball_spot": {
+        "x": 100,
+        "y": 23.882649220404335
+      }
+    }
+  },
+  {
+    "seed": 6005,
+    "control": "archive",
+    "first_block": {
+      "t": 0.24999999999999997,
+      "type": "block_engage",
+      "blocker_id": "O.LG",
+      "defender_id": "D.LDT"
+    },
+    "first_block_pair_snap_distance_yards": 0.6846900049161885,
+    "rb_xy_heading_rad_speed_mps_at_044_100_150": [
+      [
+        46.502,
+        27.412,
+        -0.677,
+        3.771
+      ],
+      [
+        47.755,
+        26.564,
+        -0.516,
+        3.595
+      ],
+      [
+        49.981,
+        25.899,
+        -0.069,
+        3.131
+      ]
+    ],
+    "recognition_and_pursuit_decisions": [
+      {
+        "t": 0.4416666666666672,
+        "type": "decision",
+        "player_id": "O.QB",
+        "role": "O.QB",
+        "assignment": "sell backside keep",
+        "decision": "carry out the fake while watching backside pursuit"
+      },
+      {
+        "t": 1.691666666666663,
+        "type": "decision",
+        "player_id": "D.WLB",
+        "role": "D.WILL",
+        "assignment": "pursue from backside b gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.8166666666666627,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 1.9416666666666622,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 2.1916666666666615,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      },
+      {
+        "t": 2.316666666666661,
+        "type": "decision",
+        "player_id": "D.MLB",
+        "role": "D.MIKE",
+        "assignment": "pursue from play side a gap",
+        "decision": "pursue delayed observed runner path"
+      }
+    ],
+    "whistle": {
+      "t": 4.875000000000032,
+      "type": "whistle",
+      "reason": "tackle",
+      "ball_spot": {
+        "x": 69.19620830364988,
+        "y": 23.9017335175282
+      }
+    }
+  }
+]

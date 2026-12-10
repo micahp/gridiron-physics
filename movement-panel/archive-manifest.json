@@ -528,6 +528,14 @@
       "seed": "7100",
       "path": "archive/replays/lab-play_action-7100.json",
       "status": "complete"
+    },
+    {
+      "path": "archive/replays/rpo-pass-7.json",
+      "id": "rpo-pass-7",
+      "family": "pass",
+      "seed": "7",
+      "concept": "rpo-pass",
+      "status": "complete"
     }
   ]
 }

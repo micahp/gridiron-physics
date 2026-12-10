@@ -1,4 +1,4 @@
-const manifest = await fetch(new URLSearchParams(location.search).get('engine') === 'archive' ? 'archive-manifest.json' : 'playbook-evaluation-manifest.json').then((response) => response.json());
+const manifest = await fetch(new URLSearchParams(location.search).get('engine') === 'archive' ? 'archive-manifest.json' : new URLSearchParams(location.search).get('engine') === 'collision' ? 'collision-manifest.json' : 'playbook-evaluation-manifest.json').then((response) => response.json());
 const selected = new Map();
 const passSelect = document.querySelector('#pass-play');
 const runSelect = document.querySelector('#run-seeds');
