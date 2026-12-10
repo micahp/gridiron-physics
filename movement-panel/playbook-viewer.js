@@ -1,4 +1,4 @@
-const manifest = await fetch('playbook-evaluation-manifest.json').then((response) => response.json());
+const manifest = await fetch(new URLSearchParams(location.search).get('engine') === 'archive' ? 'archive-manifest.json' : 'playbook-evaluation-manifest.json').then((response) => response.json());
 const selected = new Map();
 const passSelect = document.querySelector('#pass-play');
 const runSelect = document.querySelector('#run-seeds');
@@ -20,7 +20,7 @@ for (const play of manifest.plays.filter((item) => item.family === 'pass')) {
 passSelect.insertBefore(new Option('Compare rushing seeds', ''), passSelect.firstChild);
 passSelect.value = '';
 for (const play of manifest.plays.filter((item) => item.family === 'run')) {
-  runSelect.add(new Option(`seed ${play.seed}`, play.id, true, true));
+  runSelect.add(new Option(`${play.id}`, play.id, false, play.seed === "6000"));
 }
 
 async function loadPlay(id) {
