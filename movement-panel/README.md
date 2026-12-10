@@ -1,5 +1,12 @@
 # Week 13 player movement replays
 
+## Full playbook movement audit, 2026-12-10
+
+The [full playbook movement audit](full-playbook-audit-2026-12-10/README.md) checks every
+playbook play across the baseline, collision repair and archive engines, seeds 6000 to 6009, for
+physical movement defects. It has the coverage matrix, every finding with its mechanism, the
+compressed tracking data for all 300 executions and a replay viewer.
+
 ## Playbook evaluation
 
 The [movement evaluation](playbook-coverage.md) reports the team neutral

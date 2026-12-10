@@ -1,0 +1,96 @@
+{
+  "plays": [
+    {
+      "id": "slant_flat",
+      "family": "pass"
+    },
+    {
+      "id": "flat_first",
+      "family": "pass"
+    },
+    {
+      "id": "curls",
+      "family": "pass"
+    },
+    {
+      "id": "four_verticals",
+      "family": "pass"
+    },
+    {
+      "id": "rb_screen",
+      "family": "pass"
+    },
+    {
+      "id": "flood",
+      "family": "pass"
+    },
+    {
+      "id": "smash",
+      "family": "pass"
+    },
+    {
+      "id": "mesh",
+      "family": "pass"
+    },
+    {
+      "id": "stick",
+      "family": "pass"
+    },
+    {
+      "id": "dagger",
+      "family": "pass"
+    },
+    {
+      "id": "rpo",
+      "family": "pass"
+    },
+    {
+      "id": "inside_zone",
+      "family": "run"
+    },
+    {
+      "id": "power_o",
+      "family": "run"
+    },
+    {
+      "id": "jet_sweep",
+      "family": "run"
+    },
+    {
+      "id": "pitch",
+      "family": "run"
+    },
+    {
+      "id": "play_action",
+      "family": "pass"
+    }
+  ],
+  "seeds": [
+    6000,
+    6001,
+    6002,
+    6003,
+    6004,
+    6005,
+    6006,
+    6007,
+    6008,
+    6009
+  ],
+  "engines": [
+    {
+      "id": "baseline",
+      "revision": "a535995d141dbe6334543b505d402971be24f491"
+    },
+    {
+      "id": "collision",
+      "revision": "2367b105cd352cf58dbc59ed29924a185291c937"
+    },
+    {
+      "id": "archive",
+      "revision": "80f0f54551ff4ad3bd57c27bcdf0af038b868049"
+    }
+  ],
+  "configuration": "11 personnel, man coverage, right side, direction +1, yardline 45, same authored profiles and assignments",
+  "rows": []
+}

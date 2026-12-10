@@ -1,0 +1,481 @@
+engine,revision,play,family,seed,classification,checks,defects,reason,replay,outcome_event,yards_gained
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6000.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6000.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6000,movement pass,automated,{},,replays/archive-slant_flat-6000.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6001.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6001.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6001,movement pass,automated,{},,replays/archive-slant_flat-6001.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6002.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6002.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6002,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-slant_flat-6002.json.gz,tackle,-27.098
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6003.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6003.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6003,movement pass,automated,{},,replays/archive-slant_flat-6003.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6004.json.gz,tackle,14.809
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6004.json.gz,tackle,14.809
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6004,movement pass,automated,{},,replays/archive-slant_flat-6004.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6005.json.gz,tackle,6.836
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6005.json.gz,tackle,6.836
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6005,movement pass,automated,{},,replays/archive-slant_flat-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6006.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6006.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6006,movement pass,automated,{},,replays/archive-slant_flat-6006.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6007.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6007.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6007,movement pass,automated,{},,replays/archive-slant_flat-6007.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6008.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6008.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-slant_flat-6008.json.gz,tackle,21.6
+baseline,a535995d141dbe6334543b505d402971be24f491,slant_flat,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-slant_flat-6009.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,slant_flat,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-slant_flat-6009.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,slant_flat,pass,6009,movement pass,automated,{},,replays/archive-slant_flat-6009.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6000.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6000.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flat_first-6000.json.gz,touchdown,-45
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6001.json.gz,tackle,29.544
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6001.json.gz,tackle,29.544
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6001,movement pass,automated,{},,replays/archive-flat_first-6001.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6002.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6002.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6002,movement pass,automated,{},,replays/archive-flat_first-6002.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6003.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6003.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6003,movement pass,automated,{},,replays/archive-flat_first-6003.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6004.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6004.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6004,movement pass,automated,{},,replays/archive-flat_first-6004.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6005.json.gz,touchdown,-45
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6005.json.gz,touchdown,-45
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6005,movement pass,automated,{},,replays/archive-flat_first-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6006.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6006.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6006,movement pass,automated,{},,replays/archive-flat_first-6006.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_flight_not_ballistic"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6007.json.gz,tackle,26.646
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_flight_not_ballistic"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6007.json.gz,tackle,26.646
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6007,movement pass,automated,{},,replays/archive-flat_first-6007.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6008.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6008.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6008,movement pass,automated,{},,replays/archive-flat_first-6008.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flat_first,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flat_first-6009.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flat_first,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flat_first-6009.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flat_first,pass,6009,movement pass,automated,{},,replays/archive-flat_first-6009.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6000.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6000.json.gz,tackle,7.986
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6000,movement pass,automated,{},,replays/archive-curls-6000.json.gz,sack,-6.289
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6001.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6001.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6001,movement pass,automated,{},,replays/archive-curls-6001.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6002.json.gz,tackle,8.7
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6002.json.gz,out_of_bounds,18.686
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6002,movement pass,automated,{},,replays/archive-curls-6002.json.gz,sack,-6.051
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6003.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6003.json.gz,out_of_bounds,43.467
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6003,movement pass,automated,{},,replays/archive-curls-6003.json.gz,sack,-5.433
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6004.json.gz,tackle,25.954
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6004.json.gz,out_of_bounds,29.164
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6004,movement pass,automated,{},,replays/archive-curls-6004.json.gz,sack,-6.89
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6005.json.gz,tackle,-8.562
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6005.json.gz,tackle,-7.556
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6005,movement pass,automated,{},,replays/archive-curls-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6006.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6006.json.gz,out_of_bounds,36.743
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6006,movement pass,automated,{},,replays/archive-curls-6006.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6007.json.gz,tackle,-5.281
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6007.json.gz,tackle,6.893
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6007,movement pass,automated,{},,replays/archive-curls-6007.json.gz,tackle,34.057
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6008.json.gz,tackle,32.451
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6008.json.gz,tackle,33.9
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-curls-6008.json.gz,tackle,36.364
+baseline,a535995d141dbe6334543b505d402971be24f491,curls,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-curls-6009.json.gz,tackle,-5.311
+collision,2367b105cd352cf58dbc59ed29924a185291c937,curls,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-curls-6009.json.gz,tackle,6.472
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,curls,pass,6009,movement pass,automated,{},,replays/archive-curls-6009.json.gz,sack,-6.108
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6000.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6000.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6000,movement pass,automated,{},,replays/archive-four_verticals-6000.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6001.json.gz,out_of_bounds,44.879
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6001.json.gz,out_of_bounds,44.879
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-four_verticals-6001.json.gz,tackle,20.771
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6002.json.gz,tackle,40.328
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6002.json.gz,tackle,49.297
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6002,movement pass,automated,{},,replays/archive-four_verticals-6002.json.gz,tackle,-9.552
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6003.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6003.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-four_verticals-6003.json.gz,tackle,20.108
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""displacement_without_velocity"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6004.json.gz,tackle,36.249
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6004.json.gz,tackle,36.249
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6004,movement pass,automated,{},,replays/archive-four_verticals-6004.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6005.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6005.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6005,movement pass,automated,{},,replays/archive-four_verticals-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6006.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6006.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6006,movement pass,automated,{},,replays/archive-four_verticals-6006.json.gz,tackle,-36.488
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6007.json.gz,out_of_bounds,43.862
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6007.json.gz,out_of_bounds,43.863
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6007,movement pass,automated,{},,replays/archive-four_verticals-6007.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6008.json.gz,out_of_bounds,50.227
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_flight_not_ballistic"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6008.json.gz,tackle,47.593
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6008,movement pass,automated,{},,replays/archive-four_verticals-6008.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,four_verticals,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-four_verticals-6009.json.gz,out_of_bounds,47.819
+collision,2367b105cd352cf58dbc59ed29924a185291c937,four_verticals,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-four_verticals-6009.json.gz,out_of_bounds,47.819
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,four_verticals,pass,6009,movement pass,automated,{},,replays/archive-four_verticals-6009.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6000,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6000,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6000,movement pass,automated,{},,replays/archive-rb_screen-6000.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6001,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6001,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6001,movement pass,automated,{},,replays/archive-rb_screen-6001.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6002,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6002,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6002,movement pass,automated,{},,replays/archive-rb_screen-6002.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6003,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6003,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6003,movement pass,automated,{},,replays/archive-rb_screen-6003.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6004,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6004,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6004,movement pass,automated,{},,replays/archive-rb_screen-6004.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6005,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6005,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6005,movement pass,automated,{},,replays/archive-rb_screen-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6006,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6006,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6006,movement pass,automated,{},,replays/archive-rb_screen-6006.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6007,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6007,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6007,movement pass,automated,{},,replays/archive-rb_screen-6007.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6008,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6008,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6008,movement pass,automated,{},,replays/archive-rb_screen-6008.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,rb_screen,pass,6009,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rb_screen,pass,6009,unsupported,,{},RangeError: unsupported route: rb_screen,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rb_screen,pass,6009,movement pass,automated,{},,replays/archive-rb_screen-6009.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6000.json.gz,tackle,1.871
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6000.json.gz,tackle,1.871
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6000.json.gz,tackle,22.148
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6001.json.gz,tackle,4.225
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6001.json.gz,tackle,4.225
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6001.json.gz,tackle,47.751
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6002.json.gz,tackle,15.352
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6002.json.gz,tackle,15.352
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6002,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6002.json.gz,tackle,7.233
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""displacement_without_velocity"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6003.json.gz,tackle,2.718
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6003.json.gz,tackle,2.718
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6003.json.gz,tackle,28.19
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6004.json.gz,tackle,37.288
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6004.json.gz,tackle,37.288
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6004,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6004.json.gz,tackle,22.304
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 2, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6005.json.gz,tackle,3.796
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6005.json.gz,tackle,3.774
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6005,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6005.json.gz,tackle,29.515
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6006.json.gz,tackle,2.272
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6006.json.gz,tackle,2.849
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6006.json.gz,tackle,22.117
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""displacement_without_velocity"": 2, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6007.json.gz,tackle,-29.522
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6007.json.gz,tackle,4.9
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6007,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6007.json.gz,tackle,6.662
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6008.json.gz,tackle,4.422
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6008.json.gz,tackle,4.422
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6008.json.gz,tackle,6.675
+baseline,a535995d141dbe6334543b505d402971be24f491,flood,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-flood-6009.json.gz,tackle,2.072
+collision,2367b105cd352cf58dbc59ed29924a185291c937,flood,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-flood-6009.json.gz,tackle,2.072
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,flood,pass,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-flood-6009.json.gz,tackle,24.199
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6000,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6000,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6000.json.gz,tackle,-0.069
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6001,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6001,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6001.json.gz,tackle,-0.016
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6002,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6002,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6002,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6002.json.gz,tackle,-0.543
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6003,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6003,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6003.json.gz,tackle,0.322
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6004,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6004,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6004,movement pass,automated,{},,replays/archive-smash-6004.json.gz,sack,-6.89
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6005,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6005,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6005,movement pass,automated,{},,replays/archive-smash-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6006,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6006,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6006.json.gz,tackle,24.784
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6007,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6007,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6007,movement fail,automated,"{""ball_flight_not_ballistic"": 1, ""ball_jump"": 1}",,replays/archive-smash-6007.json.gz,tackle,40.476
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6008,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6008,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6008.json.gz,out_of_bounds,15.471
+baseline,a535995d141dbe6334543b505d402971be24f491,smash,pass,6009,unsupported,,{},RangeError: unsupported route: hitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,smash,pass,6009,unsupported,,{},RangeError: unsupported route: hitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,smash,pass,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-smash-6009.json.gz,out_of_bounds,16.679
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6000,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6000,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6000.json.gz,tackle,20.202
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6001,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6001,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6001.json.gz,tackle,14.405
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6002,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6002,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6002,movement pass,automated,{},,replays/archive-mesh-6002.json.gz,touchdown,-45
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6003,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6003,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6003.json.gz,touchdown,55
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6004,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6004,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6004,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6004.json.gz,tackle,4.479
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6005,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6005,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6005,movement pass,automated,{},,replays/archive-mesh-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6006,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6006,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6006.json.gz,tackle,27.185
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6007,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6007,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6007,movement pass,automated,{},,replays/archive-mesh-6007.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6008,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6008,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6008,movement pass,automated,{},,replays/archive-mesh-6008.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,mesh,pass,6009,unsupported,,{},RangeError: unsupported route: drag_low,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,mesh,pass,6009,unsupported,,{},RangeError: unsupported route: drag_low,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,mesh,pass,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-mesh-6009.json.gz,tackle,34.877
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6000,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6000,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-stick-6000.json.gz,tackle,21.842
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6001,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6001,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-stick-6001.json.gz,tackle,7.092
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6002,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6002,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6002,movement fail,automated,"{""ball_flight_not_ballistic"": 1, ""ball_jump"": 1}",,replays/archive-stick-6002.json.gz,tackle,6.274
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6003,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6003,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6003,movement pass,automated,{},,replays/archive-stick-6003.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6004,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6004,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6004,movement pass,automated,{},,replays/archive-stick-6004.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6005,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6005,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6005,movement pass,automated,{},,replays/archive-stick-6005.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6006,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6006,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-stick-6006.json.gz,tackle,6.91
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6007,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6007,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6007,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-stick-6007.json.gz,tackle,22.204
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6008,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6008,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6008,movement pass,automated,{},,replays/archive-stick-6008.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,stick,pass,6009,unsupported,,{},RangeError: unsupported route: stick,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,stick,pass,6009,unsupported,,{},RangeError: unsupported route: stick,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,stick,pass,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-stick-6009.json.gz,tackle,6.677
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6000.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6000,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6000.json.gz,tackle,7.986
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6000,movement pass,automated,{},,replays/archive-dagger-6000.json.gz,sack,-6.289
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6001.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6001,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6001.json.gz,incomplete,0
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-dagger-6001.json.gz,tackle,16.817
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""body_clipping"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6002.json.gz,tackle,8.7
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6002,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6002.json.gz,out_of_bounds,18.686
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6002,movement pass,automated,{},,replays/archive-dagger-6002.json.gz,sack,-6.051
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6003.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6003,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6003.json.gz,out_of_bounds,43.467
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6003,movement pass,automated,{},,replays/archive-dagger-6003.json.gz,sack,-5.433
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6004.json.gz,tackle,25.954
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6004,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6004.json.gz,out_of_bounds,29.164
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6004,movement pass,automated,{},,replays/archive-dagger-6004.json.gz,sack,-6.89
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6005.json.gz,tackle,-8.562
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6005,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6005.json.gz,tackle,-7.556
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6005,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-dagger-6005.json.gz,tackle,17.415
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6006.json.gz,incomplete,0
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6006,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6006.json.gz,out_of_bounds,36.743
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6006,movement pass,automated,{},,replays/archive-dagger-6006.json.gz,incomplete,0
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6007.json.gz,tackle,-5.281
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6007,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6007.json.gz,tackle,6.893
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6007,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-dagger-6007.json.gz,tackle,19.669
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6008.json.gz,tackle,32.451
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6008,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6008.json.gz,tackle,33.9
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-dagger-6008.json.gz,tackle,18.106
+baseline,a535995d141dbe6334543b505d402971be24f491,dagger,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/baseline-dagger-6009.json.gz,tackle,-5.311
+collision,2367b105cd352cf58dbc59ed29924a185291c937,dagger,pass,6009,movement fail,automated,"{""ball_away_from_carrier"": 1, ""ball_jump"": 1, ""possession_change_at_distance"": 1}",,replays/collision-dagger-6009.json.gz,tackle,6.472
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,dagger,pass,6009,movement pass,automated,{},,replays/archive-dagger-6009.json.gz,sack,-6.108
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6000,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6000,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6000,movement pass,automated,{},,replays/archive-rpo-6000.json.gz,tackle,-0.841
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6001,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6001,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6001,movement pass,automated,{},,replays/archive-rpo-6001.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6002,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6002,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6002,movement pass,automated,{},,replays/archive-rpo-6002.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6003,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6003,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6003,movement pass,automated,{},,replays/archive-rpo-6003.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6004,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6004,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6004,movement pass,automated,{},,replays/archive-rpo-6004.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6005,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6005,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6005,movement pass,automated,{},,replays/archive-rpo-6005.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6006,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6006,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6006,movement pass,automated,{},,replays/archive-rpo-6006.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6007,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6007,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6007,movement pass,automated,{},,replays/archive-rpo-6007.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6008,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6008,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6008,movement pass,automated,{},,replays/archive-rpo-6008.json.gz,tackle,-5.054
+baseline,a535995d141dbe6334543b505d402971be24f491,rpo,pass,6009,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,rpo,pass,6009,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,rpo,pass,6009,movement pass,automated,{},,replays/archive-rpo-6009.json.gz,tackle,-2.985
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6000,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6000.json.gz,tackle,-0.474
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6000,movement pass,automated,{},,replays/collision-inside_zone-6000.json.gz,tackle,-0.509
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6000,movement pass,automated,{},,replays/archive-inside_zone-6000.json.gz,tackle,1.693
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6001,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6001.json.gz,tackle,-2
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6001,movement pass,automated,{},,replays/collision-inside_zone-6001.json.gz,tackle,-1.93
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6001,movement pass,automated,{},,replays/archive-inside_zone-6001.json.gz,tackle,-1.194
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6002,movement fail,automated,"{""body_clipping"": 3, ""displacement_without_velocity"": 1}",,replays/baseline-inside_zone-6002.json.gz,tackle,-0.475
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6002,movement pass,automated,{},,replays/collision-inside_zone-6002.json.gz,tackle,-0.509
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6002,movement pass,automated,{},,replays/archive-inside_zone-6002.json.gz,tackle,1.692
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6003,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6003.json.gz,tackle,-1.276
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6003,movement pass,automated,{},,replays/collision-inside_zone-6003.json.gz,tackle,-1.157
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6003,movement pass,automated,{},,replays/archive-inside_zone-6003.json.gz,tackle,14.961
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6004,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6004.json.gz,tackle,-0.503
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6004,movement pass,automated,{},,replays/collision-inside_zone-6004.json.gz,tackle,-0.552
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6004,movement pass,automated,{},,replays/archive-inside_zone-6004.json.gz,tackle,1.028
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6005,movement fail,automated,"{""body_clipping"": 6}",,replays/baseline-inside_zone-6005.json.gz,tackle,3.015
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6005,movement pass,automated,{},,replays/collision-inside_zone-6005.json.gz,touchdown,50
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6005,movement pass,automated,{},,replays/archive-inside_zone-6005.json.gz,tackle,19.196
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6006,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6006.json.gz,tackle,-0.475
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6006,movement pass,automated,{},,replays/collision-inside_zone-6006.json.gz,tackle,-0.509
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6006,movement pass,automated,{},,replays/archive-inside_zone-6006.json.gz,tackle,1.028
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6007,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6007.json.gz,tackle,-0.474
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6007,movement pass,automated,{},,replays/collision-inside_zone-6007.json.gz,tackle,-0.509
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6007,movement pass,automated,{},,replays/archive-inside_zone-6007.json.gz,tackle,1.028
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6008,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6008.json.gz,tackle,-0.484
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6008,movement pass,automated,{},,replays/collision-inside_zone-6008.json.gz,tackle,-0.51
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6008,movement pass,automated,{},,replays/archive-inside_zone-6008.json.gz,tackle,1.028
+baseline,a535995d141dbe6334543b505d402971be24f491,inside_zone,run,6009,movement fail,automated,"{""body_clipping"": 3}",,replays/baseline-inside_zone-6009.json.gz,tackle,-0.474
+collision,2367b105cd352cf58dbc59ed29924a185291c937,inside_zone,run,6009,movement pass,automated,{},,replays/collision-inside_zone-6009.json.gz,tackle,-0.102
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,inside_zone,run,6009,movement pass,automated,{},,replays/archive-inside_zone-6009.json.gz,tackle,1.692
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6000,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6000,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6000,movement pass,automated,{},,replays/archive-power_o-6000.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6001,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6001,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6001,movement pass,automated,{},,replays/archive-power_o-6001.json.gz,tackle,4.771
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6002,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6002,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6002,movement pass,automated,{},,replays/archive-power_o-6002.json.gz,tackle,5.199
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6003,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6003,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6003,movement pass,automated,{},,replays/archive-power_o-6003.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6004,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6004,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6004,movement pass,automated,{},,replays/archive-power_o-6004.json.gz,tackle,12.232
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6005,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6005,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6005,movement pass,automated,{},,replays/archive-power_o-6005.json.gz,tackle,12.704
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6006,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6006,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6006,movement pass,automated,{},,replays/archive-power_o-6006.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6007,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6007,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6007,movement pass,automated,{},,replays/archive-power_o-6007.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6008,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6008,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6008,movement pass,automated,{},,replays/archive-power_o-6008.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,power_o,run,6009,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,power_o,run,6009,unsupported,,{},RangeError: unsupported offensive concept: power_o,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,power_o,run,6009,movement pass,automated,{},,replays/archive-power_o-6009.json.gz,tackle,4.816
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6000,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6000,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6000,movement pass,automated,{},,replays/archive-jet_sweep-6000.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6001,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6001,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6001,movement pass,automated,{},,replays/archive-jet_sweep-6001.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6002,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6002,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6002,movement pass,automated,{},,replays/archive-jet_sweep-6002.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6003,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6003,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6003,movement pass,automated,{},,replays/archive-jet_sweep-6003.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6004,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6004,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6004,movement pass,automated,{},,replays/archive-jet_sweep-6004.json.gz,tackle,35.329
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6005,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6005,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6005,movement pass,automated,{},,replays/archive-jet_sweep-6005.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6006,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6006,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6006,movement pass,automated,{},,replays/archive-jet_sweep-6006.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6007,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6007,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6007,movement pass,automated,{},,replays/archive-jet_sweep-6007.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6008,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6008,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6008,movement pass,automated,{},,replays/archive-jet_sweep-6008.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,jet_sweep,run,6009,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,jet_sweep,run,6009,unsupported,,{},RangeError: unsupported offensive concept: jet_sweep,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,jet_sweep,run,6009,movement pass,automated,{},,replays/archive-jet_sweep-6009.json.gz,tackle,16.56
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6000,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6000,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6000.json.gz,tackle,31.242
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6001,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6001,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6001.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6002,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6002,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6002,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6002.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6003,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6003,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6003.json.gz,tackle,32.904
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6004,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6004,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6004,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6004.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6005,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6005,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6005,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6005.json.gz,tackle,31.242
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6006,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6006,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6006.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6007,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6007,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6007,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6007.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6008,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6008,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6008.json.gz,tackle,32.904
+baseline,a535995d141dbe6334543b505d402971be24f491,pitch,run,6009,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,pitch,run,6009,unsupported,,{},RangeError: unsupported offensive concept: pitch,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,pitch,run,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-pitch-6009.json.gz,tackle,6.828
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6000,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6000,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6000,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6000.json.gz,tackle,1.112
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6001,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6001,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6001,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6001.json.gz,tackle,21.048
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6002,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6002,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6002,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6002.json.gz,tackle,3.043
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6003,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6003,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6003,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6003.json.gz,tackle,25.101
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6004,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6004,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6004,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6004.json.gz,tackle,17.736
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6005,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6005,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6005,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6005.json.gz,tackle,24.788
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6006,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6006,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6006,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6006.json.gz,tackle,3.832
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6007,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6007,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6007,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6007.json.gz,tackle,28.428
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6008,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6008,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6008,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6008.json.gz,tackle,18.756
+baseline,a535995d141dbe6334543b505d402971be24f491,play_action,pass,6009,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+collision,2367b105cd352cf58dbc59ed29924a185291c937,play_action,pass,6009,unsupported,,{},TypeError: unsupported offensive assignment: RB,,,
+archive,80f0f54551ff4ad3bd57c27bcdf0af038b868049,play_action,pass,6009,movement fail,automated,"{""ball_jump"": 1}",,replays/archive-play_action-6009.json.gz,tackle,1.941

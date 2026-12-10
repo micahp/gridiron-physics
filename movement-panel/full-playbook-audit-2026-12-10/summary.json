@@ -1,0 +1,991 @@
+{
+ "executions": 480,
+ "expected": 480,
+ "classification": {
+  "baseline": {
+   "movement fail": 70,
+   "unsupported": 90
+  },
+  "collision": {
+   "movement fail": 60,
+   "unsupported": 90,
+   "movement pass": 10
+  },
+  "archive": {
+   "movement pass": 100,
+   "movement fail": 60
+  }
+ },
+ "fail_rate_by_engine": {
+  "baseline": {
+   "executions": 70,
+   "with_defect": 70,
+   "rate": 1.0
+  },
+  "collision": {
+   "executions": 70,
+   "with_defect": 60,
+   "rate": 0.8571
+  },
+  "archive": {
+   "executions": 160,
+   "with_defect": 60,
+   "rate": 0.375
+  }
+ },
+ "fail_rate_by_engine_and_family": {
+  "baseline": {
+   "pass": {
+    "executions": 60,
+    "with_defect": 60,
+    "rate": 1.0
+   },
+   "run": {
+    "executions": 10,
+    "with_defect": 10,
+    "rate": 1.0
+   }
+  },
+  "collision": {
+   "pass": {
+    "executions": 60,
+    "with_defect": 60,
+    "rate": 1.0
+   },
+   "run": {
+    "executions": 10,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  },
+  "archive": {
+   "pass": {
+    "executions": 120,
+    "with_defect": 50,
+    "rate": 0.4167
+   },
+   "run": {
+    "executions": 40,
+    "with_defect": 10,
+    "rate": 0.25
+   }
+  }
+ },
+ "rate_by_engine_and_category": {
+  "baseline": {
+   "ball trajectory and acquisition": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "penetration, overlap and clipping": {
+    "executions": 70,
+    "with_defect": 29,
+    "rate": 0.4143
+   },
+   "possession transfers": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "teleportation and discontinuities": {
+    "executions": 70,
+    "with_defect": 4,
+    "rate": 0.0571
+   }
+  },
+  "collision": {
+   "ball trajectory and acquisition": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "penetration, overlap and clipping": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "possession transfers": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "teleportation and discontinuities": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  },
+  "archive": {
+   "ball trajectory and acquisition": {
+    "executions": 160,
+    "with_defect": 60,
+    "rate": 0.375
+   },
+   "penetration, overlap and clipping": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "possession transfers": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "teleportation and discontinuities": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  }
+ },
+ "rate_by_engine_and_mechanism": {
+  "baseline": {
+   "snap_possession_flag": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 70,
+    "with_defect": 30,
+    "rate": 0.4286
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 70,
+    "with_defect": 29,
+    "rate": 0.4143
+   },
+   "loose_ball_drag": {
+    "executions": 70,
+    "with_defect": 1,
+    "rate": 0.0143
+   },
+   "unattributed": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  },
+  "collision": {
+   "snap_possession_flag": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 70,
+    "with_defect": 36,
+    "rate": 0.5143
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "loose_ball_drag": {
+    "executions": 70,
+    "with_defect": 2,
+    "rate": 0.0286
+   },
+   "unattributed": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  },
+  "archive": {
+   "snap_possession_flag": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 160,
+    "with_defect": 60,
+    "rate": 0.375
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "loose_ball_drag": {
+    "executions": 160,
+    "with_defect": 2,
+    "rate": 0.0125
+   },
+   "unattributed": {
+    "executions": 160,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  }
+ },
+ "fail_rate_excluding_snap_flag": {
+  "baseline": {
+   "executions": 70,
+   "with_defect": 44,
+   "rate": 0.6286
+  },
+  "collision": {
+   "executions": 70,
+   "with_defect": 36,
+   "rate": 0.5143
+  },
+  "archive": {
+   "executions": 160,
+   "with_defect": 60,
+   "rate": 0.375
+  }
+ },
+ "matched_set": {
+  "play_seed_pairs": 70,
+  "plays": [
+   "curls",
+   "dagger",
+   "flat_first",
+   "flood",
+   "four_verticals",
+   "inside_zone",
+   "slant_flat"
+  ]
+ },
+ "matched_fail_rate": {
+  "baseline": {
+   "executions": 70,
+   "with_defect": 70,
+   "rate": 1.0
+  },
+  "collision": {
+   "executions": 70,
+   "with_defect": 60,
+   "rate": 0.8571
+  },
+  "archive": {
+   "executions": 70,
+   "with_defect": 20,
+   "rate": 0.2857
+  }
+ },
+ "matched_rate_by_mechanism": {
+  "baseline": {
+   "snap_possession_flag": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 70,
+    "with_defect": 30,
+    "rate": 0.4286
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 70,
+    "with_defect": 29,
+    "rate": 0.4143
+   },
+   "loose_ball_drag": {
+    "executions": 70,
+    "with_defect": 1,
+    "rate": 0.0143
+   }
+  },
+  "collision": {
+   "snap_possession_flag": {
+    "executions": 70,
+    "with_defect": 60,
+    "rate": 0.8571
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 70,
+    "with_defect": 36,
+    "rate": 0.5143
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "loose_ball_drag": {
+    "executions": 70,
+    "with_defect": 2,
+    "rate": 0.0286
+   }
+  },
+  "archive": {
+   "snap_possession_flag": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "acquisition_snaps_ball_to_body": {
+    "executions": 70,
+    "with_defect": 20,
+    "rate": 0.2857
+   },
+   "engaged_pair_skips_collision": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   },
+   "loose_ball_drag": {
+    "executions": 70,
+    "with_defect": 0,
+    "rate": 0.0
+   }
+  }
+ },
+ "findings_by_engine_and_defect": {
+  "baseline": {
+   "ball_away_from_carrier": 60,
+   "possession_change_at_distance": 60,
+   "ball_jump": 30,
+   "body_clipping": 53,
+   "ball_flight_not_ballistic": 1,
+   "displacement_without_velocity": 5
+  },
+  "collision": {
+   "ball_away_from_carrier": 60,
+   "possession_change_at_distance": 60,
+   "ball_jump": 36,
+   "ball_flight_not_ballistic": 2
+  },
+  "archive": {
+   "ball_jump": 60,
+   "ball_flight_not_ballistic": 2
+  }
+ },
+ "by_play": [
+  {
+   "play": "slant_flat",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 1,
+    "body_clipping": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "slant_flat",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "slant_flat",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 8,
+    "movement fail": 2
+   },
+   "defects": {
+    "ball_jump": 2
+   },
+   "reason": null
+  },
+  {
+   "play": "flat_first",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 3,
+    "body_clipping": 1,
+    "ball_flight_not_ballistic": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "flat_first",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 3,
+    "ball_flight_not_ballistic": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "flat_first",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 1,
+    "movement pass": 9
+   },
+   "defects": {
+    "ball_jump": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "curls",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "body_clipping": 2,
+    "possession_change_at_distance": 10,
+    "ball_jump": 5
+   },
+   "reason": null
+  },
+  {
+   "play": "curls",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "ball_jump": 8,
+    "possession_change_at_distance": 10
+   },
+   "reason": null
+  },
+  {
+   "play": "curls",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 9,
+    "movement fail": 1
+   },
+   "defects": {
+    "ball_jump": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "four_verticals",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 6,
+    "body_clipping": 3,
+    "displacement_without_velocity": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "four_verticals",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "possession_change_at_distance": 10,
+    "ball_jump": 6,
+    "ball_flight_not_ballistic": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "four_verticals",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 8,
+    "movement fail": 2
+   },
+   "defects": {
+    "ball_jump": 2
+   },
+   "reason": null
+  },
+  {
+   "play": "rb_screen",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: rb_screen"
+  },
+  {
+   "play": "rb_screen",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: rb_screen"
+  },
+  {
+   "play": "rb_screen",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "flood",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "ball_jump": 10,
+    "body_clipping": 11,
+    "possession_change_at_distance": 10,
+    "displacement_without_velocity": 3
+   },
+   "reason": null
+  },
+  {
+   "play": "flood",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "ball_jump": 10,
+    "possession_change_at_distance": 10
+   },
+   "reason": null
+  },
+  {
+   "play": "flood",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_jump": 10
+   },
+   "reason": null
+  },
+  {
+   "play": "smash",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: hitch"
+  },
+  {
+   "play": "smash",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: hitch"
+  },
+  {
+   "play": "smash",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 8,
+    "movement pass": 2
+   },
+   "defects": {
+    "ball_jump": 8,
+    "ball_flight_not_ballistic": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "mesh",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: drag_low"
+  },
+  {
+   "play": "mesh",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: drag_low"
+  },
+  {
+   "play": "mesh",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 6,
+    "movement pass": 4
+   },
+   "defects": {
+    "ball_jump": 6
+   },
+   "reason": null
+  },
+  {
+   "play": "stick",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: stick"
+  },
+  {
+   "play": "stick",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported route: stick"
+  },
+  {
+   "play": "stick",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 6,
+    "movement pass": 4
+   },
+   "defects": {
+    "ball_jump": 6,
+    "ball_flight_not_ballistic": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "dagger",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "body_clipping": 2,
+    "possession_change_at_distance": 10,
+    "ball_jump": 5
+   },
+   "reason": null
+  },
+  {
+   "play": "dagger",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_away_from_carrier": 10,
+    "ball_jump": 8,
+    "possession_change_at_distance": 10
+   },
+   "reason": null
+  },
+  {
+   "play": "dagger",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 6,
+    "movement fail": 4
+   },
+   "defects": {
+    "ball_jump": 4
+   },
+   "reason": null
+  },
+  {
+   "play": "rpo",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "TypeError: unsupported offensive assignment: RB"
+  },
+  {
+   "play": "rpo",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "TypeError: unsupported offensive assignment: RB"
+  },
+  {
+   "play": "rpo",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "inside_zone",
+   "family": "run",
+   "engine": "baseline",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "body_clipping": 33,
+    "displacement_without_velocity": 1
+   },
+   "reason": null
+  },
+  {
+   "play": "inside_zone",
+   "family": "run",
+   "engine": "collision",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "inside_zone",
+   "family": "run",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "power_o",
+   "family": "run",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: power_o"
+  },
+  {
+   "play": "power_o",
+   "family": "run",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: power_o"
+  },
+  {
+   "play": "power_o",
+   "family": "run",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "jet_sweep",
+   "family": "run",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: jet_sweep"
+  },
+  {
+   "play": "jet_sweep",
+   "family": "run",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: jet_sweep"
+  },
+  {
+   "play": "jet_sweep",
+   "family": "run",
+   "engine": "archive",
+   "classification": {
+    "movement pass": 10
+   },
+   "defects": {},
+   "reason": null
+  },
+  {
+   "play": "pitch",
+   "family": "run",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: pitch"
+  },
+  {
+   "play": "pitch",
+   "family": "run",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "RangeError: unsupported offensive concept: pitch"
+  },
+  {
+   "play": "pitch",
+   "family": "run",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_jump": 10
+   },
+   "reason": null
+  },
+  {
+   "play": "play_action",
+   "family": "pass",
+   "engine": "baseline",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "TypeError: unsupported offensive assignment: RB"
+  },
+  {
+   "play": "play_action",
+   "family": "pass",
+   "engine": "collision",
+   "classification": {
+    "unsupported": 10
+   },
+   "defects": {},
+   "reason": "TypeError: unsupported offensive assignment: RB"
+  },
+  {
+   "play": "play_action",
+   "family": "pass",
+   "engine": "archive",
+   "classification": {
+    "movement fail": 10
+   },
+   "defects": {
+    "ball_jump": 10
+   },
+   "reason": null
+  }
+ ],
+ "mechanisms": {
+  "snap_possession_flag": {
+   "defects": [
+    "ball_away_from_carrier@snap",
+    "possession_change_at_distance@snap"
+   ],
+   "engines": [
+    "baseline",
+    "collision"
+   ],
+   "code": "engine/autonomous/passing.js:1891-1911 at a535995 and 2367b105",
+   "mechanism": "The snap puts the ball in a 0.16 s 'snap' flight with no holder, but center.hasBall stays true until reception, so the recorded carrier is the center while the ball is up to 4.2 m away, and possession then passes center to QB in one frame."
+  },
+  "acquisition_snaps_ball_to_body": {
+   "defects": [
+    "ball_jump"
+   ],
+   "engines": [
+    "baseline",
+    "collision",
+    "archive"
+   ],
+   "code": "engine/autonomous/passing.js:1176-1180 (pCarrierReset) at a535995; passing.js:1454 at 80f0f545",
+   "mechanism": "On a catch, interception or pitch acquisition the ball is moved from its flight position to the carry anchor (0.6 radius in front of the body, z = 1.05 m) in one step, a jump of up to about 2 m."
+  },
+  "engaged_pair_skips_collision": {
+   "defects": [
+    "body_clipping",
+    "displacement_without_velocity"
+   ],
+   "engines": [
+    "baseline"
+   ],
+   "code": "engine/world.js:300 at a535995: `if (b.down || a.engaged === b) continue;` (removed in 2367b105)",
+   "mechanism": "The body-collision pass skips a pair when one player is engaged with the other, so a blocker and his defender sink into or pass through each other. When the grip releases, positional correction pushes the overlapped bodies apart in one frame."
+  },
+  "loose_ball_drag": {
+   "defects": [
+    "ball_flight_not_ballistic"
+   ],
+   "engines": [
+    "baseline",
+    "collision",
+    "archive"
+   ],
+   "code": "engine/autonomous/passing.js:1203 at a535995 (passing.js:1481 at 80f0f545): `W.ball.k = 0.28`",
+   "mechanism": "A fumbled ball gets drag constant 0.28, 16 times the tumbling-ball value (0.0175), so it loses about 4.5 m/s^2 of horizontal speed in the air."
+  }
+ },
+ "unattributed_findings": [],
+ "format_issues": {
+  "archive: final frame recorded at the whistle; frames carry no timestamps": 160,
+  "baseline: final frame recorded at the whistle; frames carry no timestamps": 70,
+  "collision: final frame recorded at the whistle; frames carry no timestamps": 70,
+  "archive: event clock starts at the snap, frames start at pre-snap motion; trajectory t0 is 0": 10
+ }
+}

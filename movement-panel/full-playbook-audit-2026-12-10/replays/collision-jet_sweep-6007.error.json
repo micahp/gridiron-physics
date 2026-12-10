@@ -1,0 +1,806 @@
+{
+  "input": {
+    "schema_version": "gridiron.autonomous-play.v1",
+    "mode": "autonomous_from_snap",
+    "play_id": "jet_sweep:6007",
+    "seed": "6007",
+    "situation": {
+      "quarter": 2,
+      "clock_seconds": 430,
+      "down": 2,
+      "yards_to_go": 6,
+      "yardline_100": 45,
+      "offense_direction": 1,
+      "ball_lateral_yards": 26.666666666666668,
+      "legal_placement_version": "exact-legal-placement-v1"
+    },
+    "offense": {
+      "team": "NE",
+      "formation": "singleback_11",
+      "call": {
+        "family": "run",
+        "concept": "jet_sweep",
+        "direction": "right",
+        "snap_type": "under_center"
+      },
+      "lineup": {
+        "QB": "ne-qb",
+        "RB": "ne-rb",
+        "LT": "ne-lt",
+        "LG": "ne-lg",
+        "C": "ne-c",
+        "RG": "ne-rg",
+        "RT": "ne-rt",
+        "TE": "ne-te",
+        "WR1": "ne-wr1",
+        "WR2": "ne-wr2",
+        "WR3": "ne-wr3"
+      }
+    },
+    "defense": {
+      "team": "CHI",
+      "call": {
+        "front": "nickel_over",
+        "coverage": "cover_1",
+        "run_fit": "spill_force"
+      },
+      "lineup": {
+        "LEDGE": "chi-ledge",
+        "LDT": "chi-ldt",
+        "RDT": "chi-rdt",
+        "REDGE": "chi-redge",
+        "MLB": "chi-mlb",
+        "WLB": "chi-wlb",
+        "NB": "chi-nb",
+        "LCB": "chi-lcb",
+        "RCB": "chi-rcb",
+        "SS": "chi-ss",
+        "FS": "chi-fs"
+      }
+    },
+    "player_profiles": {
+      "ne-qb": {
+        "name": "O QB",
+        "ratings": {
+          "SPD": 68,
+          "ACC": 68,
+          "AGI": 68,
+          "STR": 68,
+          "AWR": 68,
+          "BTK": 68,
+          "ELU": 68,
+          "TAK": 68,
+          "PUR": 68,
+          "RBK": 68,
+          "IBL": 68,
+          "PBK": 68,
+          "BSH": 68,
+          "PMV": 68,
+          "FMV": 68,
+          "BCV": 68,
+          "CAR": 68,
+          "CTH": 68,
+          "PRC": 68,
+          "CIT": 68,
+          "TRK": 68
+        },
+        "physics": {},
+        "personnel_position": "QB"
+      },
+      "ne-rb": {
+        "name": "O RB",
+        "ratings": {
+          "SPD": 82,
+          "ACC": 82,
+          "AGI": 82,
+          "STR": 82,
+          "AWR": 82,
+          "BTK": 82,
+          "ELU": 82,
+          "TAK": 82,
+          "PUR": 82,
+          "RBK": 82,
+          "IBL": 82,
+          "PBK": 82,
+          "BSH": 82,
+          "PMV": 82,
+          "FMV": 82,
+          "BCV": 82,
+          "CAR": 82,
+          "CTH": 82,
+          "PRC": 82,
+          "CIT": 82,
+          "TRK": 82
+        },
+        "physics": {},
+        "personnel_position": "RB"
+      },
+      "ne-lt": {
+        "name": "O LT",
+        "ratings": {
+          "SPD": 71,
+          "ACC": 71,
+          "AGI": 71,
+          "STR": 71,
+          "AWR": 71,
+          "BTK": 71,
+          "ELU": 71,
+          "TAK": 71,
+          "PUR": 71,
+          "RBK": 71,
+          "IBL": 71,
+          "PBK": 71,
+          "BSH": 71,
+          "PMV": 71,
+          "FMV": 71,
+          "BCV": 71,
+          "CAR": 71,
+          "CTH": 71,
+          "PRC": 71,
+          "CIT": 71,
+          "TRK": 71
+        },
+        "physics": {},
+        "personnel_position": "OL"
+      },
+      "ne-lg": {
+        "name": "O LG",
+        "ratings": {
+          "SPD": 74,
+          "ACC": 74,
+          "AGI": 74,
+          "STR": 74,
+          "AWR": 74,
+          "BTK": 74,
+          "ELU": 74,
+          "TAK": 74,
+          "PUR": 74,
+          "RBK": 74,
+          "IBL": 74,
+          "PBK": 74,
+          "BSH": 74,
+          "PMV": 74,
+          "FMV": 74,
+          "BCV": 74,
+          "CAR": 74,
+          "CTH": 74,
+          "PRC": 74,
+          "CIT": 74,
+          "TRK": 74
+        },
+        "physics": {},
+        "personnel_position": "OL"
+      },
+      "ne-c": {
+        "name": "O C",
+        "ratings": {
+          "SPD": 76,
+          "ACC": 76,
+          "AGI": 76,
+          "STR": 76,
+          "AWR": 76,
+          "BTK": 76,
+          "ELU": 76,
+          "TAK": 76,
+          "PUR": 76,
+          "RBK": 76,
+          "IBL": 76,
+          "PBK": 76,
+          "BSH": 76,
+          "PMV": 76,
+          "FMV": 76,
+          "BCV": 76,
+          "CAR": 76,
+          "CTH": 76,
+          "PRC": 76,
+          "CIT": 76,
+          "TRK": 76
+        },
+        "physics": {},
+        "personnel_position": "OL"
+      },
+      "ne-rg": {
+        "name": "O RG",
+        "ratings": {
+          "SPD": 73,
+          "ACC": 73,
+          "AGI": 73,
+          "STR": 73,
+          "AWR": 73,
+          "BTK": 73,
+          "ELU": 73,
+          "TAK": 73,
+          "PUR": 73,
+          "RBK": 73,
+          "IBL": 73,
+          "PBK": 73,
+          "BSH": 73,
+          "PMV": 73,
+          "FMV": 73,
+          "BCV": 73,
+          "CAR": 73,
+          "CTH": 73,
+          "PRC": 73,
+          "CIT": 73,
+          "TRK": 73
+        },
+        "physics": {},
+        "personnel_position": "OL"
+      },
+      "ne-rt": {
+        "name": "O RT",
+        "ratings": {
+          "SPD": 70,
+          "ACC": 70,
+          "AGI": 70,
+          "STR": 70,
+          "AWR": 70,
+          "BTK": 70,
+          "ELU": 70,
+          "TAK": 70,
+          "PUR": 70,
+          "RBK": 70,
+          "IBL": 70,
+          "PBK": 70,
+          "BSH": 70,
+          "PMV": 70,
+          "FMV": 70,
+          "BCV": 70,
+          "CAR": 70,
+          "CTH": 70,
+          "PRC": 70,
+          "CIT": 70,
+          "TRK": 70
+        },
+        "physics": {},
+        "personnel_position": "OL"
+      },
+      "ne-te": {
+        "name": "O TE",
+        "ratings": {
+          "SPD": 69,
+          "ACC": 69,
+          "AGI": 69,
+          "STR": 69,
+          "AWR": 69,
+          "BTK": 69,
+          "ELU": 69,
+          "TAK": 69,
+          "PUR": 69,
+          "RBK": 69,
+          "IBL": 69,
+          "PBK": 69,
+          "BSH": 69,
+          "PMV": 69,
+          "FMV": 69,
+          "BCV": 69,
+          "CAR": 69,
+          "CTH": 69,
+          "PRC": 69,
+          "CIT": 69,
+          "TRK": 69
+        },
+        "physics": {},
+        "personnel_position": "TE"
+      },
+      "ne-wr1": {
+        "name": "O WR1",
+        "ratings": {
+          "SPD": 84,
+          "ACC": 84,
+          "AGI": 84,
+          "STR": 84,
+          "AWR": 84,
+          "BTK": 84,
+          "ELU": 84,
+          "TAK": 84,
+          "PUR": 84,
+          "RBK": 84,
+          "IBL": 84,
+          "PBK": 84,
+          "BSH": 84,
+          "PMV": 84,
+          "FMV": 84,
+          "BCV": 84,
+          "CAR": 84,
+          "CTH": 84,
+          "PRC": 84,
+          "CIT": 84,
+          "TRK": 84
+        },
+        "physics": {},
+        "personnel_position": "WR"
+      },
+      "ne-wr2": {
+        "name": "O WR2",
+        "ratings": {
+          "SPD": 80,
+          "ACC": 80,
+          "AGI": 80,
+          "STR": 80,
+          "AWR": 80,
+          "BTK": 80,
+          "ELU": 80,
+          "TAK": 80,
+          "PUR": 80,
+          "RBK": 80,
+          "IBL": 80,
+          "PBK": 80,
+          "BSH": 80,
+          "PMV": 80,
+          "FMV": 80,
+          "BCV": 80,
+          "CAR": 80,
+          "CTH": 80,
+          "PRC": 80,
+          "CIT": 80,
+          "TRK": 80
+        },
+        "physics": {},
+        "personnel_position": "WR"
+      },
+      "ne-wr3": {
+        "name": "O WR3",
+        "ratings": {
+          "SPD": 77,
+          "ACC": 77,
+          "AGI": 77,
+          "STR": 77,
+          "AWR": 77,
+          "BTK": 77,
+          "ELU": 77,
+          "TAK": 77,
+          "PUR": 77,
+          "RBK": 77,
+          "IBL": 77,
+          "PBK": 77,
+          "BSH": 77,
+          "PMV": 77,
+          "FMV": 77,
+          "BCV": 77,
+          "CAR": 77,
+          "CTH": 77,
+          "PRC": 77,
+          "CIT": 77,
+          "TRK": 77
+        },
+        "physics": {},
+        "personnel_position": "WR"
+      },
+      "chi-ledge": {
+        "name": "D LEDGE",
+        "ratings": {
+          "SPD": 72,
+          "ACC": 72,
+          "AGI": 72,
+          "STR": 72,
+          "AWR": 72,
+          "BTK": 72,
+          "ELU": 72,
+          "TAK": 72,
+          "PUR": 72,
+          "RBK": 72,
+          "IBL": 72,
+          "PBK": 72,
+          "BSH": 72,
+          "PMV": 72,
+          "FMV": 72,
+          "BCV": 72,
+          "CAR": 72,
+          "CTH": 72,
+          "PRC": 72,
+          "CIT": 72,
+          "TRK": 72
+        },
+        "physics": {}
+      },
+      "chi-ldt": {
+        "name": "D LDT",
+        "ratings": {
+          "SPD": 69,
+          "ACC": 69,
+          "AGI": 69,
+          "STR": 69,
+          "AWR": 69,
+          "BTK": 69,
+          "ELU": 69,
+          "TAK": 69,
+          "PUR": 69,
+          "RBK": 69,
+          "IBL": 69,
+          "PBK": 69,
+          "BSH": 69,
+          "PMV": 69,
+          "FMV": 69,
+          "BCV": 69,
+          "CAR": 69,
+          "CTH": 69,
+          "PRC": 69,
+          "CIT": 69,
+          "TRK": 69
+        },
+        "physics": {}
+      },
+      "chi-rdt": {
+        "name": "D RDT",
+        "ratings": {
+          "SPD": 71,
+          "ACC": 71,
+          "AGI": 71,
+          "STR": 71,
+          "AWR": 71,
+          "BTK": 71,
+          "ELU": 71,
+          "TAK": 71,
+          "PUR": 71,
+          "RBK": 71,
+          "IBL": 71,
+          "PBK": 71,
+          "BSH": 71,
+          "PMV": 71,
+          "FMV": 71,
+          "BCV": 71,
+          "CAR": 71,
+          "CTH": 71,
+          "PRC": 71,
+          "CIT": 71,
+          "TRK": 71
+        },
+        "physics": {}
+      },
+      "chi-redge": {
+        "name": "D REDGE",
+        "ratings": {
+          "SPD": 73,
+          "ACC": 73,
+          "AGI": 73,
+          "STR": 73,
+          "AWR": 73,
+          "BTK": 73,
+          "ELU": 73,
+          "TAK": 73,
+          "PUR": 73,
+          "RBK": 73,
+          "IBL": 73,
+          "PBK": 73,
+          "BSH": 73,
+          "PMV": 73,
+          "FMV": 73,
+          "BCV": 73,
+          "CAR": 73,
+          "CTH": 73,
+          "PRC": 73,
+          "CIT": 73,
+          "TRK": 73
+        },
+        "physics": {}
+      },
+      "chi-mlb": {
+        "name": "D MLB",
+        "ratings": {
+          "SPD": 68,
+          "ACC": 68,
+          "AGI": 68,
+          "STR": 68,
+          "AWR": 68,
+          "BTK": 68,
+          "ELU": 68,
+          "TAK": 68,
+          "PUR": 68,
+          "RBK": 68,
+          "IBL": 68,
+          "PBK": 68,
+          "BSH": 68,
+          "PMV": 68,
+          "FMV": 68,
+          "BCV": 68,
+          "CAR": 68,
+          "CTH": 68,
+          "PRC": 68,
+          "CIT": 68,
+          "TRK": 68
+        },
+        "physics": {}
+      },
+      "chi-wlb": {
+        "name": "D WLB",
+        "ratings": {
+          "SPD": 70,
+          "ACC": 70,
+          "AGI": 70,
+          "STR": 70,
+          "AWR": 70,
+          "BTK": 70,
+          "ELU": 70,
+          "TAK": 70,
+          "PUR": 70,
+          "RBK": 70,
+          "IBL": 70,
+          "PBK": 70,
+          "BSH": 70,
+          "PMV": 70,
+          "FMV": 70,
+          "BCV": 70,
+          "CAR": 70,
+          "CTH": 70,
+          "PRC": 70,
+          "CIT": 70,
+          "TRK": 70
+        },
+        "physics": {}
+      },
+      "chi-nb": {
+        "name": "D NB",
+        "ratings": {
+          "SPD": 75,
+          "ACC": 75,
+          "AGI": 75,
+          "STR": 75,
+          "AWR": 75,
+          "BTK": 75,
+          "ELU": 75,
+          "TAK": 75,
+          "PUR": 75,
+          "RBK": 75,
+          "IBL": 75,
+          "PBK": 75,
+          "BSH": 75,
+          "PMV": 75,
+          "FMV": 75,
+          "BCV": 75,
+          "CAR": 75,
+          "CTH": 75,
+          "PRC": 75,
+          "CIT": 75,
+          "TRK": 75
+        },
+        "physics": {}
+      },
+      "chi-lcb": {
+        "name": "D LCB",
+        "ratings": {
+          "SPD": 77,
+          "ACC": 77,
+          "AGI": 77,
+          "STR": 77,
+          "AWR": 77,
+          "BTK": 77,
+          "ELU": 77,
+          "TAK": 77,
+          "PUR": 77,
+          "RBK": 77,
+          "IBL": 77,
+          "PBK": 77,
+          "BSH": 77,
+          "PMV": 77,
+          "FMV": 77,
+          "BCV": 77,
+          "CAR": 77,
+          "CTH": 77,
+          "PRC": 77,
+          "CIT": 77,
+          "TRK": 77
+        },
+        "physics": {}
+      },
+      "chi-rcb": {
+        "name": "D RCB",
+        "ratings": {
+          "SPD": 74,
+          "ACC": 74,
+          "AGI": 74,
+          "STR": 74,
+          "AWR": 74,
+          "BTK": 74,
+          "ELU": 74,
+          "TAK": 74,
+          "PUR": 74,
+          "RBK": 74,
+          "IBL": 74,
+          "PBK": 74,
+          "BSH": 74,
+          "PMV": 74,
+          "FMV": 74,
+          "BCV": 74,
+          "CAR": 74,
+          "CTH": 74,
+          "PRC": 74,
+          "CIT": 74,
+          "TRK": 74
+        },
+        "physics": {}
+      },
+      "chi-ss": {
+        "name": "D SS",
+        "ratings": {
+          "SPD": 72,
+          "ACC": 72,
+          "AGI": 72,
+          "STR": 72,
+          "AWR": 72,
+          "BTK": 72,
+          "ELU": 72,
+          "TAK": 72,
+          "PUR": 72,
+          "RBK": 72,
+          "IBL": 72,
+          "PBK": 72,
+          "BSH": 72,
+          "PMV": 72,
+          "FMV": 72,
+          "BCV": 72,
+          "CAR": 72,
+          "CTH": 72,
+          "PRC": 72,
+          "CIT": 72,
+          "TRK": 72
+        },
+        "physics": {}
+      },
+      "chi-fs": {
+        "name": "D FS",
+        "ratings": {
+          "SPD": 76,
+          "ACC": 76,
+          "AGI": 76,
+          "STR": 76,
+          "AWR": 76,
+          "BTK": 76,
+          "ELU": 76,
+          "TAK": 76,
+          "PUR": 76,
+          "RBK": 76,
+          "IBL": 76,
+          "PBK": 76,
+          "BSH": 76,
+          "PMV": 76,
+          "FMV": 76,
+          "BCV": 76,
+          "CAR": 76,
+          "CTH": 76,
+          "PRC": 76,
+          "CIT": 76,
+          "TRK": 76
+        },
+        "physics": {}
+      }
+    },
+    "output_mode": "full",
+    "assignments": {
+      "schema_version": "gridiron.assignments.v1",
+      "offense": {
+        "QB": {
+          "kind": "quarterback",
+          "action": "handoff",
+          "target_slot": "WR3"
+        },
+        "RB": {
+          "kind": "block",
+          "target_slot": "NB"
+        },
+        "LT": {
+          "kind": "zone_block",
+          "track_gap": "backside_c"
+        },
+        "LG": {
+          "kind": "zone_block",
+          "track_gap": "backside_a"
+        },
+        "C": {
+          "kind": "zone_block",
+          "track_gap": "play_side_a"
+        },
+        "RG": {
+          "kind": "zone_block",
+          "track_gap": "play_side_b"
+        },
+        "RT": {
+          "kind": "zone_block",
+          "track_gap": "play_side_c"
+        },
+        "TE": {
+          "kind": "block",
+          "target_slot": "REDGE"
+        },
+        "WR1": {
+          "kind": "block",
+          "target_slot": "LCB"
+        },
+        "WR2": {
+          "kind": "block",
+          "target_slot": "RCB"
+        },
+        "WR3": {
+          "kind": "runner",
+          "aiming_gap": "play_side_c",
+          "read": "daylight"
+        }
+      },
+      "defense": {
+        "LEDGE": {
+          "kind": "gap_fit",
+          "gap": "backside_c"
+        },
+        "LDT": {
+          "kind": "gap_fit",
+          "gap": "backside_a"
+        },
+        "RDT": {
+          "kind": "gap_fit",
+          "gap": "play_side_a"
+        },
+        "REDGE": {
+          "kind": "gap_fit",
+          "gap": "play_side_c"
+        },
+        "MLB": {
+          "kind": "gap_fit",
+          "gap": "play_side_a",
+          "pre_snap": {
+            "kind": "man",
+            "target_slot": "RB"
+          }
+        },
+        "WLB": {
+          "kind": "gap_fit",
+          "gap": "backside_b",
+          "pre_snap": {
+            "kind": "man",
+            "target_slot": "TE"
+          }
+        },
+        "NB": {
+          "kind": "run_support",
+          "responsibility": "force",
+          "pre_snap": {
+            "kind": "man",
+            "target_slot": "WR3"
+          }
+        },
+        "LCB": {
+          "kind": "run_support",
+          "responsibility": "corner",
+          "pre_snap": {
+            "kind": "man",
+            "target_slot": "WR1"
+          }
+        },
+        "RCB": {
+          "kind": "run_support",
+          "responsibility": "corner",
+          "pre_snap": {
+            "kind": "man",
+            "target_slot": "WR2"
+          }
+        },
+        "SS": {
+          "kind": "run_support",
+          "responsibility": "alley",
+          "pre_snap": {
+            "kind": "zone",
+            "bounds": [
+              3,
+              12,
+              -8,
+              2
+            ]
+          }
+        },
+        "FS": {
+          "kind": "run_support",
+          "responsibility": "deep",
+          "pre_snap": {
+            "kind": "zone",
+            "bounds": [
+              12,
+              30,
+              -8,
+              8
+            ]
+          }
+        }
+      }
+    }
+  },
+  "error": "RangeError: unsupported offensive concept: jet_sweep\n    at validatePlayInput (file:///tmp/gridiron-panel-integration/engine/autonomous/schema.js:121:11)\n    at Object.simulateAutonomousPlay [as execute] (file:///tmp/gridiron-panel-integration/engine/autonomous/simulator.js:124:16)\n    at file:///tmp/gridiron-expanded-panel/scripts/movement-audit-local.mjs:22:34\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)"
+}
