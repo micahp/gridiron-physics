@@ -2,6 +2,7 @@
 // Reuse native tick trace and named-transition checker. No historical outcomes.
 import assert from 'node:assert/strict';
 import { gradeRoleResponsibilities } from './role-responsibility-checks.mjs';
+import { gradeRoleDecisionTick, summarizeDecisionQuality } from './role-decision-quality.mjs';
 import { World } from '../engine/world.js';
 import { tracePlay } from '../scripts/liquid-state-native-trace.mjs';
 import { checkPair } from '../scripts/liquid-state-transition-check.mjs';
@@ -59,7 +60,7 @@ for(const [concept,shell,dir,side,seed] of panel){
   const ctx={call:call.play_id,kernel};
   const coverage=new Map([...roles].map(([id,v])=>[id,{slot:v.slot,team:v.team,task:v.task.kind,ticks:0,decisions:0,changedIntent:0,commandedTicks:0,transitions:0,displacement:0,observations:0,contacts:0,mechanisms:{}}]));
   let previous=null,first=null,radii=null,ticks=0;
-  const roleReasons=[];
+  const roleReasons=[], decisionQuality=new Map();
   const originalStep=World.prototype.step;
   World.prototype.step=function(dt,brains,afterBrains){
    radii??=new Map(this.players.map(p=>[p.id,p.r]));
@@ -71,6 +72,7 @@ for(const [concept,shell,dir,side,seed] of panel){
   traced=tracePlay(structuredClone(call),runner,{retainTicks:false,compactMemory:true,onTick(row){
    const tick={...ctx,tick:row.index,t:row.before.time_s};ticks++;
    roleReasons.push(...row.reasons);
+   gradeRoleDecisionTick(call,row,decisionQuality);
    if(!first)first=row.before;
    const ended=row.ended_before||row.events.some(e=>e.type==='whistle');
    verifyWorld(row.before,roles,null,tick,row.ended_before);
@@ -146,6 +148,7 @@ for(const [concept,shell,dir,side,seed] of panel){
   for(const e of events.filter(e=>e.type==='handoff'))gate(e.from===call.offense.lineup.QB&&e.to===call.offense.lineup.RB&&e.t>=receive?.t,ctx,'illegal_handoff',e);
   const responsibilities=gradeRoleResponsibilities(call,[...roleReasons,...traced.outside_tick_reasons].sort((a,b)=>a.t_s-b.t_s),events);
   for(const f of responsibilities.findings)gate(false,ctx,'role_responsibility',f);
+  console.log('FULL_SNAP_DECISION_QUALITY '+JSON.stringify({ctx,roles:summarizeDecisionQuality(call,decisionQuality)}));
   console.log('FULL_SNAP_ROLE_RESPONSIBILITIES '+JSON.stringify({ctx,...responsibilities}));
   console.log('FULL_SNAP_ROLE_COVERAGE '+JSON.stringify({ctx,ticks,roles:Object.fromEntries(coverage)}));
  }
