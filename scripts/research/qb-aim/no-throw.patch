@@ -1,0 +1,21 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 109fa5b..02a5513 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -1080,6 +1080,7 @@ export function simulatePassPlay(options = {}) {
+     }
+     if (options.length) {
+       const best = options[0];
++      if (globalThis.__QB_NO_THROW && (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34))) return;
+       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
+         // Draw the throw's error at the QB's decision point, but hold the ball
+         // transition until every player has observed the same held-ball snapshot.
+@@ -1161,7 +1162,7 @@ export function simulatePassPlay(options = {}) {
+   }
+ 
+   function launchThrowaway(target = legalThrowawayTarget(), releasePoint=null) {
+-    if (!target) return false;
++    if (!target || globalThis.__QB_NO_THROW) return false;
+     const from=releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.4 };
+     const flight = solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
+     Object.assign(W.ball, { ...(releasePoint??{}), state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });

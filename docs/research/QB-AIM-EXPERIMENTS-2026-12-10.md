@@ -54,6 +54,7 @@ play_action in this set).
 | 7. AWR 40, 70, 95 | Measured | Fresher views, better prediction and pressure cues with AWR; no read-depth change; release time not ordered by AWR |
 | 8. Flood, smash, screen | Traced | Result changes come from tips, a receiver still in protection and no ball read, not from aim |
 | 9. Stale observation uncertainty | Measured, not adopted | Incumbent covers 90% of errors for fresh views but 10% at 0.5 to 0.8 s; a kinematic bound covers 90% or more at every age and removes all 12 old-view throws |
+| 10. Check-release availability | Measured, not changed | Current rule agrees with availability at arrival on 22% of ticks; called check time plus projected seen rushers agrees on 91% |
 
 Tests 1 to 4 cover about 11 distinct situations: the seeds barely change these plays. Test 5
 widens this to 297 by changing coverage, side and receiver speed, not by adding seeds.
@@ -496,6 +497,55 @@ removes the 0.75 s old throws through the utility the QB already has. It is not 
 points for the owner: it is a bound, not a one-sigma value; only the QB was changed although
 every role shares the memory; and the changed throws move to a back who is still blocking,
 which is the check-release question.
+
+## 10. Check-release availability (2026-12-11)
+
+Question: can the QB infer that a check-release back will be free to catch when the ball
+arrives, from his own information? He may throw before the back finishes blocking. He does
+not read `protectionReleased` or the back's threat choice.
+
+Engine: `1e97b97`. The 8 plays with a check-release RB (slant_flat, flat_first, curls,
+flood, smash, mesh, stick, dagger) x 4 coverages x 2 sides, seed 6000: 64 situations, 94
+QB decision ticks. Script: `check-release.mjs` with `no-throw.patch`. Evidence:
+`check-release-6000.jsonl`. Read only.
+
+Truth: in the same call with the throw blocked, has the back released and is he not engaged
+at the expected arrival time (decision time + the QB's flight time to the back). The blocked
+run matches the real run up to the release in 94 of 94; truth is known for 92 ticks (2 plays
+ended first). The back is free at arrival on 84 of 92.
+
+What the back does (receiver controller): he holds in protection until 0.9 s after the snap,
+blocks a rusher he sees inside 3.2 yd of the pocket spot, and otherwise releases. Release
+was at 1.133 s in every play except slant_flat (1.675 s, or never), where he picks up the left
+edge rusher from 1.05 s. At the usual 0.908 s decision the QB sees him 2.15 yd behind the line,
+moving forward at about 5 m/s: he is running to his protection spot, not releasing. Forward
+motion alone does not show a release.
+
+| Predictor, from the QB's information only | Free, predicted free | Not free, predicted free | Free, predicted not free | Not free, predicted not free | Agreement |
+|---|---|---|---|---|---|
+| Current rule: seen no more than 1.5 yd behind the line | 12 | 0 | 72 | 8 | 22% |
+| Called check (0.9 s) ends before arrival | 84 | 8 | 0 | 0 | 91% |
+| No seen rusher in the back's zone now | 76 | 8 | 8 | 0 | 83% |
+| Check ends before arrival, and no seen rusher projected into the zone by the end of the check | 76 | 0 | 8 | 8 | 91% |
+
+- The current rule is safe but blind: it calls the back unavailable on 72 of 84 ticks where
+  he is free at arrival.
+- The flood and smash throws of section 8 (back still blocking at the throw, 1.033 s) are
+  free at arrival: arrival 1.449 s, release 1.133 s. The QB anticipated availability
+  correctly. Their failures come from the tip and the missing ball read, not from
+  availability.
+- The last predictor uses the called assignment, the time since the snap, the QB's delivered
+  views of the rushers at their seen velocity, and the expected arrival time. It gets all 8
+  slant_flat holds right (the edge rusher is moving into the zone). Its 8 misses are late
+  ticks on smash left (1.66 to 2.03 s): the back had already released, and a rusher near the
+  QB no longer holds him. A rule would need the QB's view that the back has left protection
+  once the check is over. Not tuned further.
+- The 0.9 s check is a constant in the back's controller, not part of the call. A QB rule
+  that uses it should read it from the called assignment, with the back reading the same
+  value. Moving it into the call exposes play design, not hidden receiver state.
+
+Not changed. One seed and 64 situations. Prior art for check-release timing (coaching and
+tracking sources) is not yet recorded; it is required before any rule goes into the engine.
 
 ## Not covered
 
