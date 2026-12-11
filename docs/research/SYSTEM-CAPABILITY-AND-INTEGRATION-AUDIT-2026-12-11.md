@@ -172,6 +172,10 @@ trace](QB-AIM-EXPERIMENTS-2026-12-10.md#g2-trace-of-2026-12-11-audit-blocker-g2)
   defender contest); catch contest and tackle contest are not exercised by the new panel
   rows; body tips have no role check of their own; other screen seeds not traced. Stop G2
   here.
+- Owner decision, 2026-12-11: the scoped lane-estimation repair (`732d89e`) is accepted on
+  the candidate branch. The unchanged screen interception is not a failure of the lane
+  correction. QB work stops. The ball-lifecycle limitations and the unexercised
+  responsibilities above stay open; this acceptance does not close them. No repin.
 
 **G1, 2026-12-11 (GP, this host).** Diagnostic only; gate still red at 79 of 124. Detail:
 [Film Room record, G1 section](FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-diagnosis-of-the-historical-ball-spot-gate-2026-12-11).
@@ -187,6 +191,8 @@ trace](QB-AIM-EXPERIMENTS-2026-12-10.md#g2-trace-of-2026-12-11-audit-blocker-g2)
 - Unresolved, owner decisions: keep this as a reconstruction gate or replace it; a
   forward-progress spot for officiating, judged on its own witnesses; trace the 9 far-early
   wraps. No warp, no spot edit, no gate change.
+- Owner decision, 2026-12-11: G1 is deferred until further instructions. The gate stays red
+  at 79 of 124. The preserved failure witnesses and the diagnosis stay as they are.
 
 **G5, 2026-12-11 (GP, this host).** First deliverable done: [position evaluation
 inventory](#position-evaluation-inventory-2026-12-11-g5). The full-snap test now records the
