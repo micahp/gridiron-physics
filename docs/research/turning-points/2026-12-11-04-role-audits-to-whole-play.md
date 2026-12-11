@@ -2,7 +2,7 @@
 
 **Turning point:** 2026-12-11 · **Recorded retrospectively:** 2026-12-11 · **Status:** historical reasoning record, not new authorization.
 
-[All turning points](README.md) · [Previous: Defender pursuit → cross-role navigation](2026-12-11-03-pursuit-to-cross-role-obstruction.md) · Latest selected record
+[All turning points](README.md) · [Previous: Defender pursuit → cross-role navigation](2026-12-11-03-pursuit-to-cross-role-obstruction.md) · [Next: Support-role bug → possession transition](2026-12-11-05-support-role-to-possession-transition.md)
 
 **Before:** Investigate QB, then defenders, then receivers with position-specific questions and graders; aggregate obstruction counts suggest unified is better.
 
