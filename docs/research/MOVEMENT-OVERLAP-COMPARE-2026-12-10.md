@@ -3,6 +3,25 @@
 Question: does the expanded engine have the body-overlap (clipping) problem that commit
 `2367b10` fixes on the ordinary engine? This decides whether change 4 is needed.
 
+## Change 4 closed (2026-12-10)
+
+No port. The expanded engine's `World.collide()` (`engine/world.js`) already has the whole
+`2367b10` correction: engaged pairs stay solid without new contact events, coincident centres
+get a deterministic normal, and up to 8 position-only sweeps follow the impulse pass. The code
+is the same line for line.
+
+Regression witnesses, run on `candidate/engine-changes` (engine as at `943a7d4`):
+
+| Witness | Result |
+|---|---|
+| `test/engaged-collision.test.mjs` from `1b77bb0` (grip, coincident bodies, dense contact) | pass |
+| `test/film-room-physics-invariants.mjs --focused`: the same witnesses plus a double team, and 176 historical plays (145,890 ticks) | 0 pre-contact, engaged or standing penetration failures; `standing-body-penetration` pass |
+| `test/run-contact-regression.mjs` | no failures |
+
+The focused run also reports `historical-ball-spot-accuracy` failing (79 of 124 plays within
+tolerance, 0.9 needed). That failure is known, it is about ball spots, and it is not a
+collision witness.
+
 ## Result
 
 The expanded engine had no body clipping in 300 plays. The ordinary engine had 87 clipping
@@ -46,5 +65,5 @@ curls 5, dagger 5, flat_first 5.
 - Six pass plays only. Runs and special teams were not checked here.
 - The expanded engine still has `ball_jump` on 94 of 300 plays. That is a separate defect and
   is not investigated here.
-- This shows the expanded engine does not need change 4 for overlap on these plays. It does
-  not show whether `2367b10` changes anything else.
+- This shows the expanded engine does not need change 4 for overlap on these plays. The code
+  comparison above shows why: the expanded solver already is the `2367b10` solver.
