@@ -31,7 +31,14 @@ export function inspectCandidate(call){
    const observed=data.observed_at_s==null?null:truth.get(timeKey(data.observed_at_s))??null;
    const row={...JSON.parse(JSON.stringify(data)),time:this.t,observed_truth:observed,current_truth:{holder:this.ball.holder?.id??null,state:this.ball.state}};
    rows.push(row);
-   if(data.kind==='carrier'&&(!data.estimate||!data.ball||!Number.isFinite(data.observed_at_s)||data.observed_at_s>this.t+1e-8||this.t-data.observed_at_s>.50000001))violations.push({kind:'missing_or_stale_carrier_evidence',row});
+   // A carrier kept by identity (ball track lost) needs an earlier observed
+   // possession of that player, nothing newer, and a delivered body sample
+   // within ordinary body memory (1.6 s). Other carriers need a ball sample.
+   if(data.kind==='carrier'&&data.retained==='identity'){
+    if(!data.estimate||data.last_possession_id!==data.carrier_id||data.latest_event!=='possession'||!Number.isFinite(data.last_possession_observed_at_s)||
+      data.last_possession_observed_at_s>this.t+1e-8||!Number.isFinite(data.observed_at_s)||data.observed_at_s>this.t+1e-8||this.t-data.observed_at_s>1.60000001)
+     violations.push({kind:'unsupported_retained_carrier',row});
+   }else if(data.kind==='carrier'&&(!data.estimate||!data.ball||!Number.isFinite(data.observed_at_s)||data.observed_at_s>this.t+1e-8||this.t-data.observed_at_s>.50000001))violations.push({kind:'missing_or_stale_carrier_evidence',row});
   }
   if(type==='local_role_dispatch'){
    const row={...data,time:this.t};dispatch.push(row);

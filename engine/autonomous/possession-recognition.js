@@ -34,6 +34,25 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction,ra
   return {kind:'flight',observedAt:ball.observedAt,ball};
  return unknown;
 }
+// Airborne motion is not by itself a pass: a shotgun snap, pitch or lateral
+// moves backward. Only an observed airborne ball moving forward is evidence
+// that a forward pass has left the passer.
+const FORWARD_PASS_MPS=3;
+// Events this observer actually saw during the snap. They outlive the current
+// hypothesis, but never make a past possession current by themselves.
+function retainEvents(prior,known,direction){
+ const events={...(prior?.events??{})};
+ if(known.kind==='flight'){
+  events.airborne??={observedAt:known.observedAt};
+  if(known.ball.velocity.x*direction>=FORWARD_PASS_MPS)events.forwardPass??={observedAt:known.observedAt};
+  events.latest={kind:'flight',observedAt:known.observedAt};
+ }else if(known.kind==='loose')events.latest={kind:'loose',observedAt:known.observedAt};
+ else if(known.kind==='carrier'&&!known.retained){
+  events.possession={candidateId:known.candidateId,team:known.team,slot:known.slot,observedAt:known.observedAt};
+  events.latest={kind:'possession',observedAt:known.observedAt};
+ }
+ return events;
+}
 export function createPossessionRecognizer({memory,players,now,los,direction,audit}){
  const state=new Map();
  const recognize=function(p,heading=p.h){
@@ -44,14 +63,35 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
   const candidates=rawBall?memory.players(p,players.filter(q=>q!==p),'possession-cue-body',options)
    .map(({player,estimate})=>({id:player.id,team:player.team,slot:player.slot,estimate,raw:memory.deliveredSample(p,'possession-cue-body',player.id,estimate)})).filter(c=>c.raw):[];
   let known=inferPossession({ball:rawBall?ball:null,rawBall,candidates,prior,now:now(),los,direction});
+  const events=retainEvents(prior,known,direction);
+  // A ball seen at the same instant as the last carrier's body, but not with
+  // him, contradicts that possession until a new carrier is confirmed.
+  const held=events.possession;
+  if(held&&rawBall&&events.latest?.kind==='possession'){
+   const body=candidates.find(c=>c.id===held.candidateId);
+   if(body&&Math.abs(body.raw.observedAt-rawBall.observedAt)<=1e-8&&!carriedBallObservation(body.raw,rawBall))
+    events.latest={kind:'contradiction',observedAt:rawBall.observedAt};
+  }
+  // Losing the ball track keeps the last observed carrier as the current
+  // hypothesis only while his body is still delivered and nothing newer was
+  // seen. Position and identity then decay with ordinary body memory.
+  if(held&&events.latest?.kind==='possession'&&(known.kind==='unknown'||known.kind==='candidate'&&known.candidateId===held.candidateId)){
+   const carrier=players.find(q=>q.id===held.candidateId);
+   const estimate=carrier&&memory.read(p,carrier,'possession-cue-body',options);
+   if(estimate&&!estimate.down)known={kind:'carrier',candidateId:held.candidateId,team:held.team,slot:held.slot,
+    estimate,observedAt:estimate.observedAt,confirmed:true,retained:'identity'};
+  }
   // Retain bounded already-recognized information during occlusion, not
   // live coordinates. A newer contradictory observation revokes the cue.
-  if(known.kind==='unknown'&&prior?.kind==='carrier'&&now()-prior.observedAt<=.5&&
+  if(known.kind==='unknown'&&prior?.kind==='carrier'&&events.latest?.kind!=='contradiction'&&now()-prior.observedAt<=.5&&
       (!ball||ball.observedAt<=prior.observedAt+1e-9))known={...prior,retained:true};
+  known={...known,events};
   state.set(p.id,known);
   audit?.({player_id:p.id,kind:known.kind,carrier_id:known.kind==='carrier'?known.candidateId:null,
     candidate_id:known.candidateId??null,team:known.team??null,observed_at_s:known.observedAt,
-    retained:!!known.retained,estimate:known.estimate??null,ball:known.ball??null,source:'delivered_visual_geometry'});
+    retained:known.retained??false,estimate:known.estimate??null,ball:known.ball??null,
+    forward_pass_seen_at_s:events.forwardPass?.observedAt??null,airborne_seen_at_s:events.airborne?.observedAt??null,
+    last_possession_id:events.possession?.candidateId??null,last_possession_observed_at_s:events.possession?.observedAt??null,latest_event:events.latest?.kind??null,source:'delivered_visual_geometry'});
   return known;
  };
  recognize.subscribe=(p,heading=p.h)=>{

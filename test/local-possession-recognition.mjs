@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {inferPossession,possessionRole} from '../engine/autonomous/possession-recognition.js';
+import {inferPossession,possessionRole,createPossessionRecognizer} from '../engine/autonomous/possession-recognition.js';
 import {simulateAutonomousPlay,simulateUnifiedScrimmage,simulateFrozenUnifiedScrimmage,simulateLocalPossessionScrimmage} from '../engine/autonomous/simulator.js';
 import {build,inspectCandidate} from '../scripts/verify-local-possession.mjs';
 const b=(t,x=40,y=20)=>({position:{x,y},velocity:{x:3,y:0},z:1.05,vz:0,observedAt:t});
@@ -18,6 +18,49 @@ assert.equal(infer({...b(1.1),z:2},[],null).kind,'flight');
 const qb=actor('qb','O','QB',1);const q=infer(b(1),[qb]);
 assert.equal(infer(b(1.1),[actor('qb','O','QB',1.1)],q).kind,'pocket');
 assert.equal(possessionRole({team:'D'},{kind:'pocket'}),'assignment');
+// Retained observations versus the current hypothesis (R1). A scripted
+// delivered-memory stub: each step sets what this observer has been delivered.
+{
+ const YDm=.9144,los=45,me={id:'me',team:'D'},people={qb:{id:'qb',team:'O',slot:'QB'},c:{id:'c',team:'O',slot:'C'},rb:{id:'rb',team:'O',slot:'RB'},lb:{id:'lb',team:'D',slot:'MLB'}};
+ let t=0,view={ball:null,bodies:{}};
+ const sample=(at,x,y,vx=0,o={})=>({position:{x:x*YDm,y},velocity:{x:vx,y:0},z:o.z??1.05,vz:o.vz??0,observedAt:at,down:false});
+ const memory={ball:()=>view.ball,deliveredSample:(p,ch,id,est)=>est,read:(p,q)=>view.bodies[q.id]??null,
+  players:(p,list)=>list.flatMap(q=>view.bodies[q.id]?[{player:q,estimate:view.bodies[q.id]}]:[])};
+ const rec=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
+ const at=(time,ball,bodies)=>{t=time;view={ball,bodies};return rec(me);};
+ // Shotgun snap: airborne, moving backward. Airborne is retained; a forward pass is not.
+ let k=at(.05,sample(.05,44,20,-10,{z:1.2}),{});
+ assert.equal(k.kind,'flight');assert.ok(k.events.airborne&&!k.events.forwardPass,'snap is airborne motion, not a forward pass');
+ // Handoff: RB confirmed by two co-temporal samples, then the ball is hidden while his body stays in view.
+ at(.6,sample(.6,44,20,3),{rb:sample(.6,44,20,3)});k=at(.7,sample(.7,44.3,20,3),{rb:sample(.7,44.3,20,3)});
+ assert.equal(k.kind,'carrier');assert.equal(k.events.possession.candidateId,'rb');
+ k=at(1.4,sample(.7,44.3,20,3),{rb:sample(1.3,46,20,3)});
+ assert.equal(k.kind,'carrier','ball track lost, carrier body still delivered');assert.equal(k.retained,'identity');assert.equal(k.estimate.observedAt,1.3);
+ assert.equal(possessionRole(me,k),'pursuit','obsolete assignment is not restored');
+ // Contradiction: ball seen at the same instant as the carrier's body, but not with him.
+ at(1.6,sample(1.6,47,20,3),{rb:sample(1.6,47,20,3)});
+ k=at(1.7,sample(1.7,49,25,0),{rb:sample(1.7,47.3,20,3)});
+ assert.equal(k.events.latest.kind,'contradiction');assert.notEqual(k.kind,'carrier','newer contradictory evidence changes belief');
+ k=at(1.8,null,{rb:sample(1.8,47.6,20,3)});assert.notEqual(k.kind,'carrier','contradicted carrier is not restored when the ball is lost');
+ // Loose ball newer than the possession blocks retention.
+ at(2.0,sample(2.0,48,20,3),{rb:sample(2.0,48,20,3)});at(2.1,sample(2.1,48.3,20,3),{rb:sample(2.1,48.3,20,3)});
+ k=at(2.2,sample(2.2,48.5,20,0,{z:.1}),{rb:sample(2.2,48.4,21,0)});assert.equal(k.kind,'loose');
+ k=at(2.4,null,{rb:sample(2.4,48.4,21,0)});assert.notEqual(k.kind,'carrier','a seen loose ball is not undone by losing the ball');
+ // Turnover: a defender confirmed with the ball replaces the earlier possession.
+ at(2.6,sample(2.6,48,22,-3),{lb:sample(2.6,48,22,-3)});k=at(2.7,sample(2.7,47.7,22,-3),{lb:sample(2.7,47.7,22,-3)});
+ assert.equal(k.kind,'carrier');assert.equal(k.team,'D');
+ k=at(3.0,null,{lb:sample(2.9,47.1,22,-3)});assert.equal(k.candidateId,'lb');assert.equal(possessionRole(me,k),'support');
+ // Not permanent: once the body is no longer delivered (past the existing
+ // 0.5 s bound) the hypothesis ends; the observed possession stays.
+ {const r=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
+  t=.6;view={ball:sample(.6,44,20,3),bodies:{rb:sample(.6,44,20,3)}};r(me);t=.7;view={ball:sample(.7,44.3,20,3),bodies:{rb:sample(.7,44.3,20,3)}};r(me);
+  t=1.3;view={ball:null,bodies:{}};k=r(me);assert.equal(k.kind,'unknown');assert.equal(k.events.possession.candidateId,'rb');}
+ // Forward pass: airborne and moving forward.
+ const rec2=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
+ t=1;view={ball:sample(1,43,20,12,{z:2.1,vz:3}),bodies:{}};k=rec2(me);
+ assert.equal(k.kind,'flight');assert.ok(k.events.forwardPass,'forward airborne motion is evidence of a forward pass');
+ t=1.6;view={ball:null,bodies:{}};k=rec2(me);assert.equal(k.kind,'unknown');assert.ok(k.events.forwardPass,'the observed release outlives the ball track');
+}
 const c=build('inside_zone','zone',1,'right',10000);
 const control=simulateFrozenUnifiedScrimmage(structuredClone(c));
 assert.equal(simulateAutonomousPlay(structuredClone(c)).diagnostics.scrimmage_kernel,'unified-local-possession-v1');

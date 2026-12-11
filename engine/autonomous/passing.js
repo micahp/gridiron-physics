@@ -1699,7 +1699,9 @@ export function simulatePassPlay(options = {}) {
         return;
       }
     }
-    if (local?local.kind!=='flight':W.ball.holder === qb) {
+    // A rusher who saw a forward pass leave does not go back to rushing the
+    // passer when he loses the ball; he keeps the existing flight behavior.
+    if (local?local.kind!=='flight'&&!local.events?.forwardPass:W.ball.holder === qb) {
       const observed=cfg.assignments?roleMemory.read(d,qb,'rush',{maxDistance:20*YD}):null;
       W.auditDecision?.('pass_rush_read', { player_id:d.id, target_id:qb.id,
         source:cfg.assignments?'memory_or_landmark':'live_qb_truth', estimate:observed });
@@ -1733,6 +1735,7 @@ export function simulatePassPlay(options = {}) {
       }
     } else {
       d.dv = seek(d, at(0.8, d.ai.gapL ?? 0), 0.5, 8);
+      setIntent(d, 'hold the gap', 'the ball is no longer with the passer');
     }
   }
 
