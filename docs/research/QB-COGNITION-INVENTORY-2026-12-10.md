@@ -88,6 +88,8 @@ Sources:
    AWR 95 can release later than AWR 70 (0.983 s against 0.908 s). See section 7 of
    [QB-AIM-EXPERIMENTS-2026-12-10](QB-AIM-EXPERIMENTS-2026-12-10.md).
 8. AWR does not change how many receivers the QB looks at (about 1.8 at AWR 40, 70 and 95).
+   Looking is not reading: the QB scores every receiver he has a view of at once, and the
+   gaze on the old path is a timer (section 11 of the experiments).
 
 ## Direction agreed on 2026-12-10
 

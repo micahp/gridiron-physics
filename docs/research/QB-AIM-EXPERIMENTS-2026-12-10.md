@@ -55,6 +55,7 @@ play_action in this set).
 | 8. Flood, smash, screen | Traced | Result changes come from tips, a receiver still in protection and no ball read, not from aim |
 | 9. Stale observation uncertainty | Measured, not adopted | Incumbent covers 90% of errors for fresh views but 10% at 0.5 to 0.8 s; a kinematic bound covers 90% or more at every age and removes all 12 old-view throws |
 | 10. Check-release availability | Measured, not changed | Current rule agrees with availability at arrival on 22% of ticks; called check time plus projected seen rushers agrees on 91% |
+| 11. Decision gate, cadence and gaze | Traced, not changed | 15 of 18 old-path throws at every AWR come on the first tick after the fixed gate; gaze is a timer and is not read progression |
 
 Tests 1 to 4 cover about 11 distinct situations: the seeds barely change these plays. Test 5
 widens this to 297 by changing coverage, side and receiver speed, not by adding seeds.
@@ -546,6 +547,66 @@ motion alone does not show a release.
 
 Not changed. One seed and 64 situations. Prior art for check-release timing (coaching and
 tracking sources) is not yet recorded; it is required before any rule goes into the engine.
+
+## 11. Decision gate, cadence and gaze (2026-12-11)
+
+Question: why does the QB throw when he does, and is his gaze a read progression? Section 7
+showed that release time is not ordered by AWR. This section grades the reason for each
+decision, not its timing. No awareness mechanism was added.
+
+Engine: `1e97b97`. 12 plays x man and zone x QB AWR 40, 70 and 95, right side, seed 6000:
+72 plays, 66 throws (RPO does not throw). Script: `decision-reason.mjs`. Evidence:
+`decision-reason-6000.jsonl`. Read only.
+
+What the code does:
+
+- Gate: on both paths (`qbPhysicalAction` is off) the QB does not evaluate options until
+  0.75 s after he receives the snap (about 0.907 s). The code calls it an authored
+  game-action window.
+- Cadence: the QB acts on his AWR decision grid. On the old path he also perceives only on
+  those ticks (every 0.167, 0.125 and 0.092 s at AWR 40, 70 and 95, the 1/120 s ticks nearest
+  the rated interval). On the new path he perceives every engine tick.
+- Gaze on the old path: a timer. Read 1 until 1.10 s after the snap, then the next called
+  read every 0.35 s. On the new path the gaze goes to the best usable option, or the next
+  read after a dwell.
+- Decision: every receiver with a delivered view is scored at once. The called read order
+  only breaks a utility tie. There is no step from read 1 to read 2.
+
+| Old path, 18 throws per AWR | AWR 40 | AWR 70 | AWR 95 |
+|---|---|---|---|
+| First option evaluation (median) | 0.992 s | 0.908 s | 0.983 s |
+| Thrown on that first evaluation | 15 | 15 | 15 |
+| Chosen option utility (median; the threshold is 0.62) | 1.20 | 1.33 | 1.49 |
+| Chosen view delivered before the gate | 10 | 13 | 3 |
+| Receivers scored at the decision / with a fresh view (median) | 4 / 3 | 4 / 3 | 4 / 3 |
+| Different reads gazed at before the release (median) | 2 | 2 | 2 |
+| Target is the gazed read at the release | 9 | 7 | 5 |
+| Target outside the field of view at the release | 3 | 3 | 3 |
+
+Findings:
+
+- Reason for the throw: on 15 of 18 old-path throws at every AWR, an option was already well
+  above the threshold when the gate opened. The QB throws on the first tick he is allowed to.
+  The gate decides the timing. A read does not find a receiver open.
+- The release time is the first grid tick after the gate. AWR 95 releases after AWR 70
+  because of the grid phase, not because he reads longer. The later tick lets in newer
+  views: only 3 of the AWR 95 throws use a view delivered before the gate, against 13 at
+  AWR 70. Release order by AWR is not required and is not a defect by itself.
+- The gaze is not the read. The QB scores all receivers he has views of, and throws to the
+  gazed read on only 5 to 9 of 18 plays. On 3 of 18 he throws to a receiver outside his field
+  of view (the curls, dagger and mesh memory throws of section 6). "Receivers looked at" in
+  section 7 counts gaze targets only; it is not read depth.
+- New path (6 plays per AWR, 4 throws): first evaluation at 1.20 to 1.24 s, all 4 throws on
+  it, target never outside the field of view. The target is the gazed read at the release on
+  1 of 12 throws, because the throw is decided on the same tick the gaze target changes.
+
+Options for the owner (none implemented; each changes a decision mechanism and needs the
+prior-art record first): tie the first evaluation to the QB's own drop (his body reaching
+the drop landmark) instead of a fixed time; record a reason code with each `qb_options`
+audit (gate opened, option crossed the threshold, pressure threshold); decouple old-path
+perception from the decision cadence. See also
+[QB-PROGRESSION-PLAY-ACTION-2026-11-28](QB-PROGRESSION-PLAY-ACTION-2026-11-28.md) on fixed
+timers.
 
 ## Not covered
 
