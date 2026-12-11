@@ -13,7 +13,7 @@ const witness = readFileSync(witnessFile, 'utf8').trim().split('\n').map(JSON.pa
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const short = id => unified.slots[id]?.slot ?? id;
 const X0 = 132, X1 = 928, T1 = 5.0, x = t => X0 + (X1 - X0) * t / T1;
-const C = { protect: '#c9c9c9', flight: '#86aee0', rac: '#93c393', after: '#e6e6e6', engaged: '#4a6fa5', knows: '#3b8a4a', unaware: '#d9952b', A: '#c0392b', B: '#7d3c98', ink: '#202020', muted: '#595959' };
+const C = { protect: '#c9c9c9', flight: '#86aee0', rac: '#93c393', after: '#e6e6e6', engaged: '#4a6fa5', knows: '#3b8a4a', lost: '#7fa7d6', unaware: '#d9952b', A: '#c0392b', B: '#7d3c98', ink: '#202020', muted: '#595959' };
 const out = [];
 const text = (tx, ty, s, o = {}) => out.push(`<text x="${tx}" y="${ty}" font-size="${o.size ?? 13}"${o.weight ? ` font-weight="${o.weight}"` : ''}${o.anchor ? ` text-anchor="${o.anchor}"` : ''} fill="${o.fill ?? C.ink}">${esc(s)}</text>`);
 const rect = (rx, ry, w, h, fill, extra = '') => out.push(`<rect x="${rx.toFixed(1)}" y="${ry}" width="${Math.max(0, w).toFixed(1)}" height="${h}" fill="${fill}"${extra}/>`);
@@ -62,12 +62,14 @@ for (const slot of rows) {
     if (to && !seg) seg = { t0: s.t, to };
   }
   flush(unified.samples.at(-1).t + dt);
-  // Catch knowledge strip from the player's own recognition, catch to tackle.
-  const rec = unified.decisions.filter(d => d.id === id && d.t >= catchT - 0.2).flatMap(d => d.why.filter(w => w.type === 'local_possession_recognition').map(w => [d.t, w.kind]));
+  // Catch knowledge strip from the player's own recognition, catch to tackle:
+  // confirmed carrier, flight seen earlier but no carrier now, or no transition seen.
+  const throwT = ev(unified, 'throw');
+  const rec = unified.decisions.filter(d => d.id === id && d.t >= throwT).flatMap(d => d.why.filter(w => w.type === 'local_possession_recognition').map(w => [d.t, w.kind]));
   for (let t = catchT; t < tackleT; t += dt) {
     const last = rec.filter(([rt]) => rt <= t).at(-1);
-    const knows = last?.[1] === 'carrier';
-    rect(x(t), y + 18, x(Math.min(tackleT, t + dt)) - x(t) + .3, 5, knows ? C.knows : C.unaware);
+    const sawFlight = rec.some(([rt, k]) => rt <= t && k === 'flight');
+    rect(x(t), y + 18, x(Math.min(tackleT, t + dt)) - x(t) + .3, 5, last?.[1] === 'carrier' ? C.knows : sawFlight ? C.lost : C.unaware);
   }
   // Repeated steering episodes where this player is the pusher.
   for (const r of witness) for (const side of r.sides.filter(s => s.id === id && s.into_ticks_share >= .5)) {
@@ -77,10 +79,10 @@ for (const slot of rows) {
   }
 }
 y += 42;
-const legend = [[C.engaged, 'engaged (opponent named)'], [C.knows, 'confirms the catch'], [C.unaware, 'does not know of the catch'],
-  [C.A, 'A: free, steers into a held body'], [C.B, 'B: engaged, crowds another pair']];
+const legend = [[C.engaged, 'engaged (opponent named)'], [C.knows, 'confirms carrier'], [C.lost, 'saw flight, lost it'], [C.unaware, 'saw no transition'],
+  [C.A, 'A: free, into a held body'], [C.B, 'B: engaged, crowds a pair']];
 let lx = 32;
-for (const [fill, label] of legend) { rect(lx, y - 9, 12, 10, fill); text(lx + 16, y, label, { size: 11 }); lx += 26 + label.length * 6.1; }
+for (const [fill, label] of legend) { rect(lx, y - 9, 12, 10, fill); text(lx + 16, y, label, { size: 11 }); lx += 24 + label.length * 5.9; }
 
 // Findings.
 y += 26;

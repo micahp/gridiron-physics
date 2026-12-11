@@ -144,6 +144,12 @@ Most unified line players never learn of the catch, so pre-throw rules run on. T
 mechanisms then cause the episodes: the engaged pass-set anchor (one shared pocket point) and
 target choice that ignores held bodies. Support role: 1 of 9. No gameplay change.
 
+**Play understanding versus ball tracking, [results](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#7-play-understanding-versus-ball-tracking-zone-blitz-seed-7-2026-12-11).**
+The recognizer has no memory of what a player saw about the play, apart from the current ball
+track: a seen flight is never kept, a carrier for 0.5 s. Keeping observed transitions (arm R1)
+removes most WLB/SS reversals. Five line players get no visual cue at all. The pocket-anchor
+comparison has no long-hold witness. Intent labels corrected, label only. No gameplay change.
+
 ### Obstruction inventory, 2026-12-11 (G5)
 
 Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not

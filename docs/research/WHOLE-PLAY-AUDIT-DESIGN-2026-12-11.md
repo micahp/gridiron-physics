@@ -235,5 +235,159 @@ arm was unverified (1 of 411).
    envelope. Lower priority: split runtime only.
 5. **Intent labels (observability).** Set the intent in every branch, so traces and witness rows
    are not misread. Small, no behavior change.
+   *Done in section 7.5 (label only).*
 
 No universal avoidance is proposed. The diagnostic arms are not adopted and are not in the tree.
+
+## 7. Play understanding versus ball tracking (zone blitz, seed 7, 2026-12-11)
+
+**Outcome.** The recognizer has one state per player, and that state is the current ball
+track. When the ball track fails, what the player saw about the play is lost. A seen
+flight is never kept. A confirmed carrier is kept for only 0.5 s. A diagnostic arm that keeps
+the observed transition, and tracks the carrier's body, removes most WLB and SS reversals with
+the same play result. A head turn helps only players who already saw a transition. Five line
+players (LT, C, RG, RDT, MLB) get no visual cue at all in this play, even with this arm. The
+smallest justified repair is in the recognizer, not a broadcast or a timer. Nothing is adopted.
+
+### 7.1 Recognizer and memory lifecycle (source)
+
+- `inferPossession` returns `unknown` when the latest delivered ball sample is older than 0.5 s
+  (`possession-recognition.js:7`). A carrier needs the ball and a body sample captured at the
+  same instant (`:12`), and two such samples to confirm (`:25`).
+- The only retention: a confirmed carrier is kept for 0.5 s after its sample, and is revoked
+  by any newer ball sample that does not match a body (`:49-50`). `flight` is not kept at all.
+- `possessionRole` maps `unknown`, `flight` and `candidate` to `assignment` (`:64-67`). So a
+  player who has seen the ball leave the QB goes back to his pre-throw rule as soon as the
+  ball track fails.
+- Body and ball estimates expire on their own clock (`ObservationMemory`, 1.6 s memory,
+  confidence decay 0.7 s). That part already allows a decaying estimate. The loss of play
+  knowledge comes from the recognizer, not from memory.
+- An existing retained cue: zone defenders keep `p.ai.throwCueAt` once they see flight
+  (`passing.js:2236`). It is used only for coverage recognition delay.
+- Gaze: QB, route receivers and lead blockers have a gaze separate from the body. All other
+  players use body heading for the possession sensor (`passing.js:2419`, `:2751`). Body heading
+  follows the controller's facing (the opponent for blockers, the QB for rushers). No line
+  player or defender turns his head to acquire the ball.
+- The pass rush runs while the local state is not `flight` (`passing.js:1702`), so `unknown`
+  after a flight means "rush the QB".
+
+### 7.2 Who observed what (unified, from the throw at 1.00 s)
+
+| Group | Players | Observed |
+|---|---|---|
+| Saw the flight, then lost it | LG (1.63-1.86), TE (1.48-1.85), LEDGE (1.31-1.78), LDT (1.48-1.60), REDGE (1.29-1.99) | All drop to `unknown` 0.1 s after the last flight sample. LDT never gets another cue. LG, TE, LEDGE and REDGE confirm WR3 later, for 0.3 to 1.0 s, then lose him again |
+| Saw no transition | LT, C, RG, RT, RDT, MLB | No flight, no carrier. RT has one unconfirmed sighting at 2.80 s |
+| Back-seven reversals | WLB 5 role reversals, SS 3 after the catch | See 7.3 |
+
+Probe ([`acquisition-probe.mjs`](../../scripts/research/position-eval/acquisition-probe.mjs),
+read-only, every 0.1 s from throw to tackle, 35 samples; same visibility rule as the sensor):
+
+| Player | Ball visible with current heading | Visible if the head turned to the ball (upper bound) | QB visible without the ball |
+|---|---|---|---|
+| LT | 0 | 26 (from 1.1 s) | 1 |
+| LG | 3 | 6 | 0 |
+| C | 0 | 0 | 1 |
+| RG | 0 | 2 | 0 |
+| RT | 3 | 11 (from 2.5 s) | 19 |
+| TE | 11 | 20 | 7 |
+| LEDGE | 7 | 16 | 20 |
+| LDT | 1 | 4 | 6 |
+| RDT | 0 | 11 (from 3.3 s) | 0 |
+| REDGE | 10 | 34 | 27 |
+| MLB | 0 | 15 (from 2.1 s) | 0 |
+
+The upper bound assumes the player knows where to look. C and RG have no sight line even then;
+teammates block it. RDT and MLB rush at a QB they cannot see. For C, RG, RDT and MLB no visual
+mechanism in the current sensors gives a cue in this play.
+
+### 7.3 WLB and SS reversals
+
+At 2.675 s and 3.525 s WLB's latest ball sample is 0.28 s and 0.63 s old.
+SS, WR1 or WR2 blocks the low carried ball (eye height 1.05 m) while WR3's body (1.72 m) stays in view.
+The recognizer needs a ball sample and a body sample from the same instant, so it falls back to
+`unknown` or `candidate`, and both map to `assignment`: WLB returns to his zone landmark, then
+re-confirms 0.37 s later. This is ball tracking failing, not play understanding failing.
+
+### 7.4 Diagnostic arms (temporary source edits, restored and checked by hash)
+
+- **R1, keep observed transitions.** The recognizer keeps the last observed transition
+  (`released` from a flight sample, or `possession` with team and id from a confirmed carrier).
+  It is replaced only by a newer observed transition. When the ball track fails, a player with a
+  `possession` transition keeps that carrier identity while the carrier's body is still
+  delivered; the estimate is the body estimate, with its normal age and uncertainty. A newer
+  ball sample that matches another body, a loose ball or a new flight still overrides it.
+- **R2, R1 plus a head turn.** A player with a transition and no current carrier turns his
+  possession-sensor heading toward the last ball sample (extrapolated 0.3 s) at the existing
+  gaze rate (5.5 rad/s). No movement change.
+
+| Arm | Post-transition role decisions after the catch (of ~20 each) | Reversals | Repeated steering episodes | Result |
+|---|---|---|---|---|
+| Base | LG 3, TE 8, LEDGE 5, REDGE 1, LDT 0, RT 0, WLB 10, SS 16 | WLB 5, SS 3, LG/TE/LEDGE 2 | 10 | +17.2 yd, tackle 4.09 s |
+| R1 | LG 11, TE 12, LEDGE 10, REDGE 1, LDT 0, RT 0, WLB 16, SS 17 | WLB 1, SS 1, LG/TE/LEDGE 1 | 12 | same |
+| R2 | LG 0, TE 12, LEDGE 15, REDGE 17, LDT 12, RT 10, WLB 16, SS 17 | WLB 1, SS 1 | 9 | same |
+
+LT, C, RG, RDT and MLB stay at 0 in every arm. R2 makes LG worse: his head stays on a frozen
+point near the old flight path, and he loses WR3. A look target must follow the current best
+estimate, not a fixed point. R2 also changes the unified inside-zone witness (+0.9 to +1.6 yd,
+tackle 1.62 to 1.77 s), because a handoff is also a transition; that needs its own check.
+Episode counts move both ways and are not an acceptance measure: R1 has more support-role grip
+attempts on held bodies (finding A).
+
+### 7.5 Intent labels (label only)
+
+Three label writes in `passing.js`: the engaged pass-set branch writes `pass set <slot>` for
+assigned blockers, the free protection branch sets `pass set <slot>` with its pick-up target, and
+the non-outside pass rush sets `rush the passer`. Labels are output only; no controller reads
+`p.ai.assignment`. Verified: trajectory hash and the result plus all non-`decision` events are
+identical on the 6 panel plays in both executors (`whole-play-trace.mjs` now prints a
+behavior-event hash without label events). In the witness, TE now reads `pass set TE` after
+3.69 s, LG `pass set LG` after 3.24 s, and RDT `rush the passer`. The committed obstruction
+witness rows (`fd7a869`) keep the old labels; read them with section 6.2.
+
+### 7.6 Own-lane anchor versus pocket anchor, before the throw
+
+[`protection-geometry.mjs`](../../scripts/research/position-eval/protection-geometry.mjs), snap
+to throw, all 4 panel pass plays (split, and unified where admitted):
+
+| Play, executor | Throw (s) | Closest defender to QB (m) | Pocket width at throw (yd), pocket / lane | OL lateral drift (yd), pocket / lane | Share of samples with adjacent OL < 1 m |
+|---|---|---|---|---|---|
+| slant-flat man, split | 0.91 | 5.26 both | 2.88 / 3.00 | 0.52 / 0.49 | 0.74 both |
+| slant-flat man, unified | 1.00 | 4.75 both | 2.84 / 2.94 | 0.57 / 0.53 | 0.65 both |
+| zone blitz, split | 0.91 | 5.26 both | 2.96 / 3.07 | 0.49 / 0.47 | 0.74 both |
+| zone blitz, unified | 1.00 | 4.75 both | 2.86 / 2.93 | 0.47 / 0.40 | 0.65 both |
+| rb screen, split | 1.66 | 2.06 both | 5.29 / 5.80 | 1.36 / 1.17 | 0.85 both |
+| flood, split | 1.03 | 5.26 both | 2.75 / 2.94 | 0.56 / 0.51 | 0.76 both |
+
+Before the throw the own-lane anchor gives a slightly wider pocket and less drift, with the
+same QB pressure and no new free rusher. That is not acceptance: every throw here is at or
+before 1.66 s, and the anchor drive matters most in long engagements. A scan of the existing
+pass concepts (slant-flat, stick, play action, play-action control, double primary, flood; 4
+shells; 2 seeds) found no QB hold longer than 1.49 s on the unified path. **Evidence gap:** no
+existing witness has a long pass set. The pocket anchor's convergence is seen only after the
+catch, in players who keep pass-setting. The engaged run anchor, combination blocks and screen
+releases were not changed by the arm.
+
+### 7.7 Smallest justified repair proposal (not implemented)
+
+1. **Two layers in the recognizer.** Keep a per-player observed transition (release seen,
+   possession change seen, with team and last carrier id) for the rest of the play, replaced
+   only by a newer observed transition. Let the current ball and carrier track decay as now.
+   Do not revoke a known carrier only because the ball sample is missing while his body is
+   delivered. This is R1. It is local, uses only delivered observations, and has no timer or
+   broadcast.
+2. **Role mapping for "released, carrier unknown".** Today it maps to `assignment`. It should
+   stop rules aimed at the QB (pass rush, pass-set anchor) and use the existing search
+   behaviors (`scanForObservation`, the locate branches) until a carrier is confirmed. Not
+   yet tested; needs a separate arm.
+3. **Active acquisition through the existing gaze mechanism.** Give a possession gaze to
+   players who know of a transition, aimed at the current best estimate (carrier body, or the
+   ball's extrapolated flight), not a fixed point. R2 shows the gain and the frozen-point
+   failure.
+4. **Players who saw nothing (LT, C, RG, RDT, MLB here).** No current visual mechanism reaches
+   them. Options in order: inference from what they can see (opponents or teammates turning to
+   pursue, a QB seen without the ball), then teammate communication. Owner decision after 1-3.
+5. **Pass-set anchor.** Keep the pocket anchor until a long-hold witness exists. The own-lane
+   anchor is not rejected; it is unevaluated where it matters.
+
+**Limits.** One play, one seed, unified executor. The arms change controller inputs and so
+are not behavior-neutral. No officiating, ball-flight or replay checks beyond the hashes.

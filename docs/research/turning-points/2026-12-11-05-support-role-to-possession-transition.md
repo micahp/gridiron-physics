@@ -2,7 +2,7 @@
 
 **Turning point:** 2026-12-11 · **Recorded:** 2026-12-11 · **Status:** observed (one play, one seed); repair proposals are hypotheses
 
-[All turning points](README.md) · [Previous: Role audits → whole-play defect discovery](2026-12-11-04-role-audits-to-whole-play.md)
+[All turning points](README.md) · [Previous: Role audits → whole-play defect discovery](2026-12-11-04-role-audits-to-whole-play.md) · [Next: Ball tracking → play understanding](2026-12-11-06-ball-tracking-to-play-understanding.md)
 
 **Before:** The unified zone-blitz regression (0 to 9 episodes after the catch) comes from the local possession support roles ("maintain local block", "support recognized teammate", "shed opposing block").
 
