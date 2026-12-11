@@ -81,6 +81,8 @@ Sources:
    and its stated uncertainty grows at 1.1 m/s, so on the old path the QB throws to a
    receiver last seen at the snap, 0.75 s earlier, rated more open than receivers in view
    (measured in [QB-AIM-EXPERIMENTS-2026-12-10](QB-AIM-EXPERIMENTS-2026-12-10.md), section 6).
+   Section 9 there measures the calibration by view age and tests a kinematic bound on the
+   QB's memory only.
 7. On the old path the QB evaluates options only after a fixed gate (about 0.9 s) and throws
    on the first decision tick after it. That tick depends on the AWR decision interval, so
    AWR 95 can release later than AWR 70 (0.983 s against 0.908 s). See section 7 of

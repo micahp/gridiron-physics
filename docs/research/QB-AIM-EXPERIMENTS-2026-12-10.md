@@ -53,6 +53,7 @@ play_action in this set).
 | 6. Old views on curls, dagger and mesh | Traced | Old path throws on a 0.75 s old snap view; memory states a third of the real error |
 | 7. AWR 40, 70, 95 | Measured | Fresher views, better prediction and pressure cues with AWR; no read-depth change; release time not ordered by AWR |
 | 8. Flood, smash, screen | Traced | Result changes come from tips, a receiver still in protection and no ball read, not from aim |
+| 9. Stale observation uncertainty | Measured, not adopted | Incumbent covers 90% of errors for fresh views but 10% at 0.5 to 0.8 s; a kinematic bound covers 90% or more at every age and removes all 12 old-view throws |
 
 Tests 1 to 4 cover about 11 distinct situations: the seeds barely change these plays. Test 5
 widens this to 297 by changing coverage, side and receiver speed, not by adding seeds.
@@ -412,6 +413,89 @@ Screen:
 - The aim is 0.05 yd from the receiver at arrival with the route aim, so aim is not the
   cause. The candidate causes are the release height and lane over the line (QB placement
   and lane judgment) and tip resolution (interaction). Not investigated further.
+
+## 9. Stale observation uncertainty (2026-12-11)
+
+Question: does the QB's memory state the error of an old view honestly? This is observation
+accuracy only. It is not receiver anticipation, window prediction or throw placement.
+
+Engine: `1e97b97` (route-aware lead). 12 plays x 4 coverages x 2 sides, seed 6000: 96 plays,
+90 throws. Scripts: `observation-uncertainty.mjs` (read only),
+`uncertainty-arm.mjs` with `kinematic-uncertainty.patch`. Evidence:
+`observation-uncertainty-6000.jsonl`, `uncertainty-arm-6000.jsonl`.
+
+### Prior art
+
+| Source | What it establishes | Applicability and limits |
+|---|---|---|
+| Incumbent, `ObservationMemory` in `perception.js` | Stated uncertainty 0.12 m + 1.1 m/s x age. The view is projected at its seen velocity for at most 0.35 s, then held. Confidence exp(-age / 0.7 s) | Added in `42f0c3b` (2026-10-30) with no recorded basis. Shared by every role |
+| [Observed movement review](OBSERVED-FOOTBALL-MOVEMENT-REVIEW-2026-10-24.md) | Real NFL tracking, 40 plays: a constant-velocity prediction over 0 to 0.5 s has a median per-play position RMSE of about 0.22 m | Tackle context, chosen in hindsight, 0.5 s only. Supports a small error for fresh views. Says nothing about older views |
+| Engine body model, `world.js` (Samozino et al. 2016 force-velocity sprint model) and the position profiles in `autonomous-run.js` | Each player has a top speed `vmax` (about 7.5 to 9.3 m/s) and a cutting limit `alat` (about 6 to 8.7 m/s²) | Authored references, not fitted to tracking. They are the limits the engine's own players move under, and part of each player's public physical profile |
+| Bar-Shalom, Li and Kirubarajan, *Estimation with Applications to Tracking and Navigation* (Wiley, 2001), ch. 6 | Nearly-constant-velocity tracking. Unmodelled acceleration up to a bound a moves the target up to 0.5 a t² from the prediction. Process noise is set from the maximum acceleration | Cited from memory; the page was not re-read for this record. A bound, not a one-sigma value |
+| Reachable-region models in sports analytics (pitch control: Spearman et al. 2017, MIT Sloan; Fernández and Bornn 2018) | A player's possible positions grow with the time since he was seen, limited by his speed and acceleration | Mechanism only; their parameter values were not used or checked |
+
+Simplest baseline from these sources: a kinematic bound. Within the 0.35 s projection the
+target can be off by 0.5 a t². After the projection stops, he can be off by the distance he
+can run, at speed min(vmax, seen speed + a t). a is his `alat` and vmax his top speed. The
+model adds no new constant. Hypothesis: the incumbent states the error honestly for fresh
+views and under-states it for old views. Metric: the true position error of each estimate at
+the same engine tick against the stated value. Stopping condition: one seed, one evaluation
+and one QB-only arm; no tuning.
+
+### Calibration (read only)
+
+1,531 estimates the QB's memory gave at 128 decision ticks (receivers and defenders). Error is
+the distance from the estimate to the player's true position at the same tick. "Covered" means
+the error is at or below the stated uncertainty.
+
+| View age | n | Median error | Incumbent: stated | Incumbent: covered | Kinematic: stated | Kinematic: covered |
+|---|---|---|---|---|---|---|
+| under 0.2 s | 169 | 0.05 yd | 0.37 yd | 98% | 0.30 yd | 95% |
+| 0.2 to 0.3 s | 857 | 0.15 | 0.43 | 90% | 0.44 | 90% |
+| 0.35 to 0.5 s | 171 | 0.47 | 0.58 | 56% | 0.97 | 91% |
+| 0.5 to 0.8 s | 263 | 1.92 | 1.03 | 10% | 2.78 | 100% |
+| 0.8 s and older | 71 | 1.80 | 1.21 | 13% | 4.68 | 100% |
+
+- The incumbent is honest for fresh views (90% or more covered, and about 3 times the median
+  error). Past the 0.35 s projection it states about half the real error.
+- The projection stop is a small part of it. Projected without the stop, the 0.5 to 0.8 s
+  error is 1.56 yd instead of 1.92. Most of the error is motion the view does not contain
+  (route breaks, speed changes).
+- The kinematic model covers 90% or more at every age. It is a bound, so for old views it
+  states 1.5 to 2.5 times the median error.
+- Same pattern for receivers and defenders. For the thrown target: covered 69% (incumbent)
+  and 100% (kinematic).
+
+### QB-only arm
+
+`kinematic-uncertainty.patch` gives the QB's memory the kinematic model. Every other role and
+the confidence formula stay unchanged. With the incumbent model the patched engine equals the
+unpatched engine on 96 of 96 plays (event hash).
+
+| On the QB's information at the decision | Incumbent | Kinematic |
+|---|---|---|
+| Throws | 90 | 86 |
+| Throws on a view older than 0.5 s | 12 | 0 |
+| Age of the thrown target's view, p90 | 0.75 s | 0.25 s |
+| Perceived minus true separation of the target, same tick, median / p90 | -0.72 / +3.04 yd | -0.74 / +0.32 yd |
+| Median release | 0.908 s | 0.908 s |
+
+- The 12 old-view throws are curls, dagger and mesh in man and man blitz (section 6). With the
+  kinematic model a 0.75 s old view states about 3 yd of uncertainty, so its perceived window
+  closes. No age rule and no curl rule is involved.
+- Where they went: 6 to the check-release RB at 1.033 s (he leaves protection at about
+  1.15 s, see section 8 and the check-release question), 2 to the TE, and 4 had no option with
+  positive utility, so the QB held and was sacked at 2.41 s. At that tick every receiver was
+  truly 0.66 yd from a defender.
+- 4 other targets changed on fresh views (four_verticals zone and zone blitz left, flood man
+  and man blitz right), because the two models differ slightly below 0.35 s.
+- Results (information only): touchdowns 13 and 13, interceptions 4 and 10, sacks 0 and 4.
+
+Judgment: the incumbent mis-states old views; the kinematic bound states them honestly and
+removes the 0.75 s old throws through the utility the QB already has. It is not adopted. Open
+points for the owner: it is a bound, not a one-sigma value; only the QB was changed although
+every role shares the memory; and the changed throws move to a back who is still blocking,
+which is the check-release question.
 
 ## Not covered
 
