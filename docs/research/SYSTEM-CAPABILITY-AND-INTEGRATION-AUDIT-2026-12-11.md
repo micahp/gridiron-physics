@@ -397,9 +397,9 @@ run blocks, landmark gap fits, engaged sheds and possession roles have their own
 checks, each with forged negative controls. Engine output unchanged (20 of 20 runs). Open:
 engaged-block quality, routes, open-field pursuit near the line, FB, pull and NT slots. The
 player AI detail is in [player AI capability detail](#player-ai-capability-detail-2026-12-11-g5).
-Stopped; no further grader or fixture work started. The [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md) SVGs
-(drawn at `75e45fe`) still show the pass and unified tackle grader gap, the unified block
-grader gap and the pursuit recheck as open. Their cells are not yet updated.
+Stopped; no further grader or fixture work started. The affected cells of the [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md)
+SVGs were updated at `ed2301c` and checked in a headless Chromium render (no clipped or
+overlapping text).
 
 ### LP boundary — source-based historical trace, current integration unverified
 
