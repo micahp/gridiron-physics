@@ -1,0 +1,91 @@
+== Change 3: throw lead, aim against the QB's own prediction
+rows 660 unmatched views 0
+new path after: n 60 | aim gap median 0.00, mean 0.00, p90 0.00 | lead fraction median 1.00 | view age median 0.24 | old-view cost median 0.83, mean 0.82, p90 1.44 | aim to receiver at arrival (info) median 1.32, mean 1.37, p90 1.86
+new path before: n 60 | aim gap median 1.42, mean 1.42, p90 1.77 | lead fraction median 0.75 | view age median 0.24 | old-view cost median 2.02, mean 1.97, p90 2.36 | aim to receiver at arrival (info) median 2.31, mean 1.81, p90 2.60
+old path after: n 270 | aim gap median 0.00, mean 0.00, p90 0.00 | lead fraction median 1.00 | view age median 0.25 | old-view cost median 1.27, mean 2.41, p90 9.09 | aim to receiver at arrival (info) median 1.50, mean 1.77, p90 3.04
+old path before: n 270 | aim gap median 0.57, mean 0.73, p90 1.28 | lead fraction median 0.75 | view age median 0.25 | old-view cost median 1.98, mean 2.73, p90 9.56 | aim to receiver at arrival (info) median 2.06, mean 1.88, p90 2.47
+
+== Change 3: outcomes (information only)
+new path after: plays 150 throws 100 caught 44 intercepted 2 sacks 0 mean yards 2.79 ball-to-target miss median 3.21
+new path before: plays 150 throws 100 caught 46 intercepted 2 sacks 0 mean yards 3.09 ball-to-target miss median 2.68
+old path after: plays 450 throws 450 caught 261 intercepted 14 sacks 0 mean yards 7.76 ball-to-target miss median 1.72
+old path before: plays 450 throws 450 caught 252 intercepted 14 sacks 0 mean yards 7.14 ball-to-target miss median 1.69
+
+== Paused arm: look before throwing (look-before-throw.patch)
+new path after: throws 60 | view age at release median 0.24, mean 0.24, p90 0.24 | release median 1.25 | aim to receiver at arrival (info) median 1.93, mean 2.05, p90 2.86
+new path before: throws 60 | view age at release median 0.24, mean 0.24, p90 0.24 | release median 1.25 | aim to receiver at arrival (info) median 1.32, mean 1.37, p90 1.86
+old path after: throws 270 | view age at release median 0.25, mean 0.25, p90 0.25 | release median 1.03 | aim to receiver at arrival (info) median 1.34, mean 1.82, p90 3.04
+old path before: throws 270 | view age at release median 0.25, mean 0.42, p90 0.75 | release median 0.91 | aim to receiver at arrival (info) median 1.50, mean 1.77, p90 3.04
+                 age        release         target        
+label          after before   after before   after  before
+play                                                      
+curls           0.25   0.75    1.03   0.91   ne-rb  ne-wr1
+dagger          0.25   0.75    1.03   0.91   ne-rb  ne-wr1
+flat_first      0.25   0.25    0.91   0.91  ne-wr3  ne-wr3
+flood           0.25   0.25    1.03   1.03   ne-rb   ne-rb
+four_verticals  0.25   0.25    1.16   1.16   ne-te   ne-te
+mesh            0.25   0.75    1.16   0.91   ne-te  ne-wr2
+play_action     0.23   0.23    1.49   1.49  ne-wr3  ne-wr3
+rb_screen       0.25   0.25    1.66   1.66   ne-rb   ne-rb
+slant_flat      0.24   0.24    1.00   1.00  ne-wr3  ne-wr3
+smash           0.25   0.25    1.03   1.03   ne-rb   ne-rb
+stick           0.25   0.25    0.91   0.91  ne-wr3  ne-wr3
+
+== Route prediction, shadow (QB behaviour unchanged)
+rows 360 byte-identical to base True no throw 30 no truth (play ended first) 6 diverged before release 0 logged straight == real aim True
+new: n 59 | straight median 1.77, mean 2.20, p90 2.63 | route stop median 1.54, mean 2.29, p90 3.06 | route keep running median 1.54, mean 2.08, p90 2.63
+old: n 265 | straight median 3.07, mean 2.99, p90 4.66 | route stop median 1.75, mean 2.25, p90 4.66 | route keep running median 1.75, mean 2.30, p90 4.66
+all: n 324 | straight median 3.05, mean 2.84, p90 4.25 | route stop median 1.75, mean 2.25, p90 4.25 | route keep running median 1.75, mean 2.26, p90 4.25
+                                  n  distinct  view_age  off_route  straight  stop  extend
+play           kernel route                                                               
+curls          old    curl       28         1      0.75       0.00      4.25  4.25    4.25
+dagger         old    go         28         1      0.75       0.00      4.25  4.25    4.25
+flat_first     old    flat       30         1      0.25       0.06      1.66  1.36    1.36
+flood          old    check      30         9      0.25       4.09      3.07  1.75    1.75
+four_verticals old    seam       30         1      0.25       0.02      0.98  0.98    0.98
+mesh           old    drag_high  29         1      0.75       0.00      4.66  4.66    4.66
+play_action    new    flat       29         2      0.23       0.00      2.63  3.06    2.63
+rb_screen      old    rb_screen  30         1      0.25       1.52      3.55  0.05    0.51
+slant_flat     new    flat       30         1      0.24       0.13      1.77  1.54    1.54
+smash          old    check      30         9      0.25       4.09      3.07  1.75    1.75
+stick          old    flat       30         1      0.25       0.06      1.70  1.47    1.47
+off-route distance at the view: {'count': 324.0, 'mean': 0.92, 'std': 1.57, 'min': 0.0, '25%': 0.0, '50%': 0.06, '75%': 1.52, 'max': 4.09}
+fallback to straight beyond 1 yd: median 3.06, mean 2.81, p90 4.25
+fallback to straight beyond 1.5 yd: median 3.06, mean 2.81, p90 4.25
+fallback to straight beyond 2.5 yd: median 3.05, mean 2.49, p90 4.25
+fallback to straight beyond 4 yd: median 3.05, mean 2.49, p90 4.25
+
+== Route prediction, active (QB aims with the route)
+rows 720 diverged before release 0
+active new: plays 90 throws 60 graded 59 | aim error median 1.54, mean 2.08, p90 2.63 | release median 1.00
+active old: plays 270 throws 270 graded 265 | aim error median 1.75, mean 2.25, p90 4.66 | release median 0.91
+base new: plays 90 throws 60 graded 59 | aim error median 1.77, mean 2.20, p90 2.63 | release median 1.00
+base old: plays 270 throws 270 graded 265 | aim error median 3.07, mean 2.99, p90 4.66 | release median 0.91
+active all: plays 360 throws 330 graded 324 | aim error median 1.75, mean 2.22, p90 4.25 | release median 1.00
+base all: plays 360 throws 330 graded 324 | aim error median 3.05, mean 2.84, p90 4.25 | release median 1.00
+                       distinct   err  release  target  no_throw  incomplete  touchdown  turnover  mean_yards
+play           label                                                                                         
+curls          active         1  4.25     0.91  ne-wr1         0           1          0         1       11.01
+               base           1  4.25     0.91  ne-wr1         0           1          0         1       11.01
+dagger         active         1  4.25     0.91  ne-wr1         0           1          0         1       11.01
+               base           1  4.25     0.91  ne-wr1         0           1          0         1       11.01
+flat_first     active         1  1.36     0.91  ne-wr3         0          23          2         2        0.06
+               base           1  1.66     0.91  ne-wr3         0          25          2         3       -4.45
+flood          active         8  1.75     1.03   ne-rb         0          18          0         2        5.28
+               base           9  3.07     1.03   ne-rb         0           5          0         4        6.72
+four_verticals active         1  0.98     1.16   ne-te         0           4          1         0       24.56
+               base           1  0.98     1.16   ne-te         0           4          1         0       24.56
+mesh           active         1  4.66     0.91  ne-wr2         0           2          0         0       11.43
+               base           1  4.66     0.91  ne-wr2         0           2          0         0       11.43
+play_action    active         2  2.63     1.49  ne-wr3         0           1          0         0       10.21
+               base           2  2.63     1.49  ne-wr3         0           1          0         0       10.21
+rb_screen      active         1  0.05     1.66   ne-rb         0          28          2         2       -3.00
+               base           1  3.55     1.66   ne-rb         0          30          0         0        0.00
+rpo            active         0   NaN      NaN     NaN        30           0          2         1       -0.82
+               base           0   NaN      NaN     NaN        30           0          2         1       -0.82
+slant_flat     active         1  1.54     1.00  ne-wr3         0          23          0         2        3.11
+               base           1  1.77     1.00  ne-wr3         0          27          0         2       -1.87
+smash          active         8  1.75     1.03   ne-rb         0          18          1         1        6.28
+               base           9  3.07     1.03   ne-rb         0           5          1         4        5.10
+stick          active         1  1.47     0.91  ne-wr3         0          23          1         2        1.37
+               base           1  1.70     0.91  ne-wr3         0          26          1         3       -2.93

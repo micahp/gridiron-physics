@@ -1,0 +1,22 @@
+engines [('baseline', 'a535995d141dbe6334543b505d402971be24f491'), ('head', '402de95')]
+configuration 11 personnel, man coverage, right side, direction +1, yardline 45, same authored profiles and assignments
+baseline: movement fail 300
+head: movement fail 94
+head: movement pass 206
+
+findings by engine and defect (count, plays affected, max measured, unit)
+baseline  acquisition_beyond_reach            2    2    2.009 m ball to body
+baseline  ball_away_from_carrier            300  300    4.172 m
+baseline  ball_flight_not_ballistic           2    2    5.363 m/s^2 non-gravity
+baseline  ball_jump                         145  145   70.772 m/s
+baseline  body_clipping                      87   76    0.662 m penetration
+baseline  displacement_without_velocity      28   16   10.876 m/s
+baseline  possession_change_at_distance     300  300    3.890 m edge gap
+baseline  speed_over_vmax                     3    3   10.524 m/s
+head      ball_flight_not_ballistic           4    4    4.317 m/s^2 non-gravity
+head      ball_jump                          94   94   70.133 m/s
+head      displacement_without_velocity       1    1    7.048 m/s
+
+body_clipping by play
+baseline {'curls': 5, 'dagger': 5, 'flat_first': 5, 'flood': 55, 'four_verticals': 11, 'slant_flat': 6}
+head none
