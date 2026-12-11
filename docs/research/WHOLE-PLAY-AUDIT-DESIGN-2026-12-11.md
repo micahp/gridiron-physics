@@ -447,8 +447,8 @@ The own-lane anchor gives the same sack and is not adopted.
 - **Pre-existing blocker:** the verifier's frozen-control hash check fails on all 48 plays. It
   also fails at `7239ba8`, `90b1619` and `aa344e2` (checked on two calls), before any engine
   edit in this work. Not caused by R1. Investigated in section 8.6.
-- `npm run test:autonomous`, `test/full-snap-role-regression.mjs` and
-  `test/autonomous-run-possession-transition.mjs` pass. Split trajectories and events are
+- At `968679b`: `npm run test:autonomous`, `test/full-snap-role-regression.mjs` and
+  `test/autonomous-run-possession-transition.mjs` pass. (Not re-run at `5e73339`; see 8.6.) Split trajectories and events are
   identical on the 6 panel plays; the 4 unified ones change.
 
 ### 8.3 Zone-blitz whole play under R1
@@ -601,6 +601,12 @@ It improves LG's target choice on the protection witness. It does not remove the
 does not cover blockers who never touch the held body.
 
 ![Mechanism A on the protection witness](../diagrams/whole-play-protection-witness-7-mechanism-a.svg)
+
+**Owner decision, 2026-12-11.** A1 is not implemented. All four diagnostic patches and their
+evidence stay in [`mechanism-a/`](../evidence/whole-play-2026-12-11/mechanism-a/). The finding
+is recorded as a cross-role gap ([interaction layers](SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md#interaction-layers-2026-12-11),
+[turning point 08](turning-points/2026-12-11-08-target-choice-to-navigation.md)). Gameplay
+research stops here; no navigation work.
 
 ### 9.1 Source
 

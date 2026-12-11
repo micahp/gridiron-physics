@@ -157,6 +157,24 @@ unchanged. A controlled protection witness ends in a sack caused by a free guard
 blocked defender (finding A); the own-lane anchor gives the same sack and is not adopted. The
 local-possession verifier's frozen-control check already fails at `7239ba8` (pre-existing).
 
+**R1 status (owner, 2026-12-11).** R1 stays on the candidate branch, not promoted. Its review
+fixes are at `5e73339`, the latest engine revision. At that revision the corrected unit
+controls (`test/local-possession-recognition.mjs`) pass and the 6 panel plays keep the
+`968679b` hashes. The full verification suite (`test:autonomous`, full-snap role regression,
+run possession transition, local-possession verifier) has **not** run at `5e73339`; the
+earlier passes were at `968679b`.
+
+**Frozen control.** The cedea53 tree reproduces its recorded hashes; the current
+`simulateFrozenUnifiedScrimmage` is a configuration over mutable code and does not
+([section 8.6](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#86-r1-review-closure-5e73339)). The
+historical hashes are kept, not regenerated.
+
+**Mechanism A (free protectors), [section 9](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#9-mechanism-a-free-protectors-steering-into-held-bodies-2026-12-11).**
+Four diagnostic patches (A1 fixed window, A1 contact refresh, A2 occupancy, A3 arbitration)
+and their evidence are preserved; none is implemented (owner, 2026-12-11). Better target
+choice moves the free LG to the free rusher but does not get him there: the sack stays. See
+[interaction layers](#interaction-layers-2026-12-11).
+
 ### Obstruction inventory, 2026-12-11 (G5)
 
 Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not
@@ -396,7 +414,7 @@ source count below).
 | Decision policy | Rank opposing targets (`rankBlockTargets`, `passing.js:550`), engage a seen target, hold the landmark when none is seen. Authored combination blocking for a shared first-level threat (`withCombinationBlocking`) |
 | Actions | Pass set, engage, drive, release to the second level, pull. C: physical snap (`resolvePhysicalSnap`) |
 | Rating differentiation | PBK, RBK, IBL with STR (engagement), body ratings, AWR. The snap has no rating |
-| Remaining limitations | Engaged decisions are a fixed drive or hold; the independent rubric skips them (35% to 40% of OL decisions). No leverage, hand or recovery choice. Pull and combo have no unified witness. Snap accuracy is not modeled as a skill |
+| Remaining limitations | Engaged decisions are a fixed drive or hold; the independent rubric skips them (35% to 40% of OL decisions). No leverage, hand or recovery choice. Pull and combo have no unified witness. Snap accuracy is not modeled as a skill. Free protectors: target choice ignores held rushers, and there is no path around a teammate's block ([interaction layers](#interaction-layers-2026-12-11)) |
 
 #### DL (LEDGE, LDT, RDT, REDGE)
 
@@ -480,8 +498,45 @@ diagnostics:
 3. Receivers have no route or release skill; defenders have no coverage skill.
 4. Positions with no witness: FB, NT, base-front LB, pull, return blockers.
 
+5. Interaction is one control step for non-carriers: choose a target, steer straight at it.
+   Path feasibility, engagement and recovery are not separate decisions (next section).
+
 No change is proposed here. Owner direction of 2026-12-11: report before further
 implementation.
+
+#### Interaction layers, 2026-12-11
+
+A player's interaction with another body has four layers. The engine has them to different
+degrees, and a repair in one does not repair the next. Source at `5e73339`; evidence is
+existing, not new runs.
+
+![Interaction layers](../diagrams/interaction-layers.svg)
+
+| Layer | What exists now | Gap |
+|---|---|---|
+| Target selection | From delivered views. Protection ranks threats by distance to the pocket and the blocker (`rankBlockTargets`), with no occupancy term; run blocks use named or zone-track targets; pursuit aims at the delayed carrier estimate; routes are fixed points | Free protectors pick held rushers (finding A). Receivers have no release choice |
+| Path feasibility | None for non-carriers: `seek` steers straight at the target point. Only the carrier (`carrierBrain`) and the RB lane policy (`runner-policy.js`) steer around observed bodies | Nobody checks whether the straight path runs through another player |
+| Physical engagement | `World.engage` grips within r + r + 0.15 m, refuses an engaged defender unless the block is a combination; `resolveBlockRequests` picks a free ranked rusher already in range; sheds by rated hazard; tackles by reach | Unengaged contact is only the collision step: no hand fighting, release or give-way |
+| Recovery | Shed cooldowns (blocker 0.7 s, defender 0.35 s). No re-route after contact | 36 of 67 pushing sides recover speed; 13 steer away before separation |
+
+**Three witnesses, one shared gap.**
+
+- *Protection witness, free LG ([section 9](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#9-mechanism-a-free-protectors-steering-into-held-bodies-2026-12-11)).*
+  Target selection is the visible fault: LG targets LDT, held by C, for 2.15 s. Arm A1 fixes
+  the choice (free RDT targeted 0.9 s). The path to RDT runs through C, LG stays at about
+  2 m/s, and RDT sacks at 2.66 s in every arm.
+- *Jet sweep, NB into WR2 ([obstruction inventory](#obstruction-inventory-2026-12-11-g5),
+  [pursuit revisit](ROLE-TRAJECTORY-AUDIT-2026-11-30.md#revisit-2026-12-11-g5)).* Target
+  selection works. Fresher views change the aim, the new path meets WR2 at 3.61 s, and the NB
+  drives into him; closest approach to the runner 0.782 m against 0.727 m reach.
+- *Receiver release against press (obstruction inventory; protection witness).* There is no
+  release choice, and the route runs through the CB: commands of 9.4 to 10 m/s, actual
+  2.8 to 3.2 m/s, contact 0.31 to 0.72 s on the panel and over 1 s on the witness.
+
+In all three, the player sees the other body and has no step between choosing a target and
+contact that asks whether the straight path is open. Some contact is normal football. The
+missing capability is cross-role; a fix inside one position's target rule does not reach it.
+No navigation mechanism is proposed or started (owner, 2026-12-11).
 
 ## Deliverable 3 — execution-path inventory and minimal consolidation plan
 
@@ -494,7 +549,8 @@ The ordinary reference [simulator at 2e8b5a5c](https://github.com/micahp/gridiro
 | Ordinary / nonresearch | simulateAutonomousPlay → executeSplit → simulateInsideZone or simulatePassPlay → toResultRecord → reconcileResult | Legacy contract and frozen comparison; not interchangeable with admitted lab modes |
 | Expanded split compatibility | same dispatcher with lab call outside unified admission; labels split-compatibility + reason | Supports expanded diagrams/packages beyond narrow unified admission; actual supported cells still need evidence |
 | Admitted unified | simulateAutonomousPlay → executeUnified → scenarioFromCall with pass/assigned conversion → simulatePassPlay(unifiedScrimmage, localPossessionDispatch) → record/reconciliation | Shared run/pass world for admitted calls; timed QB release default |
-| Frozen unified v0 | simulateFrozenUnifiedScrimmage → executeUnified(localPossessionDispatch=false) | Explicit historical comparison; never default |
+| Historical unified v0 executable | The cedea53 tree (a worktree at `cedea53`, server `lab_play` or in process); records in `data/research/unified-scrimmage-server-cedea53/` | The only source of historical v0 parity. Reproduces its recorded hash on the representative call. Hashes kept, never regenerated |
+| Mutable v0 configuration | simulateFrozenUnifiedScrimmage → executeUnified(localPossessionDispatch=false) on current code | A configuration comparison, not the historical executable. Diverges from the cedea53 record at `899edf6` and four later commits ([section 8.6](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#86-r1-review-closure-5e73339)); never default |
 | Physical-action arm | simulatePhysicalActionScrimmage → admission → executeUnified(localPossessionDispatch=true, qbPhysicalAction=true) | Experimental release arm; not default |
 | Special teams | simulateAutonomousSpecialTeams → separate World lifecycle/result | Different kick/return/recovery rules; share lower-level mechanics, not forced into scrimmage loop |
 | Research viewer | web/autonomous-playbook.js buildViewerCall → same public simulateAutonomousPlay with inspect callback → trajectory/events | Existing viewer test compares inspected vs direct result; human input/interactive execution not established |
@@ -594,6 +650,31 @@ steering into an unengaged body in all 10 distinct executions, both executors, 5
 mostly OL and DL, also WR, DB, LB and RB. The affected cells of the [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md)
 SVGs were updated at `ed2301c` and checked in a headless Chromium render (no clipped or
 overlapping text).
+
+**Register reassessment after the whole-play work, 2026-12-11 (GP, this host).** Gameplay
+research stops here (owner). Status from committed evidence; nothing re-run for this entry.
+
+| ID | Status now | Change from this work |
+|---|---|---|
+| G0 P0 | Open. LP/server task; no new evidence on this host | None. Still the first system blocker under the scoring quarantine |
+| G1 P0 | Deferred by the owner; gate red at 79 of 124 | None |
+| G2 P0 | Scoped lane repair accepted; catch-point contest and body tips open | None |
+| G3 P0 | Open. LP/server task | None |
+| G4 P1 | Open; not exercised in this work | Related gate defect found: the local-possession verifier compares the mutable v0 configuration with cedea53 records, so its frozen check fails on every play since `899edf6`. A unified candidate cannot pass that gate as defined |
+| G5 P1 | Open | R1 candidate kept, full suite not run at `5e73339`. Mechanism A: four patches preserved, none implemented. New cross-role finding: no path feasibility for non-carriers ([interaction layers](#interaction-layers-2026-12-11)). Position-specific optimization cycles stopped |
+| G6 P1 | Open | None |
+| G7 | Deferred | None |
+
+**Candidate entry, not added (owner decision).** Cross-role path feasibility: non-carriers
+steer straight into visible bodies (protection, pursuit, receiver release). It is an
+all-position interaction defect in the sense of the stopping rule, but any mechanism needs the
+prior-art step first. No navigation work is started.
+
+**Reading for the next selection (no task selected).** The P0 blockers G0 and G3 are LP and
+server work and stay first. On this host, the open items that block verification, not
+gameplay, are the frozen-control gate definition (historical executable against a labeled
+configuration baseline, G4) and the full suite at `5e73339` for R1 (G5). Path feasibility is
+the largest gameplay interaction gap found, and waits for an owner decision.
 
 ### LP boundary — source-based historical trace, current integration unverified
 
