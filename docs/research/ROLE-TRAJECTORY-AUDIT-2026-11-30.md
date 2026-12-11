@@ -49,3 +49,14 @@ Owner direction of 2026-12-11: one bounded counterfactual; no adoption, no reach
 **Recovery after the miss.** In both arms the NB has to reverse direction. He slows while he turns (to 4.5 m/s, or 2.1 m/s in the fresher arm, which committed harder), the carrier runs on at about 7 m/s, and the gap grows to 6.8 to 8.3 m. He then reaches 9 to 10 m/s and closes, but is still 3.8 to 6.8 m away when the play ends. He gets no second contact. The rubric grades the recovery decisions "reasonable". The tackler and yards change by small amounts downstream; this is not evidence about tackle quality.
 
 **Conclusion.** The near miss is reproduced. The causal hypothesis is weakened: stale views are a contributor, not a sufficient cause. No change to perception, reach or tackle odds is proposed from this result.
+
+### Why the fresher arm loses more speed after the miss
+
+Owner question of 2026-12-11: the fresher arm slows to about 2.1 m/s in the turn, against 4.5 m/s in the baseline. `node scripts/research/position-eval/pursuit-counterfactual.mjs right 2.4 3.15 4.6` prints the NB's per-tick command, motion and contacts.
+
+- **Not the turn itself.** Up to 3.60 s both arms decelerate the same way while they reverse (5.53 and 5.62 m/s). The NB is never stumbled, down or engaged.
+- **A body collision.** The fresher arm crosses about 0.3 m closer to WR2, who is blocking the RCB. At 3.608 s the NB hits WR2 (World `collide` contact, no block engagement): his speed falls from 5.62 to 2.95 m/s in one tick, and WR2 is pushed from (0.54, 0.61) to (2.07, -2.03) m/s. In the baseline he passes WR2 at 0.85 to 0.94 m and never touches him.
+- **Then a 0.7 s pin.** From 3.608 s to about 4.3 s the NB stays at contact distance from WR2 (0.60 to 0.61 m). His pursuit command points almost straight into WR2's body: cosine 0.97 at 3.9 s and 0.83 at 4.2 s between the command and the direction to WR2. He slides along WR2 at about 2.4 m/s. WR2 keeps working toward his block on the RCB.
+- **Mechanism.** Pursuit steering is a plain seek to the target (`seek`, `autonomous-run.js:384`) with no body avoidance. Only the World collision step keeps the bodies apart. Nothing is engaged, so there is no shed either. The rubric grades these decisions "reasonable", because it looks only at the carrier estimate, not at bodies in the path.
+
+**Reading.** Better information did not slow the turn. It changed the path by about 0.3 m, and that path met a body. The pursuer then pushed into that body for 0.7 s, because pursuit steering has no avoidance and the contact is neither a block nor a release. This is a candidate system limitation for every pursuer, not specific to fresher perception. It is one witness; how often it happens is not measured. No change to perception, steering, collision or tackle rules is made.

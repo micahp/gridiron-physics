@@ -3,7 +3,9 @@
 // (the ones he reads in the approach) deliver views with no reaction delay;
 // views are still sampled every 0.10 s.
 // Everything else is unchanged. Diagnostic only; not a proposed engine change.
-// Usage: node pursuit-counterfactual.mjs SIDE FROM_S
+// Usage: node pursuit-counterfactual.mjs SIDE FROM_S [TICKS_FROM TICKS_TO]
+// With a tick window, also prints the NB's per-tick command, motion, pose,
+// stumble and contacts (the turn after the miss).
 import { buildViewerCall } from '../../../web/autonomous-playbook.js';
 import { simulateAutonomousPlay } from '../../../engine/autonomous/simulator.js';
 import { RoleMemory } from '../../../engine/autonomous/perception.js';
@@ -11,7 +13,7 @@ import { tracePlay } from '../../liquid-state-native-trace.mjs';
 import { gradeRoleDecisionTick } from '../../../test/role-decision-quality.mjs';
 
 const YD = .9144, r3 = v => +v.toFixed(3);
-const [side = 'right', from = '2.4'] = process.argv.slice(2);
+const [side = 'right', from = '2.4', tickFrom, tickTo] = process.argv.slice(2);
 const call = buildViewerCall({ concept: 'jet_sweep', side, direction: 1, shell: 'man', seed: '1800' });
 const NB = call.defense.lineup.NB;
 const original = RoleMemory.prototype.read;
@@ -25,7 +27,7 @@ function run(arm) {
     }
     return original.call(this, observer, target, channel, options);
   };
-  const path = [], decisions = [];
+  const path = [], decisions = [], ticks = [];
   let traced;
   try {
     traced = tracePlay(structuredClone(call), simulateAutonomousPlay, { retainTicks: false, compactMemory: true, onTick(row) {
@@ -36,6 +38,13 @@ function run(arm) {
           nb_speed: Math.hypot(me.velocity_mps.x, me.velocity_mps.y), carrier_speed: Math.hypot(carrier.velocity_mps.x, carrier.velocity_mps.y),
           carrier_f: (carrier.position_m.x / YD - call.situation.yardline_100) * call.situation.offense_direction, down: me.down, engaged: !!me.engaged_with });
       const d = row.decisions.find(x => x.id === NB);
+      if (tickFrom != null && t >= +tickFrom && t <= +tickTo) {
+        const b = row.before.players.find(p => p.id === NB), c = d?.after ?? b;
+        ticks.push({ t: r3(t), strategic: !!d?.strategic_evaluation, intent: c.ai?.assignment ?? null,
+          command: [r3(c.desired_velocity_mps.x), r3(c.desired_velocity_mps.y)], velocity: [r3(me.velocity_mps.x), r3(me.velocity_mps.y)],
+          speed: r3(Math.hypot(me.velocity_mps.x, me.velocity_mps.y)), heading: r3(me.heading_rad), pose: me.pose ?? null,
+          stumble: me.stumble ?? null, down: me.down, contacts: row.contacts.filter(x => x.players.some(p => p.id === NB)).map(x => x.players.map(p => p.id).join('+')) });
+      }
       if (!d?.strategic_evaluation || t < +from - .5) return;
       const grades = new Map(); gradeRoleDecisionTick(call, row, grades);
       const why = row.reasons.slice(d.reason_start, d.reason_end).filter(a => a.player_id === NB);
@@ -57,6 +66,6 @@ function run(arm) {
     recovery: after.filter((p, i) => i === 0 || Math.floor(p.t * 4) !== Math.floor(after[i - 1].t * 4))
       .map(p => ({ t: p.t, d: r3(p.d), nb_speed: r3(p.nb_speed), carrier_speed: r3(p.carrier_speed) })),
     min_after_pass: after.length ? r3(Math.min(...after.filter(p => p.t > closest.t + .3).map(p => p.d))) : null,
-    events, decisions };
+    events, decisions, ticks };
 }
 for (const arm of ['baseline', 'fresher']) console.log(JSON.stringify(run(arm)));
