@@ -1709,7 +1709,7 @@ export function simulatePassPlay(options = {}) {
         const lateralSide = Math.sign(d.ai.routeStart.l) || 1;
         target.y += dir * lateralSide * 1.5 * YD;
         setIntent(d, 'contain the passer', 'rush while preserving outside leverage');
-      }
+      } else setIntent(d, 'rush the passer', 'win your gap and get to the quarterback');
       d.dv = seek(d, target, 1, 22);
       const faceTarget=cfg.assignments?target:qb.p;
       d.face = Math.atan2(faceTarget.y - d.p.y, faceTarget.x - d.p.x);
@@ -1965,7 +1965,8 @@ export function simulatePassPlay(options = {}) {
         p.dv = track!=null?seek(p,at(.35,track),.55,8):{ x: toward.x * 1.6, y: toward.y * 1.6 };
         p.face = Math.atan2(d.p.y - p.p.y, d.p.x - p.p.x);
         p.pose = POSE.BLOCK;
-        setIntent(p, p.ai.assignment, `anchor against ${d.slot} and keep the pocket`);
+        // Label only: an earlier local role may have left its own text.
+        setIntent(p, cfg.assignments?.offense[p.slot]?.kind === 'block' ? `pass set ${p.slot}` : p.ai.assignment, `anchor against ${d.slot} and keep the pocket`);
         return;
       }
       if (p.ai.nextTargetAt == null || W.t >= p.ai.nextTargetAt || !p.ai.blockOn || (!cfg.assignments && (p.ai.blockOn.down || p.ai.blockOn.engaged))) {
@@ -1975,6 +1976,7 @@ export function simulatePassPlay(options = {}) {
           area:cfg.assignments?.offense[p.slot]?.protection_area??null, source:cfg.assignments?'memory':'live_rusher_truth' });
       }
       const d = p.ai.blockOn;
+      if (cfg.assignments?.offense[p.slot]?.kind === 'block') setIntent(p, `pass set ${p.slot}`, d ? `pick up ${d.slot}` : 'hold the protection area');
       const observed = cfg.assignments && d ? roleMemory.read(p,d,'protection',{maxDistance:14*YD}) : null;
       if (d && (!cfg.assignments || observed)) {
         p.ai.blockOn = d;

@@ -66,7 +66,9 @@ function trace(call, runner) {
   } });
   const plain = runner(structuredClone(call));
   const unchanged = JSON.stringify([traced.record.result, traced.record.events]) === JSON.stringify([plain.result, plain.events]);
-  return { executor: traced.record.diagnostics.scrimmage_kernel ?? 'split', ticks: tick, visit, unchanged, trajectory_sha256: hash.digest('hex'),
+  // Behavior hash without intent-label events (labels are output only).
+  const behaviorEvents = createHash('sha256').update(JSON.stringify([traced.record.result, traced.record.events.filter(e => e.type !== 'decision')])).digest('hex');
+  return { executor: traced.record.diagnostics.scrimmage_kernel ?? 'split', ticks: tick, visit, unchanged, trajectory_sha256: hash.digest('hex'), behavior_events_sha256: behaviorEvents,
     radius: Object.fromEntries(traced.initial.profiles.map(p => [p.id, p.physics.radius])), slots: Object.fromEntries(slot),
     result: traced.record.result, events: traced.record.events.map(e => ({ ...e, t: r3(e.t) })), engagements: engagementLog,
     touches: Object.fromEntries([...touches].map(([k, v]) => [k, v.map(({ t0, t1 }) => ({ t0, t1 }))])), decisions, samples };
@@ -78,6 +80,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     executions: [trace(call, simulateSplitScrimmage), trace(call, simulateAutonomousPlay)] };
   const file = args[5] ?? (args.length === 1 ? args[0] : null);
   if (file) writeFileSync(file, JSON.stringify(result));
-  for (const x of result.executions) console.log(JSON.stringify({ executor: x.executor, ticks: x.ticks, visit: x.visit, unchanged: x.unchanged, sha: x.trajectory_sha256.slice(0, 16),
+  for (const x of result.executions) console.log(JSON.stringify({ executor: x.executor, ticks: x.ticks, visit: x.visit, unchanged: x.unchanged, sha: x.trajectory_sha256.slice(0, 16), events_sha: x.behavior_events_sha256.slice(0, 16),
     result: { event: x.result.event, yards: x.result.yards_gained }, events: x.events.filter(e => !/decision|audit/.test(e.type)).map(e => `${e.t} ${e.type}`).slice(0, 30) }));
 }
