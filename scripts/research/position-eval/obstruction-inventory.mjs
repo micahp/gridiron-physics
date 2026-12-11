@@ -3,7 +3,10 @@
 // episodes. Contact pairs come from a shadow copy of World.collide on cloned
 // bodies; each tick the shadow's final positions and velocities must match
 // the real World, else that tick is reported as unverified. No engine change.
-// Usage: node obstruction-inventory.mjs OUT.jsonl
+// Usage: node obstruction-inventory.mjs OUT.jsonl [PLAY_FILTER]
+// PLAY_FILTER (substring of the play id) runs only matching panel plays on
+// both runners and skips the controls; each pushing side then also lists
+// its controller intents and decision reasons during the episode.
 // Controls: the jet sweep NB/WR2 witness (fresher-view arm must show a
 // sustained pin with repeated steering into WR2; the baseline must not).
 import { writeFileSync } from 'node:fs';
@@ -110,8 +113,10 @@ function run(call, runner, { label, patch = null } = {}) {
       const t = row.after_physics.time_s;
       const players = Object.fromEntries(row.after_physics.players.map(p => {
         const d = row.decisions.find(x => x.id === p.id);
+        const why = d ? row.reasons.slice(d.reason_start, d.reason_end).filter(r => r.player_id === p.id && r.type !== 'role_observation').map(r => r.type) : [];
         return [p.id, { pos: p.position_m, vel: p.velocity_mps, cmd: d?.after.desired_velocity_mps ?? p.desired_velocity_mps,
-          strategic: !!d?.strategic_evaluation, down: p.down, ball: p.has_ball }];
+          strategic: !!d?.strategic_evaluation, down: p.down, ball: p.has_ball, intent: d?.after.ai.assignment ?? null, why,
+          engaged: p.engaged_with?.player_ref ?? p.engaged_with ?? null }];
       }));
       ticks.push({ t, before_t: row.before.time_s, contacts: pending?.pairs ?? [], verified: pending?.verified ?? true, players });
       pending = null;
@@ -157,6 +162,8 @@ function episodes(execution) {
       const lastInto = [...into].reverse().find(x => x.strategic);
       const steeredAway = into.some(x => x.strategic) && lastInto && !lastInto.into;
       const startA = e.start.a === me;
+      const tally = xs => Object.entries(xs.reduce((o, x) => (o[x] = (o[x] ?? 0) + 1, o), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const own = ticks.slice(e.first, e.last + 1).map(tk => tk.players[me]);
       return { id: me, slot: slots.get(me)?.slot ?? me, team: slots.get(me)?.team ?? null, task: slots.get(me)?.task ?? null,
         into_ticks_share: r3(into.filter(x => x.into).length / into.length), into_strategic: into.filter(x => x.strategic && x.into).length,
         strategic: into.filter(x => x.strategic).length, mean_cmd: r3(into.reduce((s, x) => s + x.cmd, 0) / into.length),
@@ -165,7 +172,9 @@ function episodes(execution) {
         sees_other_at_start: startA ? e.start.a_sees_b : e.start.b_sees_a, knows_other_at_start: startA ? e.start.a_knows_b : e.start.b_knows_a,
         engaged_with_at_start: startA ? e.start.a_engaged : e.start.b_engaged,
         outcome: after.length === 0 ? 'contact_until_end' : recovered === null ? 'slow_before' : recovered ? 'separated_recovered' : 'separated_not_recovered',
-        steered_away_before_separation: !!steeredAway };
+        steered_away_before_separation: !!steeredAway,
+        intents: tally(own.map(x => x.intent ?? 'none')), reasons: tally(own.flatMap(x => x.why)),
+        engaged_elsewhere_share: r3(own.filter(x => x.engaged && x.engaged !== other).length / own.length) };
     };
     const sides = [side(e.a, e.b), side(e.b, e.a)];
     const pusher = sides.filter(s => s.into_ticks_share >= 0.5);
@@ -180,8 +189,9 @@ const panel = [
   ['slant_flat', 'man', 1, 'right', '10000'], ['slant_flat', 'zone_blitz', -1, 'left', '7'],
   ['rb_screen', 'man', 1, 'right', '6000'], ['flood', 'man', 1, 'right', '6001'],
 ];
+const filter = process.argv[3] ?? null;
 const executions = [];
-for (const c of panel) {
+for (const c of panel.filter(c => !filter || [c[0], c[1], c[2], c[4]].join(':').includes(filter))) {
   const call = panelCall(c);
   executions.push(run(call, simulateSplitScrimmage, { label: call.play_id }));
   // rb_screen and flood route to split-compatibility on the default runner:
@@ -198,7 +208,7 @@ const fresher = function (observer, target, channel, options = {}, base) {
   }
   return base.call(this, observer, target, channel, options);
 };
-const controls = [run(jet, simulateAutonomousPlay, { label: 'jet_sweep:1800:baseline' }), run(jet, simulateAutonomousPlay, { label: 'jet_sweep:1800:fresher', patch: fresher })];
+const controls = filter ? [] : [run(jet, simulateAutonomousPlay, { label: 'jet_sweep:1800:baseline' }), run(jet, simulateAutonomousPlay, { label: 'jet_sweep:1800:fresher', patch: fresher })];
 
 const rows = [], summary = { executions: [], controls: [] };
 for (const [list, key] of [[executions, 'executions'], [controls, 'controls']]) for (const x of list) {

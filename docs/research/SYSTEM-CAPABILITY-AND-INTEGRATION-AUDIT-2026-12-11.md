@@ -220,6 +220,67 @@ counts are repeated events in 10 executions, not frequencies.
 **Stopped.** No steering, perception, collision, reach, rating or pin change. The affected SVG
 cells (OT, OG, C, TE, edge, DT/NT, WR, RB, CB/NB, LB) were updated and rendered.
 
+#### Matched executors and two contrasting witnesses (owner follow-up, 2026-12-11)
+
+Owner recount on the 4 scenarios both executors run (screen and flood are split only): repeated
+steering into an unengaged body, split 25 and unified 16 (inside zone man 8 and 1, inside zone
+zone 6 and 2, slant flat man 6 and 3, slant flat zone blitz 5 and 10). Pushing sides: OL 19 and
+11, DL 10 and 7, TE 1 and 2, RB 2 and 0, LB 1 and 0. Recomputed here from the committed evidence:
+the same. Per second of play (collision steps at 120 Hz): unified is lower in 3 of 4 scenarios
+and higher on zone blitz (2.19 against 1.04 per s).
+
+Trace: `node scripts/research/position-eval/obstruction-inventory.mjs OUT.jsonl inside_zone:man:1`
+and `... slant_flat:zone_blitz`, which add each pushing player's controller intents and reasons.
+Both reproduce the committed counts.
+
+| Witness | Phase | Split | Unified |
+|---|---|---|---|
+| Inside zone man | Before 2.11 s (unified whistle) | 6 | 1 |
+| Inside zone man | After | 2 | 0 |
+| Zone blitz | Before the catch (1.64 s split, 1.77 s unified) | 5 | 1 |
+| Zone blitz | After the catch | 0 | 9 |
+
+**Confound.** The inside zone plays differ in result: unified is tackled at 1.62 s for +0.9 yd,
+split at 3.64 s for +7.1 yd. Part of the 8 against 1 is play length. In the shared window it is
+still 6 against 1.
+
+**Before possession changes, unified has fewer episodes. Candidate causes (not established):**
+
+1. *Second blocker on a blocked defender.* The split zone block picks a defender in its track
+   envelope from its own views, with no check for an existing block (`chooseBlockTarget`,
+   `autonomous-run.js:532-563`). The RG and RT then push into a DT or edge that the C or TE already
+   holds. The unified run block skips a defender who is engaged with someone else
+   (`passing.js:1859`, using the tick engagement state). Note: that state is read from the World,
+   not from the blocker's own views.
+2. *Engaged drive direction.* An engaged split run blocker drives forward and sideways away from
+   the lane at 2 m/s (`autonomous-run.js:998-1000`); the engaged LG drives into the LT for up to
+   1.5 s (3 episodes). An engaged unified run blocker drives toward a point on its own track
+   (`passing.js:1851-1855`).
+3. The zone blitz pre-catch difference (5 against 1) is in pass protection, which both executors
+   share in `passing.js`. It is not explained yet. The trajectories differ from the snap, so it may
+   be path dependence rather than a mechanism.
+
+**After the catch, unified has more. Source: the local possession roles (`localDispatch`).**
+Engaged linemen in the support role keep driving 2 yd straight ahead ("maintain local block",
+`passing.js:2388-2390`), and the RG and LG push into the C. A free TE in "support recognized
+teammate" steers at the nearest seen threat within 4 yd (`passing.js:2391-2399`), which is an LDT
+already blocked, so no grip forms. Engaged DTs in "shed opposing block" push toward their gap
+(`passing.js:2335-2345`) into the C. On split, after the catch, these players take other branches,
+and no episode starts.
+
+**Reading.** The architecture difference matters in both directions. Unified removes the split
+run-blocking patterns before possession changes, but its post-possession roles create a new
+pattern of their own. Neither executor has a body avoidance or "do not push a body you cannot
+grip" rule. The gain is not proven to be from the architecture as such: candidates 1 and 2 are
+specific controller rules that differ between the loops, and candidate 1 reads the World's
+engagement state. Two witnesses and 4 matched scenarios are not a frequency estimate.
+
+**Possible next discriminating checks (not started, one at a time):** run the split inside zone
+with candidate 1's engaged-defender skip, or candidate 2's track-point drive, as a diagnostic
+patch, and see whether its pre-possession episodes fall to the unified level; and trace one
+post-catch unified lineman with the support role kept off the engaged path. No mechanism is
+proposed for adoption.
+
 ### Player AI capability detail, 2026-12-11 (G5)
 
 Technical detail behind the [visual player AI inventory](PLAYER-AI-VISUAL-INVENTORY.md), in the
