@@ -14,7 +14,26 @@ The restored ordinary engine `2e8b5a5c` is the only active default; the newer en
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
-## At a glance — current status and next assignments (2026-11-30)
+## Current system assessment and next assignments — 2026-12-11
+
+The [system capability and integration audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) is the current source/evidence overlay for this roadmap's existing ten dimensions. It includes the all-position role audit, actual execution-path admission inventory, staged consolidation plan, and prioritized blocker register with server handoffs and stopping conditions. Read it together with the [QB research retrospective](docs/research/QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md). No new runtime qualification was performed; candidate findings do not apply automatically to the restored ordinary reference or LP production.
+
+| Dimension | Current assessment (candidate, not production) |
+| --- | --- |
+| Movement | Partial; scoped historical and role witnesses, prospective/visual coverage incomplete |
+| Spatial physics | Scoped collision repair demonstrated in reports; wider interaction coverage incomplete |
+| Ball physics | Partial; physical transfers and flight exist, early screen tip/recognition witness unresolved |
+| Player interactions | Partial; blocking/contact/recovery path differences need targeted verification |
+| Individual AI | Partial; existing role grader and QB anticipation improvement; defer further QB refinement |
+| Collective AI | Partial; all-22 panel exists, coordinated transitions beyond it not verified |
+| Football tactics | Partial; expanded split support, narrow unified admission |
+| Rules and lifecycle | Blocked by historical spot gate and unverified candidate LP integration |
+| Game balance | Blocked by full-game scoring quarantine; current candidate unqualified |
+| Playability | Partial viewer adapter; actual interactive controls and reference parity unverified |
+
+**Next work:** LP/fast host: recover original scoring-regression traces and verify input/bridge provenance (G0/G3). GP/slow host: one original ball-spot or cross-role ball-lifecycle witness (G1/G2), whichever is accessible and actionable. Desktop: representative viewer/control parity check (G6), optional reference research. Reviewer: verify evidence and update these statuses. The assignments are proposed, not a live host schedule. Do not start all tasks simultaneously or reopen QB research by default. Preserve existing gates, original failing witnesses and frozen controls. The current report supersedes the older provisional status/assignment figures below where they conflict; those figures are retained as historical checkpoints pending visual maintenance. No production repin.
+
+## Historical at-a-glance checkpoint (2026-11-30)
 
 ![Gridiron Physics capability map: scoped demonstrated, partial, known-defect and unverified capabilities grouped into physical engine, football intelligence, full-game simulation and video game quality.](docs/diagrams/roadmap-capability-map.svg)
 
