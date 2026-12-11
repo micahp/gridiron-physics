@@ -122,6 +122,21 @@ trace](QB-AIM-EXPERIMENTS-2026-12-10.md#g2-trace-of-2026-12-11-audit-blocker-g2)
   rows; body tips have no role check of their own; other screen seeds not traced. Stop G2
   here.
 
+**G1, 2026-12-11 (GP, this host).** Diagnostic only; gate still red at 79 of 124. Detail:
+[Film Room record, G1 section](FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-diagnosis-of-the-historical-ball-spot-gate-2026-12-11).
+
+- The gate measures historical reconstruction accuracy on `engine/play.js`, not prospective
+  officiating. That engine spots the ball at the whistle; it has no forward-progress rule.
+- Of the 45 original failures (preserved as evidence): 35 motion (the forward-progress spot
+  also misses), 8 spot rule, 2 without a wrap. A forward-progress spot fixes 8 and breaks 8,
+  so the gate stays at 79.
+- Most motion misses start the wrap early: a designated tackler may wrap within 2.6 yd of
+  the recorded spot (`play.js:305-309`) while the gate allows 1 yd. 13 of 22 early wraps are
+  inside that window; 9 start more than 2.6 yd short and are not traced.
+- Unresolved, owner decisions: keep this as a reconstruction gate or replace it; a
+  forward-progress spot for officiating, judged on its own witnesses; trace the 9 far-early
+  wraps. No warp, no spot edit, no gate change.
+
 ### LP boundary — source-based historical trace, current integration unverified
 
 At LP [fc75328](https://github.com/micahp/legendarypicks/commit/fc75328bba317eb4c68177ac588dbe3ea0f662f1), [gridiron_bridge.py](https://github.com/micahp/legendarypicks/blob/fc75328bba317eb4c68177ac588dbe3ea0f662f1/scripts/nfl_sequence/gridiron_bridge.py#L174) checks engine identity, build_call (261+) constructs validated calls, _validate_result (388+) requires reconciliation, GridironSession.play (524+) executes the request, reduce_result (579+) maps state. [autonomous_game.py](https://github.com/micahp/legendarypicks/blob/fc75328bba317eb4c68177ac588dbe3ea0f662f1/scripts/nfl_sequence/autonomous_game.py#L577) prepares personnel-first calls, commits participation only on appropriate actual execution, maps scrimmage results (631+) and has separate special teams/tries (1205+, 1553+). This is the inspected historical source boundary, not a statement about the current LP pin or a live end-to-end test.

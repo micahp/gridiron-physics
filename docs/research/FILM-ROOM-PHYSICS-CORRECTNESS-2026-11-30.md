@@ -35,3 +35,23 @@ Native first candidate CI [46371440233](https://github.com/micahp/gridiron-physi
 All eight full-snap role traces executed in native CI; five findings were stable block/rush intent labels, not missing controller callbacks. Replace the label-change quota with actual scheduled decisions and nonzero steering; retain role identities/assignments, causal timing, collision, possession and reconciliation checks; add target and route checks. Native renderer observed 468/468 floating set-stance samples and 13 core overlaps. Candidate grounds the existing shoe primitive using its analytic support point and centers the existing torso lean over the physical core. Renderer correction is presentation-only, deterministic from replay time, not an IK/biomechanics claim. Re-run actual mesh tests before acceptance.
 
 Second native run [46371814638](https://github.com/micahp/gridiron-physics/actions/runs/46371814638): geometry suite passed (468 set stance samples, zero floating or below ground; 336 replay frames, 47,683 checked pairs, zero core intersections). This is primitive mesh geometry, not visual style approval. Role tests isolated the MLB assigned RB man coverage in slant-flat/man seed 10000, in both split and unified: 21/17 strategic evaluations and 97/264 observations, but zero steering and displacement, despite 21/17 man-tracking audit rows. Source fallback sought the defender's own starting point and turned gaze by +0.4 repeatedly; it could remain trapped behind an occluded offensive line. Candidate reuses the public pre-snap receiver alignment (frozen once at setup) to move laterally while keeping the defender's initial depth and facing that landmark until delayed observation becomes available. No private opponent route, actual live position or outcome input. Same policy for split and unified; regression verifies the fallback coordinate equals initial defender depth and initial receiver lateral position. Native verification pending. Historical spot gate remains red (no forced spot edits).
+
+## G1 diagnosis of the historical ball-spot gate (2026-12-11)
+
+Audit blocker G1 ([register](SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md#deliverable-4--integration-blocker-register-and-server-handoff)). Revision `732d89e`, historical path `engine/play.js`. Read only: no engine or gate change. Script: `scripts/research/g1-ball-spot/spot-split.mjs` (same play loop and expected spot as the gate). Evidence: `docs/evidence/g1-ball-spot-2026-12-11/` (all 124 rows, and the gate's own failure list). The 45 failing plays and their spots match the gate's list exactly. 11.6 s on one process.
+
+What the gate measures: historical reconstruction accuracy. It compares the replayed end spot with the recorded spot (1 yd, or 1.5 yd out of bounds). It does not measure prospective officiating. The historical engine spots the ball where it is at the whistle (`whistle()`, `play.js:365`). It has no forward-progress rule.
+
+| Class of the 45 failures | Count |
+|---|---|
+| Motion: forward-progress spot also misses | 35 |
+| Spot rule: the forward-progress spot would pass | 8 |
+| No wrap on the carrier (punt out of bounds, interception out of bounds) | 2 |
+
+Forward progress here is the farthest forward ball point of the final carrier from the first wrap on him to the whistle.
+
+- Spot rule: a forward-progress spot fixes 8 failures and breaks 8 plays that pass now. The gate stays at 79 of 124. So a forward-progress rule is an officiating-correctness question, not a fix for this gate. On 73 of 124 plays the ball goes back more than 0.1 yd after the wrap (median 0.23 yd).
+- Motion: in 22 of the 35, the wrap starts more than 1 yd short of the recorded spot. In 11 it starts within 1 yd; in 2 it starts past it. After the wrap the ball moves little (median 0.19 yd). Misses are mostly short (23 short, 12 long).
+- Cause of most early wraps: `tryTackle` (`play.js:305-309`) lets a designated tackler start the wrap when the carrier is within 2.6 yd of the recorded spot (others 1.1 yd), or after a 1.4 s wait. The gate allows 1 yd. 13 of the 22 early wraps are inside the 2.6 yd window. 9 start more than 2.6 yd short (3.2 to 10.9 yd); their trigger is not traced.
+
+Not done: no change to the tackle window, the spot rule or the gate. Narrowing the window toward the recorded spot moves the replay toward history; it does not make officiating more correct, and it must not warp the carrier. Owner decisions: (1) whether this gate stays a reconstruction gate on the historical path; (2) whether the historical path needs a forward-progress spot for officiating correctness, judged on its own witnesses and not on this gate; (3) whether to trace the 9 wraps that start more than 2.6 yd short.
