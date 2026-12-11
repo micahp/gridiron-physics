@@ -177,7 +177,7 @@ worst ctrl_decel situations
 
 == QB AWR 40 / 70 / 95, physical ratings fixed (route-shadow-v2.patch)
 rows 288 throws 270
-window gap (perceived separation minus true separation at arrival, yd) by AWR: {40: 1.23, 70: 0.92, 95: 0.33}
+mixed-time gap, information only (perceived separation at the decision minus true separation at arrival, yd) by AWR: {40: 1.23, 70: 0.92, 95: 0.33}
 
 by qb_awr
         plays  throws  release  looked  switches  target_age  mean_age  views  straight  ctrl  delivery  perceived_sep  pressure_lag  info_target_sep  info_best_other
@@ -234,3 +234,60 @@ rb_screen base       30  ne-rb                     0      30         0.07       
 smash     base       30  ne-rb                    30      28         0.27         24          0.44          24      21           5            4
           route      30  ne-rb                    30      19         0.41         16          0.55          12      11          18            1
 caught after a tip or deflection: {('flood', 'base'): 21, ('flood', 'route'): 10, ('smash', 'base'): 21, ('smash', 'route'): 10}
+
+== Stale observation uncertainty: calibration by view age (read only)
+all: n 1531, covered incumbent 70%, kinematic 93%
+               n  error  unclamped  incumbent  kinematic  cover_incumbent  cover_kinematic
+bin                                                                                       
+[0.0, 0.2)   169   0.05       0.05       0.37       0.30             0.98             0.95
+[0.2, 0.3)   857   0.15       0.15       0.43       0.44             0.90             0.90
+[0.35, 0.5)  171   0.47       0.44       0.58       0.97             0.56             0.91
+[0.5, 0.8)   263   1.92       1.56       1.03       2.78             0.10             1.00
+[0.8, 9.0)    71   1.80       1.63       1.21       4.68             0.13             1.00
+offense: n 652, covered incumbent 80%, kinematic 91%
+               n  error  unclamped  incumbent  kinematic  cover_incumbent  cover_kinematic
+bin                                                                                       
+[0.0, 0.2)    96   0.05       0.05       0.37       0.29             0.97             0.92
+[0.2, 0.3)   384   0.19       0.19       0.43       0.45             0.89             0.89
+[0.35, 0.5)  116   0.57       0.47       0.58       0.97             0.53             0.93
+[0.5, 0.8)    46   2.98       2.34       1.03       3.66             0.30             1.00
+[0.8, 9.0)    10   1.13       1.97       1.20       4.39             0.70             1.00
+defense: n 879, covered incumbent 63%, kinematic 94%
+               n  error  unclamped  incumbent  kinematic  cover_incumbent  cover_kinematic
+bin                                                                                       
+[0.0, 0.2)    73   0.05       0.05       0.36       0.31             1.00             1.00
+[0.2, 0.3)   473   0.15       0.15       0.43       0.44             0.91             0.91
+[0.35, 0.5)   55   0.37       0.25       0.61       1.19             0.62             0.85
+[0.5, 0.8)   217   1.65       1.39       1.03       2.78             0.06             1.00
+[0.8, 9.0)    61   1.92       1.25       1.33       4.74             0.03             1.00
+thrown target: n 90, covered incumbent 69%, kinematic 100%
+              n  error  unclamped  incumbent  kinematic  cover_incumbent  cover_kinematic
+bin                                                                                      
+[0.0, 0.2)   16   0.09       0.09       0.37       0.32             1.00              1.0
+[0.2, 0.3)   32   0.15       0.15       0.43       0.45             1.00              1.0
+[0.35, 0.5)  30   0.60       0.48       0.58       0.97             0.47              1.0
+[0.5, 0.8)   12   2.98       2.34       1.03       3.66             0.00              1.0
+
+== Stale observation uncertainty: QB-only kinematic arm (kinematic-uncertainty.patch)
+plays 96 incumbent arm equals the unpatched engine: 96
+base: throws 90, views older than 0.5 s thrown 12, view age p90 0.75, perceived minus true separation same tick median -0.72 p90 +3.04, release median 0.908, results {nan: 79, 'touchdown': 13, 'interception': 4}
+kin: throws 86, views older than 0.5 s thrown 0, view age p90 0.25, perceived minus true separation same tick median -0.74 p90 +0.32, release median 0.908, results {nan: 69, 'touchdown': 13, 'interception': 10, 'sack': 4}
+target changed 12 throw lost 4
+
+== Check-release availability at arrival (no-throw.patch truth, read only)
+ticks 94 blocked run matches before the release: 94
+truth known 92 free at arrival 84
+current: seen no more than 1.5 yd behind the line: free/pred free 12, not free/pred free 0, free/pred not 72, not free/pred not 8, agreement 22%
+called check ends before arrival: free/pred free 84, not free/pred free 8, free/pred not 0, not free/pred not 0, agreement 91%
+no seen rusher in the zone now: free/pred free 76, not free/pred free 8, free/pred not 8, not free/pred not 0, agreement 83%
+check ends and no seen rusher projected into the zone: free/pred free 76, not free/pred free 0, free/pred not 8, not free/pred not 8, agreement 91%
+
+== Decision gate, cadence and gaze at QB AWR 40 / 70 / 95 (read only)
+            throws  first_eval  release  utility  before_gate  evaluated  fresh  gazed_reads  gazed_target  outside_fov
+kernel awr                                                                                                             
+new    40        4           4    1.237    1.222            2        3.0    2.0          2.5             1            0
+       70        4           4    1.217    1.431            0        3.0    2.0          2.5             0            0
+       95        4           4    1.204    1.454            2        3.0    2.0          2.5             0            0
+old    40       18          15    0.992    1.201           10        4.0    3.0          2.0             9            3
+       70       18          15    0.908    1.335           13        4.0    3.0          2.0             7            3
+       95       18          15    0.983    1.487            3        4.0    3.0          2.0             5            3

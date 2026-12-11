@@ -126,11 +126,13 @@ def route_situations():
 
 def qb_awr():
     d = load("qb-awr")
-    # Perceived window minus the true separation at arrival in the blocked-throw run.
-    d["window_gap"] = d.perceived_target_sep_yd - d.info_target_sep_yd
+    # Separation the QB perceives at the decision minus the true separation at
+    # arrival in the blocked-throw run. Mixed times: information only, not a
+    # window-prediction grade (the QB does not predict separation at arrival).
+    d["mixed_time_gap"] = d.perceived_target_sep_yd - d.info_target_sep_yd
     print("rows", len(d), "throws", int(d.threw.sum()))
-    print("window gap (perceived separation minus true separation at arrival, yd) by AWR:",
-          d.groupby("qb_awr").window_gap.median().round(2).to_dict())
+    print("mixed-time gap, information only (perceived separation at the decision minus true separation at arrival, yd) by AWR:",
+          d.groupby("qb_awr").mixed_time_gap.median().round(2).to_dict())
     th = d[d.threw]
     agg = dict(plays=("play", "size"), throws=("threw", "sum"), release=("release_t", "median"),
                looked=("looked_count", "mean"), switches=("gaze_switches", "mean"), target_age=("target_view_age_s", "median"),
@@ -163,6 +165,77 @@ def pass_roles():
     print("caught after a tip or deflection:", th[th.caught & th.tipped].groupby(["play", "label"]).size().to_dict())
 
 
+AGES = [0, .2, .3, .35, .5, .8, 9]
+
+
+def observation_uncertainty():
+    d = load("observation-uncertainty")
+    d["bin"] = pd.cut(d.age, AGES, right=False)
+    d["cover_incumbent"] = d.error_m <= d.incumbent_m
+    d["cover_kinematic"] = d.error_m <= d.kinematic_m
+    for who, g in [("all", d), ("offense", d[d.side == "O"]), ("defense", d[d.side == "D"]), ("thrown target", d[d.thrown])]:
+        print(f"{who}: n {len(g)}, covered incumbent {g.cover_incumbent.mean():.0%}, kinematic {g.cover_kinematic.mean():.0%}")
+        t = g.groupby("bin", observed=True).agg(n=("age", "size"), error=("error_m", "median"), unclamped=("unclamped_error_m", "median"),
+            incumbent=("incumbent_m", "median"), kinematic=("kinematic_m", "median"),
+            cover_incumbent=("cover_incumbent", "mean"), cover_kinematic=("cover_kinematic", "mean"))
+        for c in ("error", "unclamped", "incumbent", "kinematic"):
+            t[c] = t[c] / .9144
+        print(t.round(2).to_string())
+
+
+def uncertainty_arm():
+    rows = [pd.read_json(f, lines=True) for f in sorted(glob.glob(f"{out}/uncertainty-arm-[0-9]*.jsonl"))]
+    d = pd.concat(rows, ignore_index=True)
+    print("plays", len(d), "incumbent arm equals the unpatched engine:", int(d.base_equals_head.sum()))
+    for arm in ("base", "kin"):
+        a = pd.json_normalize(d[arm])
+        thrown = [next((o for o in opts if o["id"] == t), None) for opts, t in zip(a.options, a.target)]
+        t = pd.DataFrame([o for o in thrown if o])
+        gap = t.separation_yd - t.true_separation_now_yd
+        print(f"{arm}: throws {a.target.notna().sum()}, views older than 0.5 s thrown {(t.age_s > .5).sum()}, view age p90 {t.age_s.quantile(.9):.2f},"
+              f" perceived minus true separation same tick median {gap.median():+.2f} p90 {gap.quantile(.9):+.2f}, release median {a.release.median():.3f},"
+              f" results {a.result.value_counts(dropna=False).to_dict()}")
+    b, k = pd.json_normalize(d.base), pd.json_normalize(d.kin)
+    both = b.target.notna() & k.target.notna()
+    print("target changed", int((both & (b.target != k.target)).sum()), "throw lost", int((b.target.notna() & k.target.isna()).sum()))
+
+
+def check_release():
+    d = load("check-release")
+    print("ticks", len(d), "blocked run matches before the release:", int(d.pre_release_match.sum()))
+    q, t = pd.json_normalize(d.qb), pd.json_normalize(d.truth)
+    known = t.known_at_arrival
+    q, t = q[known], t[known]
+    free = t.available_at_arrival.astype(bool)
+    print("truth known", len(t), "free at arrival", int(free.sum()))
+    rules = {
+        "current: seen no more than 1.5 yd behind the line": q.back_candidate,
+        "called check ends before arrival": q.since_snap_at_arrival >= .9,
+        "no seen rusher in the zone now": q.seen_threats == 0,
+        "check ends and no seen rusher projected into the zone": (q.since_snap_at_arrival >= .9) & (q.seen_threats_at_check == 0),
+    }
+    for name, p in rules.items():
+        p = p.astype(bool)
+        print(f"{name}: free/pred free {int((p & free).sum())}, not free/pred free {int((p & ~free).sum())},"
+              f" free/pred not {int((~p & free).sum())}, not free/pred not {int((~p & ~free).sum())}, agreement {(p == free).mean():.0%}")
+
+
+def decision_reason():
+    d = load("decision-reason")
+    th = d[d.release.notna()].copy()
+    th["first_eval"] = [len(o) > 0 and abs(r - o[0]) < 1e-9 for r, o in zip(th.release, th.option_ticks)]
+    th["before_gate"] = [c is not None and c.get("delivered_at") is not None and c["delivered_at"] <= g + .75 + 1e-9
+                         for c, g in zip(th.chosen, th.received_at)]
+    th["utility"] = [c["utility"] if c else None for c in th.chosen]
+    th["gazed_target"] = th.gazed_at_release == th.target
+    th["outside_fov"] = th.target_off_gaze_deg.fillna(0) > 110
+    th["gazed_reads"] = th.gazed_reads.map(len)
+    print(th.groupby(["kernel", "awr"]).agg(throws=("play", "size"), first_eval=("first_eval", "sum"), release=("release", "median"),
+          utility=("utility", "median"), before_gate=("before_gate", "sum"), evaluated=("evaluated", "median"),
+          fresh=("fresh_at_decision", "median"), gazed_reads=("gazed_reads", "median"), gazed_target=("gazed_target", "sum"),
+          outside_fov=("outside_fov", "sum")).round(3).to_string())
+
+
 SECTIONS = [
     ("Change 3: throw lead, aim against the QB's own prediction", "throw-lead-aim-before", throw_lead_aim),
     ("Change 3: outcomes (information only)", "throw-lead-outcome", throw_lead_outcome),
@@ -172,6 +245,10 @@ SECTIONS = [
     ("Route prediction across situations (route-shadow-v2.patch, QB behaviour unchanged)", "route-situations", route_situations),
     ("QB AWR 40 / 70 / 95, physical ratings fixed (route-shadow-v2.patch)", "qb-awr", qb_awr),
     ("Flood, smash and screen: roles after the release (results information only)", "pass-roles-base", pass_roles),
+    ("Stale observation uncertainty: calibration by view age (read only)", "observation-uncertainty", observation_uncertainty),
+    ("Stale observation uncertainty: QB-only kinematic arm (kinematic-uncertainty.patch)", "uncertainty-arm", uncertainty_arm),
+    ("Check-release availability at arrival (no-throw.patch truth, read only)", "check-release", check_release),
+    ("Decision gate, cadence and gaze at QB AWR 40 / 70 / 95 (read only)", "decision-reason", decision_reason),
 ]
 first = True
 for title, prefix, section in SECTIONS:

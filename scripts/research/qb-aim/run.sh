@@ -12,6 +12,7 @@ PY=${LP_PYTHON:-/root/envs/lp-py312/bin/python}
 mkdir -p "$OUT"
 BEFORE=6c4d54f   # before change 3 (3/4 flight lead on the old path)
 BASE=943a7d4     # change 3: full flight lead on both pass paths
+ROUTE=1e97b97    # route-aware receiver anticipation (2026-12-11)
 trees=()
 tree() { git -C "$REPO" worktree add -q --detach "$OUT/$1" "$2"; trees+=("$OUT/$1")
   if [ -n "${3:-}" ]; then git -C "$OUT/$1" apply "$HERE/$3"; fi; }
@@ -23,6 +24,9 @@ tree wt-look $BASE look-before-throw.patch
 tree wt-shadow $BASE route-shadow.patch
 tree wt-active $BASE route-active.patch
 tree wt-v2 $BASE route-shadow-v2.patch
+tree wt-route $ROUTE
+tree wt-kin $ROUTE kinematic-uncertainty.patch
+tree wt-nothrow $ROUTE no-throw.patch
 # Each call writes OUT/<name>-<part>.jsonl.
 run() { local name=$1 script=$2 pids=(); shift 2
   for p in 0 1 2 3; do node "$HERE/$script" "$@" "$OUT/$name-$p.jsonl" "$p" 4 & pids+=($!); done
@@ -43,6 +47,12 @@ node "$HERE/stale-views.mjs" "$OUT/wt-base" 6000 > "$OUT/stale-views-6000.txt"
 node "$HERE/pass-roles.mjs" "$OUT/wt-base" base "$SEEDS" "$OUT/pass-roles-base-0.jsonl" & roles=$!
 node "$HERE/pass-roles.mjs" "$OUT/wt-active" route "$SEEDS" "$OUT/pass-roles-route-0.jsonl"
 wait "$roles"
+# 2026-12-11, on the route-aware engine, seed 6000: observation uncertainty,
+# check-release availability, decision gate and gaze. One process each.
+node "$HERE/observation-uncertainty.mjs" "$OUT/wt-route" 6000 > "$OUT/observation-uncertainty-6000.jsonl"
+node "$HERE/uncertainty-arm.mjs" "$OUT/wt-route" "$OUT/wt-kin" 6000 > "$OUT/uncertainty-arm-6000.jsonl"
+node "$HERE/check-release.mjs" "$OUT/wt-route" "$OUT/wt-nothrow" 6000 > "$OUT/check-release-6000.jsonl"
+node "$HERE/decision-reason.mjs" "$OUT/wt-route" 6000 > "$OUT/decision-reason-6000.jsonl"
 "$PY" "$HERE/summarize.py" "$OUT" > "$OUT/summary.txt"
-git -C "$REPO" rev-parse $BEFORE $BASE > "$OUT/revisions.txt"
+git -C "$REPO" rev-parse $BEFORE $BASE $ROUTE > "$OUT/revisions.txt"
 echo "wrote $OUT/summary.txt"

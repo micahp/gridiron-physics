@@ -18,11 +18,13 @@ yards and scoring are never acceptance criteria for QB cognition or aim changes.
 | Route prediction | Advance as a candidate. Validate on distinct situations, compare the full pre-release state in the counterfactual, match the receiver's route controller |
 | Rejected rules | No universal 2.5 yd fallback, no mandatory look-at-target delay, no universal target fixation |
 | QB cognition | Investigate the old views on curls, dagger and mesh. Test the existing AWR mechanisms at 40, 70 and 95 before adding mechanisms |
-| Passing evaluation | Keep the six metrics in [Passing metrics](#passing-metrics) separate |
+| Passing evaluation | Keep the six metrics in [Passing metrics](#passing-metrics) separate (categories revised on 2026-12-11) |
 | Flood, smash, screen | Investigate each separately. Do not blame QB AI without causal evidence |
 | Production | No repin |
 
-Sections 5 to 8 below are the follow-up work.
+Sections 5 to 8 below are the follow-up work. Sections 9 to 11 and the revised
+[Passing metrics](#passing-metrics) follow the owner review of 2026-12-11, which also
+approved the route-aware lead (section 5, "Implemented on 2026-12-11").
 
 Scripts: [`scripts/research/qb-aim/`](../../scripts/research/qb-aim/). Run
 `scripts/research/qb-aim/run.sh OUT_DIR [SEEDS]`. It rebuilds each engine from its commit,
@@ -37,7 +39,8 @@ was not repeated.
 
 Setup for every test: `playbook-lab-v1` pass plays plus play_action (12 plays), 11 personnel,
 man coverage, right side, ball at the 45, seeds from 6000, same calls on every engine.
-Engines: `6c4d54f` (before change 3) and `943a7d4` (change 3). The old pass path is
+Engines: `6c4d54f` (before change 3) and `943a7d4` (change 3); sections 9 to 11 use `1e97b97`
+(route-aware lead) and vary coverage, side or AWR as stated. The old pass path is
 `executeSplit`; the new path is the unified local-possession kernel (slant_flat and
 play_action in this set).
 
@@ -62,17 +65,32 @@ widens this to 297 by changing coverage, side and receiver speed, not by adding 
 
 ## Passing metrics
 
-Six metrics, kept separate. The first four are QB responsibilities. The last two belong to the
-receiver, the defenders and the contest, and need their own role evaluations.
+Revised on 2026-12-11 by owner direction. Six QB responsibilities, each graded alone. A
+prediction is graded only against the truth at the time it predicts: a value the QB
+perceives now is compared with the truth now, and a value he predicts for the arrival is
+compared with the truth at arrival in the blocked-throw run. Outcomes are never a QB grade.
 
-| # | Metric | Measure | Where |
+| # | QB responsibility | Graded as | Where |
 |---|---|---|---|
-| 1 | Receiver-position prediction | The QB's predicted receiver position at arrival vs the receiver's position at that time in the blocked-throw run | Sections 3, 4, 5, 7 |
-| 2 | Intended throw placement | Aim vs the QB's own prediction (formula consistency). Placement inside the predicted window is not measured yet | Section 1 |
-| 3 | Quality of the anticipated receiving window | The QB's perceived separation of the chosen target vs its true separation at arrival in the blocked-throw run | Sections 6, 7 |
-| 4 | Delivery error | Launch target vs intended aim (the THA error draw) | Section 7 |
-| 5 | Receiver recognition and adjustment | Ball read formed, its delay after the release, movement to the estimate | First counts in section 8 |
-| 6 | Catch and possession resolution | Tips, catch draws, catches, interceptions | First counts in section 8 |
+| 1 | Observation accuracy and uncertainty | Delivered estimate vs the truth at the same tick, and the share of errors inside the stated uncertainty | Section 9; section 6 for the three old views |
+| 2 | Receiver-position anticipation | Predicted receiver position at arrival vs his position at arrival in the blocked-throw run | Sections 3, 4, 5, 7 |
+| 3 | Anticipated receiving availability | Predicted "free to catch at arrival" vs the blocked-throw truth at arrival | Section 10 (check-release backs only) |
+| 4 | Anticipated coverage and throwing-lane risk | Not measurable yet: the QB does not anticipate it. His separation and lane terms use each defender's current estimate; only the lane end point (the aim) is anticipated. There is no arrival-time prediction to grade. The same-tick accuracy of these inputs is item 1 | `readOptions` in `passing.js` |
+| 5 | Intended throw placement | Aim vs the QB's own anticipated receiver position (formula consistency). Placement within the window (for example away from the defender) is not measured | Section 1; `test/autonomous-route-anticipation.mjs` |
+| 6 | Throw execution relative to intended placement | Launch target vs intended aim (the THA error draw) | Section 7, delivery row |
+
+Separate role responsibilities, not QB grades, each needing its own evaluation:
+
+- Receiver recognition and adjustment: ball read formed, its delay after the release,
+  movement to the ball (first counts in section 8).
+- Tips and deflections: which player touched the ball, and whether that contact was a
+  modeled action or an accidental body contact (section 8: the screen tipper is not
+  identified yet).
+- Catch and possession resolution: catch draws, catches, interceptions (section 8).
+
+The earlier metric "quality of the anticipated receiving window" compared the separation the
+QB perceives at the decision with the true separation at arrival. That mixes two times. It is
+withdrawn as a grade; section 7 keeps the numbers as information only.
 
 ## 1. Full-flight throw lead (change 3)
 
@@ -347,7 +365,7 @@ ball security when a player carries the ball.)
 | Progression: release time | 0.99 s | 0.91 s | 0.98 s |
 | Anticipation: straight-line prediction error | 2.74 yd | 2.25 yd | 1.23 yd |
 | Anticipation: route prediction (`ctrl_decel`) error | 2.45 yd | 1.54 yd | 1.29 yd |
-| Window: perceived minus true separation of the target | +1.23 yd | +0.92 yd | +0.33 yd |
+| Mixed times, not a grade: separation the QB perceives at the decision minus true separation at arrival | +1.23 yd | +0.92 yd | +0.33 yd |
 | Delivery error (THA fixed) | 0.74 yd | 0.73 yd | 0.68 yd |
 | Pressure: delay from a defender within 2.4 yd to the QB's cue | 0.13 s | 0.09 s | 0.03 s |
 
@@ -355,8 +373,8 @@ The target changes with AWR in 34 of 90 situations. The release time changes in 
 
 Findings:
 
-- Higher AWR gives fresher views, a better prediction, a more honest window estimate and
-  faster pressure recognition. These all come from the shorter reaction delay.
+- Higher AWR gives fresher views, a better prediction and faster pressure recognition. These
+  all come from the shorter reaction delay.
 - AWR does not change how many receivers the QB looks at (about 1.8 at every value). There is
   no read-depth mechanism. Madden 26 and CFB 26 tie read depth to awareness (see the
   inventory).
@@ -367,8 +385,11 @@ Findings:
   release time therefore depends on the grid phase, not on cognition.
 - The old views on curls, dagger and mesh stay at 0.50 to 0.58 s at every AWR value
   (section 6). AWR does not fix them.
-- The perceived window is larger than the true one at every AWR value. At AWR 40 the QB
-  overrates the window by 1.2 yd.
+- Correction on 2026-12-11: the "window" row compares the separation the QB perceives at the
+  decision with the true separation at arrival. The QB does not predict separation at
+  arrival (see [Passing metrics](#passing-metrics), item 4), so this mixes two times and is
+  not a window-prediction grade. It is kept as information only. Same-tick accuracy is in
+  section 9.
 - Results (information only): incomplete 38, 24, 12; touchdowns 6, 8, 8.
 
 Not measured: decision quality against alternatives on the QB's own information. The true
