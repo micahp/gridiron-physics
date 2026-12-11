@@ -1616,7 +1616,12 @@ export function simulatePassPlay(options = {}) {
     const finishChance = tackleFinishChance({ tak, btk, strength, closing });
     d.ai.lastTackleAttempt = W.t;
     if (attemptForcedFumble(d, carrier, closing)) return;
-    if (rand() < finishChance) {
+    // Read-only diagnostic, same contract as the run loop's run_tackle_draw.
+    // One draw, as before; failed draws are logged too.
+    const draw = rand();
+    W.auditDecision?.('tackle_draw', { player_id: d.id, carrier_id: carrier.id,
+      closing_speed_yards_per_s: closing, chance: finishChance, draw, success: draw < finishChance });
+    if (draw < finishChance) {
       tackle = { tackler: d, carrier, t0: W.t };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
@@ -2210,6 +2215,7 @@ export function simulatePassPlay(options = {}) {
       if(p.engaged){tryShed(p);if(p.engaged){p.dv={x:-dir*1.7,y:0};return;}}
       const target=at(-.8,RUN_GAP_LATERAL[initialTask.gap]*side);
       p.dv=seek(p,target,.88,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      W.auditDecision?.('assigned_gap_fit',{player_id:p.id,gap:initialTask.gap,target_m:target,source:'assigned_landmark'});
       // Physical contact is resolved after the shared controller pass.
       if((local||received&&W.ball.holder===qb)&&d2(p,qb)<p.r+qb.r+.2)pendingSackCandidates.add(p);
       setIntent(p,'fit assigned gap','attack gap landmark without reading opponent play call');

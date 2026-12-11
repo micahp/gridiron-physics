@@ -8,6 +8,10 @@ const xyz=v=>xy(v)&&finite(v.z);
 const same=(a,b)=>xy(a)&&xy(b)&&Math.hypot(a.x-b.x,a.y-b.y)<=eps;
 const close=(a,b)=>finite(a)&&finite(b)&&Math.abs(a-b)<=eps;
 const before=(a,b)=>finite(a)&&finite(b)&&a<=b+eps;
+const chance=v=>finite(v)&&v>=0&&v<=1;
+const draw=v=>finite(v)&&v>=0&&v<1;
+// One contact: a forced-fumble draw comes first; a finish draw only if it failed.
+const contact=r=>[r.player_id,r.carrier_id,r.t_s].join('|');
 
 export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy=false}={}){
  const roster=new Map(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot,task:call.assignments[team][slot]}])));
@@ -33,10 +37,10 @@ export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy
    if(task.kind==='gap_fit')expect(id,'gap_fit');
    if(task.kind==='man'||task.pre_snap?.kind==='man')expect(id,'man_target');
    if(task.kind==='zone'||task.pre_snap?.kind==='zone')expect(id,'zone_ball_read');
-   expect(id,'tackle_contest');
+   expect(id,'tackle_contest','forced_fumble_contest');
   }
  }
- const observations=new Map(),options=[],launches=[];
+ const observations=new Map(),options=[],launches=[],fumbled=new Set(),finishes=[];
  for(const r of reasons){
   const id=r.player_id;
   if(r.type==='qb_receiver_input'){
@@ -78,6 +82,21 @@ export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy
    check(id,'block_target',target==null||opposite(id,target)&&(!r.candidates||r.candidates.some(c=>c.id===target)),r);
   }
   if(r.type==='protection_target')check(id,'block_target',r.source==='memory'&&(r.target_id==null||opposite(id,r.target_id)),r);
+  // Unified run blocking (pass loop). Same responsibility as block_target.
+  if(r.type==='shared_run_block')check(id,'block_target',roster.get(id)?.team==='offense'&&(r.target_id==null||opposite(id,r.target_id))&&
+    (r.source==='delivered_memory'?r.target_id!=null:r.source==='assignment_landmark'),r);
+  if(r.type==='rpo_block_track')check(id,'block_target',r.source==='delivered_memory'&&opposite(id,r.target_id),r);
+  // A lead block after possession is its own responsibility, graded apart.
+  if(r.type==='lead_block_read')check(id,'lead_block_target',r.source==='delivered_memory'&&(r.target_id==null||opposite(id,r.target_id)),r);
+  // Unified engaged release: a shed attempt, not a gap fit.
+  if(r.type==='local_contact_shed')check(id,'engaged_shed',r.source==='own_physical_engagement'&&r.role!=='support'&&opposite(id,r.opponent_id),r);
+  // Unified possession recognition: the role must follow from what was seen.
+  if(r.type==='local_role_dispatch'){
+   const seen=r.known_kind==='carrier'?roster.get(r.target_id):null;
+   const role=r.known_kind==='carrier'?seen&&(seen.team===roster.get(id)?.team?'support':'pursuit'):r.known_kind==='loose'?'recover':'assignment';
+   check(id,'possession_role_dispatch',r.source==='delivered_visual_geometry'&&r.role===role&&
+    (r.known_kind==='carrier'||r.target_id==null)&&(r.observed_at_s==null||before(r.observed_at_s,r.t_s)),r);
+  }
   if(r.type==='check_release_read')check(id,'check_release',r.source==='memory'&&(r.threat_id==null||opposite(id,r.threat_id)),r);
   if(r.type==='pass_rush_read')check(id,'rush_target',roster.get(id)?.team==='defense'&&r.target_id===qb&&
     r.source==='memory_or_landmark'&&validObservation(r.estimate,r.t_s),r);
@@ -87,7 +106,7 @@ export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy
    check(id,'man_target',man?.kind==='man'&&r.target_id===call.offense.lineup[man.target_slot]&&
     (r.target_source==='memory'?!!r.estimate&&validObservation(r.estimate,r.t_s):r.target_source==='assigned_landmark'&&!r.estimate&&xy(r.search_anchor_m)),r);
   }
-  if(r.type==='front_fit'||r.type==='local_front_fit')check(id,'gap_fit',roster.get(id)?.team==='defense'&&
+  if(r.type==='front_fit'||r.type==='local_front_fit'||r.type==='assigned_gap_fit')check(id,'gap_fit',roster.get(id)?.team==='defense'&&
     (r.assigned_gap??r.gap)===roster.get(id)?.task.gap&&xy(r.target_m)&&
     (r.observed_at_s==null||before(r.observed_at_s,r.t_s)),r);
   if(r.type==='receiver_ball_read')check(id,'receiver_ball_read',roster.get(id)?.team==='offense'&&
@@ -96,8 +115,16 @@ export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy
     (!r.estimate||xy(r.estimate))&&(!r.recognized||r.cue_at_s==null||r.t_s-r.cue_at_s+eps>=r.recognition_delay_s),r);
   if(r.type==='contest_draw')check(id,r.kind==='receiver_catch'?'catch_contest':'defensive_ball_contest',
     r.recognized===true&&finite(r.chance)&&r.chance>=0&&r.chance<=1&&finite(r.value)&&r.value>=0&&r.value<1,r);
-  if(r.type==='run_tackle_draw')check(id,'tackle_contest',opposite(id,r.carrier_id)&&finite(r.chance)&&r.chance>=0&&r.chance<=1&&
-    finite(r.draw)&&r.draw>=0&&r.draw<1&&r.success===(r.draw<r.chance),r);
+  // run_tackle_draw (split run loop) and tackle_draw (pass loop, also unified)
+  // log successful and failed finish draws alike.
+  if(r.type==='run_tackle_draw'||r.type==='tackle_draw'){
+   check(id,'tackle_contest',opposite(id,r.carrier_id)&&chance(r.chance)&&draw(r.draw)&&r.success===(r.draw<r.chance)&&!fumbled.has(contact(r)),r);
+   finishes.push(r);
+  }
+  if(r.type==='run_fumble_draw'||r.type==='forced_fumble_draw'){
+   check(id,'forced_fumble_contest',opposite(id,r.carrier_id)&&chance(r.chance)&&draw(r.draw)&&r.success===(r.draw<r.chance),r);
+   if(r.success)fumbled.add(contact(r));
+  }
  }
  for(const e of events){
   if(e.type==='throw'){
@@ -106,6 +133,10 @@ export function gradeRoleResponsibilities(call,reasons,events,{orderedReadPolicy
    check(qb,'release_transport',e.quarterback_id===qb&&!!launch&&finite(e.flight_seconds)&&
      close(e.flight_seconds,launch.flight_s),{t:e.t,target:e.target_id});
   }
+  // Each tackle event must match a logged finish draw with the same result.
+  // A separate check, so one contact is not counted twice.
+  if(e.type==='tackle_attempt'||e.type==='broken_tackle')check(e.defender_id,'tackle_draw_record',finishes.some(r=>r.player_id===e.defender_id&&
+    r.carrier_id===e.carrier_id&&close(r.t_s,e.t)&&r.success===(e.type==='tackle_attempt')),{t:e.t,type:e.type});
   if(e.type==='handoff')check(qb,'exchange',e.from===qb&&e.to===rb&&events.some(s=>s.type==='snap_receive'&&before(s.t,e.t)),e);
  }
  for(const row of rows.values())for(const c of Object.values(row.checks))
