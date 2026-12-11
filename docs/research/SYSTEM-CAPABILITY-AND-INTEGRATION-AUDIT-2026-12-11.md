@@ -54,34 +54,38 @@ Special teams are separate 22-player calls, not a missing twenty-third scrimmage
 
 ### Position evaluation inventory, 2026-12-11 (G5)
 
-**Scope.** Owner direction of 2026-12-11: apply the QB method to every position, using the existing graders. This is the first deliverable: what each position is graded on today, on which executor, and what is missing. No grader, engine or threshold change. Source `6c57c2b`. Reproduce with `node scripts/research/position-eval/inventory.mjs OUT.json` (105 s, 181 MB, one process). Evidence: [inventory-6c57c2b.json](../evidence/position-eval-2026-12-11/inventory-6c57c2b.json).
+**Scope.** Owner direction of 2026-12-11: apply the QB method to every position, using the existing graders. First deliverable: what each position is graded on today, on which executor, and what is missing. First pass at `6c57c2b` ([inventory-6c57c2b.json](../evidence/position-eval-2026-12-11/inventory-6c57c2b.json)); this section shows the state after the grader corrections below, at `3d4a88c` ([inventory-3d4a88c.json](../evidence/position-eval-2026-12-11/inventory-3d4a88c.json)). Reproduce with `node scripts/research/position-eval/inventory.mjs OUT.json` (105 s, 181 MB, one process). The player AI behind each row: [player AI capability inventory](PLAYER-AI-CAPABILITY-INVENTORY-2026-12-11.md).
 
-**Instrument.** The full-snap panel has 6 calls, each run by the split runner and by the default research runner, so 12 plays. The default runner sends rb_screen and flood to `split-compatibility`, so the actual executors are 8 split and 4 `unified-local-possession-v1` (inside zone x2, slant_flat x2). The test now logs this executor. Offense is singleback_11; defense is nickel. So no FB, NT, base 4-3 or dime slot is exercised. Special teams: one punt, one kickoff and one field goal on the special-teams executor. Counts below are repeated decisions inside these plays. They are not player frequencies.
+**Instrument.** The full-snap panel has 6 distinct scenarios (calls). Each runs on the split runner and on the default research runner, so 12 executions. The default runner sends rb_screen and flood to `split-compatibility`, which is the same split code: those 2 pairs are duplicate split executions with identical grades. So there are 10 distinct scenario and executor pairs: 6 split and 4 `unified-local-possession-v1` (inside zone x2, slant_flat x2). Offense is singleback_11; defense is nickel. No FB, NT, base 4-3 or dime slot is exercised. Special teams: one punt, one kickoff and one field goal on the special-teams executor. Sample counts are repeated decisions inside these executions, duplicates included. They are not player frequencies.
 
-**Result.** 0 hard failures and 0 questionable rubric grades. This is not a clean bill of health: many checks never fire, and two graders read only split-path reason names.
+**Terms.** A row is one player in one execution for one check that the grader expects from that player's assignment. A row is a responsibility, not a demonstrated physical opportunity. Example: 34 catch-contest rows means 34 player-execution pairs with a route; it does not mean 34 balls arrived at a receiver.
 
-Hard = `role-responsibility-checks.mjs` (contract), rubric = `role-decision-quality.mjs` (independent, reasonable/questionable/not assessable). S = split, U = unified.
+**Result.** 0 hard failures and 0 questionable rubric grades. This is not a clean bill of health: many checks never fire.
+
+Hard = `role-responsibility-checks.mjs` (contract), rubric = `role-decision-quality.mjs` (independent, reasonable/questionable/not assessable). S = split (including split-compatibility), U = unified.
 
 | Position (slots) | Responsibility | Evidence now | Gap |
 | --- | --- | --- | --- |
-| QB | Observation, read window, intent, release | Hard: 4 checks pass on all 8 pass plays. Rubric read choice: 2 reasonable, 6 not assessable | Hold or escape: 2 cases, both not assessable. Placement error is measured only in QB research, not in the role suite |
-| RB | Lane choice and steering | Hard: 4 run plays. Rubric lane choice: 1 reasonable, 57 not assessable in full plays; mirrored controlled fixture 2 of 2 reasonable | Full-play lane quality is mostly not assessable. Cut timing, pursuit avoidance: no evaluator |
-| RB | Check-release, route, ball read | Hard check-release: 6 plays. Ball read: split only (screen and flood are not admitted to unified) | Ball security: no evaluator |
-| FB | Lead block, protection | None. No FB slot in the panel formation | Gap: no witness. `lead_block_read` exists in the engine; no test reads it |
+| QB | Observation, read window, intent, release | Hard: 4 checks pass in all 8 pass executions (6 distinct). Rubric read choice: 2 reasonable, 6 not assessable | Hold or escape: 2 cases, both not assessable. Placement error is measured only in QB research, not in the role suite |
+| RB | Lane choice and steering | Hard: 4 run executions. Rubric lane choice: 1 reasonable, 57 not assessable in full plays; mirrored controlled fixture 2 of 2 reasonable | Full-play lane quality is mostly not assessable. Cut timing, pursuit avoidance: no evaluator |
+| RB | Check-release, route, ball read | Hard check-release: 6 executions. Ball read: split only (screen and flood are not admitted to unified) | Ball security: no evaluator |
+| FB | Lead block, protection | None. No FB slot in the panel formation | Gap: no witness. `lead_block_read` is now graded as `lead_block_target`, but no panel execution emits it |
 | WR1-3 | Route execution (depth, break timing, deviation) | Only a gate that the route index never goes back | Gap: no route evaluator |
-| WR1-3, TE, RB | Ball read and adjustment | Hard ball read: 34 rows, 2 not exercised. Rubric ball adjustment: 134 reasonable | Catch contest fired 2 times in 34 expected rows |
-| WR1-3 | Run blocking | Hard block target: split only | U: blocks emit `shared_run_block`, which the grader does not read, so 0 unified samples |
-| TE | Block, route, transition | Block on 10 plays; route on flood only (split) | Block to route or support transition: no evaluator |
-| LT, LG, C, RG, RT | Target, protection priority | Hard block target passes (82 block rows over all positions, 18 not exercised). Rubric protection priority: 59 reasonable, 225 not assessable | The rubric skips engaged decisions: 35% of OL decisions on S, 40% on U. Leverage and recovery: no evaluator. Same `shared_run_block` gap on U runs |
+| WR1-3, TE, RB | Ball read and adjustment | Hard ball read: 34 rows, 2 not exercised. Rubric ball adjustment: 134 reasonable | Catch contest: 2 samples in 34 responsibility rows over 8 pass executions. How many balls were catchable is not measured |
+| WR1-3, TE | Run blocking | Hard block target on both executors (U from `shared_run_block`) | Leverage and sustain: no evaluator |
+| TE | Block, route, transition | Block on 10 executions; route on flood only (split) | Block to route or support transition: no evaluator |
+| LT, LG, C, RG, RT | Target, protection priority | Hard block target: all 82 block rows exercised, 0 failures (U run blocks from `shared_run_block`). Rubric protection priority: 59 reasonable, 225 not assessable | The rubric skips engaged decisions: 35% of OL decisions on S, 40% on U. Leverage and recovery: no evaluator |
 | LG, RG | Pull | `pull_block` is expected by the grader | No pull concept in the panel |
 | OL | Combo and double team | Split-only capability test (`autonomous-playbook-capabilities.mjs`) | No unified witness, no grade of either player |
 | C | Snap | Gate: snap goes to QB before receive | Snap accuracy and timing: no evaluator |
 | LEDGE, LDT, RDT, REDGE | Rush target | Hard: 34 rows, all pass | Rush path quality, containment: no evaluator |
-| DL | Gap fit, shed | Hard gap fit: split. Rubric gap fit leverage (all slots): 104 reasonable, 14 not assessable | On U, most fit decisions are logged as `local_contact_shed` or `local_role_dispatch`, which the grader does not read: LEDGE, LDT and REDGE have 0 unified fit samples, RDT 2. Shed: no evaluator. The rubric skips 54% (S) and 66% (U) of DL decisions as engaged |
-| MLB, WLB | Fit, man, zone, pursuit | All four fire on both executors. Rubric pursuit (all slots): 609 reasonable, 227 not assessable | Run fit on U: MLB 0 samples, WLB 4 |
-| LCB, RCB, NB | Man target, zone ball read, ball contest | Hard man and zone read pass on both executors. Rubric ball attack: 9 reasonable | Leverage and break reaction: no evaluator |
+| LEDGE, LDT, RDT, REDGE | Gap fit | Hard gap fit on both executors. U: the pre-recognition landmark fit is now logged (`assigned_gap_fit`); all 4 DL slots have unified samples. Rubric gap fit leverage (all slots): 104 reasonable, 14 not assessable | The rubric still grades only `front_fit` and `local_front_fit`, so U landmark fits have contract grades only |
+| DL and others | Engaged shed (U) | Hard `engaged_shed`: 310 samples in 19 rows (contract: own engagement, opposing opponent) | Shed quality: no evaluator. The rubric skips 54% (S) and 66% (U) of DL decisions as engaged |
+| All (U) | Possession role after recognition | Hard `possession_role_dispatch`: 2216 samples in 88 rows; the role must follow from what was seen | None for the contract |
+| MLB, WLB | Fit, man, zone, pursuit | All four fire on both executors. Rubric pursuit (all slots): 609 reasonable, 227 not assessable | Run fit on U: MLB 0 samples, WLB 4. Both start in man or zone (pre-snap task), so they fit only after recognition |
+| LCB, RCB, NB | Man target, zone ball read, ball contest | Hard man and zone read pass on both executors. Rubric ball attack: 9 reasonable | Leverage and break reaction: no evaluator. Open-field pursuit near the line is not graded (see pursuit witness, ROLE-TRAJECTORY-AUDIT) |
 | SS, FS | Zone ball read, pursuit | Hard and rubric fire on both executors | Deep responsibility and threat priority: no evaluator |
-| All defenders | Tackle | Hard tackle contest reads only the split run loop's `run_tackle_draw` | 9 samples in 88 split rows; 0 in 44 unified rows. The pass loop, which unified also uses, emits `tackle_attempt` events (`passing.js:1626`); the grader does not read them |
+| All defenders | Tackle and forced fumble | Hard `tackle_contest` and `forced_fumble_contest` read both loops' draws, failed draws included. S: 8 of 90 rows exercised, 12 samples. U: 4 of 44 rows, 4 samples. `tackle_draw_record`: every tackle event matches a draw | Sacks have no finish draw (contact ends the play); only their fumble draw is graded. Assist tackles are not graded |
 | K, P | Aim and power | Isolated KAC rating test (execution) | Intended versus actual flight is not graded per kick |
 | LS, holder | Snap, hold, placement | Ordered snap, hold and release check on the field goal | Delivery accuracy: no evaluator |
 | KR, PR | Track, fair catch, lane | Rubric: track 6 reasonable and 57 not assessable; fair catch 1; return lane 4 reasonable and 9 not assessable. Muff fixtures | Thin samples |
@@ -93,15 +97,41 @@ Hard = `role-responsibility-checks.mjs` (contract), rubric = `role-decision-qual
 
 **Gaps ranked by game impact (my judgment, not measured).**
 
-1. Engaged OL and DL decisions are not graded (35% to 66% of their decisions), and shed has no evaluator. Run and pass protection results depend on these.
-2. Tackle contest is ungraded on all pass plays and on the unified path.
-3. The hard grader reads split reason names. Unified run blocks and edge fits are ungraded. This is an evaluator defect, not an engine defect.
-4. WR route execution has no evaluator.
-5. Catch contest fires rarely (2 of 34 expected rows).
-6. FB, pull, NT and base-front slots have no witness.
-7. Return blockers and RB ball security have no evaluator.
+1. Engaged OL and DL decisions are not graded by the rubric (35% to 66% of their decisions), and shed has no quality evaluator. Run and pass protection results depend on these.
+2. WR route execution has no evaluator.
+3. Open-field pursuit while the carrier is within 3 yd of the line is not graded (pursuit witness below).
+4. Catch contest fires rarely (2 samples in 34 responsibility rows).
+5. FB, pull, NT and base-front slots have no witness.
+6. Return blockers and RB ball security have no evaluator.
 
-**Next bounded step (proposed, not started).** Fix gaps 2 and 3 in the grader only: read `tackle_attempt` and the unified reason names, each with a positive and a negative control, and keep the split results unchanged. Then a controlled 1-on-1 engaged block fixture on the real World for gap 1, grading both players. Then a route evaluator for gap 4. No engine change is needed for gaps 2 and 3.
+### Grader corrections, 2026-12-11 (G5)
+
+Owner direction of 2026-12-11: two bounded grader corrections, then stop. Code `3d4a88c`.
+
+**Tackle semantics (pass loop, also used by unified).** On contact, `startTackle` (`passing.js:1610`) first draws a forced fumble (`attemptForcedFumble`, logged as `forced_fumble_draw`). If it succeeds, the ball comes loose and there is no finish draw. If it fails, one finish draw follows. Success emits the `tackle_attempt` event; failure emits `broken_tackle`. Before this change, only the fumble draw was logged as a reason, and the event existed only for success. A sack is different: contact with the QB ends the play after the fumble draw, with no finish draw. The split run loop already logged both draws (`run_fumble_draw`, `run_tackle_draw`).
+
+**Instrumentation (read-only).** `tackle_draw` logs every finish draw, success or failure, with the fields of `run_tackle_draw`. The `rand()` call is the same single call, in the same order. `assigned_gap_fit` logs the unified pre-recognition gap landmark (`passing.js:2214`), which had no log. Engine output (result, events, executor) is identical to `75e45fe` in 20 of 20 runs: the 6 panel scenarios and 4 more (rpo, play_action, slant_flat seed 6002, inside zone man_blitz), on both runners; the 2 refused calls (play_action on split) refuse in the same way. The full-snap test also confirms that tracing does not change the result or events.
+
+**Grader.** Each diagnostic is graded by its own responsibility:
+
+| Diagnostic | Check | Contract |
+| --- | --- | --- |
+| `run_tackle_draw`, `tackle_draw` | `tackle_contest` | Opponent of the carrier; chance in [0,1]; draw in [0,1); success equals draw < chance; no finish draw after a successful forced fumble on the same contact |
+| `run_fumble_draw`, `forced_fumble_draw` | `forced_fumble_contest` | Same draw contract |
+| `tackle_attempt`, `broken_tackle` events | `tackle_draw_record` | A logged draw with the same defender, carrier, time and result |
+| `shared_run_block`, `rpo_block_track` | `block_target` | Opposing target; from delivered memory, or the assignment landmark with no observed target |
+| `lead_block_read` | `lead_block_target` | Opposing target from delivered memory. Not exercised in this panel |
+| `assigned_gap_fit` | `gap_fit` | The declared gap, a finite landmark |
+| `local_contact_shed` | `engaged_shed` | Own physical engagement with an opponent; not a gap fit |
+| `local_role_dispatch` | `possession_role_dispatch` | The role follows from the delivered knowledge (carrier of own team: support; opponent: pursuit; loose ball: recover; else assignment); not a gap fit |
+
+**Controls.** The full-snap test forges one field in a real reason from the panel and requires a named finding: a teammate block target, a wrong gap, a teammate shed opponent, a role that does not match the knowledge, a flipped tackle or fumble result, a finish draw after a successful fumble, and a tackle event with its draw removed. All 7 checks catch their forgeries (36 forgeries over the 12 executions). Positive witnesses are the real samples in the table above.
+
+**Split grades.** Every split check that existed before keeps the same samples, failures and status. New samples on split come only from the new checks and from pass-loop tackles that were not graded before. The rubric grades are unchanged.
+
+**Verification.** Full-snap role test: pass, 0 findings. `test:autonomous`: pass. `test:physics`: 4 of 5 files pass; the only failure is the known historical ball-spot gate (G1, deferred).
+
+**Stopped here.** No engaged-block grader, route grader or new test infrastructure was started.
 
 ## Deliverable 3 — execution-path inventory and minimal consolidation plan
 
@@ -196,13 +226,17 @@ trace](QB-AIM-EXPERIMENTS-2026-12-10.md#g2-trace-of-2026-12-11-audit-blocker-g2)
 - Owner decision, 2026-12-11: G1 is deferred until further instructions. The gate stays red
   at 79 of 124. The preserved failure witnesses and the diagnosis stay as they are.
 
-**G5, 2026-12-11 (GP, this host).** First deliverable done: [position evaluation
-inventory](#position-evaluation-inventory-2026-12-11-g5). The full-snap test now records the
-actual executor and the engaged decisions that the rubric skips. 12 plays, 8 split and 4
-unified; 0 hard failures; 0 questionable grades. Many checks do not fire. Main gaps: engaged
-OL and DL decisions, tackle contest outside the split run loop, grader keyed to split reason
-names, no WR route evaluator, no FB, pull or NT witness. Not started: the grader fixes and
-controlled fixtures proposed there.
+**G5, 2026-12-11 (GP, this host).** [Position evaluation
+inventory](#position-evaluation-inventory-2026-12-11-g5) and [grader
+corrections](#grader-corrections-2026-12-11-g5). The full-snap test records the actual
+executor. 6 distinct scenarios, 12 executions (2 duplicate split executions), 10 distinct
+scenario and executor pairs (6 split, 4 unified); 0 hard failures, 0 questionable grades.
+Tackle and forced-fumble draws are now graded on both loops, failed draws included; unified
+run blocks, landmark gap fits, engaged sheds and possession roles have their own contract
+checks, each with forged negative controls. Engine output unchanged (20 of 20 runs). Open:
+engaged-block quality, routes, open-field pursuit near the line, FB, pull and NT slots. The
+player AI inventory is in [PLAYER-AI-CAPABILITY-INVENTORY-2026-12-11](PLAYER-AI-CAPABILITY-INVENTORY-2026-12-11.md).
+Stopped; no further grader or fixture work started.
 
 ### LP boundary — source-based historical trace, current integration unverified
 
