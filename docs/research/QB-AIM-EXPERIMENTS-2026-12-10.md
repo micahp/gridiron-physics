@@ -437,6 +437,46 @@ Screen:
   cause. The candidate causes are the release height and lane over the line (QB placement
   and lane judgment) and tip resolution (interaction). Not investigated further.
 
+### G2 trace of 2026-12-11 (audit blocker G2)
+
+Revision `2133298` (engine as `1e97b97`). One screen witness and one flood witness, man
+coverage, split path. Scripts: `screen-tip.mjs`, `lane-at-launch.mjs`, `lane-nearest.patch`.
+Truth positions are used for evaluation only.
+
+Screen, seed 6000:
+
+- The first contact is a body tip by D.LEDGE, the unblocked left edge rusher, 0.10 s after
+  the release. The contact is at 1.69 m height. The body bound is 1.96 m, and the ball
+  passes 0.46 m from his centre. The rusher has not recognized the ball. So this is a valid
+  body contact under the existing rule, not a resolution defect. The tip becomes an
+  interception at 1.92 s.
+- At the release, D.LEDGE stands 2.03 m along the QB-to-aim line and 0.37 m off it. The
+  QB's option record gives `lane: 0` and utility 1.49.
+- Cause of `lane: 0`: `readOptions` (`passing.js:894`) skips the defender nearest the
+  receiver in the lane sum, because separation already counts him. On the screen the
+  nearest defender to the RB (7.07 yd) is the rusher in front of the QB. A defender on the
+  throwing line is not counted as lane risk when he is also the nearest to the receiver.
+  This is a defect in the lane estimate.
+- Counterfactual (`lane-nearest.patch`, the skip removed): lane 0.53, utility 1.04, still
+  above the 0.62 threshold. The QB throws at the same time to the same aim. The same tip
+  and the same interception follow. So the skip is real but does not decide this play.
+- Responsible role: the QB. His lane judgment scores a seen rusher 2 m away on the line as
+  moderate risk, and his placement does not lift the ball over that rusher. The tip
+  resolution is not at fault.
+
+Flood, seeds 6001 and 6005 (identical up to the result):
+
+- The QB throws to the RB at 1.03 s with perceived separation 1.02 yd. The RB is still
+  blocking D.LEDGE, 0.71 yd from him. D.LEDGE stands past the aim point (6.18 m along a
+  4.91 m line), so the lane skip does not apply.
+- D.LEDGE deflects the ball at the catch point 0.39 s after the release. This is the
+  check-release availability question of section 10, not a lane or tip defect.
+
+Not done: no engine change. Removing the skip changes QB decisions on other plays, and QB
+work is paused (`QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md`). Lane judgment over a
+near rusher and release height over him are open QB items for the owner. Other screen
+seeds were not traced.
+
 ## 9. Stale observation uncertainty (2026-12-11)
 
 Question: does the QB's memory state the error of an old view honestly? This is observation
