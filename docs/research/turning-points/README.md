@@ -22,11 +22,12 @@ A linked record of how our understanding of Gridiron Physics changed, why we zoo
 | 2026-12-11 | [Role investigations → whole-play defect discovery](2026-12-11-04-role-audits-to-whole-play.md) | Capture a whole play once and evaluate individuals, interactions and engine integrity together, then investigate causal anomalies. |
 | 2026-12-11 | [Support-role bug → possession transition](2026-12-11-05-support-role-to-possession-transition.md) | The post-catch line regression comes mostly from players who never learn of the catch, not from the support role the labels named. |
 | 2026-12-11 | [Ball tracking → play understanding](2026-12-11-06-ball-tracking-to-play-understanding.md) | What a player saw about the play must outlive his current ball track; the recognizer used one state for both. |
+| 2026-12-11 | [Frozen control → configuration comparison](2026-12-11-07-frozen-control-to-configuration.md) | The "frozen" v0 function shares current engine code; only the cedea53 tree reproduces the cedea53 record. |
 
 ## Follow a thread
 
 - **Are we solving the right problem?** [Physics to football](2026-10-23-physics-to-football-behavior.md) → [replay to autonomous](2026-10-25-replay-to-autonomous-football.md) → [game objective](2026-11-29-nfl-replica-to-football-game.md) → [QB to system](2026-12-11-01-qb-optimization-to-system-priority.md) → [whole-play audits](2026-12-11-04-role-audits-to-whole-play.md).
-- **Does the metric mean what we think?** [Materiality](2026-10-24-statistical-significance-to-materiality.md) → [full-game quarantine](2026-12-01-component-passes-to-full-game-quarantine.md) → [QB responsibility](2026-12-11-01-qb-optimization-to-system-priority.md) → [ball spot](2026-12-11-02-ball-spot-metric-to-rule-correctness.md).
+- **Does the metric mean what we think?** [Materiality](2026-10-24-statistical-significance-to-materiality.md) → [full-game quarantine](2026-12-01-component-passes-to-full-game-quarantine.md) → [QB responsibility](2026-12-11-01-qb-optimization-to-system-priority.md) → [ball spot](2026-12-11-02-ball-spot-metric-to-rule-correctness.md) → [frozen control](2026-12-11-07-frozen-control-to-configuration.md).
 - **Where is the true cause?** [Local cognition](2026-11-28-delayed-coordinates-to-local-cognition.md) → [pursuit and obstruction](2026-12-11-03-pursuit-to-cross-role-obstruction.md) → [whole-play audits](2026-12-11-04-role-audits-to-whole-play.md) → [possession transition](2026-12-11-05-support-role-to-possession-transition.md) → [play understanding](2026-12-11-06-ball-tracking-to-play-understanding.md).
 
 ## Add a new case only when our understanding changes

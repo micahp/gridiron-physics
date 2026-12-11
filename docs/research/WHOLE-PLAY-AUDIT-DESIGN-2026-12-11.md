@@ -446,7 +446,7 @@ The own-lane anchor gives the same sack and is not adopted.
   unit controls only.
 - **Pre-existing blocker:** the verifier's frozen-control hash check fails on all 48 plays. It
   also fails at `7239ba8`, `90b1619` and `aa344e2` (checked on two calls), before any engine
-  edit in this work. Not caused by R1; not investigated.
+  edit in this work. Not caused by R1. Investigated in section 8.6.
 - `npm run test:autonomous`, `test/full-snap-role-regression.mjs` and
   `test/autonomous-run-possession-transition.mjs` pass. Split trajectories and events are
   identical on the 6 panel plays; the 4 unified ones change.
@@ -546,3 +546,46 @@ after-release role.
 **Limits.** One play and one controlled witness, one seed each. The witness runs on split.
 The verifier panel has no turnovers. R1 changes controller inputs; episode counts are a screen,
 not acceptance.
+
+### 8.6 R1 review closure (`5e73339`)
+
+R1 stays on the candidate branch; not promoted. Four review findings:
+
+1. **Two timestamps.** A retained carrier now has `observedAt` (the possession evidence: the
+   last co-temporal ball and body sample) and `trackedAt` (the body sample that keeps the
+   hypothesis current). Before, `observedAt` was overwritten by the body sample. The audit row
+   has both (`observed_at_s`, `tracked_at_s`) and the verifier checks them separately:
+   `observed_at_s` must equal the recorded possession event; `tracked_at_s` must be at most
+   1.6 s old.
+2. **Legacy fallback.** The old 0.5 s carrier hold ran after R1 and could restore a carrier R1
+   had rejected (body down or not delivered). Measured: 0 restorations in 36,170 panel rows.
+   It was removed anyway, because every earlier carrier has a possession event, so the hold
+   could only act on a rejection. A unit control now covers it (a down carrier is not kept).
+3. **Forward airborne is evidence, not proof.** `forwardPass` is renamed `forwardAirborne`.
+   `passEvidence` is set only when no loose ball was seen before it. Negative controls: a
+   forward-moving ball on the ground (z 0.1 m, 6 m/s) is loose, not airborne; a forward bounce
+   after a seen loose ball is `forwardAirborne` with `afterLoose`, and is not pass evidence. The
+   rush gate reads `passEvidence`.
+4. **Frozen control.** One representative call, `inside_zone:man:1:left:10000`
+   (call sha256 `1ae4e89e…`; record `data/research/unified-scrimmage-server-cedea53/attempts.jsonl`,
+   replay hash `0e75de53…`, +34.874 yd).
+   - **Historical executable parity holds.** cedea53's own tree, through its server
+     (`lab_play`) and in process, gives the same call hash, kernel `unified-scrimmage-v0`,
+     +34.874 yd and replay hash `0e75de53…`.
+   - **The current "frozen" function is a configuration comparison.**
+     `simulateFrozenUnifiedScrimmage` is `executeUnified(call,false)`: the same kernel label
+     with local possession dispatch off, over current shared engine code. At `5e73339` it gives
+     +50.762 yd, hash `d2498ca7…`. The call hash is unchanged.
+   - **Change points** (every engine commit from cedea53 walked):
+     `899edf6` blocking and replay physics (+39.331 yd), `d9c3bc5` contact projection (same yards,
+     new hash), `e92b061` man coverage fallback (+36.092), `084296c` mesh facing and pursuit
+     (+50.762), `2eff3a3` tackle event fields (same yards, new hash). All are before this work.
+   - **Consequence.** A replay check of the current frozen function against the cedea53 record
+     cannot pass after `899edf6` and does not measure R1. Historical parity needs the historical
+     tree: run
+     [`frozen-parity-probe.mjs`](../../scripts/research/position-eval/frozen-parity-probe.mjs)
+     against a cedea53 worktree. The hashes were not regenerated.
+
+Not run on `5e73339`: the full autonomous suites and the verifier (stopped by the owner). Run:
+unit test `test/local-possession-recognition.mjs` passes; the 6 panel plays have the same
+trajectory and behavior-event hashes as `968679b`.
