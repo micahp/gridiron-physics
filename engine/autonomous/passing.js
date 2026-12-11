@@ -330,6 +330,14 @@ export function simulatePassPlay(options = {}) {
   const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
   const routeReceivers = cfg.assignments ? offense.filter((p) => cfg.assignments.offense[p.slot].kind === 'route') : [z, slotRec, rb];
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
+  // The QB's own copy of the called routes, built once before the snap from
+  // the call and each route runner's alignment. He never reads a receiver's
+  // route progress or current target.
+  const calledRoutes = new Map(cfg.assignments ? routeReceivers.map((p) => {
+    const start = p.ai.routeStart;
+    return [p.id, [at(start.f, start.l), ...routeOffsets(cfg.assignments.offense[p.slot].route, start.l || side)
+      .map(([f, l]) => at(start.f + f, start.l + l))]];
+  }) : []);
   const defenderBallObservations = new Map();
   const receiverBallObservations = new Map();
   const roleMemory = new RoleMemory(W, { maxDistance: 55 * YD, independentClock:cfg.localPossessionDispatch });
@@ -813,6 +821,33 @@ export function simulatePassPlay(options = {}) {
     return {ready:controlled&&behindLine&&forward&&facing,controlled,behind_line:behindLine,forward,facing,heading_error_rad:headingError,speed_mps:Math.hypot(qb.v.x,qb.v.y),position_m:{...qb.p},heading:qb.h};
   }
 
+  // Route-aware lead from the QB's delivered estimate: start on the called
+  // route leg nearest the seen position, follow the route at the seen speed
+  // for the flight time and stop at the last route point. A leg that runs
+  // against the seen motion is skipped (a curl or hitch coming back down its
+  // stem). Null when there is no called route or no usable leg.
+  function routeLead(rec, estimate, seconds) {
+    const pts = calledRoutes.get(rec.id);
+    if (!pts) return null;
+    const pos = estimate.position, vel = estimate.velocity, speed = Math.hypot(vel.x, vel.y);
+    let seg = -1, near = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
+      if (speed > 1 && (vel.x * dx + vel.y * dy) < 0) continue;
+      const u = clamp(((pos.x - a.x) * dx + (pos.y - a.y) * dy) / len2, 0, 1);
+      const d = Math.hypot(a.x + dx * u - pos.x, a.y + dy * u - pos.y);
+      if (d <= near + 1e-9) { near = d; seg = i; }
+    }
+    if (seg < 0) return null;
+    let left = speed * seconds, from = pos;
+    for (let i = seg + 1; i < pts.length; i++) {
+      const to = pts[i], d = Math.hypot(to.x - from.x, to.y - from.y);
+      if (d >= left) return d ? { x: from.x + (to.x - from.x) * left / d, y: from.y + (to.y - from.y) * left / d } : { ...to };
+      left -= d; from = to;
+    }
+    return { ...from };
+  }
+
   function readOptions() {
     const throwers = routeReceivers.filter(Boolean);
     const gaze = qb.ai.gazeHeading;
@@ -830,10 +865,14 @@ export function simulatePassPlay(options = {}) {
       // Lead the receiver by the full flight time on both pass paths. The
       // older 3/4 lead trails a receiver still moving across the field. Calls
       // without assignments keep the 3/4 lead. A route break or a stale
-      // observation can still make this prediction wrong.
-      const leadTime = cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch
-        ? flight : flight * .75;
-      const aim = { x: receiver.position.x + receiver.velocity.x * leadTime,
+      // observation can still make this prediction wrong. With a called route
+      // the QB follows the route instead of a straight line; a stale
+      // observation can still make that prediction wrong.
+      const fullLead = cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch;
+      const leadTime = fullLead ? flight : flight * .75;
+      const routed = fullLead ? routeLead(rec, receiver, flight) : null;
+      const anticipation = routed ? 'called_route' : 'straight_line';
+      const aim = routed ?? { x: receiver.position.x + receiver.velocity.x * leadTime,
         y: receiver.position.y + receiver.velocity.y * leadTime };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
@@ -872,7 +911,7 @@ export function simulatePassPlay(options = {}) {
       const observationBasedRead = cfg.localPossessionDispatch || !!order;
       const readiness = observationBasedRead ? 0
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
-      return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
+      return [{ receiver: rec, aim, anticipation, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
         ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
