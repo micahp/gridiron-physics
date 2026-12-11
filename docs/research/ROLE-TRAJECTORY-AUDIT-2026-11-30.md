@@ -17,7 +17,7 @@ The user saw +8.2 yd at seed 1800, so neither authored default side with directi
 
 ## Revisit, 2026-12-11 (G5)
 
-Owner question: do the pursuit witnesses still occur, and can the existing evaluators find the first causal divergence? Candidate `3d4a88c`. `node test/role-trajectory-audit.mjs` (3.2 s, 122 MB) and `node scripts/research/position-eval/pursuit-witness.mjs jet_sweep right man NB 2.9 3.4` (read-only; truth is used for evaluation only).
+Owner question: do the pursuit witnesses still occur, and can the existing evaluators find the first causal divergence? Candidate `ed2301c`. `node test/role-trajectory-audit.mjs` (3.2 s, 122 MB) and `node scripts/research/position-eval/pursuit-witness.mjs jet_sweep right man NB 2.9 3.4` (read-only; truth is used for evaluation only).
 
 **They still occur, unchanged.** All four calls run on `split-compatibility` (jet sweep, pitch and mesh are not admitted to unified). Jet sweep right and left: NB closest approach 0.853 m at 3.25 s and a 168.83 degree sweep, as on 11-30. SS 2.398 m then a sweep (right); FS 1.29 m (left); FS broken tackle at 3.75 s (right). Pitch: NB 1.338 m, SS 0.663 m and tackle. These are identical to 11-30. Mesh has changed: the result is now a tackle at +1.592 yd (it was an incompletion), so the old mesh row no longer applies.
 
