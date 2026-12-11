@@ -25,6 +25,8 @@ Source anchors (candidate unless noted): [World](../../engine/world.js#L179), [r
 
 ## Deliverable 2 — all-position role-responsibility audit
 
+**Human-readable view:** [Player AI — visual inventory](PLAYER-AI-VISUAL-INVENTORY.md) — individual SVG capability matrices for offense, defense and special teams. These summarize current behavior and limitations rather than grading every path.
+
 Use the current all-22 test and role-specific tests, not another agent framework. The native full-snap test checks role callbacks, assignment identity, actual steering, contact/possession transitions and trace-based role checks in a small inside-zone/slant-flat panel across split/unified. The grader records passed/failed/not_exercised. The role-special-rating test adds focused rating and special-teams checks. Existing evidence does not establish exhaustive coverage, decision optimality or every slot's full state graph.
 
 | Role group (all 22 scrimmage players covered by assignment, not all positions in every package) | Existing controller / evidence | Controllable responsibility and next test | Status |

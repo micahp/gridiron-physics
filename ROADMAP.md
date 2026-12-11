@@ -16,6 +16,8 @@ The restored ordinary engine `2e8b5a5c` is the only active default; the newer en
 
 ## Current system assessment and next assignments — 2026-12-11
 
+**Visual player intelligence:** [Player AI — visual inventory](docs/research/PLAYER-AI-VISUAL-INVENTORY.md).
+
 The [system capability and integration audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) is the current source/evidence overlay for this roadmap's existing ten dimensions. It includes the all-position role audit, actual execution-path admission inventory, staged consolidation plan, and prioritized blocker register with server handoffs and stopping conditions. Read it together with the [QB research retrospective](docs/research/QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md). No new runtime qualification was performed; candidate findings do not apply automatically to the restored ordinary reference or LP production.
 
 | Dimension | Current assessment (candidate, not production) |
