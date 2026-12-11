@@ -2396,6 +2396,8 @@ export function simulatePassPlay(options = {}) {
         {x:e.position.x-attack*2*YD,y:e.position.y+(((p.ai.index??0)%3)-1)*YD};
       p.dv=seek(p,target,.82,12);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       if(threat&&dist(threat.estimate.position,p.p)<4*YD)pendingFumbleEngagements.set(p.id,{blocker:p,defender:threat.player,returnEscort:p.team==='D'});
+      W.auditDecision?.('local_support_threat',{player_id:p.id,threat_id:threat?.player.id??null,distance_m:threat?dist(threat.estimate.position,p.p):null,
+        queued:!!threat&&dist(threat.estimate.position,p.p)<4*YD,threat_engaged_with:threat?.player.engaged?.id??null});
       setIntent(p,'support recognized teammate','screen observed pursuit or escort last seen carrier');return true;
     }
     return false;

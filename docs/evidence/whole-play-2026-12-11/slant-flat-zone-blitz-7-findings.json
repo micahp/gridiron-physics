@@ -1,0 +1,9 @@
+{"revision":"Engine at 7239ba8 plus one read-only audit line (local_support_threat). Trajectory hash unchanged with the line. Diagnostic arms were not kept.",
+ "items":[
+ {"title":"Most line players never learn that the ball was caught (perception and decision)","detail":"7 of 11 (LT, C, RG, RT, LDT, RDT, MLB) never confirm it. Teammates block OL sight lines. DL face away. Pass rules run on for 2.3 s."},
+ {"title":"Engaged crowding (B): the pass-set anchor pulls every engaged blocker to one pocket point","detail":"Guards converge on C at 1.6 m/s. A lane-anchor test removed the 3 OL-into-C episodes. The play result did not change."},
+ {"title":"Free into held body (A): target choice does not consider that the body is already held","detail":"Protection target, support threat and rush path all pick held bodies. The rejected grip gives no feedback, so steering continues."},
+ {"title":"Support role causes 1 of 9 post-catch episodes; stale intent labels mislabel 3","detail":"TE support targets LDT held by LG. TE, LG and RDT keep old intent text after their rule changes, so the earlier witness rows misread them."},
+ {"title":"Executors differ from the first tick and pair the line differently by 0.66 s","detail":"Split: C-LDT, LT-REDGE, RG-RDT, RT-LEDGE. Unified: LG-LDT, RG-RDT, TE-REDGE. This explains the pre-catch gap; cause not yet attributed."},
+ {"title":"Not investigated: WLB and SS flip between zone and pursuit; split RB stands still for 2.7 s","detail":"Unified recognition expires after 0.5 s of occlusion. Split gives every player the catch at the same tick (privileged). Existing graders flag none of this."}
+ ]}

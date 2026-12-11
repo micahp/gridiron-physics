@@ -86,3 +86,154 @@ Output compact findings: play/kernel/revision, phase/time, actors, expected resp
 Stop at a reproducible causal witness with a smallest justified repair proposal, or a precise missing-evidence blocker. Do not implement in this pass. If occupied-target request/ownership is causal, propose smallest assignment/arbitration repair using legitimate local information. If grip drive is causal, propose role-aware execution repair. If genuinely free navigation remains, compare simplest existing runner avoidance/recovery reuse after prior-art review. Keep intentional contacts legal. Do not build universal avoidance, rewrite unified, adopt zero delay, widen admission or repin. The full-game scoring quarantine, historical spot gate, and LP integration blockers remain independent.
 
 **Limitations:** design and committed evidence review only; no new simulations, actual causal ablation, native pair instrumentation or runtime certification. The reported catch timestamps are not independently reproduced. The new source hypotheses remain hypotheses. No engine, grader, rating or production pin changes.
+
+## 6. First application: slant-flat vs zone blitz, seed 7 (results, 2026-12-11)
+
+![Slant-flat vs zone blitz whole play](../diagrams/whole-play-slant-flat-zone-blitz-7.svg)
+
+**Outcome.** The post-catch regression is mostly not the support role. Most line players never
+learn that the ball was caught, so their pre-throw pass-set and pass-rush rules run on for 2.3 s.
+Two rules inside those pass rules make the episodes: (B) the engaged pass-set anchor pulls every
+engaged blocker to one shared pocket point, and (A) target choice does not consider that a body is
+already held. They are different mechanisms. One diagnostic arm confirms (B). No gameplay change
+was made.
+
+**Run facts.** Engine `7239ba8` plus one read-only audit line (`local_support_threat`, in the
+`localDispatch` support branch; its `threat_engaged_with` field is evaluation truth, not a
+controller input). Call: `panelCall` of the obstruction inventory, `slant_flat:zone_blitz:-1:7`,
+SHA-256 of the call JSON `6064e849…3229`. One native `tracePlay` run per executor
+([`whole-play-trace.mjs`](../../scripts/research/position-eval/whole-play-trace.mjs)). All 22
+players were visited on every tick (577 split, 549 unified, 0 bad ticks). Result and events
+equal a plain run. The trajectory hash is the same with and without the audit line
+(split `995c0e93…`, unified `a685dca1…`). Evidence:
+[trace](../evidence/whole-play-2026-12-11/slant-flat-zone-blitz-7-trace.json) (sampled every
+0.05 s, all decisions with possession, dispatch, protection, shed, rush and support reasons, all
+engagement changes, touch intervals),
+[findings](../evidence/whole-play-2026-12-11/slant-flat-zone-blitz-7-findings.json),
+SVG generator [`whole-play-svg.mjs`](../../scripts/research/position-eval/whole-play-svg.mjs).
+`npm run test:autonomous` passes.
+
+| Phase (s) | Split | Unified |
+|---|---|---|
+| Snap / QB receives | 0 / 0.158 | 0 / 0.158 |
+| Throw | 0.908 | 1.000 |
+| Catch (WR3) | 1.642 | 1.767 |
+| Tackle | 4.325 (SS), +21.7 yd | 4.092 (RCB), +17.2 yd |
+| Whistle | 4.808 | 4.575 |
+
+### 6.1 Perception: line players do not learn of the catch
+
+Unified recognition is local and visual (`possession-recognition.js`). From the catch to the
+tackle, 7 of 11 line players (LT, C, RG, RT, LDT, RDT, MLB) never confirm a carrier. LG confirms
+for 0.34 s, TE for 0.98 s, LEDGE for 0.59 s, REDGE from 3.98 s. A ball-visibility probe every
+0.1 s (scratch, same rule as the recognizer: 190° cone, heading `p.h`, body occlusion) gives the
+reason: OL sight lines are blocked by their own teammates (C: TE, LT, LG, MLB, WR2; RG: C, LT,
+RDT), and LT, LDT, MLB and most of RDT face away from the flat (`outside_fov`). C, RG, LT, RT, RDT
+and MLB never see the ball in flight at all. `possessionRole` maps `unknown` to `assignment`, so
+these players keep their pre-throw rules: pass set against rushers and pass rush at a QB who has
+no ball. In split, every player gets the catch at the same tick (1.642 s, global phase wakeup).
+That is privileged, but it ends the pass rules.
+
+Assessment: AI limitation (perception to decision transition), not an engine defect. A real
+lineman learns of a completed pass from cues this model lacks (seeing the throw, a teammate's
+call). Which cue is legitimate is an owner decision.
+
+### 6.2 The nine post-catch episodes, by actual controller
+
+The committed witness rows use the intent label. Three labels are stale: `setIntent` keeps the
+old text when the free protection branch and the pass-rush branch run, and the engaged pass-set
+branch writes `p.ai.assignment` back. Classification below uses the logged role dispatch and
+reasons, not the label.
+
+| Onset (s) | Pusher | Pusher state | Actual rule | Into | Kind |
+|---|---|---|---|---|---|
+| 1.850 | RDT | free, `unknown` | pass rush at QB (`pass_rush_read`), command 8.4 m/s | C held by MLB | A |
+| 2.483 | RG | engaged with RDT, `unknown` | engaged pass-set anchor, 1.6 m/s to `at(-5.2,0)` | C | B |
+| 2.625 | RDT | engaged with RG | `local_contact_shed`, straight drive 1.65 m/s | C | B |
+| 3.208 | RG | engaged with RDT | engaged pass-set anchor | C | B |
+| 3.425 | TE | free, confirmed carrier | support: nearest threat LDT, request queued, rejected (LDT held) | LDT held by LG | A |
+| 3.542 | LT | free, `unknown` | protection target LDT; `engageBlocker` returns early (target engaged) | LDT held by LG | A |
+| 4.042 | LG | engaged with LDT, `unknown` (label "maintain local block") | engaged pass-set anchor | C | B |
+| 4.058 | TE | free, `unknown` (label "support recognized teammate") | protection target LDT | LDT held by LG | A |
+| 4.208 | RDT | free, `unknown` | pass rush at QB | MLB held by C | A |
+
+Free player into a held body (A): 5. Engaged player crowding another pair (B): 4. The support
+role causes 1 of 9. The one pre-catch unified episode (0.658 s, LT into LDT held by LG) is also A,
+through the same protection target rule.
+
+**(B) mechanism.** `passing.js:1960-1966`: an engaged assigned blocker drives at 1.6 m/s toward
+`at(-5.2,0)`, one pocket point for all five linemen. Near the line the drive is mostly backward.
+When the blockers are pushed back toward that depth, the lateral part dominates and the guards
+converge on C. Diagnostic arm `lane_anchor` (anchor at `at(-5.2, own start lane)`, temporary
+source edit, restored and checked by md5): unified repeated episodes 10 to 7; all three OL-into-C
+episodes (RG twice, LG once) are gone; the play result is unchanged (+17.2 yd, tackle 4.09 s,
+same events except one shed at 3.36 s instead of 3.11 s). Split 5 to 6, also same result. The
+remaining unified episodes are A, plus RDT's engaged straight shed drive into C.
+
+**(A) mechanism.** Three separate choices pick a body that is already held, and none receives
+feedback when no grip forms: assigned protection ranking (`rankBlockTargets`, memory path, no
+occupancy term, `passing.js:568-580`; `engageBlocker` then returns early on an engaged target),
+the support threat (nearest within 4 yd, `passing.js:2393-2400`; `resolveFumbleEngagements`
+rejects held targets), and the pass rush (straight at the QB through the pair). The player keeps
+steering into the pair until his next retarget. The only thing that now tells the arbiter the
+body is held is World engagement state, which is not a legitimate player input.
+
+### 6.3 Pre-catch and engine architecture
+
+The trajectories differ from the first physics tick (0.008 s, REDGE by 1 mm). By 0.66 s the
+executors have formed different protection pairs: split C-LDT, LT-REDGE, RG-RDT, RT-LEDGE (first
+grip 0.508 s); unified LG-LDT, RG-RDT, TE-REDGE (first grip 0.233 s). Split has a global wakeup
+of all players at 0.158 s (snap receipt) and at the catch; unified does not. Split arbitration
+also overrides the blocker's command with a live-target lead (`resolveBlockRequests`), unified
+does not. The pre-catch gap (5 against 1) follows from the different pairs; which of these two
+differences causes the first divergence is not attributed.
+
+### 6.4 Rule 2 and Rule 1 (split inside zone man, seed 10000)
+
+Diagnostic arms only, each a temporary source edit, restored and checked by md5. Early window is
+before 2.11 s (when the unified play ends).
+
+| Arm | Repeated episodes (early / total) | Result |
+|---|---|---|
+| Split base | 6 / 8 | +7.1 yd, tackle 3.64 s |
+| Rule 2 off: engaged run drive straight, no sideways part (`autonomous-run.js:999`) | 4 / 4 | +7.3 yd, tackle 2.94 s |
+| Rule 1 on: zone block skips engaged defenders, World truth (`autonomous-run.js:560`) | 1 / 2 | +3.1 yd, tackle 2.12 s |
+| Unified base | 1 / 1 | +0.9 yd, tackle 1.62 s |
+
+Rule 2: the sideways drive is the cause of the LG-into-LT crowding (3 episodes, kind B); with the
+arm they are gone. It also shortens the play, so total counts are confounded. Rule 1: skipping
+held defenders removes most early split episodes (kind A), but it changes the play a lot. The arm
+reads World engagement state, so it is diagnostic only. One shadow-collision tick in the Rule 2
+arm was unverified (1 of 411).
+
+### 6.5 Other whole-play observations (not investigated)
+
+- Unified WLB and SS switch between zone and pursuit several times after the catch. Recognition
+  is kept for only 0.5 s of occlusion. WLB never comes within 26 m of the carrier.
+- Split RB stands still for 2.7 s after the catch (mean speed 0.14 m/s, "locate teammate carrier").
+- Split LDT and REDGE never leave "shed the block" after the catch.
+- In unified, LT is never engaged. RT first engages LEDGE at 4.2 s, so LEDGE is unblocked until then.
+- The existing contract checks and rubric report no failures and no questionable grades for any
+  player in either execution. They do not see any of the findings above.
+- Not assessed: spot and officiating checks, ball flight detail, replay across machines. One
+  seed; the slant-flat man control was not run.
+
+### 6.6 Repair proposals, ranked by system impact (not implemented)
+
+1. **Possession transition for line players (perception and decision).** Affects every unified
+   pass play. Smallest step: a player who has seen the ball in flight, or sees the QB without
+   the ball, does not go back to pre-throw pass rush or pass set; he locates the ball. For OL
+   with no sight line, the cue (for example a teammate call) is an owner decision.
+2. **Engaged pass-set anchor to own lane (B).** One line, `passing.js:1963`. Witness: removes 3
+   episodes, result unchanged. Needs a pre-throw protection check (pocket, pressure) before any
+   adoption.
+3. **Occupancy from delivered views (A).** A body seen in contact with a delivered teammate body
+   counts as held, in protection ranking, support threat choice, and the split zone block
+   (Rule 1). Retarget on the next decision after a rejected grip. World engagement state stays
+   diagnostic. Needs prior-art review before design.
+4. **Rule 2, split engaged run drive.** Bound the sideways part to the blocker's own track
+   envelope. Lower priority: split runtime only.
+5. **Intent labels (observability).** Set the intent in every branch, so traces and witness rows
+   are not misread. Small, no behavior change.
+
+No universal avoidance is proposed. The diagnostic arms are not adopted and are not in the tree.

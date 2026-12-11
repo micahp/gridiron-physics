@@ -139,6 +139,11 @@ Owner direction of 2026-12-11: two bounded grader corrections, then stop. Code `
 
 [Whole-play audit design](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md) — visual workflow, shared all-22/interaction/engine screening, line interaction ledger and phase-aware slant-flat zone-blitz investigation. Reuse native traces and existing checks. Prioritize post-catch role and engagement behavior; no new gameplay mechanism or completed diagnosis implied.
 
+**First application (zone blitz, seed 7), [results](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#6-first-application-slant-flat-vs-zone-blitz-seed-7-results-2026-12-11), [SVG](../diagrams/whole-play-slant-flat-zone-blitz-7.svg).**
+Most unified line players never learn of the catch, so pre-throw rules run on. Two separate
+mechanisms then cause the episodes: the engaged pass-set anchor (one shared pocket point) and
+target choice that ignores held bodies. Support role: 1 of 9. No gameplay change.
+
 ### Obstruction inventory, 2026-12-11 (G5)
 
 Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not
@@ -271,6 +276,12 @@ teammate" steers at the nearest seen threat within 4 yd (`passing.js:2391-2399`)
 already blocked, so no grip forms. Engaged DTs in "shed opposing block" push toward their gap
 (`passing.js:2335-2345`) into the C. On split, after the catch, these players take other branches,
 and no episode starts.
+
+**Correction (whole-play trace, 2026-12-11).** The paragraph above read the controller from the
+intent label. Three labels are stale. By logged role dispatch, only 1 of the 9 post-catch
+episodes comes from the support role (TE). The rest come from pre-throw pass-set and pass-rush
+rules that keep running because 7 of 11 line players never confirm the catch. See
+[whole-play audit section 6](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#6-first-application-slant-flat-vs-zone-blitz-seed-7-results-2026-12-11).
 
 **Reading.** The architecture difference matters in both directions. Unified removes the split
 run-blocking patterns before possession changes, but its post-possession roles create a new
