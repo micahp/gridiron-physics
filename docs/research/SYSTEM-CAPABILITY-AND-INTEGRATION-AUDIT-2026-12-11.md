@@ -135,6 +135,91 @@ Owner direction of 2026-12-11: two bounded grader corrections, then stop. Code `
 
 **Stopped here.** No engaged-block grader, route grader or new test infrastructure was started.
 
+### Obstruction inventory, 2026-12-11 (G5)
+
+Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not
+blocking or tackling? Read-only. `node scripts/research/position-eval/obstruction-inventory.mjs
+OUT.jsonl` (48 s, 210 MB, one process) at `4d9edf0`. Evidence: [sustained
+episodes](../evidence/position-eval-2026-12-11/obstruction-episodes-4d9edf0.jsonl),
+[summary](../evidence/position-eval-2026-12-11/obstruction-summary-4d9edf0.json) and the
+[NB/WR2 per-tick witness](../evidence/position-eval-2026-12-11/nb-wr2-witness-4d9edf0.jsonl).
+
+**Instrument.** The full-snap panel without its 2 duplicate split executions: 10 executions
+(6 split, 4 `unified-local-possession-v1`). Contact pairs come from a shadow copy of
+`World.collide` run on cloned bodies before the real step. The shadow's positions and velocities
+match the real World on all 4,189 panel collision ticks (and all 1,736 control ticks), so every pair is an exact contact pair, not a
+guess from changed state. Instrumented results and events equal plain runs. Definitions are
+diagnostic, not football thresholds:
+
+| Kind | Definition |
+|---|---|
+| Blocking contact | The pair is in a grip, or engages within 0.2 s |
+| Tackling contact | A wrap, a tackle or sack event between them, or carrier against opponent |
+| Incidental collision | Other contact, shorter than 0.25 s (gaps of 2 ticks or less merge) |
+| Sustained unengaged obstruction | Other contact, 0.25 s or longer |
+| Repeated steering into it | A player commands into the other body (cosine above 0.5, command above 1 m/s) on half or more of the ticks and in 2 or more strategic decisions |
+| Navigation or recovery | After separation, speed back to 80% of the speed before contact within 0.5 s; "steered away" if his last decision in contact points away |
+
+Observability is checked at the first contact: in view (190 degree cone and sightline from his own
+heading) and in his own role memory (a view of the other player 0.6 s old or newer).
+
+**Controls.** Jet sweep 1800 right, run twice. With fresher NB views, the NB/WR2 contact is found:
+a one-tick collision at 3.608 s, then a sustained unengaged episode from 3.892 to 4.308 s with 3
+NB decisions into WR2. (Between those, they stay within 5 mm of touching, so exact overlap splits
+the pin in two.) The baseline has no NB/WR2 episode.
+
+**Result: widespread, on both executors.**
+
+| | Split (6) | Unified (4) | All (10) |
+|---|---|---|---|
+| Incidental collisions | 155 | 95 | 250 |
+| Blocking contacts | 53 | 42 | 95 |
+| Tackling contacts | 10 | 5 | 15 |
+| Sustained unengaged episodes | 54 | 22 | 76 |
+| With repeated steering into the body | 36 (6 of 6 executions) | 16 (4 of 4) | 52 (10 of 10) |
+| Pushing players (player-executions) | 36 | 14 | 50 |
+
+Pushing players, by group (67 pushing sides in 52 episodes): OL 33, DL 19, TE 4, DB 4, WR 3, RB 2,
+LB 2. Unified pushers are only OL, DL and TE.
+
+- **Duration:** median 0.56 s, longest 1.65 s.
+- **Commanded against actual:** median command 3.21 m/s, actual speed 1.19 m/s, speed along the
+  command 0.82 m/s. Median speed loss from before the contact: 0.53 m/s.
+- **Who is pushed:** an opponent who is blocked by someone else, 24 sides (mostly a second blocker
+  on a defender with no combination grip); a free opponent, 22 (12 while the pusher is himself
+  engaged); a teammate, 21.
+- **Observable:** the body was in view at first contact for 55 of 67 sides, and in own role
+  memory for 40 (all 20 unified sides; 20 of 47 split sides).
+- **Outcome:** 36 separate and recover; 5 separate without recovery; 15 are still in contact when
+  the play ends; 11 were already slow before contact. Only 13 of 67 steered away before
+  separation.
+- **Outside the line:** receivers run their release through press defenders on the screen (WR1,
+  WR2, WR3, 0.31 to 0.72 s, commanding about 9.4 to 10 m/s and moving 2.8 to 3.2 m/s); the LCB pushes the
+  WLB, a teammate, for 0.77 s; the MLB pushes the RDT, a teammate; two RB runs push into their own
+  guards; the WLB pushes the RT.
+
+**Reading.** Unengaged body contact is not a modeled interaction. It is neither a block, a shed
+nor a path choice. Players see the body, keep steering into it, and are held only by the collision
+step. In the line this is often a second blocker or a rusher in traffic; in the open field it is
+the NB/WR2 kind of pin. Some of this contact is normal football. The defect candidate is the
+repeated steering into a visible body with no avoidance, release or engagement decision. The
+counts are repeated events in 10 executions, not frequencies.
+
+**Existing avoidance (for later reuse; nothing implemented).**
+
+- Ball carrier: steps away from the nearest observed opponent within 3.2 yd
+  (`carrierBrain`, `passing.js:2140`).
+- RB open field: a lateral offset away from the closest observed defender ahead
+  (`runner-policy.js:126-133`); an emergency lane switch when a defender is within 1.1 m ahead
+  (`runner-policy.js:159-166`); lane scores from observed threats and support (`:64-87`).
+- Blockers: an explicit combination request lets a second blocker grip an engaged defender
+  (`withCombinationBlocking`, `World.engage` with `combination`).
+- None of these applies to non-carriers or to teammates, and pursuit (`seek`) has none. All of
+  them use delivered views, so a pursuer version could use the same information boundary.
+
+**Stopped.** No steering, perception, collision, reach, rating or pin change. The affected SVG
+cells (OT, OG, C, TE, edge, DT/NT, WR, RB, CB/NB, LB) were updated and rendered.
+
 ### Player AI capability detail, 2026-12-11 (G5)
 
 Technical detail behind the [visual player AI inventory](PLAYER-AI-VISUAL-INVENTORY.md), in the
@@ -415,7 +500,9 @@ The NB near miss is reproduced; one fresher-view counterfactual narrows it (0.85
 but does not remove it, so its cause is not established. Engine output unchanged (20 of 20 runs). Open:
 engaged-block quality, routes, open-field pursuit near the line, FB, pull and NT slots. The
 player AI detail is in [player AI capability detail](#player-ai-capability-detail-2026-12-11-g5).
-Stopped; no further grader or fixture work started. The affected cells of the [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md)
+Stopped; no further grader or fixture work started. [Obstruction inventory](#obstruction-inventory-2026-12-11-g5): 52 episodes of repeated
+steering into an unengaged body in all 10 distinct executions, both executors, 50 player-executions;
+mostly OL and DL, also WR, DB, LB and RB. The affected cells of the [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md)
 SVGs were updated at `ed2301c` and checked in a headless Chromium render (no clipped or
 overlapping text).
 
