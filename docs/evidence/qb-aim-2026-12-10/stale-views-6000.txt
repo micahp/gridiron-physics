@@ -1,0 +1,82 @@
+
+curls seed 6000 kernel split-compatibility read order WR2,WR1,WR3,RB target ne-wr1 release 0.908
+ option evaluations before the release at: 0.908
+ angle of each read from the gaze (deg; the field of view is +-110), and the target view
+  t 0.01 | WR2 -76  WR1 74  WR3 -58  RB 105 | target seen at - age -
+  t 0.06 | WR2 -76  WR1 74  WR3 -58  RB 104 | target seen at - age -
+  t 0.11 | WR2 -76  WR1 74  WR3 -58  RB 103 | target seen at - age -
+  t 0.16 | WR2 -76  WR1 73  WR3 -57  RB 100 | target seen at - age -
+  t 0.21 | WR2 -44  WR1 105  WR3 -25  RB 127 | target seen at - age -
+  t 0.26 | WR2 -44  WR1 104  WR3 -24  RB 121 | target seen at - age -
+  t 0.31 | WR2 -26  WR1 120  WR3 -6  RB 130 | target seen at - age -
+  t 0.36 | WR2 -25  WR1 119  WR3 -5  RB 120 | target seen at - age -
+  t 0.41 | WR2 -24  WR1 118  WR3 -3  RB 110 | target seen at - age -
+  t 0.46 | WR2 -24  WR1 117  WR3 -2  RB 100 | target seen at - age -
+  t 0.51 | WR2 -23  WR1 116  WR3 0  RB 92 | target seen at - age -
+  t 0.56 | WR2 3  WR1 139  WR3 27  RB 109 | target seen at - age -
+  t 0.61 | WR2 4  WR1 137  WR3 29  RB 104 | target seen at - age -
+  t 0.66 | WR2 6  WR1 136  WR3 31  RB 99 | target seen at - age -
+  t 0.71 | WR2 4  WR1 131  WR3 29  RB 92 | target seen at - age -
+  t 0.76 | WR2 5  WR1 129  WR3 31  RB 89 | target seen at - age -
+  t 0.81 | WR2 3  WR1 124  WR3 28  RB 83 | target seen at - age -
+  t 0.86 | WR2 4  WR1 122  WR3 30  RB 81 | target seen at - age -
+  t 0.91 | WR2 5  WR1 122  WR3 31  RB 80 | target seen at 0.16 age 0.75
+ decision at 0.908: perceived vs true
+  O.WR1 utility 0.72 | perceived separation 3.73 yd | seen at 0.16 age 0.75 s confidence 0.34 uncertainty 1.03 yd | true separation 0.69 yd | seen position error 2.98 yd
+  O.WR2 utility 0.22 | perceived separation 0.70 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 1.16 yd | seen position error 0.19 yd
+  O.WR3 utility 0.08 | perceived separation 0.00 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 0.74 yd | seen position error 0.19 yd
+
+dagger seed 6000 kernel split-compatibility read order WR2,WR3,WR1,RB target ne-wr1 release 0.908
+ option evaluations before the release at: 0.908
+ angle of each read from the gaze (deg; the field of view is +-110), and the target view
+  t 0.01 | WR2 -76  WR3 -58  WR1 74  RB 105 | target seen at - age -
+  t 0.06 | WR2 -76  WR3 -58  WR1 74  RB 104 | target seen at - age -
+  t 0.11 | WR2 -76  WR3 -58  WR1 74  RB 103 | target seen at - age -
+  t 0.16 | WR2 -76  WR3 -57  WR1 73  RB 100 | target seen at - age -
+  t 0.21 | WR2 -44  WR3 -25  WR1 105  RB 127 | target seen at - age -
+  t 0.26 | WR2 -44  WR3 -24  WR1 104  RB 121 | target seen at - age -
+  t 0.31 | WR2 -28  WR3 -8  WR1 118  RB 128 | target seen at - age -
+  t 0.36 | WR2 -27  WR3 -7  WR1 118  RB 119 | target seen at - age -
+  t 0.41 | WR2 -26  WR3 -5  WR1 117  RB 109 | target seen at - age -
+  t 0.46 | WR2 -26  WR3 -3  WR1 115  RB 99 | target seen at - age -
+  t 0.51 | WR2 -24  WR3 -2  WR1 114  RB 90 | target seen at - age -
+  t 0.56 | WR2 3  WR3 27  WR1 139  RB 109 | target seen at - age -
+  t 0.61 | WR2 4  WR3 29  WR1 137  RB 104 | target seen at - age -
+  t 0.66 | WR2 6  WR3 31  WR1 136  RB 99 | target seen at - age -
+  t 0.71 | WR2 4  WR3 29  WR1 131  RB 92 | target seen at - age -
+  t 0.76 | WR2 5  WR3 31  WR1 129  RB 89 | target seen at - age -
+  t 0.81 | WR2 3  WR3 28  WR1 124  RB 83 | target seen at - age -
+  t 0.86 | WR2 4  WR3 30  WR1 122  RB 81 | target seen at - age -
+  t 0.91 | WR2 5  WR3 31  WR1 122  RB 80 | target seen at 0.16 age 0.75
+ decision at 0.908: perceived vs true
+  O.WR1 utility 0.72 | perceived separation 3.73 yd | seen at 0.16 age 0.75 s confidence 0.34 uncertainty 1.03 yd | true separation 0.69 yd | seen position error 2.98 yd
+  O.WR2 utility 0.22 | perceived separation 0.70 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 1.16 yd | seen position error 0.19 yd
+  O.WR3 utility 0.08 | perceived separation 0.00 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 0.74 yd | seen position error 0.19 yd
+
+mesh seed 6000 kernel split-compatibility read order WR1,WR2,WR3,TE,RB target ne-wr2 release 0.908
+ option evaluations before the release at: 0.908
+ angle of each read from the gaze (deg; the field of view is +-110), and the target view
+  t 0.01 | WR1 74  WR2 -76  WR3 -58  TE -36  RB 105 | target seen at - age -
+  t 0.06 | WR1 74  WR2 -76  WR3 -58  TE -36  RB 104 | target seen at - age -
+  t 0.11 | WR1 74  WR2 -76  WR3 -58  TE -36  RB 103 | target seen at - age -
+  t 0.16 | WR1 73  WR2 -76  WR3 -57  TE -35  RB 100 | target seen at - age -
+  t 0.21 | WR1 42  WR2 -107  WR3 -88  TE -66  RB 64 | target seen at - age -
+  t 0.26 | WR1 41  WR2 -107  WR3 -87  TE -66  RB 58 | target seen at - age -
+  t 0.31 | WR1 9  WR2 -138  WR3 -117  TE -97  RB 19 | target seen at - age -
+  t 0.36 | WR1 8  WR2 -137  WR3 -116  TE -96  RB 9 | target seen at - age -
+  t 0.41 | WR1 7  WR2 -136  WR3 -114  TE -94  RB -1 | target seen at - age -
+  t 0.46 | WR1 5  WR2 -136  WR3 -114  TE -94  RB -11 | target seen at - age -
+  t 0.51 | WR1 4  WR2 -135  WR3 -112  TE -93  RB -20 | target seen at - age -
+  t 0.56 | WR1 -3  WR2 -139  WR3 -115  TE -97  RB -32 | target seen at - age -
+  t 0.61 | WR1 -4  WR2 -137  WR3 -113  TE -96  RB -38 | target seen at - age -
+  t 0.66 | WR1 -6  WR2 -136  WR3 -111  TE -94  RB -42 | target seen at - age -
+  t 0.71 | WR1 -5  WR2 -133  WR3 -108  TE -92  RB -44 | target seen at - age -
+  t 0.76 | WR1 -7  WR2 -131  WR3 -106  TE -90  RB -47 | target seen at - age -
+  t 0.81 | WR1 -6  WR2 -128  WR3 -102  TE -88  RB -48 | target seen at - age -
+  t 0.86 | WR1 -7  WR2 -127  WR3 -101  TE -87  RB -49 | target seen at - age -
+  t 0.91 | WR1 -9  WR2 -125  WR3 -100  TE -86  RB -51 | target seen at 0.16 age 0.75
+ decision at 0.908: perceived vs true
+  O.WR2 utility 0.72 | perceived separation 9.45 yd | seen at 0.16 age 0.75 s confidence 0.34 uncertainty 1.03 yd | true separation 1.19 yd | seen position error 3.12 yd
+  O.TE utility 0.23 | perceived separation 0.56 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 2.99 yd | seen position error 0.19 yd
+  O.WR1 utility 0.22 | perceived separation 0.00 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 0.86 yd | seen position error 0.24 yd
+  O.WR3 utility 0.08 | perceived separation 0.00 yd | seen at 0.66 age 0.25 s confidence 0.70 uncertainty 0.43 yd | true separation 0.74 yd | seen position error 0.19 yd

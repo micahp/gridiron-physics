@@ -1,0 +1,111 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 53d1bf8..edaf289 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -813,6 +813,73 @@ export function simulatePassPlay(options = {}) {
+     return {ready:controlled&&behindLine&&forward&&facing,controlled,behind_line:behindLine,forward,facing,heading_error_rad:headingError,speed_mps:Math.hypot(qb.v.x,qb.v.y),position_m:{...qb.p},heading:qb.h};
+   }
+ 
++  function shadowRouteLead(rec, estimate, seconds) {
++    const task = cfg.assignments?.offense[rec.slot];
++    const start = rec.ai.routeStart;
++    if (task?.kind !== 'route' || !start) return null;
++    const pts = [at(start.f, start.l), ...routeOffsets(task.route, start.l || side)
++      .map(([f, l]) => at(start.f + f, start.l + l))];
++    const pos = estimate.position, vel = estimate.velocity;
++    const speed = Math.hypot(vel.x, vel.y);
++    let seg = -1, near = Infinity, nearAll = Infinity;
++    for (let i = 0; i < pts.length - 1; i++) {
++      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
++      const u = clamp(((pos.x - a.x) * dx + (pos.y - a.y) * dy) / len2, 0, 1);
++      const d = Math.hypot(a.x + dx * u - pos.x, a.y + dy * u - pos.y);
++      nearAll = Math.min(nearAll, d);
++      if (speed > 1 && (vel.x * dx + vel.y * dy) < 0) continue;
++      if (d <= near + 1e-9) { near = d; seg = i; }
++    }
++    if (seg < 0) return { aim: null, near_yd: nearAll / YD, seg: -1, route: task.route };
++    let left = speed * seconds, from = pos, aim = null;
++    for (let i = seg + 1; i < pts.length && !aim; i++) {
++      const to = pts[i], d = Math.hypot(to.x - from.x, to.y - from.y);
++      if (d >= left) aim = d ? { x: from.x + (to.x - from.x) * left / d, y: from.y + (to.y - from.y) * left / d } : { ...to };
++      else { left -= d; from = to; }
++    }
++    // Variant: past the last point, keep running along the last leg.
++    let extend = aim;
++    if (!aim) { const a = pts[pts.length - 2], b = pts[pts.length - 1], d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
++      extend = { x: from.x + (b.x - a.x) / d * left, y: from.y + (b.y - a.y) / d * left }; }
++    return { aim: aim ?? { ...from }, extend, near_yd: near / YD, seg, route: task.route, speed_yd_s: speed / YD,
++      view_age_s: estimate.ageSeconds, ctrl: controllerRouteLead(rec, estimate, seconds) };
++  }
++
++  // Mirror routeTarget: steer straight at the current route point, switch
++  // within 0.8 yd, stop at the last point. Inputs are the call and the QB's
++  // view only. A leg is skipped as passed only when the seen receiver is on
++  // it and moving against it (a curl or hitch coming back down its stem).
++  function controllerRouteLead(rec, estimate, seconds) {
++    const task = cfg.assignments?.offense[rec.slot];
++    const start = rec.ai.routeStart;
++    if (task?.kind !== 'route' || !start) return null;
++    const pts = routeOffsets(task.route, start.l || side).map(([f, l]) => at(start.f + f, start.l + l));
++    const legs = [at(start.f, start.l), ...pts];
++    const pos = estimate.position, vel = estimate.velocity, speed = Math.hypot(vel.x, vel.y);
++    let index = 0, near = Infinity;
++    for (let i = 0; i < legs.length - 1; i++) {
++      const a = legs[i], b = legs[i + 1], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
++      const raw = ((pos.x - a.x) * dx + (pos.y - a.y) * dy) / len2, u = clamp(raw, 0, 1);
++      const d = Math.hypot(a.x + dx * u - pos.x, a.y + dy * u - pos.y);
++      if (speed > 1 && raw > 0 && raw < 1 && (vel.x * dx + vel.y * dy) < 0) continue;
++      if (d < near - 1e-9) { near = d; index = i; }
++    }
++    const roll = (decel) => {
++      let p = { ...pos }, i = index;
++      for (let t = 0; t < seconds - 1e-9; t += 1 / 120) {
++        if (i < pts.length - 1 && dist(p, pts[i]) < 0.8 * YD) i++;
++        const dx = pts[i].x - p.x, dy = pts[i].y - p.y, d = Math.hypot(dx, dy);
++        if (d < 0.04) continue;
++        const s = decel ? Math.min(speed, Math.sqrt(2 * 11 * d)) : speed;
++        const step = Math.min(d, s / 120);
++        p = { x: p.x + dx / d * step, y: p.y + dy / d * step };
++      }
++      return { aim: p, final_index: i };
++    };
++    const hold = roll(false), slow = roll(true);
++    return { hold: hold.aim, decel: slow.aim, index, final_index: slow.final_index, points: pts.length, near_yd: near / YD };
++  }
++
+   function readOptions() {
+     const throwers = routeReceivers.filter(Boolean);
+     const gaze = qb.ai.gazeHeading;
+@@ -835,6 +902,7 @@ export function simulatePassPlay(options = {}) {
+         ? flight : flight * .75;
+       const aim = { x: receiver.position.x + receiver.velocity.x * leadTime,
+         y: receiver.position.y + receiver.velocity.y * leadTime };
++      if(W.auditDecision)W.auditDecision('qb_route_prediction',{receiver_id:rec.id,flight,straight:aim,route:shadowRouteLead(rec,receiver,flight)});
+       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
+       const defendersSeen = defense
+         .map((player) => ({ player, estimate: observe(player) }))
+@@ -999,6 +1067,7 @@ export function simulatePassPlay(options = {}) {
+       candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:ready(rest),...rest}))});
+     const pressureCue = sensedPressure();
+     const pressure = pressureCue.distance;
++    W.auditDecision?.('qb_decision_pressure',{distance_yards:pressure,level:pressureCue.level});
+     if(cfg.localPossessionDispatch)W.auditDecision?.('qb_pressure_cue',{player_id:qb.id,level:pressureCue.level,distance_yards:pressure,source:pressureCue.source,nearest:pressureCue.nearest,threats:pressureCue.threats});
+     if (cfg.assignments && qb.ai.escape && qb.ai.escapeReason !== 'illegal_throwaway'
+         && pressureCue.level === 'none') {
+@@ -1041,6 +1110,7 @@ export function simulatePassPlay(options = {}) {
+     }
+     if (options.length) {
+       const best = options[0];
++      if (globalThis.__QB_NO_THROW && (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34))) return;
+       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
+         // Draw the throw's error at the QB's decision point, but hold the ball
+         // transition until every player has observed the same held-ball snapshot.
+@@ -1122,7 +1192,7 @@ export function simulatePassPlay(options = {}) {
+   }
+ 
+   function launchThrowaway(target = legalThrowawayTarget(), releasePoint=null) {
+-    if (!target) return false;
++    if (!target || globalThis.__QB_NO_THROW) return false;
+     const from=releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.4 };
+     const flight = solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
+     Object.assign(W.ball, { ...(releasePoint??{}), state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });

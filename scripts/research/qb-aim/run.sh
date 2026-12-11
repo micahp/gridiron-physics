@@ -22,6 +22,7 @@ tree wt-base $BASE
 tree wt-look $BASE look-before-throw.patch
 tree wt-shadow $BASE route-shadow.patch
 tree wt-active $BASE route-active.patch
+tree wt-v2 $BASE route-shadow-v2.patch
 # Each call writes OUT/<name>-<part>.jsonl.
 run() { local name=$1 script=$2 pids=(); shift 2
   for p in 0 1 2 3; do node "$HERE/$script" "$@" "$OUT/$name-$p.jsonl" "$p" 4 & pids+=($!); done
@@ -34,6 +35,14 @@ run look-after look-before-throw.mjs "$OUT/wt-look" after "$SEEDS"
 run route-shadow route-shadow.mjs "$OUT/wt-shadow" "$OUT/wt-base" "$SEEDS"
 run route-active-base route-active.mjs "$OUT/wt-shadow" base "$SEEDS"
 run route-active-active route-active.mjs "$OUT/wt-active" active "$SEEDS"
+# Follow-up of 2026-12-10: distinct situations (2 seeds each, to show how little
+# seeds change), AWR at fixed physical ratings, old views, roles after release.
+run route-situations route-situations.mjs "$OUT/wt-v2" "$OUT/wt-base" 2
+run qb-awr qb-awr.mjs "$OUT/wt-v2" 1
+node "$HERE/stale-views.mjs" "$OUT/wt-base" 6000 > "$OUT/stale-views-6000.txt"
+node "$HERE/pass-roles.mjs" "$OUT/wt-base" base "$SEEDS" "$OUT/pass-roles-base-0.jsonl" & roles=$!
+node "$HERE/pass-roles.mjs" "$OUT/wt-active" route "$SEEDS" "$OUT/pass-roles-route-0.jsonl"
+wait "$roles"
 "$PY" "$HERE/summarize.py" "$OUT" > "$OUT/summary.txt"
 git -C "$REPO" rev-parse $BEFORE $BASE > "$OUT/revisions.txt"
 echo "wrote $OUT/summary.txt"

@@ -89,3 +89,148 @@ smash          active         8  1.75     1.03   ne-rb         0          18    
                base           9  3.07     1.03   ne-rb         0           5          1         4        5.10
 stick          active         1  1.47     0.91  ne-wr3         0          23          1         2        1.37
                base           1  1.70     0.91  ne-wr3         0          26          1         3       -2.93
+
+== Route prediction across situations (route-shadow-v2.patch, QB behaviour unchanged)
+rows 576 | byte-identical to base True | no throw 36 | no truth (play ended first) 37 | logged straight == real aim True
+blocked-throw run vs real run before release: full world state every tick 540 of 540 | events 540 | audit records 540
+distinct pre-release states: 322 from 540 throws; situations where the two seeds differ: 52 of 270
+graded throws 503 | distinct situations graded 297
+all throws: straight 2.25/2.99 | stop 1.55/2.04 | extend 1.78/2.40 | settle_extend 1.62/2.13 | ctrl_hold 1.53/2.09 | ctrl_decel 1.53/2.10  (median/mean yd)
+distinct situations: straight 2.66/3.00 | stop 1.47/1.94 | extend 1.96/2.36 | settle_extend 1.62/2.09 | ctrl_hold 1.50/1.98 | ctrl_decel 1.51/2.00  (median/mean yd)
+
+by kernel (distinct situations, median error yd)
+          n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+kernel                                                                   
+new      81      2.53  1.55    2.53           2.53       1.53        1.53
+old     216      3.09  1.43    1.76           1.43       1.42        1.43
+
+by coverage (distinct situations, median error yd)
+             n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+coverage                                                                    
+man         72      2.66  1.58    1.71           1.58       1.56        1.57
+man_blitz   72      2.66  1.58    1.71           1.58       1.56        1.57
+zone        72      3.11  1.47    2.23           1.82       1.50        1.51
+zone_blitz  81      2.23  1.45    1.62           1.55       1.45        1.49
+
+by side (distinct situations, median error yd)
+         n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+side                                                                    
+left   138      2.24  1.47    2.20           1.62        1.5        1.51
+right  159      3.06  1.47    1.71           1.58        1.5        1.51
+
+by receiver_spd (distinct situations, median error yd)
+               n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+receiver_spd                                                                  
+65            99      2.53  1.45    1.62           1.55       1.45        1.49
+95            99      2.83  1.49    1.96           1.62       1.50        1.53
+default       99      2.66  1.58    1.82           1.58       1.56        1.57
+
+by route (distinct situations, median error yd)
+             n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+route                                                                       
+check        6      3.12  1.71    1.71           1.71       1.71        1.71
+curl        24      2.94  3.10    3.10           3.10       3.70        3.57
+dig         12      2.24  2.24    2.24           2.24       2.21        2.28
+drag_high   12      4.62  4.62    4.62           4.62       4.61        4.61
+drag_low    12      9.56  2.36    2.36           2.36       2.36        2.36
+flat       143      1.67  1.43    1.43           1.43       1.42        1.43
+go          30      3.13  3.13    3.13           3.13       3.13        3.25
+hitch       22      5.29  1.16    5.66           1.16       1.16        1.12
+rb_screen   24      3.52  0.07    0.49           0.07       0.06        0.04
+seam        12      1.08  1.08    1.08           1.08       1.06        1.21
+
+by pressure_level (distinct situations, median error yd)
+                  n  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+pressure_level                                                                   
+nearby           69      3.52  1.46    2.66           2.66       1.46        1.50
+none            228      1.83  1.55    1.66           1.55       1.53        1.53
+
+by route point the receiver was heading to at the view (index/points)
+                   n  view_age  straight  stop  extend  settle_extend  ctrl_hold  ctrl_decel
+route     stage                                                                             
+check     0/2      6      0.25      3.12  1.71    1.71           1.71       1.71        1.71
+curl      0/2     24      0.50      2.94  3.10    3.10           3.10       3.70        3.57
+dig       0/2     12      0.25      2.24  2.24    2.24           2.24       2.21        2.28
+drag_high 0/2     12      0.75      4.62  4.62    4.62           4.62       4.61        4.61
+drag_low  1/2     12      0.25      9.56  2.36    2.36           2.36       2.36        2.36
+flat      1/2    143      0.25      1.67  1.43    1.43           1.43       1.42        1.43
+go        0/2     30      0.25      3.13  3.13    3.13           3.13       3.13        3.25
+hitch     0/2     12      0.25      5.44  1.18    5.79           1.18       1.16        1.13
+          1/2     10      0.25      3.06  0.72    2.34           0.72       0.70        0.69
+rb_screen 1/2     24      0.25      3.52  0.07    0.49           0.07       0.06        0.04
+seam      0/2     12      0.25      1.08  1.08    1.08           1.08       1.06        1.21
+
+ctrl_decel vs straight, per distinct situation: better 209, worse 88, of 297
+
+worst ctrl_decel situations
+     play   coverage   side receiver_spd kernel      route  view_age_s  near_yd  straight  stop  ctrl_decel
+372  mesh        man  right           95    old  drag_high        0.75      0.0      4.74  4.74        4.73
+378  mesh  man_blitz  right           95    old  drag_high        0.75      0.0      4.74  4.74        4.73
+230  mesh        man   left           95    old  drag_high        0.75      0.0      4.74  4.74        4.73
+236  mesh  man_blitz   left           95    old  drag_high        0.75      0.0      4.74  4.74        4.73
+516  mesh        man   left      default    old  drag_high        0.75      0.0      4.62  4.62        4.61
+522  mesh  man_blitz   left      default    old  drag_high        0.75      0.0      4.62  4.62        4.61
+84   mesh        man  right      default    old  drag_high        0.75      0.0      4.62  4.62        4.61
+90   mesh  man_blitz  right      default    old  drag_high        0.75      0.0      4.62  4.62        4.61
+86   mesh        man   left           65    old  drag_high        0.75      0.0      4.52  4.52        4.51
+92   mesh  man_blitz   left           65    old  drag_high        0.75      0.0      4.52  4.52        4.51
+
+== QB AWR 40 / 70 / 95, physical ratings fixed (route-shadow-v2.patch)
+rows 288 throws 270
+window gap (perceived separation minus true separation at arrival, yd) by AWR: {40: 1.23, 70: 0.92, 95: 0.33}
+
+by qb_awr
+        plays  throws  release  looked  switches  target_age  mean_age  views  straight  ctrl  delivery  perceived_sep  pressure_lag  info_target_sep  info_best_other
+qb_awr                                                                                                                                                                
+40         96      90     0.99    1.83      1.67        0.33      0.42   4.16      2.74  2.45      0.74           4.98          0.13             3.83             5.74
+70         96      90     0.91    1.81      1.54        0.25      0.30   4.16      2.25  1.54      0.73           5.23          0.09             3.95             5.48
+95         96      90     0.98    1.88      2.10        0.18      0.27   4.16      1.23  1.29      0.68           3.32          0.03             3.11             5.79
+
+by kernel and qb_awr
+               plays  throws  release  looked  switches  target_age  mean_age  views  straight  ctrl  delivery  perceived_sep  pressure_lag  info_target_sep  info_best_other
+kernel qb_awr                                                                                                                                                                
+new    40         24      18     1.15    2.33      2.17        0.32      0.43   3.44      1.37  1.31      1.11           5.26          0.24             6.41             6.62
+       70         24      18     1.10    2.00      1.33        0.22      0.34   3.44      1.79  1.54      1.09           5.35          0.08             6.38             6.63
+       95         24      18     1.03    2.00      1.25        0.19      0.32   3.44      1.79  1.54      0.66           5.41          0.07             6.36             6.65
+old    40         72      72     0.99    1.67      1.50        0.33      0.41   4.33      4.49  2.63      0.74           4.98          0.13             3.83             5.19
+       70         72      72     0.91    1.75      1.61        0.25      0.29   4.33      3.09  1.71      0.72           5.23          0.11             3.95             5.16
+       95         72      72     0.98    1.83      2.39        0.18      0.21   4.33      1.19  1.29      0.68           3.32          0.03             3.11             5.68
+
+situations where the target changes with AWR: 34 of 90
+situations where the release time changes with AWR: 90 of 90
+
+by play (median target view age s / release s)
+               release_t             target_view_age_s            
+qb_awr                40    70    95                40    70    95
+play                                                              
+curls               0.99  0.91  0.98              0.58  0.50  0.50
+dagger              0.99  0.91  0.98              0.58  0.50  0.50
+flat_first          0.99  0.91  0.98              0.33  0.25  0.18
+flood               1.07  0.97  1.07              0.33  0.25  0.18
+four_verticals      1.07  1.03  1.03              0.33  0.25  0.18
+mesh                0.99  0.91  0.98              0.58  0.50  0.50
+play_action         1.48  1.46  1.46              0.32  0.20  0.20
+rb_screen           1.66  1.66  1.62              0.33  0.25  0.18
+rpo                 1.15  1.10  1.03              0.29  0.24  0.17
+slant_flat          0.99  0.97  0.95              0.33  0.22  0.19
+smash               1.07  0.97  1.53              0.33  0.25  0.18
+stick               0.99  0.91  0.98              0.33  0.25  0.18
+
+pressure: cue before a defender is within 2.4 yd (rate) {40: 0.08, 70: 0.08, 95: 0.08}
+results (information only)
+result  incomplete  out_of_bounds  tackle  touchdown
+qb_awr                                              
+40              38              0      52          6
+70              24              4      60          8
+95              12              2      74          8
+
+== Flood, smash and screen: roles after the release (results information only)
+                 throws target  target_in_protection  tipped  tip_after_s  ball_read  read_after_s  catch_draw  caught  incomplete  intercepted
+play      label                                                                                                                                
+flood     base       30  ne-rb                    30      28         0.27         24          0.44          24      21           5            4
+          route      30  ne-rb                    30      19         0.41         16          0.55          12      11          18            1
+rb_screen base       30  ne-rb                     0      30         0.07         30          0.33           0       0          30            0
+          route      30  ne-rb                     0      30         0.09         28          0.44           0       0          28            2
+smash     base       30  ne-rb                    30      28         0.27         24          0.44          24      21           5            4
+          route      30  ne-rb                    30      19         0.41         16          0.55          12      11          18            1
+caught after a tip or deflection: {('flood', 'base'): 21, ('flood', 'route'): 10, ('smash', 'base'): 21, ('smash', 'route'): 10}

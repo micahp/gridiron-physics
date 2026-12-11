@@ -4,11 +4,36 @@ Question: does the QB throw to where he thinks the receiver will be, and can his
 information give a better prediction? Only what the QB controls is graded: his aim, from his
 own delivered view. Catches, yards and interceptions are information only.
 
+Acceptance rule: Role Responsibility Acceptance (`AGENTS.md`, 2026-11-30), reaffirmed by the
+owner on 2026-12-10 after review of `8ea05af`. Each player's AI is graded only on what that
+player controls, using the information he had at the decision. A touchdown does not show good
+QB AI, and an incompletion, interception or sack does not show bad QB AI. Completion rate,
+yards and scoring are never acceptance criteria for QB cognition or aim changes.
+
+## Owner decision on 2026-12-10
+
+| Item | Decision |
+|---|---|
+| Change 3 (full-flight lead) | Keep. Report formula consistency and prediction quality as separate results |
+| Route prediction | Advance as a candidate. Validate on distinct situations, compare the full pre-release state in the counterfactual, match the receiver's route controller |
+| Rejected rules | No universal 2.5 yd fallback, no mandatory look-at-target delay, no universal target fixation |
+| QB cognition | Investigate the old views on curls, dagger and mesh. Test the existing AWR mechanisms at 40, 70 and 95 before adding mechanisms |
+| Passing evaluation | Keep the six metrics in [Passing metrics](#passing-metrics) separate |
+| Flood, smash, screen | Investigate each separately. Do not blame QB AI without causal evidence |
+| Production | No repin |
+
+Sections 5 to 8 below are the follow-up work.
+
 Scripts: [`scripts/research/qb-aim/`](../../scripts/research/qb-aim/). Run
 `scripts/research/qb-aim/run.sh OUT_DIR [SEEDS]`. It rebuilds each engine from its commit,
-applies the experiment patch, runs all five tests and writes `summary.txt`.
-Evidence: [`docs/evidence/qb-aim-2026-12-10/`](../evidence/qb-aim-2026-12-10/). The committed
-evidence is a full rerun from the committed scripts and matches the first runs.
+applies the experiment patches, runs every test and writes `summary.txt`.
+Evidence: [`docs/evidence/qb-aim-2026-12-10/`](../evidence/qb-aim-2026-12-10/). The evidence
+for sections 1 to 4 is a full rerun from the committed scripts and matches the first runs.
+The evidence for sections 6 to 8 was made with the committed scripts on the same revisions.
+The section 5 evidence was made before one fix to `route-situations.mjs`: the `result` field
+of the 36 no-throw rows read a field name that does not exist, so it is null. No graded number
+uses that field. A second run with the fixed script was stopped by low memory on the host and
+was not repeated.
 
 Setup for every test: `playbook-lab-v1` pass plays plus play_action (12 plays), 11 personnel,
 man coverage, right side, ball at the 45, seeds from 6000, same calls on every engine.
@@ -24,9 +49,27 @@ play_action in this set).
 | 2. Look at the target before throwing | Paused, not committed | Removes 0.75 s old views, but changes target choice; rejected as a universal rule |
 | 3. Route prediction, shadow | Measured | Median error 3.05 to 1.75 yd; no off-route cutoff helps |
 | 4. Route prediction, active | Measured, not committed | Median aim error 3.05 to 1.75 yd; same targets and release times |
+| 5. Route prediction, 297 distinct situations | Measured, candidate | Median 2.66 to 1.51 yd; full pre-release state matches in 540 of 540; every route stops at its last point, as the receiver controller does |
+| 6. Old views on curls, dagger and mesh | Traced | Old path throws on a 0.75 s old snap view; memory states a third of the real error |
+| 7. AWR 40, 70, 95 | Measured | Fresher views, better prediction and pressure cues with AWR; no read-depth change; release time not ordered by AWR |
+| 8. Flood, smash, screen | Traced | Result changes come from tips, a receiver still in protection and no ball read, not from aim |
 
-The seeds barely change these plays: most plays give one identical result for all 30 seeds.
-The tests cover about 11 distinct situations, not hundreds of independent throws.
+Tests 1 to 4 cover about 11 distinct situations: the seeds barely change these plays. Test 5
+widens this to 297 by changing coverage, side and receiver speed, not by adding seeds.
+
+## Passing metrics
+
+Six metrics, kept separate. The first four are QB responsibilities. The last two belong to the
+receiver, the defenders and the contest, and need their own role evaluations.
+
+| # | Metric | Measure | Where |
+|---|---|---|---|
+| 1 | Receiver-position prediction | The QB's predicted receiver position at arrival vs the receiver's position at that time in the blocked-throw run | Sections 3, 4, 5, 7 |
+| 2 | Intended throw placement | Aim vs the QB's own prediction (formula consistency). Placement inside the predicted window is not measured yet | Section 1 |
+| 3 | Quality of the anticipated receiving window | The QB's perceived separation of the chosen target vs its true separation at arrival in the blocked-throw run | Sections 6, 7 |
+| 4 | Delivery error | Launch target vs intended aim (the THA error draw) | Section 7 |
+| 5 | Receiver recognition and adjustment | Ball read formed, its delay after the release, movement to the estimate | First counts in section 8 |
+| 6 | Catch and possession resolution | Tips, catch draws, catches, interceptions | First counts in section 8 |
 
 ## 1. Full-flight throw lead (change 3)
 
@@ -39,9 +82,18 @@ the view that produced the aim (`throw-lead-aim.mjs`, 30 seeds).
 | old | median 0.57 yd | 0.00 | 0.75 to 1.00 | median 2.06 to 1.50 yd |
 | new | median 1.42 yd | 0.00 | 0.75 to 1.00 | median 2.31 to 1.32 yd |
 
-The remaining error after change 3 is the age of the QB's information ("old-view cost": aim vs
-a full-flight lead from the receiver's true state at launch): old path median 1.27 yd, p90
-9.09 yd; new path median 0.83 yd. On curls, dagger and mesh the view is 0.75 s old.
+Two different results, kept apart:
+
+- **Formula consistency.** The aim gap of 0.00 yd shows only that the code now does what the
+  full-flight formula says. It says nothing about whether the formula predicts well.
+- **Prediction quality.** Graded against where the receiver actually is at arrival in the
+  blocked-throw run (section 3), the full-flight straight line misses by a median 3.05 yd.
+  Two causes remain after change 3: the age of the QB's information ("old-view cost": aim vs a
+  full-flight lead from the receiver's true state at launch: old path median 1.27 yd, p90
+  9.09 yd; new path median 0.83 yd), and the straight-line model itself, which ignores route
+  breaks and route ends. On curls, dagger and mesh the view is 0.75 s old (section 6).
+
+Change 3 is kept on formula consistency. Its prediction quality is limited by those two causes.
 
 Outcomes, 50 seeds (`throw-lead-outcome.mjs`, information only): old path 252 to 261 catches
 of 450 throws, interceptions 14 to 14; new path 46 to 44 catches of 100 throws.
@@ -74,7 +126,8 @@ The QB uses only his delivered view of the receiver (position and velocity) and 
    against the seen motion is skipped (a curl or hitch comes back down its own stem).
 3. Move him along the route by seen speed x flight time, turning at each route point.
 4. At the end: curl, hitch, stick and rb_screen settle, so the aim stops at the last point.
-   Every other route keeps going along its last leg.
+   Every other route keeps going along its last leg. (This does not match the receiver's
+   route controller, which stops every route at its last point. Section 5 replaces it.)
 5. With no called route, use the straight-line lead. No off-route cutoff.
 6. The open-receiver score and the THA throw error use this aim unchanged.
 
@@ -123,13 +176,230 @@ Outcomes (information only, 30 seeds):
 - rb_screen: 30 of 30 incomplete before; 28 incomplete and 2 touchdowns after, with the aim
   0.05 yd off. Aim was not the cause of the screen failures; the catch side has a separate
   problem.
-- flood and smash: incompletions rose from 5 to 18 of 30 although the aim is closer. Not
-  investigated yet.
+- flood and smash: incompletions rose from 5 to 18 of 30 although the aim is closer. Section 8
+  traces the cause: it is not the aim.
+
+## 5. Route prediction across distinct situations
+
+Script: `route-situations.mjs` with `route-shadow-v2.patch` (shadow only: the QB still aims
+with the straight line). Evidence: `route-situations-*.jsonl`.
+
+Situations: 12 plays x 4 coverages (man, zone, man blitz, zone blitz) x 2 sides x 3 receiver
+speeds (SPD 65, default, 95; SPD only, on every route runner), 2 seeds each: 576 plays. The
+seeds are kept only to show how little they change: the two seeds differ in 52 of 270
+situations. The 540 throws come from 322 distinct pre-release states. 503 throws are graded,
+from 297 distinct situations (the first tests had about 11).
+
+### Stronger counterfactual
+
+The truth for a throw is the receiver's position at arrival in the same call with the throw
+blocked. Before, only the target's position at the release was compared between the two runs.
+Now the complete state is compared:
+
+- The full world state is hashed after every engine tick up to the release: every player's
+  own fields including his AI memory, the ball, the engagements and the clock.
+- Every event and every audit record before the release is compared.
+- The truth is read at the exact engine tick, not from the 30 Hz trajectory.
+
+Result: 540 of 540 throws match on all three. Every play is also byte-identical to the
+unpatched `943a7d4`, and the logged straight-line aim equals the real aim on every throw.
+
+### Matching the receiver's route controller
+
+The receiver controller (`routeTarget` in `passing.js`, used by both pass paths) does not follow
+the route lines. It:
+
+1. steers straight at its current route point, from wherever the receiver is (a
+   check-release back starts from his protection spot, not his alignment);
+2. moves to the next point when within 0.8 yd;
+3. slows on approach (speed limited to sqrt(2 x 11 x distance));
+4. stops at the last point, on every route. There is no "keep running" route.
+
+So the "keep running" assumption of section 4 (all routes except curl, hitch, stick and
+rb_screen) is wrong for this controller. New predictors in the patch:
+
+- `ctrl_hold`: steps 1, 2 and 4, at the seen speed. The current route point comes from the
+  closest leg. A leg counts as passed only when the receiver is on it and moving against it.
+- `ctrl_decel`: `ctrl_hold` plus step 3.
+
+Prediction error, yd, one row per distinct situation (median / mean):
+
+| Straight line | Stop at end (all routes) | Keep running | Section 4 active rule | ctrl_hold | ctrl_decel |
+|---|---|---|---|---|---|
+| 2.66 / 3.00 | 1.47 / 1.94 | 1.96 / 2.36 | 1.62 / 2.09 | 1.50 / 1.98 | 1.51 / 2.00 |
+
+- Stopping every route at its last point (as the controller does) beats "keep running" and
+  the section 4 rule. The simple "stop" polyline and the controller copies are equal within
+  0.04 yd; modelling the slow-down adds nothing.
+- `ctrl_decel` beats the straight line in 209 of 297 situations and is worse in 88.
+- It holds across coverages (median 1.45 to 1.58 against 2.23 to 3.11 for the straight
+  line), both sides, all three receiver speeds and both paths (old 3.09 to 1.43, new 2.53 to
+  1.53). With pressure near the QB at the decision: 3.52 to 1.50 (69 situations).
+
+By route (median, straight to `ctrl_decel`):
+
+| Route | n | Straight | ctrl_decel | Note |
+|---|---|---|---|---|
+| flat | 143 | 1.67 | 1.43 | |
+| hitch | 22 | 5.29 | 1.12 | The stop matters; "keep running" gives 5.66 |
+| rb_screen | 24 | 3.52 | 0.04 | |
+| drag_low | 12 | 9.56 | 2.36 | |
+| check | 6 | 3.12 | 1.71 | |
+| dig | 12 | 2.24 | 2.28 | No change |
+| go, seam | 42 | 1.08 to 3.13 | 1.21 to 3.25 | Slightly worse. The last point is 28 to 35 yd away, so this is a straight line plus the slow-down |
+| curl | 24 | 2.94 | 3.57 | Worse. The view is from the snap (0.5 to 0.75 s old), when the receiver moved at 1.6 yd/s. Any predictor that holds the seen speed fails |
+| drag_high | 12 | 4.62 | 4.61 | Same. The view is 0.75 s old (mesh, section 6) |
+
+What is left after the route model is the age of the view and the speed seen in it.
+Section 6 traces why the old path throws on such old views.
+
+Not changed: the route aim is still a candidate. Before it goes into the engine, it needs the
+owner's approval, the autonomous and physics suites, and a decision on the curl and old-view
+cases above.
+
+## 6. Old views on curls, dagger and mesh
+
+Script: `stale-views.mjs` (seed 6000; the seeds give the same plays). Evidence:
+`stale-views-6000.txt`. Old pass path only. On the new path the target view is at most
+0.25 s old.
+
+What the QB does:
+
+- He evaluates his options once, at 0.908 s. That is the old path's decision timer, and he
+  throws on that first evaluation.
+- From about 0.2 s his gaze turns to read 1 (WR2 on curls and dagger, WR1 on mesh) and stays
+  there.
+- He throws to a different receiver (WR1 on curls and dagger, WR2 on mesh). He last saw that
+  receiver at 0.16 s, at the snap. From 0.31 s that receiver is 118 to 139 degrees off his
+  gaze, outside his 220 degree field of view.
+
+At the decision, what the QB believed against the truth at that moment:
+
+| Play | Option | Utility | Perceived separation | View age | Confidence | Stated uncertainty | True separation | Position error of the view |
+|---|---|---|---|---|---|---|---|---|
+| curls, dagger | WR1 (thrown to) | 0.72 | 3.73 yd | 0.75 s | 0.34 | 1.03 yd | 0.69 yd | 2.98 yd |
+| curls, dagger | WR2 (read 1, in view) | 0.22 | 0.70 yd | 0.25 s | 0.70 | 0.43 yd | 1.16 yd | 0.19 yd |
+| mesh | WR2 (thrown to) | 0.72 | 9.45 yd | 0.75 s | 0.34 | 1.03 yd | 1.19 yd | 3.12 yd |
+| mesh | TE (in view) | 0.23 | 0.56 yd | 0.25 s | 0.70 | 0.43 yd | 2.99 yd | 0.19 yd |
+
+Why the oldest view wins:
+
+1. Memory moves a view forward for at most 0.35 s (`maxPredictionSeconds`), then the
+   estimate stops. The receiver and his defender are both frozen near their snap positions,
+   so the snap cushion stays in the estimate.
+2. Stated uncertainty grows at 1.1 m/s (`uncertaintyGrowthMetersPerSecond`): 1.03 yd at
+   0.75 s. The true position error is about 3 yd. A receiver can run about 6 m in 0.75 s.
+3. Confidence is exp(-0.75 / 0.7) = 0.34, above the 0.12 floor. The utility multiplies
+   openness by confidence, but a perceived 3.7 or 9.5 yd window still beats the fresh views.
+
+Judgment against the QB's information: the QB picks the option his own model rates best, so
+the policy is consistent. The decision is not reasonable for the age of the information: the
+model rates a frozen 0.75 s old snapshot above fresh views, and states its uncertainty at
+about a third of the real error. The cause is in shared perception constants and in how the
+utility uses them, not in the aim. AWR does not change any of them (section 7). Nothing was
+changed. Any change here is a perception mechanism change: it needs the prior-art record
+required by `AGENTS.md` first.
+
+## 7. Existing AWR mechanisms at AWR 40, 70 and 95
+
+Script: `qb-awr.mjs` with `route-shadow-v2.patch`. Evidence: `qb-awr-*.jsonl`. Only the QB's
+AWR changes. Every physical rating, THA and every other player stay the same. 12 plays x 4
+coverages x 2 sides x 3 AWR values, 1 seed: 288 plays, 270 throws (90 per AWR value). The
+blocked-throw run gives the truth, as in section 5.
+
+What AWR changes in the engine: the reaction delay before a view is delivered
+(0.158 + (70 - AWR) x 0.0026 s) and the decision interval (0.164, 0.121 and 0.086 s at
+40, 70 and 95). Nothing else in the QB's passing decisions reads AWR. (AWR also enters
+ball security when a player carries the ball.)
+
+| Measure (median unless noted) | AWR 40 | AWR 70 | AWR 95 |
+|---|---|---|---|
+| Perception: target view age at release | 0.33 s | 0.25 s | 0.18 s |
+| Perception: mean view age, all receivers | 0.42 s | 0.30 s | 0.27 s |
+| Progression: receivers looked at before release (mean) | 1.83 | 1.81 | 1.88 |
+| Progression: release time | 0.99 s | 0.91 s | 0.98 s |
+| Anticipation: straight-line prediction error | 2.74 yd | 2.25 yd | 1.23 yd |
+| Anticipation: route prediction (`ctrl_decel`) error | 2.45 yd | 1.54 yd | 1.29 yd |
+| Window: perceived minus true separation of the target | +1.23 yd | +0.92 yd | +0.33 yd |
+| Delivery error (THA fixed) | 0.74 yd | 0.73 yd | 0.68 yd |
+| Pressure: delay from a defender within 2.4 yd to the QB's cue | 0.13 s | 0.09 s | 0.03 s |
+
+The target changes with AWR in 34 of 90 situations. The release time changes in all 90.
+
+Findings:
+
+- Higher AWR gives fresher views, a better prediction, a more honest window estimate and
+  faster pressure recognition. These all come from the shorter reaction delay.
+- AWR does not change how many receivers the QB looks at (about 1.8 at every value). There is
+  no read-depth mechanism. Madden 26 and CFB 26 tie read depth to awareness (see the
+  inventory).
+- Release time is not ordered by AWR: 0.99, 0.91 and 0.98 s. On the old path the QB decides on
+  a grid, 0.158 s plus one decision interval per step, and evaluates options only after a
+  fixed gate between 0.892 and 0.908 s. He throws on the first grid tick after the gate:
+  0.992 s at AWR 40, 0.908 s at AWR 70, 0.983 s at AWR 95 (stick and curls, seed 6000). The
+  release time therefore depends on the grid phase, not on cognition.
+- The old views on curls, dagger and mesh stay at 0.50 to 0.58 s at every AWR value
+  (section 6). AWR does not fix them.
+- The perceived window is larger than the true one at every AWR value. At AWR 40 the QB
+  overrates the window by 1.2 yd.
+- Results (information only): incomplete 38, 24, 12; touchdowns 6, 8, 8.
+
+Not measured: decision quality against alternatives on the QB's own information. The true
+separation of the best other receiver at arrival is recorded as information only (about
+5.5 to 5.8 yd, against 3.1 to 4.0 yd for the chosen target). It uses the true future, so it
+is not a grade of the QB.
+
+## 8. Flood, smash and screen: which role decides the result
+
+Script: `pass-roles.mjs`, 30 seeds, base aim (`943a7d4`) and route aim (`route-active.patch`).
+Evidence: `pass-roles-*.jsonl`; traces of flood seeds 6001 and 6005 came from the same audit
+records. Results are information only. Flood and smash give identical rows: in both the QB
+throws to the check-release RB, who runs the same route.
+
+| Play | Aim | Target still in protection at the throw | Tipped or deflected | Target ball read | Target catch draw | Caught (after a tip) | Incomplete | Intercepted |
+|---|---|---|---|---|---|---|---|---|
+| flood, smash | base | 30 of 30 | 28 | 24 | 24 | 21 (21) | 5 | 4 |
+| flood, smash | route | 30 of 30 | 19 | 16 | 12 | 11 (10) | 18 | 1 |
+| rb_screen | base | 0 | 30 | 30 | 0 | 0 | 30 | 0 |
+| rb_screen | route | 0 | 30 | 28 | 0 | 0 | 28 | 2 |
+
+Flood and smash:
+
+- The QB throws at 1.03 s. The RB leaves check-release protection at 1.15 s, after the throw,
+  in every play. The QB's only availability check for a check-release back is "not seen more
+  than 1.5 yd behind the line". This is a QB decision on his own information: whether the
+  back is still blocking is visible to him.
+- With the base aim, the ball is aimed 2 to 3 yd in front of the RB, through the line. It is
+  tipped or deflected on 28 of 30 throws. All 21 catches came after a tip that dropped the
+  ball near the RB. In seed 6005 a tip became an interception.
+- With the route aim, fewer balls hit the line (19). In seed 6001 the ball passed 1.6 yd from
+  the RB, who formed no ball read and never moved to it.
+- So the rise in incompletions does not come from aim error. It comes from fewer lucky
+  deflections, a receiver who is still blocking and does not track the ball (receiver
+  recognition), and the throwing lane through the line (interaction resolution).
+
+Screen:
+
+- Every ball is tipped or deflected, a median 0.07 s (base) or 0.09 s (route) after the
+  release, about 1 to 1.5 m from the release point. The player who tips it was not
+  identified.
+- The RB forms a ball read about 0.3 to 0.4 s after the release, after the tip, and gets no
+  catch draw in any play.
+- The aim is 0.05 yd from the receiver at arrival with the route aim, so aim is not the
+  cause. The candidate causes are the release height and lane over the line (QB placement
+  and lane judgment) and tip resolution (interaction). Not investigated further.
 
 ## Not covered
 
-- QB ratings are the same in every test. Route prediction is not tied to AWR.
-- Coverage is man only; no zone, no pressure variation.
-- Seeds give almost no variation (see Summary).
+- Route prediction is not tied to AWR. Only AWR was varied for the QB (section 7); THA and
+  other QB ratings were not.
+- Pressure varies only through the man and zone blitz calls and what happens in the play.
+  There is no controlled pressure arm.
+- Ball at the 45 only; no red zone, where route ends meet the end line.
 - No physical QB action (`qbPhysicalAction`) runs.
 - Old views on curls, dagger and mesh are not addressed by any arm.
+- No engine change was made. The route aim, any change to memory uncertainty, the old-path
+  decision gate and the check-release availability rule all need owner approval and, for
+  perception and decision mechanisms, the prior-art record required by `AGENTS.md`.
+- Receiver recognition and catch resolution (metrics 5 and 6) have only the first counts in
+  section 8, not a role evaluation.
