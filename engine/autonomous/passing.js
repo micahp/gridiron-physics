@@ -1699,9 +1699,10 @@ export function simulatePassPlay(options = {}) {
         return;
       }
     }
-    // A rusher who saw a forward pass leave does not go back to rushing the
+    // A rusher with his own evidence that a forward pass left (forward
+    // airborne ball, no loose ball before it) does not go back to rushing the
     // passer when he loses the ball; he keeps the existing flight behavior.
-    if (local?local.kind!=='flight'&&!local.events?.forwardPass:W.ball.holder === qb) {
+    if (local?local.kind!=='flight'&&!local.events?.passEvidence:W.ball.holder === qb) {
       const observed=cfg.assignments?roleMemory.read(d,qb,'rush',{maxDistance:20*YD}):null;
       W.auditDecision?.('pass_rush_read', { player_id:d.id, target_id:qb.id,
         source:cfg.assignments?'memory_or_landmark':'live_qb_truth', estimate:observed });

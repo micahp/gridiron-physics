@@ -30,12 +30,13 @@ assert.equal(possessionRole({team:'D'},{kind:'pocket'}),'assignment');
  const at=(time,ball,bodies)=>{t=time;view={ball,bodies};return rec(me);};
  // Shotgun snap: airborne, moving backward. Airborne is retained; a forward pass is not.
  let k=at(.05,sample(.05,44,20,-10,{z:1.2}),{});
- assert.equal(k.kind,'flight');assert.ok(k.events.airborne&&!k.events.forwardPass,'snap is airborne motion, not a forward pass');
+ assert.equal(k.kind,'flight');assert.ok(k.events.airborne&&!k.events.forwardAirborne&&!k.events.passEvidence,'snap is airborne motion, not pass evidence');
  // Handoff: RB confirmed by two co-temporal samples, then the ball is hidden while his body stays in view.
  at(.6,sample(.6,44,20,3),{rb:sample(.6,44,20,3)});k=at(.7,sample(.7,44.3,20,3),{rb:sample(.7,44.3,20,3)});
  assert.equal(k.kind,'carrier');assert.equal(k.events.possession.candidateId,'rb');
  k=at(1.4,sample(.7,44.3,20,3),{rb:sample(1.3,46,20,3)});
  assert.equal(k.kind,'carrier','ball track lost, carrier body still delivered');assert.equal(k.retained,'identity');assert.equal(k.estimate.observedAt,1.3);
+ assert.equal(k.trackedAt,1.3,'body tracking time');assert.equal(k.observedAt,.7,'possession evidence time stays the ball evidence');
  assert.equal(possessionRole(me,k),'pursuit','obsolete assignment is not restored');
  // Contradiction: ball seen at the same instant as the carrier's body, but not with him.
  at(1.6,sample(1.6,47,20,3),{rb:sample(1.6,47,20,3)});
@@ -58,8 +59,18 @@ assert.equal(possessionRole({team:'D'},{kind:'pocket'}),'assignment');
  // Forward pass: airborne and moving forward.
  const rec2=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
  t=1;view={ball:sample(1,43,20,12,{z:2.1,vz:3}),bodies:{}};k=rec2(me);
- assert.equal(k.kind,'flight');assert.ok(k.events.forwardPass,'forward airborne motion is evidence of a forward pass');
- t=1.6;view={ball:null,bodies:{}};k=rec2(me);assert.equal(k.kind,'unknown');assert.ok(k.events.forwardPass,'the observed release outlives the ball track');
+ assert.equal(k.kind,'flight');assert.ok(k.events.forwardAirborne&&k.events.passEvidence,'forward airborne motion is evidence of a forward pass');
+ t=1.6;view={ball:null,bodies:{}};k=rec2(me);assert.equal(k.kind,'unknown');assert.ok(k.events.passEvidence,'the observed release outlives the ball track');
+ // Negative controls: a loose ball moving forward is not pass evidence,
+ // on the ground or bouncing forward after it was seen loose.
+ {const r=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
+  t=2;view={ball:sample(2,46,20,6,{z:.1}),bodies:{}};k=r(me);assert.equal(k.kind,'loose');assert.ok(!k.events.forwardAirborne);
+  t=2.1;view={ball:sample(2.1,46.6,20,6,{z:.6,vz:3}),bodies:{}};k=r(me);assert.equal(k.kind,'flight');
+  assert.ok(k.events.forwardAirborne?.afterLoose&&!k.events.passEvidence,'forward bounce after a seen loose ball is not pass evidence');}
+ // A carrier rejected by R1 (body down) is not restored by any time window.
+ {const r=createPossessionRecognizer({memory,players:Object.values(people),now:()=>t,los,direction:1});
+  t=.6;view={ball:sample(.6,44,20,3),bodies:{rb:sample(.6,44,20,3)}};r(me);t=.7;view={ball:sample(.7,44.3,20,3),bodies:{rb:sample(.7,44.3,20,3)}};r(me);
+  t=.8;view={ball:null,bodies:{rb:{...sample(.8,44.5,20,0),down:true}}};k=r(me);assert.notEqual(k.kind,'carrier','a down carrier is not kept or restored');}
 }
 const c=build('inside_zone','zone',1,'right',10000);
 const control=simulateFrozenUnifiedScrimmage(structuredClone(c));
