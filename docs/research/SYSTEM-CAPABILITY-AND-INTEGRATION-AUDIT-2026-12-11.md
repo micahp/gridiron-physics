@@ -72,20 +72,20 @@ Hard = `role-responsibility-checks.mjs` (contract), rubric = `role-decision-qual
 | FB | Lead block, protection | None. No FB slot in the panel formation | Gap: no witness. `lead_block_read` is now graded as `lead_block_target`, but no panel execution emits it |
 | WR1-3 | Route execution (depth, break timing, deviation) | Only a gate that the route index never goes back | Gap: no route evaluator |
 | WR1-3, TE, RB | Ball read and adjustment | Hard ball read: 34 rows, 2 not exercised. Rubric ball adjustment: 134 reasonable | Catch contest: 2 samples in 34 responsibility rows over 8 pass executions. How many balls were catchable is not measured |
-| WR1-3, TE | Run blocking | Hard block target on both executors (U from `shared_run_block`) | Leverage and sustain: no evaluator |
+| WR1-3, TE | Run blocking | Hard block target on both executors (U from `shared_run_block`, a newly exercised contract check) | Leverage and sustain: no evaluator |
 | TE | Block, route, transition | Block on 10 executions; route on flood only (split) | Block to route or support transition: no evaluator |
 | LT, LG, C, RG, RT | Target, protection priority | Hard block target: all 82 block rows exercised, 0 failures (U run blocks from `shared_run_block`). Rubric protection priority: 59 reasonable, 225 not assessable | The rubric skips engaged decisions: 35% of OL decisions on S, 40% on U. Leverage and recovery: no evaluator |
 | LG, RG | Pull | `pull_block` is expected by the grader | No pull concept in the panel |
 | OL | Combo and double team | Split-only capability test (`autonomous-playbook-capabilities.mjs`) | No unified witness, no grade of either player |
 | C | Snap | Gate: snap goes to QB before receive | Snap accuracy and timing: no evaluator |
 | LEDGE, LDT, RDT, REDGE | Rush target | Hard: 34 rows, all pass | Rush path quality, containment: no evaluator |
-| LEDGE, LDT, RDT, REDGE | Gap fit | Hard gap fit on both executors. U: the pre-recognition landmark fit is now logged (`assigned_gap_fit`); all 4 DL slots have unified samples. Rubric gap fit leverage (all slots): 104 reasonable, 14 not assessable | The rubric still grades only `front_fit` and `local_front_fit`, so U landmark fits have contract grades only |
-| DL and others | Engaged shed (U) | Hard `engaged_shed`: 310 samples in 19 rows (contract: own engagement, opposing opponent) | Shed quality: no evaluator. The rubric skips 54% (S) and 66% (U) of DL decisions as engaged |
-| All (U) | Possession role after recognition | Hard `possession_role_dispatch`: 2216 samples in 88 rows; the role must follow from what was seen | None for the contract |
+| LEDGE, LDT, RDT, REDGE | Gap fit | Hard gap fit on both executors. U: the pre-recognition landmark fit is now logged (`assigned_gap_fit`, a newly exercised contract check); all 4 DL slots have unified samples. Rubric gap fit leverage (all slots): 104 reasonable, 14 not assessable | The rubric still grades only `front_fit` and `local_front_fit`, so U landmark fits have contract grades only |
+| DL and others | Engaged shed (U) | Hard `engaged_shed` (new contract check): 310 samples in 19 rows (own engagement, opposing opponent) | Shed quality: no evaluator. The rubric skips 54% (S) and 66% (U) of DL decisions as engaged |
+| All (U) | Possession role after recognition | Hard `possession_role_dispatch` (new contract check): 2216 samples in 88 rows; the role must follow from what was seen | None for the contract |
 | MLB, WLB | Fit, man, zone, pursuit | All four fire on both executors. Rubric pursuit (all slots): 609 reasonable, 227 not assessable | Run fit on U: MLB 0 samples, WLB 4. Both start in man or zone (pre-snap task), so they fit only after recognition |
 | LCB, RCB, NB | Man target, zone ball read, ball contest | Hard man and zone read pass on both executors. Rubric ball attack: 9 reasonable | Leverage and break reaction: no evaluator. Open-field pursuit near the line is not graded (see pursuit witness, ROLE-TRAJECTORY-AUDIT) |
 | SS, FS | Zone ball read, pursuit | Hard and rubric fire on both executors | Deep responsibility and threat priority: no evaluator |
-| All defenders | Tackle and forced fumble | Hard `tackle_contest` and `forced_fumble_contest` read both loops' draws, failed draws included. S: 8 of 90 rows exercised, 12 samples. U: 4 of 44 rows, 4 samples. `tackle_draw_record`: every tackle event matches a draw | Sacks have no finish draw (contact ends the play); only their fumble draw is graded. Assist tackles are not graded |
+| All defenders | Tackle and forced fumble | Hard `tackle_contest` and `forced_fumble_contest` (newly exercised contract checks) read both loops' draws, failed draws included. S: 8 of 90 rows exercised, 12 samples. U: 4 of 44 rows, 4 samples. `tackle_draw_record`: every tackle event matches a draw | Sacks have no finish draw (contact ends the play); only their fumble draw is graded. Assist tackles are not graded |
 | K, P | Aim and power | Isolated KAC rating test (execution) | Intended versus actual flight is not graded per kick |
 | LS, holder | Snap, hold, placement | Ordered snap, hold and release check on the field goal | Delivery accuracy: no evaluator |
 | KR, PR | Track, fair catch, lane | Rubric: track 6 reasonable and 57 not assessable; fair catch 1; return lane 4 reasonable and 9 not assessable. Muff fixtures | Thin samples |
@@ -127,6 +127,8 @@ Owner direction of 2026-12-11: two bounded grader corrections, then stop. Code `
 
 **Controls.** The full-snap test forges one field in a real reason from the panel and requires a named finding: a teammate block target, a wrong gap, a teammate shed opponent, a role that does not match the knowledge, a flipped tackle or fumble result, a finish draw after a successful fumble, and a tackle event with its draw removed. All 7 checks catch their forgeries (36 forgeries over the 12 executions). Positive witnesses are the real samples in the table above.
 
+**What these are.** Newly exercised contract checks. They show that the tackle, fumble, block, gap-fit, shed and possession-role diagnostics obey their contracts. They grade no decision quality, and no gameplay or player intelligence changed.
+
 **Split grades.** Every split check that existed before keeps the same samples, failures and status. New samples on split come only from the new checks and from pass-loop tackles that were not graded before. The rubric grades are unchanged.
 
 **Verification.** Full-snap role test: pass, 0 findings. `test:autonomous`: pass. `test:physics`: 4 of 5 files pass; the only failure is the known historical ball-spot gate (G1, deferred).
@@ -147,12 +149,21 @@ runs and `engine/autonomous/passing.js` for passes; "unified" is `passing.js` wi
 `unifiedScrimmage` and `localPossessionDispatch`.
 
 **Result.** Every position perceives through the same delayed, view-limited memory, and decides on a rated
-cadence. Awareness (AWR on offense, PRC on defense) is the only rating that changes perception
-and decision timing, and it does so the same way for every position. Position differences come
-from the assignment, the controller branch and the body limits (SPD, ACC, STR, AGI). Skill
-ratings act at contact and contest points (block, shed, tackle, catch, fumble), not in the
-choice of what to do. There is no route, coverage (MCV, ZCV) or release rating in the schema.
-Some split paths still steer from true positions; each is labeled in its diagnostic.
+cadence. Most rating effects are on timing, body limits and contact. A few ratings also change
+decision policy: BCV and AGI in the RB lane scores, PUR in some pursuit targets and AWR in the
+punt fair-catch choice (table below). Position differences come mostly from the assignment and
+the controller branch. There is no route, coverage (MCV, ZCV) or release rating in the schema.
+On assigned (lab) calls, no diagnostic in the G5 panel logs a true-position source (see the
+source count below).
+
+#### Rating effects by kind
+
+| Kind | Ratings and where |
+|---|---|
+| Decision timing | AWR (offense) or PRC (defense): reaction delay, decision cadence, run read delay (`autonomous-run.js:655`), ball recognition delay (`passing.js:2235`), post-possession pursuit delay (`passing.js:1748`); RB AWR read interval (`runner-policy.js:147`); PUR pursuit start delay on the unassigned legacy path only (`passing.js:2195`) |
+| Decision policy | BCV (read skill weights observed threats) and AGI (cut cost) in the RB lane score (`runner-policy.js:83-84`); PUR lead scale in assigned turnover and fumble-return pursuit (`passing.js:1772`) and in legacy pursuit (`passing.js:1800`, `:2202`), but not in the assigned post-catch intercept or the split run-loop pursuit; AWR sets the punt fair-catch probability (`special-teams.js:465`) |
+| Physical execution | SPD, ACC, STR, AGI body limits (`autonomous-run.js:282`); THA throw error (`passing.js:967`); KPW, KAC kick power and accuracy |
+| Contact skill | RBK, IBL, PBK with STR (engagement); PMV, FMV, BSH (shed); TAK, STR against BTK, ELU, CAR (tackle and fumble); CTH with AWR (catch); PRC in deflection and interception chances (`passing.js:1358`); TAK tackle reach on special teams (`special-teams.js:727`) |
 
 #### Shared machinery (all positions)
 
@@ -244,7 +255,7 @@ Some split paths still steer from true positions; each is labeled in its diagnos
 | Decision policy | Man: follow the seen receiver, search from the landmark when unseen; zone: landmark, then break on the seen ball; run support: open-field intercept to a lead target from the seen carrier (`run_pursuit_geometry`) |
 | Actions | Cover, break, deflect or intercept, force, pursue, tackle |
 | Rating differentiation | PRC (recognition, and in the deflection and interception chances, `passing.js:1358`), PUR, TAK, body ratings |
-| Remaining limitations | No MCV or ZCV, so coverage skill differs only by PRC and body. No leverage evaluator. The jet sweep NB pass-by still occurs (0.853 m against a 0.727 m reach); the intercept target uses a 0.233 s old velocity ([pursuit revisit](ROLE-TRAJECTORY-AUDIT-2026-11-30.md#revisit-2026-12-11-g5)) |
+| Remaining limitations | No MCV or ZCV, so coverage skill differs only by PRC and body. No leverage evaluator. The jet sweep NB near miss is reproduced (0.853 m against a 0.727 m reach). The cause is not established: with fresher views the closest approach is 0.782 m, still a miss ([pursuit revisit](ROLE-TRAJECTORY-AUDIT-2026-11-30.md#revisit-2026-12-11-g5)) |
 
 #### S (SS, FS)
 
@@ -267,29 +278,33 @@ Some split paths still steer from true positions; each is labeled in its diagnos
 | Coverage | Lane, then pursue the seen returner | TAK (tackle reach, `special-teams.js:727`), body ratings, AWR | None in the graded panel |
 | Return blockers | Engage a coverage player | RBK, IBL, BSH, STR | No evaluator |
 
-#### Reads of true positions (split paths)
+#### Reads of true positions
 
-These are labeled in their diagnostics. They are known limits, not hidden reads.
+Source count, G5 panel (6 scenarios, both runners, every diagnostic with a `source` or
+`target_source` field): 0 live-truth sources. All 616 `possession_pursuit` decisions log
+`delivered_carrier_estimate`: on assigned calls, post-catch, turnover and fumble-return pursuit
+go through `observedCarrierPursuit` (`passing.js:1746`), which steers from the delayed carrier
+estimate. Assigned zone defenders face a pocket landmark (`passing.js:2279`), not the QB.
 
-| Where | What | Used on graded calls? |
-|---|---|---|
-| `passing.js:2195-2207` | After a catch on the split pass loop, defenders pursue from the true carrier position (`possession_pursuit`, `target_source: 'live_carrier_truth'`) | Yes: 616 samples (post-catch and turnover phases) on split pass executions in the panel |
-| `passing.js:1800-1804` | Turnover return pursuit from the true carrier (`live_carrier_truth`) | When a turnover happens |
-| `passing.js:2315` | A zone defender at his landmark faces the true QB position; the facing turns his heading, which sets his view cone | Yes, zone shells |
-| `passing.js:858`, `:1705`, `:1975` | QB read, rush target and protection read use truth only for calls without assignments (`live_truth`, `live_qb_truth`, `live_rusher_truth`) | No (lab calls have assignments) |
-| Special teams | Global lifecycle phase for scheduling (causal follow-up) | Scheduling only |
+The true-position branches exist only on the unassigned legacy path. They are labeled in their
+diagnostics:
 
-The independent rubric grades `possession_pursuit` against the defender's estimate, while the
-command came from truth. So those grades say nothing about a pursuit decision.
+| Where | What |
+|---|---|
+| `passing.js:2195-2207` | Legacy post-catch pursuit from the true carrier (`live_carrier_truth`) |
+| `passing.js:1800-1804` | Legacy turnover-return pursuit from the true carrier (`live_carrier_truth`) |
+| `passing.js:2315` | Legacy zone defender faces the true QB position |
+| `passing.js:858`, `:1705`, `:1975` | QB read, rush target and protection read (`live_truth`, `live_qb_truth`, `live_rusher_truth`) |
+| Special teams | Global lifecycle phase for scheduling (causal follow-up); scheduling only |
 
 #### Gaps against the evaluation framework
 
-1. Decision choice is not rated for any position. Awareness changes only timing. A high and a
-   low rated player choose the same way when they see the same thing.
+1. Rated decision policy exists only for the RB lane score, some pursuit leads and the punt
+   fair catch. Elsewhere, a high and a low rated player choose the same way when they see the
+   same thing; ratings change only when and how well they act.
 2. Engaged players (OL, DL) have a fixed engaged policy and no evaluator.
 3. Receivers have no route or release skill; defenders have no coverage skill.
-4. Split post-catch pursuit steers from truth. Unified does not.
-5. Positions with no witness: FB, NT, base-front LB, pull, return blockers.
+4. Positions with no witness: FB, NT, base-front LB, pull, return blockers.
 
 No change is proposed here. Owner direction of 2026-12-11: report before further
 implementation.
@@ -392,9 +407,12 @@ inventory](#position-evaluation-inventory-2026-12-11-g5) and [grader
 corrections](#grader-corrections-2026-12-11-g5). The full-snap test records the actual
 executor. 6 distinct scenarios, 12 executions (2 duplicate split executions), 10 distinct
 scenario and executor pairs (6 split, 4 unified); 0 hard failures, 0 questionable grades.
-Tackle and forced-fumble draws are now graded on both loops, failed draws included; unified
-run blocks, landmark gap fits, engaged sheds and possession roles have their own contract
-checks, each with forged negative controls. Engine output unchanged (20 of 20 runs). Open:
+Tackle and forced-fumble draws are now contract-checked on both loops, failed draws included;
+unified run blocks, landmark gap fits, engaged sheds and possession roles have their own
+contract checks, each with forged negative controls. These are newly exercised contract checks,
+not a gameplay or intelligence change. The panel logs no live-truth source on assigned calls.
+The NB near miss is reproduced; one fresher-view counterfactual narrows it (0.853 to 0.782 m)
+but does not remove it, so its cause is not established. Engine output unchanged (20 of 20 runs). Open:
 engaged-block quality, routes, open-field pursuit near the line, FB, pull and NT slots. The
 player AI detail is in [player AI capability detail](#player-ai-capability-detail-2026-12-11-g5).
 Stopped; no further grader or fixture work started. The affected cells of the [visual inventory](PLAYER-AI-VISUAL-INVENTORY.md)

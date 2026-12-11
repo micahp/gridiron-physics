@@ -32,3 +32,20 @@ Owner question: do the pursuit witnesses still occur, and can the existing evalu
 This is a candidate first divergence: perception lag (rated reaction delay) carried into the intercept target, with no compensation for the observation age. It is not shown to be the cause. That needs a counterfactual (the same decision with a fresher estimate), which is a new experiment and is not started. Pursuit mechanics, reach and tackle odds are unchanged.
 
 **Evaluator gap.** To find this kind of divergence, an evaluator needs, at each decision: the estimate against truth (perception error), the target against the true carrier at the lead time (aim error), and the closest approach against the contact range (execution). The pursuit-witness script prints these for one defender; it is a diagnostic, not a grader.
+
+### Counterfactual: fresher carrier views (diagnostic only)
+
+Owner direction of 2026-12-11: one bounded counterfactual; no adoption, no reach change, no tuning toward tackles. `node scripts/research/position-eval/pursuit-counterfactual.mjs right 2.4` (and `left`; 14 s, 102 MB each). From 2.40 s, the NB's own carrier channels (`run-possession-players` and `run-possession-ball`, the channels he reads in the approach; 0.159 s delay) deliver with no delay. Views are still sampled every 0.10 s. Nothing else changes. A first attempt patched the `run-carrier` channel, which he does not read in the approach; it changed nothing and is not counted.
+
+| Jet sweep | Arm | View age at decisions | Closest approach | Gap to reach (0.727 m) | Slowest speed after the miss | Distance at 6.0 s (whistle about 6.1 s) | Tackle |
+|---|---|---|---|---|---|---|---|
+| Right | Baseline | 0.233 s | 0.853 m at 3.25 s | 0.126 m | 4.51 m/s | 3.84 m | SS, +32.4 yd |
+| Right | Fresher | 0 s | 0.782 m at 3.26 s | 0.055 m | 2.09 m/s | 5.83 m | WLB, +31.8 yd |
+| Left | Baseline | 0.233 s | 0.853 m at 3.25 s | 0.126 m | 4.51 m/s | 4.27 m | SS, +33.4 yd |
+| Left | Fresher | 0 s | 0.782 m at 3.26 s | 0.055 m | 2.13 m/s | 6.78 m | SS, +33.3 yd |
+
+**Approach.** With fresh views the intercept target moves forward (3.033 s: 34.85 m against 34.43 m) and the closest approach falls by 0.071 m. It is still a near miss, outside the reach. So view lag explains part of the miss, not all of it. The rest is not identified; candidates are the near head-on geometry, the 0.117 s decision cadence, and turn limits. None is tested.
+
+**Recovery after the miss.** In both arms the NB has to reverse direction. He slows while he turns (to 4.5 m/s, or 2.1 m/s in the fresher arm, which committed harder), the carrier runs on at about 7 m/s, and the gap grows to 6.8 to 8.3 m. He then reaches 9 to 10 m/s and closes, but is still 3.8 to 6.8 m away when the play ends. He gets no second contact. The rubric grades the recovery decisions "reasonable". The tackler and yards change by small amounts downstream; this is not evidence about tackle quality.
+
+**Conclusion.** The near miss is reproduced. The causal hypothesis is weakened: stale views are a contributor, not a sufficient cause. No change to perception, reach or tackle odds is proposed from this result.
