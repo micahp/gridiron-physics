@@ -62,7 +62,7 @@ for(const [concept,shell,dir,side,seed] of panel){
  const roles=new Map(['offense','defense'].flatMap(team=>Object.entries(call[team].lineup).map(([slot,id])=>[id,{team,slot,task:call.assignments[team][slot]}])));
  for(const [kernel,runner] of [['split',simulateSplitScrimmage],['unified',simulateAutonomousPlay]]){
   const ctx={call:call.play_id,kernel};
-  const coverage=new Map([...roles].map(([id,v])=>[id,{slot:v.slot,team:v.team,task:v.task.kind,ticks:0,decisions:0,changedIntent:0,commandedTicks:0,transitions:0,displacement:0,observations:0,contacts:0,mechanisms:{}}]));
+  const coverage=new Map([...roles].map(([id,v])=>[id,{slot:v.slot,team:v.team,task:v.task.kind,ticks:0,decisions:0,engagedDecisions:0,changedIntent:0,commandedTicks:0,transitions:0,displacement:0,observations:0,contacts:0,mechanisms:{}}]));
   let previous=null,first=null,radii=null,ticks=0;
   const roleReasons=[], decisionQuality=new Map();
   const originalStep=World.prototype.step;
@@ -87,6 +87,8 @@ for(const [concept,shell,dir,side,seed] of panel){
    for(const d of row.decisions){
     const c=coverage.get(d.id);if(!c)continue;
     c.ticks++;c.decisions+=d.strategic_evaluation?1:0;
+    // The independent rubric skips engaged decisions; count what it skips.
+    c.engagedDecisions+=d.strategic_evaluation&&(d.before.engaged_with||d.after.engaged_with)?1:0;
     if(Math.hypot(d.after.desired_velocity_mps.x,d.after.desired_velocity_mps.y)>1e-6)c.commandedTicks++;
     c.changedIntent+=d.before.ai.assignment!==d.after.ai.assignment||d.before.ai.decision!==d.after.ai.decision?1:0;
     gate(d.before.ai.playAssignment?.kind===roles.get(d.id).task.kind,tick,'assignment_mismatch',{id:d.id,expected:roles.get(d.id).task.kind,actual:d.before.ai.playAssignment});
@@ -150,6 +152,8 @@ for(const [concept,shell,dir,side,seed] of panel){
    }
   }
   for(const e of events.filter(e=>e.type==='handoff'))gate(e.from===call.offense.lineup.QB&&e.to===call.offense.lineup.RB&&e.t>=receive?.t,ctx,'illegal_handoff',e);
+  // The unified runner falls back to split for calls outside admission.
+  ctx.executor=traced.record.diagnostics.scrimmage_kernel??'split';
   const responsibilities=gradeRoleResponsibilities(call,[...roleReasons,...traced.outside_tick_reasons].sort((a,b)=>a.t_s-b.t_s),events);
   for(const f of responsibilities.findings)gate(false,ctx,'role_responsibility',f);
   console.log('FULL_SNAP_DECISION_QUALITY '+JSON.stringify({ctx,roles:summarizeDecisionQuality(call,decisionQuality)}));
