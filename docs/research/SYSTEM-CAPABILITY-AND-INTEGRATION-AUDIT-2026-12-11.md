@@ -135,6 +135,10 @@ Owner direction of 2026-12-11: two bounded grader corrections, then stop. Code `
 
 **Stopped here.** No engaged-block grader, route grader or new test infrastructure was started.
 
+### Whole-play analysis upgrade — 2026-12-11
+
+[Whole-play audit design](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md) — visual workflow, shared all-22/interaction/engine screening, line interaction ledger and phase-aware slant-flat zone-blitz investigation. Reuse native traces and existing checks. Prioritize post-catch role and engagement behavior; no new gameplay mechanism or completed diagnosis implied.
+
 ### Obstruction inventory, 2026-12-11 (G5)
 
 Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not
