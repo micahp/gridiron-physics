@@ -9,6 +9,10 @@ Inspired by ThePropDealer's [drive-by-drive sim viewer](https://propdealerbets.c
 - **Outcome-faithful:** catch points use real air yards, end spots and tacklers come from the box score, and runs use the charted gaps. 122 of 124 checkable plays end on ESPN's spot (±1 yd; ±1.5 yd at the sideline).
 - **Rating engine:** 35 Madden-style attributes plus a physical body for all 161 rostered players, calibrated against all 1,686 active NFL players.
 
+## Project history and navigation
+
+[Engineering turning points](docs/research/turning-points/README.md) — dated, linked examples of changed assumptions, discoveries and decisions. For current direction see [ROADMAP.md](ROADMAP.md); for agent operating rules see [AGENTS.md](AGENTS.md); for the current capability inventory see [system audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) and [player AI visuals](docs/research/PLAYER-AI-VISUAL-INVENTORY.md). The original Film Room description above is historical product context, not current autonomous-engine acceptance.
+
 ## Run it
 
 ```bash
