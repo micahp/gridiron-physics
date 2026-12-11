@@ -1,0 +1,15 @@
+{"revision":"Mechanism A diagnostic arms on the controlled protection witness (split), engine 5e73339. Arms are temporary edits; patches in docs/evidence/whole-play-2026-12-11/mechanism-a/.",
+ "title":"Protection witness, seed 7: free-protector target repair (mechanism A)",
+ "subtitle":"Timeline: candidate A1, grip refusal refreshed by contact. The sack stays; it is not the acceptance test.",
+ "svg_title":"Protection witness mechanism A","svg_desc":"Phase timeline for the base, the candidate and the occupancy arm; line engagement timeline for the candidate with obstruction episodes; findings.",
+ "timeline_title":"Candidate A1: who is engaged with whom (A and B marks from the obstruction screen)",
+ "phase_rows":[{"label":"Base","exec":0,"trace":"docs/evidence/whole-play-2026-12-11/protection-witness-7-trace-pocket.json"},{"label":"A1 contact","exec":0},{"label":"A2 occupancy","exec":0,"trace":"docs/evidence/whole-play-2026-12-11/mechanism-a/protection-witness-7-trace-a2-occupancy.json"}],
+ "focus_exec":0,"knowledge_strip":false,"rows":["LT","LG","C","RG","RT","RB","LEDGE","LDT","RDT","REDGE"],
+ "items":[
+ {"title":"A1: LG stops pushing on LDT, held by C, and targets the free RDT","detail":"Held-target time 2.15 to 1.25 s; in grip of a held body 1.6 to 0.3 s; free RDT targeted 0 to 0.9 s."},
+ {"title":"LG still cannot reach RDT, so the sack stays (2.66 s)","detail":"LG starts 1.2 m away, touching C, at about 2 m/s; RG has the existing 0.7 s shed cooldown. Physical path, not choice."},
+ {"title":"A1 with a fixed 0.7 s window relapses (counterexample)","detail":"The refusal expires at 1.81 s, as RDT gets free, and LG goes back to LDT. Refreshing it by contact removes this."},
+ {"title":"A2 occupancy from delivered views: wrong cue after a shed (counterexample)","detail":"Proximity calls 61 of 200 free-rusher samples occupied, RDT 1.81 to 2.36 s. Its touchdown comes from an early LT switch."},
+ {"title":"A3 arbitration reuse: no effect on LG","detail":"LG is never in grip range of a free rusher, so there is nothing for arbitration to choose."},
+ {"title":"Limits","detail":"One controlled call, split executor. Only blockers who touch a held body learn. Legal transfer not exercised."}
+ ]}

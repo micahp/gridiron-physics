@@ -589,3 +589,92 @@ R1 stays on the candidate branch; not promoted. Four review findings:
 Not run on `5e73339`: the full autonomous suites and the verifier (stopped by the owner). Run:
 unit test `test/local-possession-recognition.mjs` passes; the 6 panel plays have the same
 trajectory and behavior-event hashes as `968679b`.
+
+## 9. Mechanism A: free protectors steering into held bodies (2026-12-11)
+
+**Outcome.** The smallest justified candidate repair is **A1 with contact refresh**:
+a protector whose grip attempt on a rusher in contact range produces no engagement ranks that
+rusher last for 0.7 s (the existing blocker shed cooldown). The refusal stays fresh while he
+keeps touching that still-held body. It is a diagnostic arm, not implemented: the exact
+patch is [`a1_contact.patch`](../evidence/whole-play-2026-12-11/mechanism-a/a1_contact.patch).
+It improves LG's target choice on the protection witness. It does not remove the sack, and it
+does not cover blockers who never touch the held body.
+
+![Mechanism A on the protection witness](../diagrams/whole-play-protection-witness-7-mechanism-a.svg)
+
+### 9.1 Source
+
+- `rankBlockTargets` (protection branch, `passing.js`) ranks delivered threats by distance to
+  the pocket (0.55) and to the blocker (0.45). It has no occupancy term. The legacy branch
+  without assignments had one, from physics truth (`engagedAtTick`); the assignment branch
+  dropped it, correctly, because truth is not allowed.
+- `engageBlocker` returns at once when its chosen target is engaged. So the alternative-target
+  arbitration in `resolveBlockRequests` never runs for that blocker. Arbitration accepts only
+  free candidates already in grip range (centres at most r + r + 0.15 m).
+- Run blocking (named targets, zone tracks) returns before the protection branch. Combination
+  blocks live in the split run path (`autonomous-run.js`), and unified rejects them. Pass
+  protection has no intentional physical double team.
+
+### 9.2 Free protectors, snap to throw or sack
+
+[Audit](../../scripts/research/position-eval/free-protector-audit.mjs) (physics truth used
+only to grade, never as an input; [rows](../evidence/whole-play-2026-12-11/mechanism-a/free-protector-audit.jsonl)).
+
+| Witness | Protector | Free | Target held by a teammate | Held target in grip range | Free DL meanwhile |
+|---|---|---|---|---|---|
+| Protection, split | LG | 2.70 s | 2.15 s (LDT by C, RDT by RG) | 1.60 s | RDT 0.90, REDGE 0.90, LEDGE 0.50 s |
+| Protection, split | LT | 1.85 s | 0.90 s | 0.75 s | RDT 0.80, REDGE 0.65 s |
+| Zone blitz, unified | LT, C, RT | 1.00 s each | 0.75 s each | 0.30 to 0.40 s | LEDGE 0.75 s |
+
+LG is never in grip range of a free rusher. RDT sheds RG at 1.81 s and sacks at 2.66 s.
+
+### 9.3 Three alternatives (temporary arms, engine `5e73339`, patches in the evidence folder)
+
+| | Information | Protection witness | Zone blitz | Counterexample |
+|---|---|---|---|---|
+| A1 local feedback, fixed 0.7 s | Own refused grip in contact range | LG held-target 2.15 to 1.50 s; RDT free targeted 0.65 s; sack 2.66 s | Unified: C picks up MLB at 1.13 s (base 1.36 s) | Refusal expires at 1.81 s, when RDT gets free; LG goes back to LDT |
+| **A1 contact refresh (candidate)** | Same, refreshed while touching | Held-target 1.25 s; in grip of a held body 1.60 to 0.30 s; RDT free targeted 0.90 s; sack 2.66 s | Same C pickup | Next choice can also be held (flood: LG to LEDGE, held by LT) |
+| A2 occupancy inference | Delivered teammate within 1.0 m of the threat | LT takes LEDGE at 0.53 s; QB throws at 1.41 s; touchdown | Split: LG engages LDT, RG picks up MLB. Unified: RT takes free LEDGE | Proximity calls 61 of 200 free-rusher samples occupied; blind after a shed (RDT near RG 1.81 to 2.36 s) |
+| A3 arbitration reuse | Existing in-range arbitration | No change for LG; sack 2.66 s | Split identical; unified events change, same result | LG never has a free rusher in grip range |
+
+Relative velocity does not repair A2: engaged OL and DL pairs move at up to 2.36 m/s (p95)
+relative to each other, while free pairs under 1.0 m move at 1.32 m/s (p50) on split. A2 also
+changes the line's pickup at the snap (a rusher next to any lineman reads as taken), which is a
+protection-scheme change, not a repair of mechanism A.
+
+### 9.4 Whole-play screen for the candidate
+
+- **Panel (6 plays, both executors):** inside zone (both) and RB screen are identical, so run
+  blocking is unchanged. Slant-flat man and zone blitz split change trajectory, not events.
+  Zone blitz unified and flood change events. No play result changes.
+- **Protection responsibilities.** Areas are unchanged (same filter). No double team or
+  combination path is touched. A legal transfer back to a refused rusher is possible 0.7 s after
+  contact ends. Not exercised on these witnesses.
+- **QB, receivers, rushers.** Witness: same sack time and sacker. Zone blitz: same throw, catch
+  and tackle. In unified, the earlier C pickup changes the post-catch line paths.
+- **Obstruction episodes** ([witness](../evidence/whole-play-2026-12-11/mechanism-a/protection-witness-7-obstruction-a1-contact.jsonl),
+  [zone blitz](../evidence/whole-play-2026-12-11/mechanism-a/slant-flat-zone-blitz-7-obstruction-a1-contact.jsonl),
+  [zone blitz base](../evidence/whole-play-2026-12-11/mechanism-a/slant-flat-zone-blitz-7-obstruction-base-both.jsonl)).
+  Witness 9 to 9: LG into RG is gone, and LT into LEDGE (held by the RB) is new. Zone blitz
+  split 5 to 4; unified 11 to 16, all from 1.88 s on. The new unified protector episodes
+  (RG into C, C into REDGE) are blockers who target a held rusher they never touch, so A1
+  cannot see them. The rest are defenders crowding pairs (B) and the support-threat rule
+  (TE into REDGE), on changed paths. Counts are a screen, not acceptance.
+
+### 9.5 Assessment and stop
+
+- **Target selection:** improved for a blocker in contact with a held rusher. Not improved for
+  one who is blocked from reaching it.
+- **Legitimate information:** the refusal is the blocker's own physical attempt in contact. The
+  ranking reads only his own refusal record, not engagement state. The contact refresh repeats
+  that attempt on a body he is still touching.
+- **Feasible alternatives and recovery:** on the witness the alternative (RDT) is not reachable:
+  LG starts 1.2 m away, touching C, at about 2 m/s; RG has the existing 0.7 s cooldown. That is
+  path and contact, which this work does not change.
+- **Not adopted:** A2 (wrong cue after sheds; changes the scheme), A3 (no effect). A1 fixed
+  window (relapse).
+- **Deferred:** own-lane anchor, gaze, teammate communication, the support-threat rule's
+  occupied target, and blockers who steer at a held rusher behind another body.
+
+**Limits.** One controlled witness (split) and one panel play per executor; one seed each.
+The suites and the local-possession verifier were not run on these arms.

@@ -14,7 +14,8 @@ const witness = readFileSync(witnessFile, 'utf8').trim().split('\n').map(JSON.pa
   .filter(r => r.play === trace.play_id && r.executor === unified.executor && r.repeated_steering_into);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const short = id => unified.slots[id]?.slot ?? id;
-const X0 = 132, X1 = 928, T1 = 5.0, x = t => X0 + (X1 - X0) * t / T1;
+// Times past T1 (a long run after the catch) are drawn at the axis end.
+const X0 = 132, X1 = 928, T1 = 5.0, x = t => X0 + (X1 - X0) * Math.min(t, T1) / T1;
 const C = { protect: '#c9c9c9', flight: '#86aee0', rac: '#93c393', after: '#e6e6e6', engaged: '#4a6fa5', knows: '#3b8a4a', lost: '#7fa7d6', unaware: '#d9952b', A: '#c0392b', B: '#7d3c98', ink: '#202020', muted: '#595959' };
 const out = [];
 const text = (tx, ty, s, o = {}) => out.push(`<text x="${tx}" y="${ty}" font-size="${o.size ?? 13}"${o.weight ? ` font-weight="${o.weight}"` : ''}${o.anchor ? ` text-anchor="${o.anchor}"` : ''} fill="${o.fill ?? C.ink}">${esc(s)}</text>`);
@@ -31,8 +32,10 @@ for (let t = 0; t <= T1 + 1e-9; t += 0.5) {
   text(x(t), y - 10, t.toFixed(1) + ' s', { size: 11, anchor: 'middle', fill: C.muted });
 }
 y += 6;
+const phased = [];
 for (const { label, exec, trace: other } of F.phase_rows ?? [{ label: 'Split', exec: 0 }, { label: 'Unified', exec: 1 }]) {
   const e = (other ? JSON.parse(readFileSync(other, 'utf8')) : trace).executions[exec];
+  phased.push(e);
   const [th, ca, wh] = ['throw', 'catch', 'whistle'].map(k => ev(e, k)), tk = ev(e, 'tackle') ?? ev(e, 'sack') ?? wh;
   const endProtect = th ?? tk, endFlight = ca ?? (th != null ? tk : null);
   text(32, y + 15, label, { weight: 700 });
@@ -40,11 +43,11 @@ for (const { label, exec, trace: other } of F.phase_rows ?? [{ label: 'Split', e
   if (th != null) rect(x(th), y, x(endFlight) - x(th), 20, C.flight);
   if (ca != null) rect(x(ca), y, x(tk) - x(ca), 20, C.rac);
   rect(x(tk), y, x(wh) - x(tk), 20, C.after);
-  for (const [t, s] of [[th, 'throw'], [ca, 'catch'], [tk, ev(e, 'sack') != null ? 'sack' : 'tackle']]) if (t != null) text(x(t) + 3, y + 14, `${s} ${t.toFixed(2)}`, { size: 11 });
+  for (const [t, s] of [[th, 'throw'], [ca, 'catch'], [ev(e, 'sack') ?? ev(e, 'tackle'), ev(e, 'sack') != null ? 'sack' : 'tackle']]) if (t != null && t < T1) text(x(t) + 3, y + 14, `${s} ${t.toFixed(2)}`, { size: 11 });
   y += 26;
 }
 rect(X0, y + 3, 12, 10, C.protect); text(X0 + 16, y + 12, 'protection', { size: 11, fill: C.muted });
-if (trace.executions.some(e => ev(e, 'throw') != null)) {
+if (phased.some(e => ev(e, 'throw') != null)) {
   rect(X0 + 90, y + 3, 12, 10, C.flight); text(X0 + 106, y + 12, 'ball in flight', { size: 11, fill: C.muted });
   rect(X0 + 196, y + 3, 12, 10, C.rac); text(X0 + 212, y + 12, 'run after catch', { size: 11, fill: C.muted });
 }

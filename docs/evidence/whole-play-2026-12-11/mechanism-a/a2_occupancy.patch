@@ -1,0 +1,15 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 019de83..483dc5f 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -572,7 +572,9 @@ export function simulatePassPlay(options = {}) {
+           (player.info.group==='DL' || (f<=1.5 && estimate.velocity.x*dir < -0.25));
+       });
+       const pocket=at(-5.2,0);
+-      return eligible.sort((a,b)=> (dist(a.estimate.position,pocket)*.55+dist(a.estimate.position,p.p)*.45)
++      /* DIAGNOSTIC A2 */const mates=roleMemory.players(p,offense.filter(q=>q!==p&&q!==qb),'protection-teammates',{maxDistance:14*YD});
++      const late=x=>mates.some(m=>dist(m.estimate.position,x.estimate.position)<=1.0)?1:0;
++      return eligible.sort((a,b)=> (late(a)-late(b))||(dist(a.estimate.position,pocket)*.55+dist(a.estimate.position,p.p)*.45)
+         -(dist(b.estimate.position,pocket)*.55+dist(b.estimate.position,p.p)*.45)
+         ||a.player.id.localeCompare(b.player.id)).map(x=>x.player);
+     }
