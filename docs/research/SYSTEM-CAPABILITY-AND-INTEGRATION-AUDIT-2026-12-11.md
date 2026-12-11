@@ -150,6 +150,13 @@ track: a seen flight is never kept, a carrier for 0.5 s. Keeping observed transi
 removes most WLB/SS reversals. Five line players get no visual cue at all. The pocket-anchor
 comparison has no long-hold witness. Intent labels corrected, label only. No gameplay change.
 
+**R1 candidate and protection witness, [results](WHOLE-PLAY-AUDIT-DESIGN-2026-12-11.md#8-r1-candidate-and-a-controlled-protection-witness-2026-12-11).**
+R1 (`968679b`, candidate, not promoted) keeps observed events apart from the ball track: WLB
+reversals 5 to 1, SS 3 to 1, and rushers who saw the forward pass stop rushing the QB; result
+unchanged. A controlled protection witness ends in a sack caused by a free guard targeting a
+blocked defender (finding A); the own-lane anchor gives the same sack and is not adopted. The
+local-possession verifier's frozen-control check already fails at `7239ba8` (pre-existing).
+
 ### Obstruction inventory, 2026-12-11 (G5)
 
 Owner question: after the NB/WR2 pin, how often does a player keep pushing into a body he is not

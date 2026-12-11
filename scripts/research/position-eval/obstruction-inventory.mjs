@@ -3,7 +3,7 @@
 // episodes. Contact pairs come from a shadow copy of World.collide on cloned
 // bodies; each tick the shadow's final positions and velocities must match
 // the real World, else that tick is reported as unverified. No engine change.
-// Usage: node obstruction-inventory.mjs OUT.jsonl [PLAY_FILTER]
+// Usage: node obstruction-inventory.mjs OUT.jsonl [PLAY_FILTER | protection_witness]
 // PLAY_FILTER (substring of the play id) runs only matching panel plays on
 // both runners and skips the controls; each pushing side then also lists
 // its controller intents and decision reasons during the episode.
@@ -191,7 +191,9 @@ const panel = [
 ];
 const filter = process.argv[3] ?? null;
 const executions = [];
-for (const c of panel.filter(c => !filter || [c[0], c[1], c[2], c[4]].join(':').includes(filter))) {
+// Opt-in controlled protection witness (not part of the panel).
+if (filter === 'protection_witness') { const { protectionWitnessCall } = await import('./protection-witness.mjs'); const w = protectionWitnessCall(); executions.push(run(w, simulateSplitScrimmage, { label: w.play_id })); }
+for (const c of panel.filter(c => filter !== 'protection_witness' && (!filter || [c[0], c[1], c[2], c[4]].join(':').includes(filter)))) {
   const call = panelCall(c);
   executions.push(run(call, simulateSplitScrimmage, { label: call.play_id }));
   // rb_screen and flood route to split-compatibility on the default runner:

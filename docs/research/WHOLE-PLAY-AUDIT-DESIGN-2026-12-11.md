@@ -391,3 +391,158 @@ releases were not changed by the arm.
 
 **Limits.** One play, one seed, unified executor. The arms change controller inputs and so
 are not behavior-neutral. No officiating, ball-flight or replay checks beyond the hashes.
+
+## 8. R1 candidate and a controlled protection witness (2026-12-11)
+
+**Outcome.** R1 is committed as a research candidate (`968679b`), not promoted. It keeps what a
+player saw apart from his current ball track. On the zone-blitz witness, WLB reversals fall from
+5 to 1 and SS from 3 to 1, and rushers who saw the forward pass stop rushing the QB. The play
+result is unchanged. Players who saw nothing are unchanged. The protection witness shows that the
+sack comes from a free guard who targets a defender who is already blocked, not from the anchor.
+The own-lane anchor gives the same sack and is not adopted.
+
+![Zone blitz with R1](../diagrams/whole-play-slant-flat-zone-blitz-7-r1.svg)
+
+### 8.1 R1 design (`possession-recognition.js`, `passing.js`)
+
+- **Retained observations.** The recognizer's existing per-player state now also holds `events`:
+  `airborne` (first airborne sample), `forwardPass` (first airborne sample moving forward at
+  3 m/s or more), `possession` (last confirmed carrier: id, team, slot, time) and `latest` (the
+  newest of flight, loose ball, possession or contradiction). Events last for the snap. They are
+  replaced only by newer observations.
+- **Airborne is not a pass.** A shotgun snap, pitch or lateral moves backward and is retained
+  only as `airborne`. Only a forward-moving airborne ball marks `forwardPass`.
+- **Current hypothesis.** If the ball track fails (`unknown`), or the same player is seen as a
+  `candidate`, the last confirmed carrier stays current only while (a) his body is still
+  delivered by the existing role memory channel (`possession-cue-body`, normal 1.6 s memory and
+  confidence decay) and not down, and (b) the newest event is that possession. Past possession
+  is never current by itself.
+- **Contradiction.** A ball sample taken at the same instant as the carrier's body sample, but
+  not carried by him, sets `latest` to `contradiction`. The carrier is then not restored when the
+  ball is lost, and the older 0.5 s rule is blocked too. A new flight, loose ball or another
+  confirmed carrier also replaces him.
+- **Obsolete assignment.** `possessionRole` is unchanged. One gate changes: a rusher who saw a
+  forward pass does not go back to rushing the QB when the ball track fails. He keeps the
+  existing flight behavior (hold the gap landmark). The label says `hold the gap` (label only).
+- **Not changed:** gaze, OL behavior after a seen release, zone defenders after flight is lost,
+  communication, split executor, admission. No second memory system.
+
+### 8.2 Verification
+
+- Unit controls in `test/local-possession-recognition.mjs` (scripted delivered memory): snap is
+  airborne but not a forward pass; forward pass is retained after the ball is lost; handoff
+  carrier is kept while his body is delivered; the hypothesis ends when the body is no longer
+  delivered (event kept); a contradicting ball sample changes the belief and is not undone by
+  losing the ball; a seen loose ball is not undone; a turnover carrier replaces the earlier one.
+- Existing verifier `scripts/verify-local-possession.mjs`, 48 plays (inside zone, slant-flat,
+  RPO; 4 shells; both directions and sides; seed 10000):
+  [evidence](../evidence/whole-play-2026-12-11/local-possession-verifier-968679b/). Its
+  carrier rule now has two branches: a ball-evidence carrier keeps the old 0.5 s check; a
+  retained carrier needs an earlier observed possession of that player, nothing newer and a body
+  sample at most 1.6 s old. 0 violations. 5,466 retained rows; 5,463 name the actual holder at
+  that tick. The 3 others are one earlier misrecognition (WR3 saw LEDGE as carrier at 1.40 s on
+  RPO left), kept 0.28 s; the old 0.5 s rule kept the same row. Ball-evidence rows: 5,978 of
+  6,053. The panel has no fumble or interception; loose ball and turnover are covered by the
+  unit controls only.
+- **Pre-existing blocker:** the verifier's frozen-control hash check fails on all 48 plays. It
+  also fails at `7239ba8`, `90b1619` and `aa344e2` (checked on two calls), before any engine
+  edit in this work. Not caused by R1; not investigated.
+- `npm run test:autonomous`, `test/full-snap-role-regression.mjs` and
+  `test/autonomous-run-possession-transition.mjs` pass. Split trajectories and events are
+  identical on the 6 panel plays; the 4 unified ones change.
+
+### 8.3 Zone-blitz whole play under R1
+
+| Player | Base: post-transition role decisions after catch, reversals, QB-rush decisions | R1 |
+|---|---|---|
+| WLB | 10 of 19, 5 reversals | 16 of 19, 1 reversal |
+| SS | 16 of 20, 3 | 17 of 20, 1 |
+| LEDGE | 5 of 20, 2; 14 QB-rush | 0; 0 QB-rush (holds gap) |
+| REDGE | 1 of 19, 1; 12 QB-rush | 0; 0 QB-rush (holds gap) |
+| RT | 0 | 10 of 19 |
+| TE | 8 of 19, 2 | 12 of 19, 1 |
+| LG | 3 of 20, 2 | 0 |
+| LT, C, RG, LDT, RDT, MLB | 0 (RDT 5, MLB 5 QB-rush) | 0 (RDT 5, MLB 7 QB-rush) |
+
+Result unchanged: +17.2 yd, tackle 4.09 s. LG and LEDGE lose their brief carrier confirmations on
+the changed path; LEDGE now holds his gap and is engaged by the QB (QB support role) from 2.38 s.
+
+**Obstruction episodes** (repeated steering; [R1](../evidence/whole-play-2026-12-11/slant-flat-zone-blitz-7-obstruction-r1.jsonl),
+[earlier arm](../evidence/whole-play-2026-12-11/slant-flat-zone-blitz-7-obstruction-arm-r1.jsonl)):
+base 10, earlier R1 arm 12, candidate 11. They are kept, not tuned away. Every new episode is
+one of the two known mechanisms on a changed path:
+
+| Onset (s) | Pusher | Rule | Into | Kind |
+|---|---|---|---|---|
+| 2.883, 3.450, 3.658 | LT, saw nothing | protection target LDT (held by LG) | TE, MLB, TE | A |
+| 3.183 | MLB, saw nothing, after shedding C at 3.11 s | pass rush at QB | C | A |
+| 3.267 | RB, retained carrier (R1) | support threat LEDGE, held by the QB | LEDGE | A |
+| 4.042 | LG engaged with LDT; MLB free | pocket anchor; pass rush at QB | each other | B and A |
+
+The RB episode is the one R1 causes directly: R1 keeps the RB in his support role longer, and the
+support threat rule picks a defender who is already held (finding A). The fix belongs to target
+choice, not to R1. In the earlier arm, the two extra episodes were LEDGE (A, rushing through C
+after he lost the flight; removed by the rush gate) and LT/MLB (A).
+
+### 8.4 Controlled protection witness
+
+No existing scenario holds the ball long: the panel throws by 1.66 s, and a scan of all example
+pass concepts (slant-flat, stick, play action, double primary, flood, four verticals, dagger,
+smash, curls, mesh; 4 shells; 2 seeds) found at most 2.16 s, on the split path. So one
+**controlled** witness was built
+([`protection-witness.mjs`](../../scripts/research/position-eval/protection-witness.mjs)):
+existing four-verticals routes (RB and five OL block) against man coverage with WR1, WR2 and WR3
+each covered by two defenders, MLB on the TE, and a four-man rush; seed 7, direction +1, right.
+Only the defensive call is changed; the QB logic is not. It routes to the split executor
+(unified admission unchanged); the pass-set rule is shared code. The QB holds, escapes at 2.53 s
+and is sacked by RDT at 2.66 s.
+
+![Protection witness](../diagrams/whole-play-protection-witness-7.svg)
+
+| Measure, snap to sack ([geometry](../evidence/whole-play-2026-12-11/protection-witness-7-geometry.jsonl)) | Pocket anchor | Own-lane anchor |
+|---|---|---|
+| Sack | RDT, 2.658 s, -6.0 yd | RDT, 2.658 s, -6.0 yd |
+| First defender within 2 yd of QB | 2.408 s | 2.458 s |
+| Pocket width at sack | 3.49 yd | 3.51 yd |
+| OL mean depth / lateral drift | 3.13 / 0.73 yd | 3.23 / 0.79 yd |
+| Adjacent OL closer than 1 m | 91% of samples | 91% |
+| Repeated steering episodes | 9 | 10 |
+
+**Individual responsibilities (pocket anchor; own-lane the same unless noted).**
+
+- LT: engages LEDGE 0.71-1.56 s, loses him to a shed, does not re-engage. Own lane adds an
+  episode into LEDGE, now held by the RB (A).
+- LG: never engages in 2.66 s. His targets (LDT, then RDT) are held by C and RG; when RDT is
+  free from 1.78 s, LG still targets LDT, pushes at about 5 m/s and stays 1.4 m behind C.
+  Episodes into LDT 0.58-1.10 s and 2.15-2.66 s, and into RG (all A).
+- C: holds LDT 0.56 s to the sack.
+- RG: holds RDT 0.56-1.81 s, loses him to a shed, and cannot re-engage for 0.7 s (existing
+  shed cooldown). This is a contested loss, not a defect by itself.
+- RT: REDGE 0.71-1.71 s and again 2.46 s to the sack. RB: picks up LEDGE at 1.91 s.
+- RDT: free from 1.78 s, passes 1.3 m from the free LG, sack at 2.66 s.
+
+**Coupled interactions.** Engaged pairs crowd each other (REDGE into RG, LDT into RDT, LEDGE
+into RB; B) with either anchor. Receivers and press defenders stay in contact for over 1 s (WR1
+and LCB, WR2 and RCB), a known receiver limit.
+
+**Assessment.** The anchor does not decide this protection. The failure is a free blocker whose
+target rule ignores that his man is already blocked (A), plus a fair shed loss. The own-lane
+anchor shows no material benefit before the throw on the 4 panel plays
+([geometry](../evidence/whole-play-2026-12-11/panel-pass-plays-anchor-geometry.jsonl), engine
+`aa344e2`) or on this witness, and adds one A episode here. **Not adopted.** Its after-catch
+crowding benefit (section 6) remains, but that is better addressed by R1 plus the
+after-release role.
+
+### 8.5 Effect on the repair list
+
+1. R1: ready for review as a candidate. Remaining gaps it does not address: OL who saw the
+   release keep pass-setting; zone defenders who lose the flight go back to their landmark;
+   players who saw nothing.
+2. Finding A (occupancy-aware target choice for free protectors, the support threat and the
+   split zone block) rises: it now has a sack witness and appears in every investigation. It
+   needs a legitimate occupancy cue from delivered views, not World engagement state.
+3. Own-lane anchor: deferred; no evidence of benefit.
+
+**Limits.** One play and one controlled witness, one seed each. The witness runs on split.
+The verifier panel has no turnovers. R1 changes controller inputs; episode counts are a screen,
+not acceptance.

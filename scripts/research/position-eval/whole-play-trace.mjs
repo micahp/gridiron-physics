@@ -5,27 +5,15 @@
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { simulateAutonomousPlay, simulateSplitScrimmage } from '../../../engine/autonomous/simulator.js';
-import { buildSampleCall } from '../../../test/autonomous-fixtures.mjs';
-import { exampleAssignments, exampleRunAssignments, withRunCoverage } from '../../../engine/autonomous/example-assignments.js';
-import { personnelPosition } from '../../../engine/autonomous/formation-alignment.js';
 import { tracePlay } from '../../liquid-state-native-trace.mjs';
 
 const YD = .9144, r3 = v => +v.toFixed(3), TOUCH_M = .02, SAMPLE_TICKS = 6;
 const args = process.argv.slice(2);
 const spec = args.length >= 5 ? [args[0], args[1], +args[2], args[3], args[4]] : ['slant_flat', 'zone_blitz', -1, 'left', '7'];
 
-// Same fixture as obstruction-inventory.mjs panelCall.
-export function panelCall([concept, shell, dir, side, seed]) {
-  const run = concept === 'inside_zone';
-  const call = buildSampleCall({ family: run ? 'run' : 'pass', concept: run ? 'inside_zone' : 'assigned', direction: side,
-    snap_type: run ? 'under_center' : 'shotgun', coverage: shell.startsWith('man') ? 'cover_1' : 'cover_3' });
-  call.seed = seed; call.play_id = [concept, shell, dir, seed].join(':');
-  call.situation = { ...call.situation, offense_direction: dir, yardline_100: dir === 1 ? 45 : 55, legal_placement_version: 'exact-legal-placement-v1' };
-  call.research_playbook_version = 'playbook-lab-v1'; call.player_evaluation_mode = 'shared_snapshot'; call.output_mode = 'result_only';
-  call.assignments = run ? withRunCoverage(exampleRunAssignments(side), shell, side) : exampleAssignments(concept, shell, side);
-  for (const [slot, id] of Object.entries(call.offense.lineup)) call.player_profiles[id].personnel_position = personnelPosition(call.offense.formation, slot);
-  return call;
-}
+export { panelCall } from './panel-call.mjs';
+import { panelCall } from './panel-call.mjs';
+import { protectionWitnessCall } from './protection-witness.mjs';
 
 const AUDIT = new Set(['local_possession_recognition', 'local_role_dispatch', 'protection_target', 'local_contact_shed', 'pass_rush_read',
   'local_support_threat', 'local_pursuit_action', 'possession_pursuit', 'observed_carrier_pursuit', 'run_pursuit_geometry']);
@@ -75,7 +63,7 @@ function trace(call, runner) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const call = panelCall(spec);
+  const call = spec[0] === 'protection_witness' ? protectionWitnessCall(spec[2], spec[3], spec[4]) : panelCall(spec);
   const result = { schema: 'whole-play-trace.v1', play_id: call.play_id, call_sha256: createHash('sha256').update(JSON.stringify(call)).digest('hex'),
     executions: [trace(call, simulateSplitScrimmage), trace(call, simulateAutonomousPlay)] };
   const file = args[5] ?? (args.length === 1 ? args[0] : null);
