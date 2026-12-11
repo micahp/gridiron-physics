@@ -886,12 +886,12 @@ export function simulatePassPlay(options = {}) {
       const separation = nearest
         ? Math.max(0, nearest.distance - receiver.uncertaintyMeters - nearest.estimate.uncertaintyMeters) / YD
         : 1.2;
-      // Defenders sitting on the throwing line are the interception risk.
+      // Defenders sitting on the throwing line are the interception risk. The
+      // nearest defender counts too: separation and lane obstruction differ.
       let lane = nearest ? 0 : 0.45;
       const ux = aim.x - qb.p.x, uy = aim.y - qb.p.y;
       const len = Math.hypot(ux, uy) || 1;
       for (const item of defendersSeen) {
-        if (nearest && item.player === nearest.player) continue;
         const rx = item.estimate.position.x - qb.p.x, ry = item.estimate.position.y - qb.p.y;
         const along = (rx * ux + ry * uy) / len;
         if (along <= 0.4 || along >= len) continue;

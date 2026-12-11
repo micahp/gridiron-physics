@@ -16,6 +16,10 @@ const panel=[
  ['inside_zone','zone',-1,'left','7'],
  ['slant_flat','man',1,'right','10000'],
  ['slant_flat','zone_blitz',-1,'left','7'],
+ // G2 cross-position fixtures (2026-12-11): QB lane judgment, RB route and
+ // check-release, blocking, rush, receiver recognition, contact and possession.
+ ['rb_screen','man',1,'right','6000'],
+ ['flood','man',1,'right','6001'],
 ];
 const vector=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y);
 const byId=(state,id)=>state.players.find(p=>p.id===id);

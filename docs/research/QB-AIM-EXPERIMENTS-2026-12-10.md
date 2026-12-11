@@ -55,7 +55,7 @@ play_action in this set).
 | 5. Route prediction, 297 distinct situations | Measured, candidate | Median 2.66 to 1.51 yd; full pre-release state matches in 540 of 540; every route stops at its last point, as the receiver controller does |
 | 6. Old views on curls, dagger and mesh | Traced | Old path throws on a 0.75 s old snap view; memory states a third of the real error |
 | 7. AWR 40, 70, 95 | Measured | Fresher views, better prediction and pressure cues with AWR; no read-depth change; release time not ordered by AWR |
-| 8. Flood, smash, screen | Traced | Result changes come from tips, a receiver still in protection and no ball read, not from aim |
+| 8. Flood, smash, screen | Traced; G2 lane defect fixed | Result changes come from tips, contests at the catch point and no ball read, not from aim or availability. The lane estimate skipped the defender nearest the receiver (fixed 2026-12-11) |
 | 9. Stale observation uncertainty | Measured, not adopted | Incumbent covers 90% of errors for fresh views but 10% at 0.5 to 0.8 s; a kinematic bound covers 90% or more at every age and removes all 12 old-view throws |
 | 10. Check-release availability | Measured, not changed | Current rule agrees with availability at arrival on 22% of ticks; called check time plus projected seen rushers agrees on 91% |
 | 11. Decision gate, cadence and gaze | Traced, not changed | 15 of 18 old-path throws at every AWR come on the first tick after the fixed gate; gaze is a timer and is not read progression |
@@ -414,17 +414,19 @@ throws to the check-release RB, who runs the same route.
 Flood and smash:
 
 - The QB throws at 1.03 s. The RB leaves check-release protection at 1.15 s, after the throw,
-  in every play. The QB's only availability check for a check-release back is "not seen more
-  than 1.5 yd behind the line". This is a QB decision on his own information: whether the
-  back is still blocking is visible to him.
+  in every play. The ball arrives at about 1.45 s, so the back is free when it arrives.
+  Section 10 confirms this on `1e97b97` (release 1.133 s, arrival 1.449 s). Blocking at the
+  release is not an availability failure: the QB may throw before the back finishes his
+  check. (Corrected on 2026-12-11. The first version of this bullet treated the block at the
+  release as a QB availability error.)
 - With the base aim, the ball is aimed 2 to 3 yd in front of the RB, through the line. It is
   tipped or deflected on 28 of 30 throws. All 21 catches came after a tip that dropped the
   ball near the RB. In seed 6005 a tip became an interception.
 - With the route aim, fewer balls hit the line (19). In seed 6001 the ball passed 1.6 yd from
   the RB, who formed no ball read and never moved to it.
 - So the rise in incompletions does not come from aim error. It comes from fewer lucky
-  deflections, a receiver who is still blocking and does not track the ball (receiver
-  recognition), and the throwing lane through the line (interaction resolution).
+  deflections, a receiver who has just left protection and does not track the ball
+  (receiver recognition), and the throwing lane through the line (interaction resolution).
 
 Screen:
 
@@ -439,8 +441,10 @@ Screen:
 
 ### G2 trace of 2026-12-11 (audit blocker G2)
 
-Revision `2133298` (engine as `1e97b97`). One screen witness and one flood witness, man
-coverage, split path. Scripts: `screen-tip.mjs`, `lane-at-launch.mjs`, `lane-nearest.patch`.
+Scoped diagnostic finding, accepted by the owner on 2026-12-11. It is not a validation of
+the whole cross-role ball lifecycle. Trace revision `2133298` (engine as `1e97b97`). One
+screen witness and one flood witness, man coverage, split path. Scripts: `screen-tip.mjs`,
+`lane-at-launch.mjs`, `lane-nearest.patch` (the counterfactual on the original engine).
 Truth positions are used for evaluation only.
 
 Screen, seed 6000:
@@ -450,32 +454,62 @@ Screen, seed 6000:
   passes 0.46 m from his centre. The rusher has not recognized the ball. So this is a valid
   body contact under the existing rule, not a resolution defect. The tip becomes an
   interception at 1.92 s.
-- At the release, D.LEDGE stands 2.03 m along the QB-to-aim line and 0.37 m off it. The
-  QB's option record gives `lane: 0` and utility 1.49.
-- Cause of `lane: 0`: `readOptions` (`passing.js:894`) skips the defender nearest the
-  receiver in the lane sum, because separation already counts him. On the screen the
-  nearest defender to the RB (7.07 yd) is the rusher in front of the QB. A defender on the
-  throwing line is not counted as lane risk when he is also the nearest to the receiver.
-  This is a defect in the lane estimate.
-- Counterfactual (`lane-nearest.patch`, the skip removed): lane 0.53, utility 1.04, still
-  above the 0.62 threshold. The QB throws at the same time to the same aim. The same tip
-  and the same interception follow. So the skip is real but does not decide this play.
-- Responsible role: the QB. His lane judgment scores a seen rusher 2 m away on the line as
-  moderate risk, and his placement does not lift the ball over that rusher. The tip
-  resolution is not at fault.
+- What the QB knew at the decision tick (1.658 s): his delivered estimate of D.LEDGE was
+  observed at 1.408 s (age 0.25 s), confidence 0.70, stated uncertainty 0.395 m. From that
+  estimate D.LEDGE stands 2.09 m along the 7.40 m QB-to-aim line and 0.42 m off it.
+- True geometry at the same tick (evaluation only): 2.03 m along and 0.37 m off the line.
+  The estimate is 0.08 m from the true position. So the QB saw the rusher on the line.
+- Cause: `readOptions` skipped the defender nearest the receiver in the lane sum, because
+  separation already counts him. On the screen the defender nearest the RB (7.07 yd) is
+  the rusher in front of the QB. So the original rule gave `lane: 0`, utility 1.49.
+  Separation and lane obstruction are different: a receiver can be open while the lane is
+  blocked. This was a defect in the lane estimate.
+- Fixed on 2026-12-11: the nearest defender also counts when he is on the line. No weight,
+  threshold, throw height, accuracy or contact rule changed. With the fix: lane 0.53,
+  utility 1.04, still above the 0.62 threshold. The QB throws at the same time to the same
+  aim, and the same tip and interception follow. The fix corrects the estimate. It is not
+  meant to change this play.
+- Open for the owner (QB work is paused): lane judgment over a seen rusher 2 m away, and
+  release height over him. The tip resolution is not at fault.
 
 Flood, seeds 6001 and 6005 (identical up to the result):
 
-- The QB throws to the RB at 1.03 s with perceived separation 1.02 yd. The RB is still
-  blocking D.LEDGE, 0.71 yd from him. D.LEDGE stands past the aim point (6.18 m along a
-  4.91 m line), so the lane skip does not apply.
-- D.LEDGE deflects the ball at the catch point 0.39 s after the release. This is the
-  check-release availability question of section 10, not a lane or tip defect.
+- The QB throws to the RB at 1.03 s with perceived separation 1.02 yd. The RB is still in
+  his check at the release; D.LEDGE is 0.71 yd from him (true positions). D.LEDGE stands past
+  the aim point (6.18 m along a 4.91 m line), so the lane rule does not apply.
+- Section 10 shows the back is free at arrival (release 1.133 s, arrival 1.449 s). So the QB
+  anticipated availability correctly. This is not an availability failure.
+- D.LEDGE deflects the ball at the catch point 0.39 s after the release. The open question is
+  the contest at the catch point: separation at arrival, the receiver's ball recognition and
+  the defender's contest. Not traced further.
 
-Not done: no engine change. Removing the skip changes QB decisions on other plays, and QB
-work is paused (`QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md`). Lane judgment over a
-near rusher and release height over him are open QB items for the owner. Other screen
-seeds were not traced.
+Regression witnesses (`test/autonomous-lane-risk.mjs`, in `test:autonomous`). The test reads
+the QB's delivered defender and receiver estimates at every decision tick and recomputes
+the lane from them alone; it must match the engine on every candidate. Witnesses (evidence:
+`docs/evidence/qb-aim-2026-12-10/lane-risk-witnesses.jsonl`):
+
+| Path | Call | Witness | Original rule | Fixed |
+|---|---|---|---|---|
+| split | rb_screen man, seed 6000, RB | nearest defender (D.LEDGE) on the line | 0 | 0.526 |
+| split | rb_screen man, seed 6000, WR2 | nearest defender (RCB) off the line | 0 | 0 |
+| unified | slant_flat zone, seed 6000, WR2 | nearest defender (NB) on the line | 0 | 0.043 |
+| unified | slant_flat man, seed 6000, WR3 | nearest defender (NB) off the line | 0 | 0 |
+
+The test fails on the original engine (lane 0 against 0.526 recomputed). Deterministic replay
+is checked on each call. The unified obstructing witness is small (0.043). The search covered
+8 slant_flat calls (4 coverages, seeds 6000 and 6001); only the zone and zone-blitz calls
+had one, at the same tick. The search stopped at the first rpo call, which had no QB
+decision tick.
+
+Cross-position fixtures: rb_screen (seed 6000) and flood (seed 6001) were added to the
+full-snap role panel (`test/full-snap-role-regression.mjs`), with the existing role grader
+and native trace. Both pass with no findings. The panel call is the panel's own call, not
+the lab call above, so it does not reproduce the tip witness exactly. Neither play is
+admitted to the unified path, so the panel's public-simulator row also runs split. Exercised
+per play: QB receiver observation, read window, throw intent and release; receiver ball read
+(4 and 5 receivers); blocking targets (6 and 5); rush targets (4); man targets; zone ball
+reads (7); a defensive ball contest (1); the RB check release on flood. Not exercised: catch
+contest (no receiver draw) and tackle contest. Body tips have no role check of their own.
 
 ## 9. Stale observation uncertainty (2026-12-11)
 

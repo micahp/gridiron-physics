@@ -95,6 +95,33 @@ Priority follows existing quarantine and roadmap; do not launch all work simulta
 | G6 P1 | Actual viewer/control/headless parity unverified | Desktop/server as appropriate: existing viewer test and one actual rendered interaction; identify input ownership and replay vs playable distinction | Same mechanics for equivalent inputs; no renderer changes to outcome; report unimplemented controls separately |
 | G7 deferred | QB stale-view uncertainty, availability inference, gate/cadence, future coverage/placement research | Preserve research checkpoint | Reopen only with named system blocker and approved bounded experiment; no automatic implementation |
 
+### Register status updates
+
+**G2, 2026-12-11 (GP, this host).** Scoped diagnostic finding, accepted by the owner. Not a
+validation of the whole cross-role ball lifecycle. Detail: [QB experiments, section 8, G2
+trace](QB-AIM-EXPERIMENTS-2026-12-10.md#g2-trace-of-2026-12-11-audit-blocker-g2).
+
+- Screen seed 6000 (split): the first contact is a valid body tip by the unblocked left edge
+  rusher (contact 1.69 m, body bound 1.96 m). The QB's delivered estimate put that rusher
+  2.09 m along and 0.42 m off the throwing line (truth 2.03 m and 0.37 m, evaluation only).
+  The lane estimate skipped the defender nearest the receiver, so it gave lane 0. Fixed on
+  the candidate branch: lane 0.53, utility 1.04 (threshold 0.62). The same throw, tip and
+  interception follow. No weight, threshold, throw height, accuracy or contact rule changed.
+- Flood seeds 6001 and 6005: the back is in his check at the release and free at arrival
+  (section 10), so this is not an availability failure. The ball is deflected at the catch
+  point by the rusher who was next to the back.
+- Verification: `test/autonomous-lane-risk.mjs` recomputes the lane from the QB's delivered
+  estimates on every decision tick, with an obstructing and an off-lane nearest-defender
+  witness on each of split and unified. It fails on the original engine. `test:autonomous`
+  passes. rb_screen and flood were added to the full-snap role panel; it passes with no
+  findings. `test:physics`: 4 of 5 files pass; the only failure is the known
+  historical ball-spot defect (79 of 124), unchanged (G1).
+- Unresolved: lane judgment and release height over a near seen rusher (QB, paused); the
+  contest at the catch point on flood (separation at arrival, receiver ball recognition,
+  defender contest); catch contest and tackle contest are not exercised by the new panel
+  rows; body tips have no role check of their own; other screen seeds not traced. Stop G2
+  here.
+
 ### LP boundary — source-based historical trace, current integration unverified
 
 At LP [fc75328](https://github.com/micahp/legendarypicks/commit/fc75328bba317eb4c68177ac588dbe3ea0f662f1), [gridiron_bridge.py](https://github.com/micahp/legendarypicks/blob/fc75328bba317eb4c68177ac588dbe3ea0f662f1/scripts/nfl_sequence/gridiron_bridge.py#L174) checks engine identity, build_call (261+) constructs validated calls, _validate_result (388+) requires reconciliation, GridironSession.play (524+) executes the request, reduce_result (579+) maps state. [autonomous_game.py](https://github.com/micahp/legendarypicks/blob/fc75328bba317eb4c68177ac588dbe3ea0f662f1/scripts/nfl_sequence/autonomous_game.py#L577) prepares personnel-first calls, commits participation only on appropriate actual execution, maps scrimmage results (631+) and has separate special teams/tries (1205+, 1553+). This is the inspected historical source boundary, not a statement about the current LP pin or a live end-to-end test.
