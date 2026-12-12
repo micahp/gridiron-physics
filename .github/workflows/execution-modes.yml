@@ -69,6 +69,16 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:mode:autonomous
+      # The Autonomous viewer in a browser: run log, decision panel, both
+      # play families, replay. Outside CI it regressed unseen before 2026-12-12.
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:autonomous:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autonomous-browser-screenshots
+          path: docs/evidence/autonomous-acceptance
   playable:
     needs: changes
     if: needs.changes.outputs.playable == 'true'

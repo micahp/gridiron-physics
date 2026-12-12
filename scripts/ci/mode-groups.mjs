@@ -14,8 +14,8 @@ const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '../..');
 export const MODES = {
   shared: { suite: 'test:shared', pages: [] },
   film_room: { suite: 'test:mode:film-room', pages: ['index.html', 'what-if.html', 'prototype.html'] },
-  autonomous: { suite: 'test:mode:autonomous', pages: ['autonomous.html'] },
-  playable: { suite: 'test:mode:playable', pages: ['playable.html'] },
+  autonomous: { suite: 'test:mode:autonomous', browser: 'test:autonomous:browser', pages: ['autonomous.html'] },
+  playable: { suite: 'test:mode:playable', browser: 'test:playable:browser', pages: ['playable.html'] },
 };
 const ALWAYS = /^(package(-lock)?\.json|\.github\/workflows\/execution-modes\.yml|scripts\/ci\/)/;
 const FAIL_SAFE = /^(engine|web|data|assets)\//;
@@ -54,7 +54,11 @@ function closure(entries) {
   return new Set([...seen].map((f) => relative(ROOT, f)));
 }
 
-export const CLOSURES = Object.fromEntries(Object.entries(MODES).map(([k, m]) => [k, closure([...suiteFiles(m.suite), ...m.pages])]));
+// A browser test drives the mode's own pages, which are already walked; it
+// joins the closure as a leaf so editing it runs the mode. Walking it would
+// follow its server root (`new URL('..')`) into the whole repository.
+export const CLOSURES = Object.fromEntries(Object.entries(MODES).map(([k, m]) => [k,
+  new Set([...closure([...suiteFiles(m.suite), ...m.pages]), ...(m.browser ? suiteFiles(m.browser) : [])])]));
 const inside = (set, path) => set.has(path) || [...set].some((d) => path.startsWith(d + '/'));
 
 // shared=true means the shared invariants run; every mode it reaches runs too.
