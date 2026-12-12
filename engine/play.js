@@ -260,6 +260,10 @@ export function simulatePlay(game, S, ctx = {}) {
     p.ai.td = !!opts.td;
     st.carrierSince = W.t;
     p.ai.startX = p.p.x / YD;
+    // Direction from where he gets the ball to the recorded spot: forward for
+    // a run or catch, backward for a sack or a loss.
+    const fwd = dir * (p.team === off ? 1 : -1);
+    st.approach = Math.abs(endX - p.ai.startX) > SPOT_WINDOW_YD ? sgn(endX - p.ai.startX) : fwd;
     st.tacklerTeam = p.team === off ? def : off;
     if (opts.keepModes) return;
     for (const q of W.players) {
@@ -283,8 +287,42 @@ export function simulatePlay(game, S, ctx = {}) {
     return [absYd(endX - mv * 1.2, inside), absYd(endX + mv * 0.3, outside)];
   }
 
-  function remainingYd(p) {
-    return ((st.endX - p.p.x / YD) * dir * (p.team === off ? 1 : -1));
+  // How far short of the recorded spot a tackle may start (yards). The pile
+  // moves about 0.2 yd after the wrap (G1, 2026-12-11).
+  const SPOT_WINDOW_YD = 0.5;
+  // The wrap is inelastic, so the pile keeps the pair's shared momentum and
+  // slides about 0.33 yd per m/s of shared forward speed (G1 replay, 101
+  // tackles). A tackle starts where the predicted pile end reaches the spot.
+  const PILE_SLIDE_YD_PER_MS = 0.33;
+  const CARRIER_STOP_MS2 = 2;
+  // A defender inside this distance of the carrier closes at this relative
+  // speed, so contact does not drive the carrier or the pile past the
+  // recorded spot. Film Room controller only.
+  const TACKLE_CLOSE_M = 3, TACKLE_CLOSE_MS = 1;
+  function closeOnCarrier(p, c, dv) {
+    const rx = c.p.x - p.p.x, ry = c.p.y - p.p.y, gap = Math.hypot(rx, ry);
+    if (gap >= TACKLE_CLOSE_M || gap < 1e-6) return dv;
+    // After the wrap, players join the pile and stop on contact.
+    const close = st.tTackle != null ? Math.max(0, gap - p.r - c.r) * 2
+      : TACKLE_CLOSE_MS + (gap / TACKLE_CLOSE_M) * (p.vmax - TACKLE_CLOSE_MS);
+    // Relative to where the carrier is trying to go, not to his current
+    // velocity: a defender pushing from behind must not sustain the push.
+    const base = c.dv ?? { x: 0, y: 0 };
+    return { x: base.x + (rx / gap) * close, y: base.y + (ry / gap) * close };
+  }
+  // Yards still to go to the recorded spot along the carrier's approach;
+  // negative once he is past it.
+  function toSpotYd(p) {
+    return (st.endX - p.p.x / YD) * (st.approach ?? dir * (p.team === off ? 1 : -1));
+  }
+  // Contact becomes the tackle once the carrier has reached the spot, or
+  // earlier when the predicted pile end is within the window of the spot.
+  function tackleAtSpot(d, c) {
+    return toSpotYd(c) <= SPOT_WINDOW_YD || Math.abs(pileShortYd(d, c)) <= SPOT_WINDOW_YD;
+  }
+  function pileShortYd(d, c) {
+    const shared = (c.m * c.v.x + d.m * d.v.x) / (c.m + d.m) * (st.approach ?? 1);
+    return toSpotYd(c) - PILE_SLIDE_YD_PER_MS * shared;
   }
 
   function tryTackle(a, b) {
@@ -292,7 +330,9 @@ export function simulatePlay(game, S, ctx = {}) {
     const c = st.carrier;
     if (!c || (a !== c && b !== c)) return;
     const d = a === c ? b : a;
-    if (d.team === c.team || d.down || d.ai.missUntil > W.t) return;
+    if (d.team === c.team || d.down) return;
+    // A defender who just missed cannot try again, except at the recorded spot.
+    if (d.ai.missUntil > W.t && toSpotYd(c) > SPOT_WINDOW_YD) return;
     if (c.ai.oob || c.ai.td) {
       // the real play ended out of bounds / in the end zone: contacts are
       // shoves and grabs, not tackles
@@ -302,11 +342,10 @@ export function simulatePlay(game, S, ctx = {}) {
       }
       return;
     }
-    const along = Math.abs((st.endX - c.p.x / YD));
-    const designated = st.tacklers.has(d.id);
-    const lim = designated ? 2.6 : 1.1;
-    const waited = st.waitT > 1.4;
-    if (along <= lim || waited) {
+    // Film Room: the recorded spot is authoritative. Contact becomes the
+    // tackle only once the carrier has reached it; earlier contact is a
+    // broken tackle. No body or ball is moved to the spot.
+    if (tackleAtSpot(d, c)) {
       startTackle(d, c);
     } else {
       // broken tackle: both stumble; the defender loses his feet
@@ -329,6 +368,7 @@ export function simulatePlay(game, S, ctx = {}) {
     if(!w){st.tTackle=null;return;}
     st.wrap = w;
     st.tackler = d;
+    st.progress = W.ball.x;
     c.pose = POSE.WRAP;
     ev('wrapped', { by: d.id, on: c.id });
   }
@@ -338,6 +378,7 @@ export function simulatePlay(game, S, ctx = {}) {
     const c = st.carrier;
     const fall = 0.55;
     const el = W.t - st.tTackle;
+    trackProgress(c);
     // Historical yardage is a reference, never a positional constraint
     // during contact. World.wrapForces and locomote own all pile movement.
     // The existing timed fall is still a schematic contact proxy.
@@ -357,9 +398,20 @@ export function simulatePlay(game, S, ctx = {}) {
         }
       }
       if(W.ball.state==='held'&&W.ball.holder===c)syncHeldBall(W.ball);
-      ev('tackle_complete',{by:st.tackler.id,on:c.id,physical_spot_m:{x:W.ball.x,y:W.ball.y},historical_end_x:st.endX});
+      trackProgress(c);
+      ev('tackle_complete',{by:st.tackler.id,on:c.id,physical_spot_m:{x:W.ball.x,y:W.ball.y},legal_spot_x:st.progress/YD,historical_end_x:st.endX});
       whistle('tackle', { by: st.tackler.id });
     }
+  }
+
+  // Forward progress (NFL Rule 7-2-1, 3-2-4): when an opponent's contact
+  // drives the runner back, the ball is dead at the most forward point it
+  // reached while he was held. Only the wrap window counts, not the whole
+  // play: a runner who retreats on his own gets no credit. Bodies and the
+  // ball stay where physics put them; only the legal spot uses this.
+  function trackProgress(c) {
+    const fwd = dir * (c.team === off ? 1 : -1);
+    if ((W.ball.x - st.progress) * fwd > 0) st.progress = W.ball.x;
   }
 
   function whistle(reason, data = {}) {
@@ -367,12 +419,16 @@ export function simulatePlay(game, S, ctx = {}) {
     st.dead = true;
     st.deadT = W.t;
     st.whistle = reason;
-    // the spot: where the ball was when the play died (for out of bounds,
-    // the last point it was still in bounds)
+    // Physical: where the ball is when the play dies (for out of bounds,
+    // the last point it was still in bounds). Legal: the dead-ball spot,
+    // which is the forward-progress point after a tackle. The recorded
+    // historical spot (st.endX) is separate and never moves either.
     const b = W.ball;
     const src = reason.includes('out_of_bounds') && st.lastIn ? st.lastIn : { x: b.x, y: b.y };
-    st.spot = { x: src.x / YD, y: Math.max(0, Math.min(FIELD_W_YD, src.y / YD)) };
-    ev('whistle', { reason, spot: st.spot, ...data });
+    const y = Math.max(0, Math.min(FIELD_W_YD, src.y / YD));
+    st.physical = { x: src.x / YD, y };
+    st.spot = reason === 'tackle' && st.progress != null ? { x: st.progress / YD, y } : st.physical;
+    ev('whistle', { reason, spot: st.spot, physical: st.physical, ...data });
     W.wraps = [];
     for (const e of [...W.engagements]) W.disengage(e);
     for (const p of W.players) {
@@ -390,9 +446,17 @@ export function simulatePlay(game, S, ctx = {}) {
     let dv = seek(p, tgt, 1, 2.5);
     const atEnd = a.wp === a.path.length - 1;
     const remYd = Math.abs(st.endX - p.p.x / YD);
+    if (!a.oob && !a.td) {
+      // The run ends at the recorded spot: approach it at a speed the
+      // carrier can stop from (no defender is guaranteed to arrive in time).
+      const room = Math.max(0, toSpotYd(p)) * YD;
+      const cap = Math.sqrt(2 * CARRIER_STOP_MS2 * room);
+      const sp = Math.hypot(dv.x, dv.y);
+      if (sp > cap) dv = { x: dv.x * cap / sp, y: dv.y * cap / sp };
+    }
     if (atEnd && !a.oob && !a.td) {
-      // near the spot: the play is about to end — wait for the tackle
-      if (remYd < 1.5) {
+      // at the spot: the play is about to end; wait for the tackle
+      if (toSpotYd(p) <= SPOT_WINDOW_YD) {
         st.waitT += DT;
         dv = { x: dv.x * 0.25, y: dv.y * 0.25 };
         // tacklers converge
@@ -668,7 +732,7 @@ export function simulatePlay(game, S, ctx = {}) {
         // Defenders track the carrier, not the preselected endpoint. The end
         // spot still gates the whistle and final pile when contact occurs.
         const tgt = c.p;
-        p.dv = separate(p, seek(p, tgt, p.ai.missUntil > t ? 0.6 : 0.97, 25), 0.8);
+        p.dv = closeOnCarrier(p, c, separate(p, seek(p, tgt, p.ai.missUntil > t ? 0.6 : 0.97, 25), 0.8));
         return;
       }
       case 'tackle_to': {
@@ -680,7 +744,7 @@ export function simulatePlay(game, S, ctx = {}) {
         if (!c) return;
         // Keep pressure on the live carrier; tryTackle still gates the
         // whistle at the sampled spot to preserve the recorded gain.
-        p.dv = seek(p, c.p, 1, 30);
+        p.dv = closeOnCarrier(p, c, seek(p, c.p, 1, 30));
         return;
       }
       case 'cover_man': {
@@ -1218,11 +1282,11 @@ export function simulatePlay(game, S, ctx = {}) {
     (S.tacklers || []).forEach((id) => byId.get(id)?.team === kickTeam && st.tacklers.add(id));
     const hang = 4.0 + ((punter?.R.KPW ?? 80) - 80) * 0.02 + rand() * 0.4;
     let yLand = clamp(byYd + (rand() - 0.5) * 14, 6, FIELD_W_YD - 6);
-    if (S.oob) yLand = rand() < 0.5 ? -0.4 : FIELD_W_YD + 0.4;
+    if (S.oob) yLand = rand() < 0.5 ? -0.05 : FIELD_W_YD + 0.05;
     const caught = !!S.returner && !S.oob && !S.downed && !S.touchback;
     // out-of-bounds punts are spotted where they cross the sideline: aim to
-    // land just past it so the crossing point is the real spot
-    const toPt = S.oob ? absYd(landYd + dir * 1.6, yLand) : absYd(landYd, yLand);
+    // land on the sideline at the recorded spot, so crossing and spot agree
+    const toPt = absYd(landYd, yLand);
     st.kickPlan = { to: toPt, hang, z: caught ? 1.3 : 0.1, caught };
     if (returner) returner.ai.catchSpot = { x: st.kickPlan.to.x + dir * 0.4, y: caught ? st.kickPlan.to.y : clamp(st.kickPlan.to.y, 5 * YD, FIELD_W - 5 * YD) };
     st.onSnap = () => {
@@ -1670,7 +1734,7 @@ export function simulatePlay(game, S, ctx = {}) {
       const budget = Math.abs(st.endX - c.ai.startX) * YD / (pace * c.vmax) + 2.5;
       if (W.t - st.carrierSince > budget) {
         const near = W.players.filter((q) => q.team !== c.team && !q.down).sort((a, b) => d2(a.p, c.p) - d2(b.p, c.p))[0];
-        if (near && d2(near.p, c.p) <= near.r+c.r+0.12) startTackle(near, c);
+        if (near && d2(near.p, c.p) <= near.r+c.r+0.12 && tackleAtSpot(near, c)) startTackle(near, c);
         else if (near) near.mode = "tackle_to"; // nearest defender closes the play
       }
     }
@@ -1703,7 +1767,8 @@ export function simulatePlay(game, S, ctx = {}) {
   const top = W.players.reduce((m, p) => (p.topSpeed > m.v ? { v: p.topSpeed, id: p.id } : m), { v: 0, id: null });
   return {
     id: S.id, roster, stride: STRIDE, frames, t0: -PRE, hz: REC_HZ, events: W.events,
-    end: { x: st.spot ? st.spot.x : b.x / YD, y: st.spot ? st.spot.y : b.y / YD, reason: st.whistle, t: st.deadT },
+    end: { x: st.spot ? st.spot.x : b.x / YD, y: st.spot ? st.spot.y : b.y / YD, reason: st.whistle, t: st.deadT,
+      physical: st.physical ?? { x: b.x / YD, y: b.y / YD } },
     expectEndX: st.endX ?? null,
     biggestHit: W.biggestHit, topSpeed: top, throwSpeed: st.throwSpeed ?? null,
     carrierId: st.carrier?.id ?? null,

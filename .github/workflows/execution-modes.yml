@@ -1,0 +1,72 @@
+name: Execution modes
+# Owner decision 2026-12-12: Film Room, Autonomous and Playable are separate
+# supported products over shared football mechanics. A change to a shared
+# dependency runs every affected mode, on dev and before merging to main.
+# Playable has no suite on main yet; its job lands with the Playable controller.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      shared: ${{ steps.groups.outputs.shared }}
+      film_room: ${{ steps.groups.outputs.film_room }}
+      autonomous: ${{ steps.groups.outputs.autonomous }}
+      playable: ${{ steps.groups.outputs.playable }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/ci-mode-groups.mjs
+      - id: groups
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # Groups come from each mode's measured import closure (scripts/ci/mode-groups.mjs).
+          if [ "$EVENT" = workflow_dispatch ] || [ -z "${BASE:-}" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            node scripts/ci/mode-groups.mjs --github-output package.json
+            exit 0
+          fi
+          node scripts/ci/mode-groups.mjs --github-output $(git diff --name-only "$BASE" HEAD)
+  shared-invariants:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:shared
+  film-room:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.film_room == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:mode:film-room
+  autonomous:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.autonomous == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:mode:autonomous

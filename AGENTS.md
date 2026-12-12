@@ -1,5 +1,15 @@
 # AGENTS.md — Gridiron Physics
 
+## Three execution modes: owner architecture decision (2026-12-12)
+
+**Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.
+
+- **Outcome authority.** In Film Room the recorded result is authoritative, reached through the Film Room controller (`engine/play.js`): when contact becomes the tackle, how players approach. Never by positional warping of bodies or the ball. No historical outcome constraint may enter Autonomous or Playable.
+- **Architecture.** Shared football mechanics (`engine/world.js`, `ball.js`, `routes.js`, `rng.js`, `constants.js`), shared player models and animation infrastructure (`web/render.js`, pose and motion modules), and separate historical, autonomous and interactive controllers. No wholesale rewrite or consolidation now. Inventory and integration path: [execution modes architecture](docs/research/EXECUTION-MODES-ARCHITECTURE-2026-12-12.md).
+- **Tests.** Shared physics invariants (`npm run test:shared`) are separate from mode acceptance (`npm run test:mode:film-room`, `npm run test:mode:autonomous`; Playable when its controller lands). CI (`.github/workflows/execution-modes.yml`) runs every affected mode on pushes to `dev` and `main` and on pull requests into them; a shared change runs all modes.
+- **Product objective.** Ship the playable mobile football game. The smallest path: step the existing autonomous executor per tick and let touch input drive one player's desired velocity through the shared `World`; no second game loop.
+- **Supersedes** any earlier instruction in this file, the roadmap or dated reports that treats Film Room as historical context only, deprecated or outside acceptance; that applies historical outcomes to autonomous or interactive play; or that lets the Playable prototype keep its own physics and tackle roll as the product's football. Historical findings stay as evidence.
+
 ## Current main runtime: owner decision (2026-12-12)
 
 **Main runs the expanded engine, not the ordinary engine `2e8b5a5c`.** The owner merged `dev` into `main` on 2026-12-12 as a fast-forward (`1b77bb0` to `402de95`). Main's executable tree is the expanded engine restored from `80f0f545` at `8447d75`, plus the later role-grading, test and playbook viewer commits. `2e8b5a5c` stays the ordinary reference for matched comparisons; it is no longer main's runtime.
