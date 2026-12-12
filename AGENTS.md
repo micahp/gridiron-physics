@@ -1,6 +1,14 @@
 # AGENTS.md — Gridiron Physics
 
-## Current owner decision — scoring regression quarantine (2026-12-01)
+## Current main runtime: owner decision (2026-12-12)
+
+**Main runs the expanded engine, not the ordinary engine `2e8b5a5c`.** The owner merged `dev` into `main` on 2026-12-12 as a fast-forward (`1b77bb0` to `402de95`). Main's executable tree is the expanded engine restored from `80f0f545` at `8447d75`, plus the later role-grading, test and playbook viewer commits. `2e8b5a5c` stays the ordinary reference for matched comparisons; it is no longer main's runtime.
+
+The pin gates of the 2026-12-01 quarantine below still apply. This merge is not an LP or production repin and does not qualify any engine for LP. No LP or production repin and no configuration admission until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass ([scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md)). The [mobile release evaluation](https://github.com/micahp/gridiron-physics/blob/candidate/engine-changes/docs/research/MOBILE-RELEASE-EVALUATION-2026-12-12.md) recommends this engine (`402de95`) for the mobile playbook viewer; the candidate `candidate/engine-changes` is not on main.
+
+## Historical: scoring regression quarantine (2026-12-01)
+
+The runtime statements in this section (main restored to `2e8b5a5c`, no experimental runtime on main) are superseded by the 2026-12-12 decision above. Its pin and admission gates remain active.
 
 **Only `2e8b5a5c` is the active ordinary engine reference.** Main's executable tree was restored at `729c6f92`. No experimental runtime profile is admitted on main. `0fb22006` and `8e5e02b8` have disqualifying scoring tails; `80f0f545` is not yet qualified. The three proposed QB configurations are archived, not active. Preserve all historical checkpoints and traces for diagnosis; no config admission, new production pin or broad feature work until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass. See the [scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). Earlier recommendations and configuration diagrams below are historical, not current approval.
 
