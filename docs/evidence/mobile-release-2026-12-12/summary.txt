@@ -1,0 +1,170 @@
+
+== by seed (pass plays: incomplete, interceptions, negative; run plays: fumbles, lost)
+   cand-generic 10000   {'pass_plays': 320, 'incomplete': 240, 'interceptions': 0, 'negative_plays': 0, 'run_plays': 184, 'fumbles': 40, 'fumbles_lost': 29}
+   cand-generic 10001   {'pass_plays': 320, 'incomplete': 64, 'interceptions': 54, 'negative_plays': 32, 'run_plays': 184, 'fumbles': 36, 'fumbles_lost': 20}
+   cand-generic 10002   {'pass_plays': 320, 'incomplete': 152, 'interceptions': 13, 'negative_plays': 13, 'run_plays': 184, 'fumbles': 52, 'fumbles_lost': 37}
+   cand-generic 10003   {'pass_plays': 320, 'incomplete': 88, 'interceptions': 0, 'negative_plays': 5, 'run_plays': 184, 'fumbles': 0, 'fumbles_lost': 0}
+   dev-generic 10000    {'pass_plays': 320, 'incomplete': 255, 'interceptions': 2, 'negative_plays': 7, 'run_plays': 184, 'fumbles': 40, 'fumbles_lost': 29}
+   dev-generic 10001    {'pass_plays': 320, 'incomplete': 166, 'interceptions': 68, 'negative_plays': 63, 'run_plays': 184, 'fumbles': 35, 'fumbles_lost': 19}
+   dev-generic 10002    {'pass_plays': 320, 'incomplete': 179, 'interceptions': 17, 'negative_plays': 15, 'run_plays': 184, 'fumbles': 52, 'fumbles_lost': 38}
+   dev-generic 10003    {'pass_plays': 320, 'incomplete': 145, 'interceptions': 16, 'negative_plays': 24, 'run_plays': 184, 'fumbles': 0, 'fumbles_lost': 0}
+
+== hard defects on seeds 10000 and 10001 (plays affected)
+   cand-generic         {'plays': 1008, 'ball_flight_not_ballistic': 39, 'ball_jump': 395, 'displacement_without_velocity': 11, 'speed_over_vmax': 16, 'pitch_fumbles': '55/96'}
+   cand-mirror-generic  {'plays': 504, 'ball_flight_not_ballistic': 14, 'ball_jump': 151, 'displacement_without_velocity': 13, 'speed_over_vmax': 3, 'pitch_fumbles': '20/48'}
+   cand-real            {'plays': 1008, 'ball_flight_not_ballistic': 14, 'ball_jump': 368, 'displacement_without_velocity': 51, 'speed_over_vmax': 6, 'pitch_fumbles': '13/96'}
+   cand-slider_high     {'plays': 1008, 'ball_flight_not_ballistic': 13, 'ball_jump': 357, 'displacement_without_velocity': 7, 'speed_over_vmax': 24, 'pitch_fumbles': '0/96'}
+   cand-slider_low      {'plays': 1008, 'ball_away_from_carrier': 84, 'ball_flight_not_ballistic': 27, 'ball_jump': 331, 'displacement_without_velocity': 12, 'speed_over_vmax': 4, 'pitch_fumbles': '11/96'}
+   dev-generic          {'plays': 1008, 'ball_flight_not_ballistic': 48, 'ball_jump': 279, 'displacement_without_velocity': 8, 'speed_over_vmax': 6, 'pitch_fumbles': '55/96'}
+   ordinary-generic     {'plays': 1008, 'ball_away_from_carrier': 48, 'ball_jump': 20, 'body_clipping': 6, 'possession_change_at_distance': 48, 'speed_over_vmax': 2, 'pitch_fumbles': '0/0'}
+
+== cand-generic  runs 2016  status {'complete': 2016}  wall p50/p95/max {'p50': 74, 'p95': 313, 'max': 1271}
+   movement audited 2016  fail 884  hard {"ball_jump": {"episodes": 839, "plays": 839, "max": 73.4414, "unit": "m/s"}, "ball_flight_not_ballistic": {"episodes": 77, "plays": 66, "max": 4.3039, "unit": "m/s^2 non-gravity"}, "speed_over_vmax": {"episodes": 45, "plays": 44, "max": 10.0572, "unit": "m/s"}, "displacement_without_velocity": {"episodes": 29, "plays": 28, "max": 9.2579, "unit": "m/s"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone     192  192    0   0   0   0   10   1   8   1   0   7   2.94 {'unified-local-possession-v1': 16, 'split-compatibility': 176} {'ball_flight_not_ballistic': 6, 'displacement_without_velocity': 4}
+   power_o         192  192    0   0   0   0   15   4   9   4   1  19   4.41 {'split-compatibility': 192} {'ball_flight_not_ballistic': 3, 'displacement_without_velocity': 10, 'speed_over_vmax': 2}
+   jet_sweep        64   64    0   0   0   0   12   2   8   1   2   8  22.84 {'split-compatibility': 64} {'ball_flight_not_ballistic': 14, 'displacement_without_velocity': 3}
+   pitch           192  192    0   0   0   0  192  13  32  17   4  47  25.67 {'split-compatibility': 192} {'ball_jump': 192, 'ball_flight_not_ballistic': 47, 'speed_over_vmax': 1}
+   slant_flat      160  160    0   0   0   0   66   2   6   2   0   2   4.34 {'unified-local-possession-v1': 16, 'split-compatibility': 144} {'ball_jump': 64, 'displacement_without_velocity': 2, 'speed_over_vmax': 3}
+   flat_first      160  160    0   0   0   0   66   2   8   2   0   2   4.34 {'split-compatibility': 160} {'ball_jump': 64, 'displacement_without_velocity': 2, 'speed_over_vmax': 3}
+   curls           160  160    0   0   0   0   80   6  16   8   0  11    0.0 {'split-compatibility': 160} {'ball_jump': 80, 'speed_over_vmax': 10}
+   four_verticals  160  160    0   0   0   0   65   9  20   6   0  22    0.0 {'split-compatibility': 160} {'ball_jump': 65, 'ball_flight_not_ballistic': 2, 'speed_over_vmax': 3}
+   rb_screen       160  160    0   0   0   0   99  20  36   6   0  10    7.6 {'split-compatibility': 160} {'ball_jump': 98, 'displacement_without_velocity': 5, 'speed_over_vmax': 8}
+   flood            80   80    0   0   0   0   40   1   3   2   0   2    0.0 {'split-compatibility': 80} {'ball_jump': 40, 'speed_over_vmax': 2}
+   smash            80   80    0   0   0   0   35   1   3   0   0   2   4.47 {'split-compatibility': 80} {'ball_jump': 35, 'displacement_without_velocity': 2}
+   mesh            160  160    0   0   0   0   89   5  15   2   0   8   2.06 {'split-compatibility': 160} {'ball_jump': 89, 'ball_flight_not_ballistic': 2, 'speed_over_vmax': 4}
+   stick            80   80    0   0   0   0   54   4   8   3   0   3  14.14 {'split-compatibility': 80} {'ball_jump': 54, 'speed_over_vmax': 2}
+   dagger           80   80    0   0   0   0   42   2  11   4   0   5    0.0 {'split-compatibility': 80} {'ball_jump': 42, 'speed_over_vmax': 7}
+   rpo              80   80    0   0   0   0   11   1   3   0   0   4   1.11 {'unified-local-possession-v1': 16, 'split-compatibility': 64} {'ball_jump': 8, 'ball_flight_not_ballistic': 3, 'displacement_without_velocity': 1}
+   play_action      16   16    0   0   0   0    8   1   1   1   1   1   17.2 {'unified-local-possession-v1': 16} {'ball_jump': 8}
+
+== cand-mirror-generic  runs 504  status {'complete': 504}  wall p50/p95/max {'p50': 74, 'p95': 266, 'max': 1323}
+   movement audited 504  fail 160  hard {"ball_jump": {"episodes": 151, "plays": 151, "max": 68.5547, "unit": "m/s"}, "ball_flight_not_ballistic": {"episodes": 22, "plays": 14, "max": 3.1454, "unit": "m/s^2 non-gravity"}, "displacement_without_velocity": {"episodes": 13, "plays": 13, "max": 9.0652, "unit": "m/s"}, "speed_over_vmax": {"episodes": 3, "plays": 3, "max": 9.4706, "unit": "m/s"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone      48   48    0   0   0   0    3   3   5   2   2   5    3.5 {'unified-local-possession-v1': 4, 'split-compatibility': 44} {'ball_flight_not_ballistic': 2, 'displacement_without_velocity': 1}
+   power_o          48   48    0   0   0   0    3   0   0   0   0   0   0.61 {'split-compatibility': 48} {'displacement_without_velocity': 3}
+   jet_sweep        16   16    0   0   0   0   16   0   1   0   0   0  20.91 {'split-compatibility': 16} {'ball_jump': 16}
+   pitch            48   48    0   0   0   0   48   4  14   4   0   8  15.03 {'split-compatibility': 48} {'ball_jump': 48, 'ball_flight_not_ballistic': 20}
+   slant_flat       40   40    0   0   0   0    4   0   0   0   0   0    0.0 {'unified-local-possession-v1': 4, 'split-compatibility': 36} {'ball_jump': 4}
+   flat_first       40   40    0   0   0   0    4   0   0   0   0   0    0.0 {'split-compatibility': 40} {'ball_jump': 4}
+   curls            40   40    0   0   0   0   12   2   2   0   0   0    0.0 {'split-compatibility': 40} {'ball_jump': 12}
+   four_verticals   40   40    0   0   0   0    6   1   4   0   0   0    0.0 {'split-compatibility': 40} {'ball_jump': 6}
+   rb_screen        40   40    0   0   0   0   28   2   4   0   1   0  10.61 {'split-compatibility': 40} {'ball_jump': 28, 'displacement_without_velocity': 5, 'speed_over_vmax': 1}
+   flood            20   20    0   0   0   0    4   0   0   0   0   0    0.0 {'split-compatibility': 20} {'ball_jump': 4}
+   smash            20   20    0   0   0   0    6   2   4   0   0   0    0.0 {'split-compatibility': 20} {'ball_jump': 6}
+   mesh             40   40    0   0   0   0    9   0   1   0   0   0    0.0 {'split-compatibility': 40} {'ball_jump': 8, 'displacement_without_velocity': 1, 'speed_over_vmax': 1}
+   stick            20   20    0   0   0   0   10   1   1   0   0   0    0.0 {'split-compatibility': 20} {'ball_jump': 8, 'speed_over_vmax': 1, 'displacement_without_velocity': 2}
+   dagger           20   20    0   0   0   0    6   2   2   0   0   0    0.0 {'split-compatibility': 20} {'ball_jump': 6}
+   rpo              20   20    0   0   0   0    1   0   2   0   0   0  -2.25 {'unified-local-possession-v1': 4, 'split-compatibility': 16} {'ball_jump': 1, 'displacement_without_velocity': 1}
+   play_action       4    4    0   0   0   0    0   0   0   0   0   0    0.0 {'unified-local-possession-v1': 4} {}
+
+== cand-real  runs 1008  status {'complete': 1008}  wall p50/p95/max {'p50': 64, 'p95': 210, 'max': 985}
+   movement audited 1008  fail 394  hard {"ball_jump": {"episodes": 368, "plays": 368, "max": 78.832, "unit": "m/s"}, "displacement_without_velocity": {"episodes": 52, "plays": 51, "max": 9.7173, "unit": "m/s"}, "ball_flight_not_ballistic": {"episodes": 14, "plays": 14, "max": 2.869, "unit": "m/s^2 non-gravity"}, "speed_over_vmax": {"episodes": 6, "plays": 6, "max": 11.231, "unit": "m/s"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone      96   96    0   0   0   0    2   0   2   0   0   1   2.54 {'unified-local-possession-v1': 8, 'split-compatibility': 88} {'ball_flight_not_ballistic': 1, 'displacement_without_velocity': 1}
+   power_o          96   96    0   0   0   0    0   1   2   1   0   7   0.86 {'split-compatibility': 96} {}
+   jet_sweep        32   32    0   0   0   0    0   0   0   0   0   1  13.46 {'split-compatibility': 32} {}
+   pitch            96   96    0   0   0   0   57   7   8   7   3   8    2.5 {'split-compatibility': 96} {'displacement_without_velocity': 10, 'ball_jump': 48, 'ball_flight_not_ballistic': 13, 'speed_over_vmax': 1}
+   slant_flat       80   80    0   0   0   0   40   2   4   2   0   2    0.0 {'unified-local-possession-v1': 8, 'split-compatibility': 72} {'ball_jump': 40, 'speed_over_vmax': 1}
+   flat_first       80   80    0   0   0   0   44   3   5   4   0   4   0.82 {'split-compatibility': 80} {'ball_jump': 44, 'speed_over_vmax': 1}
+   curls            80   80    0   0   0   0   39   5   6   5   0   8    0.0 {'split-compatibility': 80} {'ball_jump': 37, 'displacement_without_velocity': 12}
+   four_verticals   80   80    0   0   0   0   33   2   9   2   0  18    0.0 {'split-compatibility': 80} {'ball_jump': 27, 'speed_over_vmax': 1, 'displacement_without_velocity': 12}
+   rb_screen        80   80    0   0   0   0   54   9  14   5   0  14   7.48 {'split-compatibility': 80} {'ball_jump': 50, 'displacement_without_velocity': 13}
+   flood            40   40    0   0   0   0   18   1   1   1   0   2    0.0 {'split-compatibility': 40} {'ball_jump': 17, 'displacement_without_velocity': 1}
+   smash            40   40    0   0   0   0   24   4   8   4   0   6   1.54 {'split-compatibility': 40} {'ball_jump': 22, 'displacement_without_velocity': 2, 'speed_over_vmax': 1}
+   mesh             80   80    0   0   0   0   29   0   1   0   0  11    0.0 {'split-compatibility': 80} {'ball_jump': 29, 'displacement_without_velocity': 1}
+   stick            40   40    0   0   0   0   26   3   4   2   0   4  10.78 {'split-compatibility': 40} {'ball_jump': 26, 'speed_over_vmax': 1}
+   dagger           40   40    0   0   0   0   22   4   5   4   0   7    0.0 {'split-compatibility': 40} {'ball_jump': 22}
+   rpo              40   40    0   0   0   0    1   0   2   0   0   1  -3.87 {'unified-local-possession-v1': 8, 'split-compatibility': 32} {'ball_jump': 1}
+   play_action       8    8    0   0   0   0    5   0   0   0   0   0   7.43 {'unified-local-possession-v1': 8} {'ball_jump': 5}
+
+== cand-slider_high  runs 1008  status {'complete': 1008}  wall p50/p95/max {'p50': 75, 'p95': 277, 'max': 1244}
+   movement audited 1008  fail 386  hard {"ball_jump": {"episodes": 357, "plays": 357, "max": 74.2622, "unit": "m/s"}, "speed_over_vmax": {"episodes": 24, "plays": 24, "max": 10.9467, "unit": "m/s"}, "ball_flight_not_ballistic": {"episodes": 13, "plays": 13, "max": 2.8306, "unit": "m/s^2 non-gravity"}, "displacement_without_velocity": {"episodes": 7, "plays": 7, "max": 8.3014, "unit": "m/s"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone      96   96    0   0   0   0    1   1   1   0   0   0   3.59 {'unified-local-possession-v1': 8, 'split-compatibility': 88} {'displacement_without_velocity': 1}
+   power_o          96   96    0   0   0   0    2   0   1   0   0   0   2.66 {'split-compatibility': 96} {'displacement_without_velocity': 2}
+   jet_sweep        32   32    0   0   0   0    0   0   0   0   0   0  15.68 {'split-compatibility': 32} {}
+   pitch            96   96    0   0   0   0   96   5  45   0   0   0  37.83 {'split-compatibility': 96} {'ball_jump': 96, 'speed_over_vmax': 2}
+   slant_flat       80   80    0   0   0   0   27   6  11   4   0   4    0.0 {'unified-local-possession-v1': 8, 'split-compatibility': 72} {'ball_jump': 20, 'speed_over_vmax': 8}
+   flat_first       80   80    0   0   0   0   27   5  12   4   0   4    0.0 {'split-compatibility': 80} {'ball_jump': 20, 'speed_over_vmax': 8}
+   curls            80   80    0   0   0   0   34   8   8   8   0  12    0.0 {'split-compatibility': 80} {'ball_jump': 32, 'speed_over_vmax': 2, 'ball_flight_not_ballistic': 2}
+   four_verticals   80   80    0   0   0   0   47   3  10   7   1  21    0.0 {'split-compatibility': 80} {'ball_jump': 45, 'ball_flight_not_ballistic': 4}
+   rb_screen        80   80    0   0   0   0   40  12  21   8   1  10    0.0 {'split-compatibility': 80} {'ball_jump': 35, 'ball_flight_not_ballistic': 5, 'speed_over_vmax': 1}
+   flood            40   40    0   0   0   0   20   2   4   2   0   8   2.69 {'split-compatibility': 40} {'ball_jump': 20, 'displacement_without_velocity': 1, 'speed_over_vmax': 1}
+   smash            40   40    0   0   0   0   11   7   7   5   0   7    0.0 {'split-compatibility': 40} {'ball_jump': 11, 'speed_over_vmax': 1}
+   mesh             80   80    0   0   0   0   34   3  12   0   1   7    0.0 {'split-compatibility': 80} {'ball_jump': 32, 'ball_flight_not_ballistic': 2}
+   stick            40   40    0   0   0   0   22   6   9   4   0   4    0.0 {'split-compatibility': 40} {'ball_jump': 22, 'displacement_without_velocity': 2, 'speed_over_vmax': 1}
+   dagger           40   40    0   0   0   0   18   4   4   2   0   6    0.0 {'split-compatibility': 40} {'ball_jump': 18}
+   rpo              40   40    0   0   0   0    4   0   0   0   0   0  -4.25 {'unified-local-possession-v1': 8, 'split-compatibility': 32} {'ball_jump': 4}
+   play_action       8    8    0   0   0   0    3   0   0   0   0   0    3.1 {'unified-local-possession-v1': 8} {'ball_jump': 2, 'displacement_without_velocity': 1}
+
+== cand-slider_low  runs 1008  status {'complete': 1008}  wall p50/p95/max {'p50': 62, 'p95': 232, 'max': 890}
+   movement audited 1008  fail 352  hard {"ball_jump": {"episodes": 331, "plays": 331, "max": 71.1251, "unit": "m/s"}, "ball_away_from_carrier": {"episodes": 84, "plays": 84, "max": 1.3347, "unit": "m"}, "ball_flight_not_ballistic": {"episodes": 29, "plays": 27, "max": 4.9666, "unit": "m/s^2 non-gravity"}, "displacement_without_velocity": {"episodes": 12, "plays": 12, "max": 8.4408, "unit": "m/s"}, "speed_over_vmax": {"episodes": 4, "plays": 4, "max": 9.4481, "unit": "m/s"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone      96   96    0   0   0   0    4   0   0   0   0   9   0.73 {'unified-local-possession-v1': 8, 'split-compatibility': 88} {'ball_flight_not_ballistic': 2, 'displacement_without_velocity': 2}
+   power_o          96   96    0   0   0   0    3   0   0   1   0  11  -0.77 {'split-compatibility': 96} {'ball_flight_not_ballistic': 3}
+   jet_sweep        32   32    0   0   0   0    1   0   0   0   0   3  16.27 {'split-compatibility': 32} {'ball_flight_not_ballistic': 1}
+   pitch            96   96    0   0   0   0   87   0   2   0   0   9  13.64 {'split-compatibility': 96} {'ball_away_from_carrier': 84, 'ball_jump': 84, 'ball_flight_not_ballistic': 7}
+   slant_flat       80   80    0   0   0   0   29   0   0   0   0   0    0.0 {'unified-local-possession-v1': 8, 'split-compatibility': 72} {'ball_jump': 28, 'displacement_without_velocity': 2}
+   flat_first       80   80    0   0   0   0   32   0   0   0   0   2    0.0 {'split-compatibility': 80} {'ball_flight_not_ballistic': 4, 'ball_jump': 31, 'displacement_without_velocity': 2}
+   curls            80   80    0   0   0   0   41   0   0   0   0   1   5.06 {'split-compatibility': 80} {'ball_jump': 41, 'speed_over_vmax': 1, 'ball_flight_not_ballistic': 1}
+   four_verticals   80   80    0   0   0   0   23   0   4   0   0   4    0.0 {'split-compatibility': 80} {'ball_jump': 19, 'ball_flight_not_ballistic': 6, 'speed_over_vmax': 1}
+   rb_screen        80   80    0   0   0   0   26   0   0   0   0   0    0.0 {'split-compatibility': 80} {'ball_jump': 26, 'displacement_without_velocity': 2}
+   flood            40   40    0   0   0   0   10   0   0   0   0   0    0.0 {'split-compatibility': 40} {'ball_jump': 10}
+   smash            40   40    0   0   0   0   16   0   0   0   0   2    0.0 {'split-compatibility': 40} {'ball_jump': 16, 'ball_flight_not_ballistic': 1, 'speed_over_vmax': 1}
+   mesh             80   80    0   0   0   0   39   0   1   0   0   2    0.0 {'split-compatibility': 80} {'ball_jump': 39, 'ball_flight_not_ballistic': 2}
+   stick            40   40    0   0   0   0   14   0   0   0   0   1    0.0 {'split-compatibility': 40} {'ball_flight_not_ballistic': 1, 'ball_jump': 13, 'displacement_without_velocity': 2}
+   dagger           40   40    0   0   0   0   20   0   0   0   0   0   2.53 {'split-compatibility': 40} {'ball_jump': 20, 'speed_over_vmax': 1}
+   rpo              40   40    0   0   0   0    5   0   0   0   0   1  -3.91 {'unified-local-possession-v1': 8, 'split-compatibility': 32} {'ball_flight_not_ballistic': 1, 'ball_jump': 2, 'displacement_without_velocity': 2}
+   play_action       8    8    0   0   0   0    2   0   0   0   0   0    0.0 {'unified-local-possession-v1': 8} {'ball_jump': 2}
+
+== dev-generic  runs 2016  status {'complete': 2016}  wall p50/p95/max {'p50': 81, 'p95': 325, 'max': 1376}
+   movement audited 2016  fail 703  hard {"ball_jump": {"episodes": 648, "plays": 648, "max": 68.401, "unit": "m/s"}, "ball_flight_not_ballistic": {"episodes": 97, "plays": 77, "max": 5.0737, "unit": "m/s^2 non-gravity"}, "speed_over_vmax": {"episodes": 24, "plays": 24, "max": 10.5932, "unit": "m/s"}, "displacement_without_velocity": {"episodes": 21, "plays": 20, "max": 9.2579, "unit": "m/s"}, "spot_beyond_forward_progress": {"episodes": 2, "plays": 2, "max": 0.8624, "unit": "yards past the furthest ball position"}}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone     192  192    0   0   0   0   10   2  10   2   0   8   2.86 {'unified-local-possession-v1': 16, 'split-compatibility': 176} {'ball_flight_not_ballistic': 6, 'displacement_without_velocity': 4}
+   power_o         192  192    0   0   0   0   15   4   9   4   1  19   4.41 {'split-compatibility': 192} {'ball_flight_not_ballistic': 3, 'displacement_without_velocity': 10, 'speed_over_vmax': 2}
+   jet_sweep        64   64    0   0   0   0   12   2   8   1   2   8  22.84 {'split-compatibility': 64} {'ball_flight_not_ballistic': 14, 'displacement_without_velocity': 3}
+   pitch           192  192    0   0   0   0  192  13  32  17   4  47  25.67 {'split-compatibility': 192} {'ball_jump': 192, 'ball_flight_not_ballistic': 47, 'speed_over_vmax': 1}
+   slant_flat      160  160    0   0   0   0   28   2   3   2   0   4    0.0 {'unified-local-possession-v1': 16, 'split-compatibility': 144} {'ball_jump': 26, 'speed_over_vmax': 4}
+   flat_first      160  160    0   0   0   0   33   4   6   4   1   4    0.0 {'split-compatibility': 160} {'ball_jump': 31, 'spot_beyond_forward_progress': 2, 'speed_over_vmax': 2}
+   curls           160  160    0   0   0   0   36   8  15   6   1  10    0.0 {'split-compatibility': 160} {'ball_flight_not_ballistic': 12, 'ball_jump': 31, 'speed_over_vmax': 1}
+   four_verticals  160  160    0   0   0   0   63   5  14   1   0  17    0.0 {'split-compatibility': 160} {'ball_jump': 63, 'ball_flight_not_ballistic': 4, 'speed_over_vmax': 2}
+   rb_screen       160  160    0   0   0   0   88   2  11   0   0   0   3.65 {'split-compatibility': 160} {'ball_jump': 88, 'displacement_without_velocity': 2, 'speed_over_vmax': 1}
+   flood            80   80    0   0   0   0   30   0  11   0   0   5    0.0 {'split-compatibility': 80} {'ball_jump': 30, 'speed_over_vmax': 1}
+   smash            80   80    0   0   0   0   38   1   4   3   0   7    0.0 {'split-compatibility': 80} {'ball_jump': 35, 'ball_flight_not_ballistic': 4, 'speed_over_vmax': 2}
+   mesh            160  160    0   0   0   0   84  23  43  22   0  30    0.0 {'split-compatibility': 160} {'ball_jump': 84, 'speed_over_vmax': 6, 'displacement_without_velocity': 1}
+   stick            80   80    0   0   0   0   19   1   2   3   0  16    0.0 {'split-compatibility': 80} {'ball_jump': 19}
+   dagger           80   80    0   0   0   0   32  13  21   5   0  10    0.0 {'split-compatibility': 80} {'ball_flight_not_ballistic': 4, 'ball_jump': 29, 'speed_over_vmax': 2}
+   rpo              80   80    0   0   0   0   10   2   4   0   0   4   1.11 {'unified-local-possession-v1': 16, 'split-compatibility': 64} {'ball_jump': 7, 'ball_flight_not_ballistic': 3, 'displacement_without_velocity': 1}
+   play_action      16   16    0   0   0   0   13   0   2   0   0   0  16.43 {'unified-local-possession-v1': 16} {'ball_jump': 13}
+
+== ordinary-generic  runs 2016  status {'unsupported': 1920, 'complete': 96}  wall p50/p95/max {'p50': 61, 'p95': 268, 'max': 370}
+   movement audited 2016  fail 96  hard {"ball_away_from_carrier": {"episodes": 96, "plays": 96, "max": 4.1721, "unit": "m"}, "possession_change_at_distance": {"episodes": 96, "plays": 96, "max": 3.8902, "unit": "m edge gap"}, "ball_jump": {"episodes": 47, "plays": 47, "max": 68.0178, "unit": "m/s"}, "body_clipping": {"episodes": 20, "plays": 18, "max": 0.6349, "unit": "m penetration"}, "speed_over_vmax": {"episodes": 3, "plays": 3, "max": 9.131, "unit": "m/s"}}
+   unsupported {'TypeError: unsupported MLB gap-fit assignment field': 64, 'RangeError: only the singleback_11 formation is supported': 864, 'RangeError: unsupported offensive concept: power_o': 64, 'RangeError: unsupported offensive concept: jet_sweep': 64, 'RangeError: unsupported offensive concept: pitch': 64, 'RangeError: unsupported defensive front: base_43_over': 96, 'RangeError: unsupported defensive front: base_43_under': 96, 'RangeError: unsupported defensive front: base_34_odd': 96, 'RangeError: unsupported defensive front: dime_41': 96, 'RangeError: unsupported route: rb_screen': 80, 'RangeError: unsupported route: hitch': 80, 'RangeError: unsupported route: drag_low': 80, 'RangeError: unsupported route: stick': 80, 'TypeError: unsupported offensive assignment: RB': 96}
+   concept           n   ok  uns rec nex ndt  mvF  TD 40+ -10 12s  TO   ydMd kernels / hard
+   inside_zone     192    0  192   0   0   0    0   0   0   0   0   0        {} {}
+   power_o         192    0  192   0   0   0    0   0   0   0   0   0        {} {}
+   jet_sweep        64    0   64   0   0   0    0   0   0   0   0   0        {} {}
+   pitch           192    0  192   0   0   0    0   0   0   0   0   0        {} {}
+   slant_flat      160   16  144   0   0   0   16   0   2   0   0   2    0.0 {'ordinary': 16} {'ball_away_from_carrier': 16, 'possession_change_at_distance': 16, 'ball_jump': 6, 'body_clipping': 2}
+   flat_first      160   16  144   0   0   0   16   0   4   0   0   0   7.98 {'ordinary': 16} {'ball_away_from_carrier': 16, 'possession_change_at_distance': 16, 'ball_jump': 8, 'speed_over_vmax': 1, 'body_clipping': 2}
+   curls           160   16  144   0   0   0   16   0   2   0   0   0   1.84 {'ordinary': 16} {'ball_away_from_carrier': 16, 'ball_jump': 10, 'possession_change_at_distance': 16, 'speed_over_vmax': 1, 'body_clipping': 6}
+   four_verticals  160   16  144   0   0   0   16   0   3   0   0   0    0.0 {'ordinary': 16} {'ball_away_from_carrier': 16, 'ball_jump': 5, 'possession_change_at_distance': 16, 'body_clipping': 2}
+   rb_screen       160    0  160   0   0   0    0   0   0   0   0   0        {} {}
+   flood            80   16   64   0   0   0   16   0   3   0   0   0   6.45 {'ordinary': 16} {'ball_away_from_carrier': 16, 'ball_jump': 8, 'possession_change_at_distance': 16, 'body_clipping': 2}
+   smash            80    0   80   0   0   0    0   0   0   0   0   0        {} {}
+   mesh            160    0  160   0   0   0    0   0   0   0   0   0        {} {}
+   stick            80    0   80   0   0   0    0   0   0   0   0   0        {} {}
+   dagger           80   16   64   0   0   0   16   0   2   0   0   0   1.84 {'ordinary': 16} {'ball_away_from_carrier': 16, 'ball_jump': 10, 'possession_change_at_distance': 16, 'speed_over_vmax': 1, 'body_clipping': 6}
+   rpo              80    0   80   0   0   0    0   0   0   0   0   0        {} {}
+   play_action      16    0   16   0   0   0    0   0   0   0   0   0        {} {}
+
+== paired cand-generic vs dev-generic: {'pairs': 2016, 'both_complete': 2016, 'long_gain_base': 187, 'long_gain_other': 195, 'big_loss_base': 59, 'big_loss_other': 70, 'long_play_base': 8, 'long_play_other': 9, 'touchdown_base': 74, 'touchdown_other': 82, 'turnover_base': 153, 'turnover_other': 189, 'same_result': 624}
+
+== paired cand-generic vs ordinary-generic: {'pairs': 2016, 'status complete -> unsupported': 1920, 'both_complete': 96, 'long_gain_base': 5, 'long_gain_other': 16, 'big_loss_base': 6, 'big_loss_other': 0, 'long_play_base': 0, 'long_play_other': 0, 'touchdown_base': 2, 'touchdown_other': 0, 'turnover_base': 8, 'turnover_other': 2, 'same_result': 0}
+
+== paired cand-generic vs cand-real: {'pairs': 1008, 'both_complete': 1008, 'long_gain_base': 83, 'long_gain_other': 71, 'big_loss_base': 42, 'big_loss_other': 37, 'long_play_base': 6, 'long_play_other': 3, 'touchdown_base': 39, 'touchdown_other': 41, 'turnover_base': 103, 'turnover_other': 94, 'same_result': 0}
+
+== paired cand-generic vs cand-slider_low: {'pairs': 1008, 'both_complete': 1008, 'long_gain_base': 83, 'long_gain_other': 7, 'big_loss_base': 42, 'big_loss_other': 1, 'long_play_base': 6, 'long_play_other': 0, 'touchdown_base': 39, 'touchdown_other': 0, 'turnover_base': 103, 'turnover_other': 45, 'same_result': 0}
+
+== paired cand-generic vs cand-slider_high: {'pairs': 1008, 'both_complete': 1008, 'long_gain_base': 83, 'long_gain_other': 145, 'big_loss_base': 42, 'big_loss_other': 44, 'long_play_base': 6, 'long_play_other': 3, 'touchdown_base': 39, 'touchdown_other': 62, 'turnover_base': 103, 'turnover_other': 83, 'same_result': 0}

@@ -1,0 +1,377 @@
+[
+ {
+  "name": "iphone13",
+  "load": {
+   "scrollY": 0,
+   "docH": 664,
+   "winH": 664,
+   "winW": 390,
+   "canvas": {
+    "top": 89,
+    "h": 239,
+    "w": 372
+   },
+   "snap": {
+    "top": 454,
+    "bottom": 496,
+    "h": 42,
+    "inView": true
+   },
+   "toggle": {
+    "top": 344,
+    "bottom": 377,
+    "h": 33,
+    "inView": true
+   },
+   "scrub": {
+    "top": 352,
+    "bottom": 368,
+    "h": 16,
+    "inView": true
+   },
+   "cams": {
+    "top": 289,
+    "bottom": 320,
+    "h": 31,
+    "inView": true
+   },
+   "playCall": {
+    "top": 527,
+    "bottom": 562,
+    "h": 35,
+    "inView": true
+   },
+   "tapTargets": [
+    [
+     "Broadcast",
+     71,
+     31
+    ],
+    [
+     "All-22",
+     47,
+     31
+    ],
+    [
+     "Skycam",
+     52,
+     31
+    ],
+    [
+     "Top",
+     33,
+     31
+    ],
+    [
+     "Follow",
+     53,
+     31
+    ],
+    [
+     "Orbit",
+     43,
+     31
+    ],
+    [
+     "Snap",
+     352,
+     42
+    ],
+    [
+     "▶ Play",
+     58,
+     33
+    ]
+   ]
+  },
+  "plays": [
+   {
+    "concept": "inside_zone",
+    "snap_to_ready_ms": 6678,
+    "longest_tasks_ms": [
+     2122,
+     591,
+     587
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 89,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/iphone13-inside_zone-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/iphone13-inside_zone-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/iphone13-inside_zone-follow.png"
+    ]
+   },
+   {
+    "concept": "four_verticals",
+    "snap_to_ready_ms": 9304,
+    "longest_tasks_ms": [
+     1889,
+     901,
+     878
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 89,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/iphone13-four_verticals-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/iphone13-four_verticals-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/iphone13-four_verticals-follow.png"
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "name": "iphoneSE",
+  "load": {
+   "scrollY": 0,
+   "docH": 568,
+   "winH": 568,
+   "winW": 320,
+   "canvas": {
+    "top": 103,
+    "h": 168,
+    "w": 302
+   },
+   "snap": {
+    "top": 393,
+    "bottom": 435,
+    "h": 42,
+    "inView": true
+   },
+   "toggle": {
+    "top": 270,
+    "bottom": 303,
+    "h": 33,
+    "inView": true
+   },
+   "scrub": {
+    "top": 278,
+    "bottom": 294,
+    "h": 16,
+    "inView": true
+   },
+   "cams": {
+    "top": 199,
+    "bottom": 263,
+    "h": 64,
+    "inView": true
+   },
+   "playCall": {
+    "top": 466,
+    "bottom": 501,
+    "h": 35,
+    "inView": true
+   },
+   "tapTargets": [
+    [
+     "Broadcast",
+     71,
+     31
+    ],
+    [
+     "All-22",
+     47,
+     31
+    ],
+    [
+     "Skycam",
+     52,
+     31
+    ],
+    [
+     "Top",
+     33,
+     31
+    ],
+    [
+     "Follow",
+     53,
+     31
+    ],
+    [
+     "Orbit",
+     43,
+     31
+    ],
+    [
+     "Snap",
+     282,
+     42
+    ],
+    [
+     "▶ Play",
+     58,
+     33
+    ]
+   ]
+  },
+  "plays": [
+   {
+    "concept": "inside_zone",
+    "snap_to_ready_ms": 7050,
+    "longest_tasks_ms": [
+     2755,
+     767,
+     541
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 103,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-inside_zone-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-inside_zone-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-inside_zone-follow.png"
+    ]
+   },
+   {
+    "concept": "four_verticals",
+    "snap_to_ready_ms": 4620,
+    "longest_tasks_ms": [
+     917,
+     487,
+     475
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 103,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-four_verticals-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-four_verticals-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/iphoneSE-four_verticals-follow.png"
+    ]
+   }
+  ],
+  "errors": []
+ },
+ {
+  "name": "landscape",
+  "load": {
+   "scrollY": 0,
+   "docH": 342,
+   "winH": 342,
+   "winW": 750,
+   "canvas": {
+    "top": 9,
+    "h": 269,
+    "w": 474
+   },
+   "snap": {
+    "top": 45,
+    "bottom": 87,
+    "h": 42,
+    "inView": true
+   },
+   "toggle": {
+    "top": 294,
+    "bottom": 327,
+    "h": 33,
+    "inView": true
+   },
+   "scrub": {
+    "top": 303,
+    "bottom": 319,
+    "h": 16,
+    "inView": true
+   },
+   "cams": {
+    "top": 21,
+    "bottom": 52,
+    "h": 31,
+    "inView": true
+   },
+   "playCall": {
+    "top": 118,
+    "bottom": 153,
+    "h": 35,
+    "inView": true
+   },
+   "tapTargets": [
+    [
+     "Broadcast",
+     73,
+     31
+    ],
+    [
+     "All-22",
+     51,
+     31
+    ],
+    [
+     "Skycam",
+     56,
+     31
+    ],
+    [
+     "Top",
+     36,
+     31
+    ],
+    [
+     "Follow",
+     57,
+     31
+    ],
+    [
+     "Orbit",
+     46,
+     31
+    ],
+    [
+     "Snap",
+     228,
+     42
+    ],
+    [
+     "▶ Play",
+     58,
+     33
+    ]
+   ]
+  },
+  "plays": [
+   {
+    "concept": "inside_zone",
+    "snap_to_ready_ms": 7299,
+    "longest_tasks_ms": [
+     1880,
+     698,
+     678
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 9,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/landscape-inside_zone-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/landscape-inside_zone-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/landscape-inside_zone-follow.png"
+    ]
+   },
+   {
+    "concept": "four_verticals",
+    "snap_to_ready_ms": 8588,
+    "longest_tasks_ms": [
+     1512,
+     844,
+     788
+    ],
+    "label": "Snap · watch the players react to the developing play.",
+    "result": "Play in progress",
+    "after_scrollY": 0,
+    "canvasTop": 9,
+    "shots": [
+     "docs/evidence/mobile-release-2026-12-12/landscape-four_verticals-broadcast.png",
+     "docs/evidence/mobile-release-2026-12-12/landscape-four_verticals-all22.png",
+     "docs/evidence/mobile-release-2026-12-12/landscape-four_verticals-follow.png"
+    ]
+   }
+  ],
+  "errors": []
+ }
+]

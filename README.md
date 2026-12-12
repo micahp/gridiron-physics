@@ -11,7 +11,7 @@ Inspired by ThePropDealer's [drive-by-drive sim viewer](https://propdealerbets.c
 
 ## Project history and navigation
 
-[Engineering turning points](docs/research/turning-points/README.md) — dated, linked examples of changed assumptions, discoveries and decisions. For current direction see [ROADMAP.md](ROADMAP.md); for agent operating rules see [AGENTS.md](AGENTS.md); for the current capability inventory see [system audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) and [player AI visuals](docs/research/PLAYER-AI-VISUAL-INVENTORY.md). The original Film Room description above is historical product context, not current autonomous-engine acceptance.
+[Engineering turning points](docs/research/turning-points/README.md) — dated, linked examples of changed assumptions, discoveries and decisions. For current direction see [ROADMAP.md](ROADMAP.md); for agent operating rules see [AGENTS.md](AGENTS.md); for the current capability inventory see [system audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) and [player AI visuals](docs/research/PLAYER-AI-VISUAL-INVENTORY.md). For the mobile release recommendation (what ships, what must be fixed first, what waits) see the [mobile release evaluation](docs/research/MOBILE-RELEASE-EVALUATION-2026-12-12.md). The original Film Room description above is historical product context, not current autonomous-engine acceptance.
 
 ## Run it
 
