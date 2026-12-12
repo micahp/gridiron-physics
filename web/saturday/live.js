@@ -2,6 +2,7 @@ import {
   scrimmage,
   kick
 } from './football.js';
+import { kickRunoff } from './rules.js';
 // Older mobile worker runtimes only clone plain assignment data.
 Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
@@ -47,7 +48,13 @@ onmessage = ({
       });
     } else if (d.type === 'go') {
       paused = false;
+      const actualClock=d.clock??job.m.clock;
       if (job.kick && d.power !== 1) flight = kick(job.m, job.kick, d.power, job.teams, job.seed);
+      if(!job.kick && Math.ceil(job.m.clock)!==actualClock){
+        job.m.clock=actualClock;
+        snap=scrimmage(job.m,job.teams,job.concept,job.shell,job.side,job.seed);
+        seen=1;
+      }
       origin = performance.now();
       pump();
     } else if (d.type === 'pause') {
@@ -86,7 +93,9 @@ function pump() {
       const index=Math.min(flight.frames.length-1,Math.floor(elapsed*flight.hz));
       const frames=flight.frames.slice(seen,index+1);
       seen=Math.max(seen,index+1);
-      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:elapsed,cost:performance.now()-now});
+      const result=flight.special.result;
+      const kickTiming=result?{start:result.clock_started_at??0,runoff:kickRunoff(result)}:{start:0,runoff:0};
+      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:index/flight.hz,kickTiming,cost:performance.now()-now});
       if(index===flight.frames.length-1){
         postMessage({seed:job.seed,type:'end',log,terminal:flight.terminal,
           failure:flight.failure,special:flight.special,carrier_id:flight.carrier_id});

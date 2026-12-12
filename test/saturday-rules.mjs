@@ -1,4 +1,4 @@
-import {match,settle} from '../web/saturday/rules.js';
+import {match,settle,tickBetween,timeout,liveClock} from '../web/saturday/rules.js';
 function checkRules() {
   let count=0;
   function eq(a,b,msg){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;}
@@ -38,6 +38,28 @@ function checkRules() {
   eq(JSON.stringify(m),before,"failed snap no state mutation");
   m=match(15,true);const beforeKick=JSON.stringify(m);settle(m,{special:{kind:'kickoff',status:'failed'}});
   eq(JSON.stringify(m),beforeKick,"failed kickoff no state mutation");
+  m=match(90);settle(m,snap('tackle',30,'O',4));
+  eq([m.clock,m.clockRunning,m.playClock],[86,true,40],"no fictional runoff");
+  tickBetween(m,6);eq([m.clock,m.playClock],[80,34],"both clocks advance between downs");
+  timeout(m,0);tickBetween(m,4);eq([m.clock,m.playClock,m.timeouts],[80,21,[2,3]],"timeout stops game clock only");
+  m=match(90);settle(m,snap('incomplete',25));tickBetween(m,10);
+  eq([m.clock,m.clockRunning,m.playClock],[88,false,15],"incomplete stops game clock");
+  m=match(90);settle(m,snap('out_of_bounds',30));tickBetween(m,7);
+  eq([m.clock,m.clockRunning],[88,false],"sideline stops clock");
+  m=match(90);settle(m,snap('tackle',30,'D'));tickBetween(m,5);
+  eq([m.clock,m.clockRunning],[88,false],"turnover stops clock");
+  m=match(90);eq(tickBetween(m,25),'delay',"delay penalty");
+  eq([m.clock,m.x,m.down,m.line,m.playClock],[90,20,1,35,25],"delay moves spot not down");
+  m=match(15);settle(m,snap('tackle',29,'O',10));eq(tickBetween(m,6),'period',"quarter expires without snap");
+  eq([m.q,m.clock,m.break],[2,15,'Quarter 2'],"quarter resets");
+  m=match(15);m.q=4;m.clock=1;settle(m,snap('incomplete',25));
+  eq([m.q,m.clock,m.break,m.pending],[5,15,'Overtime','kickoff'],"tied regulation enters overtime");
+  m.pending=null;m.break='';m.clock=1;settle(m,snap('incomplete',35));
+  eq([m.break,m.clock],['Final',0],"timed overtime ends");
+  m=match(45);eq(liveClock(m,3),42,"live snap clock");
+  eq(liveClock(m,3,'xp'),45,"untimed extra point");
+  eq(liveClock(m,2,'kickoff',{start:3,runoff:5}),45,"kickoff flight before legal touch");
+  eq(liveClock(m,6,'kickoff',{start:3,runoff:5}),42,"kickoff return clock");
   return count;
 }
 console.log(checkRules()+' exhibition state assertions passed');

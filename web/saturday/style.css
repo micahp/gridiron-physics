@@ -360,3 +360,27 @@ td {
     padding-inline: 10px
   }
 }
+
+/* A fixed, high-contrast scoreboard must remain visible over every game phase. */
+#score {z-index:3; max-width:calc(100vw - 158px); pointer-events:none; flex-wrap:wrap}
+#score[hidden]{display:none!important}
+#score small{margin:0 0 2px;letter-spacing:.7px;font-size:9px;line-height:1}
+#score .game-time,#score .play-time{text-align:center;padding:6px 12px}
+#game-clock{font-size:24px;line-height:1;color:#fff}
+#play-clock{font-size:20px;line-height:1;color:var(--lime)}
+#play-clock.urgent{color:#ff7667}
+#score .team-score{padding:7px 11px}
+#score .team-score small{margin:4px 0 0}
+#score .down-info{font-size:13px;padding:8px 10px}
+#tools{max-width:140px;justify-content:flex-end}
+#tools button:disabled{opacity:.4}
+@media(max-width:620px){
+ #score{max-width:calc(100vw - 114px)}
+ #tools{max-width:106px}
+ #score .game-time,#score .play-time{padding:6px 8px}
+ #score .team-score{padding:6px 7px}
+ #game-clock{font-size:21px}
+ #play-clock{font-size:17px}
+ #score .down-info{font-size:11px;padding:5px 8px}
+ main{padding-top:104px}
+}

@@ -1,5 +1,5 @@
 // Gridiron Saturday exhibition state. The live engine owns play outcomes.
-function direction(m) { return (m.side ? -1 : 1) * ([1,4].includes(m.q) ? 1 : -1); }
+function direction(m) { return (m.side ? -1 : 1) * ([1,4,5].includes(m.q) ? 1 : -1); }
 
 function series(m, side, x) {
   if (!Number.isFinite(x)) throw Error('Missing legal restart spot');
@@ -8,24 +8,62 @@ function series(m, side, x) {
 
 function setKick(m, kind, team) {
   series(m, team, kind==='xp'?85:kind==='safety_kick'?20:35);
-  m.pending=kind;
+  m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null;
 }
 
 function match(length=45, openingKick=false) {
   const m={length,clock:length,q:1,side:0,x:25,line:35,down:1,score:[0,0],
-    stats:[0,1].map(()=>({snaps:0,yards:0,takeaways:0,firsts:0,sacks:0})),dir:1,pending:null,break:''};
+    stats:[0,1].map(()=>({snaps:0,yards:0,takeaways:0,firsts:0,sacks:0})),dir:1,pending:null,break:'',clockRunning:false,playClock:25,timeouts:[3,3]};
   if(openingKick) setKick(m,'kickoff',1);
   return m;
 }
 
 function period(m) {
   if(m.clock>0 || m.pending==='xp') return;
-  if(m.q===4){m.break='Final';m.pending=null;return;}
-  m.q++;m.clock=m.length;m.break=m.q===3?'Halftime':'Quarter '+m.q;
-  if(m.q===3) setKick(m,'kickoff',0);
+  m.clockRunning=false;
+  if(m.q===5 || (m.q===4 && m.score[0]!==m.score[1])){
+    m.break='Final';m.pending=null;m.playClock=null;return;
+  }
+  m.q++;m.clock=m.length;
+  m.break=m.q===3?'Halftime':m.q===5?'Overtime':'Quarter '+m.q;
+  if(m.q===3){m.timeouts=[3,3];setKick(m,'kickoff',0);}
+  else if(m.q===5){m.timeouts=[2,2];setKick(m,'kickoff',1);}
+  else m.playClock=m.pending?(m.pending==='xp'?25:null):25;
   m.dir=direction(m);
 }
 
+// Only dead-ball time is advanced here. Live time comes from the engine.
+function tickBetween(m,dt) {
+  if(!Number.isFinite(dt)||dt<0)throw Error('Invalid clock delta');
+  if(m.break)return null;
+  const untilPeriod=m.clockRunning?m.clock:Infinity;
+  const untilDelay=m.playClock??Infinity;
+  const step=Math.min(dt,untilPeriod,untilDelay);
+  if(m.clockRunning)m.clock=Math.max(0,m.clock-step);
+  if(m.playClock!==null)m.playClock=Math.max(0,m.playClock-step);
+  if(m.clockRunning&&m.clock<=0){period(m);return 'period';}
+  if(m.playClock===0){
+    // Offensive delay of game, half the distance inside the own 10.
+    m.x-=Math.min(5,m.x/2);
+    m.clockRunning=false;m.playClock=25;
+    return 'delay';
+  }
+  return null;
+}
+function timeout(m,team) {
+  if(m.break||m.pending||!m.timeouts[team])return false;
+  m.timeouts[team]--;m.clockRunning=false;m.playClock=25;return true;
+}
+function kickRunoff(result) {
+  if(!Number.isFinite(result.clock_runoff_seconds))throw Error('Missing special-teams clock');
+  return Math.max(0,result.live_elapsed_seconds??result.elapsed_seconds??result.clock_runoff_seconds);
+}
+function liveClock(m,elapsed,kind=null,timing=null) {
+  if(kind==='xp')return m.clock;
+  if(kind&& !timing)return m.clock;
+  const runoff=kind?Math.min(timing.runoff,Math.max(0,elapsed-(timing.start??0))):elapsed;
+  return Math.max(0,m.clock-runoff);
+}
 function score(m,team,points) {
   m.score[team]+=points;
   if(points===6) setKick(m,'xp',team);
@@ -52,8 +90,7 @@ function settleSpecial(m,s) {
     else label='Extra point no good';
     setKick(m,'kickoff',a);period(m);return label;
   }
-  if(!Number.isFinite(r.clock_runoff_seconds))throw Error('Missing special-teams clock');
-  m.clock=Math.max(0,m.clock-r.clock_runoff_seconds-(kind==='kickoff'?0:5));
+  m.clock=Math.max(0,m.clock-kickRunoff(r));
   if(kind!=='kickoff') m.stats[a].snaps++;
   if(r.scoring==='touchdown'){score(m,team,6);label='Return touchdown';}
   else if(r.scoring==='safety'){score(m,team,2);label='Safety';}
@@ -71,6 +108,7 @@ function settleSpecial(m,s) {
       }else series(m,a,x);
     }else series(m,b,100-x);
   }
+  m.clockRunning=false;m.playClock=m.pending?(m.pending==='xp'?25:null):25;
   period(m);return label;
 }
 
@@ -94,8 +132,11 @@ function settle(m,r) {
   else if(t.reason==='touchback')series(m,b,20);
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
-  m.clock=Math.max(0,m.clock-Math.ceil(t.time)-5);
+  if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
+  m.clock=Math.max(0,m.clock-t.time);
+  m.clockRunning=!m.pending&&m.side===a&&!ret&&['tackle','sack','down','slide','kneel'].includes(t.reason);
+  m.playClock=m.pending?(m.pending==='xp'?25:null):(m.clockRunning?40:25);
   period(m);return label;
 }
 
-export { match, settle };
+export { match, settle, tickBetween, timeout, liveClock, kickRunoff };

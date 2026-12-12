@@ -10,6 +10,7 @@ import {
   match,
   settle
 } from './football.js';
+import { tickBetween, timeout, liveClock } from './rules.js';
 
 const $ = s => document.querySelector(s),
   main = $('main'),
@@ -31,7 +32,8 @@ let length = 45,
   selected, liveTime = 0,
   lastKey = '',
   last = 0,
-  dirty = true;
+  dirty = true,
+  clockAt = performance.now(), kickTiming = null;
 const param = new URLSearchParams(location.search).get('seed');
 let sequence = Number(param) >>> 0;
 
@@ -212,14 +214,55 @@ $('#sound').onclick = e => {
 };
 
 function board() {
-  const t = Math.max(0, m.clock - Math.floor(job?.kick ? 0 : liveTime));
-  $('#score').innerHTML = teams.map((_, i) => '<b style="background:' + club(i)[3] + '">' + (m.side === i ? '● ' : '') + club(i)[2] + ' ' + m.score[i] + '</b>').join('') +
-    '<b>' + (practice ? 'DRILL' : 'Q' + m.q + ' ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')) + '</b><span>' + (m.pending ? kickLabel(m.pending) : ['', '1st', '2nd', '3rd', '4th'][m.down] + ' & ' + (m.line === 100 ? 'G' : Math.ceil(m.line - m.x))) + '</span>';
+  const score=$('#score'), timeoutButton=$('#timeout');
+  const active=!['menu','setup','tutorial'].includes(phase);
+  score.hidden=!active;
+  timeoutButton.hidden=!active||practice||!!m.break||!!m.pending||!['call','ready','dead'].includes(phase);
+  timeoutButton.disabled=!m.timeouts[0];
+  timeoutButton.textContent='TO '+m.timeouts[0];
+  if(!active)return;
+  const isLive=phase==='live'||(phase==='paused'&&paused==='live');
+  const t=Math.ceil(isLive?liveClock(m,liveTime,job?.kick,kickTiming):m.clock);
+  const time=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  const playClock=!isLive&&!m.break&&m.playClock!==null&&!practice?String(Math.ceil(m.playClock)).padStart(2,'0'):'—';
+  const html=teams.map((_,i)=>'<b class="team-score" style="background:'+club(i)[3]+'">'+(m.side===i?'● ':'')+club(i)[2]+' '+m.score[i]+'<small>TO '+m.timeouts[i]+'</small></b>').join('')+
+    '<b class="game-time"><small>'+(practice?'PRACTICE':m.q===5?'OT':'Q'+m.q)+'</small><strong id="game-clock">'+(practice?'DRILL':time)+'</strong></b>'+
+    '<b class="play-time"><small>PLAY</small><strong id="play-clock" class="'+(Number(playClock)<=5?'urgent':'')+'">'+playClock+'</strong></b>'+
+    '<span class="down-info">'+(m.pending?kickLabel(m.pending):['','1st','2nd','3rd','4th'][m.down]+' & '+(m.line===100?'G':Math.ceil(m.line-m.x)))+'</span>';
+  if(score.dataset.last!==html){score.innerHTML=html;score.dataset.last=html;}
 }
+function stopWorker(){
+  worker?.terminate();worker=null;job=null;
+}
+function showBreak(){
+  if(m.break==='Final')panel('final',summary(),[['Rematch',()=>start(false),'primary'],['Menu',menu]]);
+  else panel('break',summary(),[['Continue',calls,'primary']]);
+}
+function advanceClock(now){
+  const dt=Math.max(0,(now-clockAt)/1000);clockAt=now;
+  if(practice||document.hidden||!['call','ready','dead'].includes(phase)||m.break)return;
+  const event=tickBetween(m,dt);
+  if(event==='period'){
+    // The quarter can expire while the play is being called; discard the stale lineup.
+    // Keep the last rendered job for the camera, but stop its worker.
+    worker?.terminate();worker=null;showBreak();
+  }else if(event==='delay'){
+    worker?.terminate();worker=null;
+    panel('dead','<h2>Delay of game</h2><p>Five yards or half the distance to the goal.</p>',[['Next play',calls,'primary'],['Menu',menu]],true);
+  }
+  board();
+}
+$('#timeout').onclick=()=>{
+  advanceClock(performance.now());
+  if(['call','ready','dead'].includes(phase)&&timeout(m,0)){
+    tone(860,.12,600);board();
+  }
+};
 
 function panel(state, html, buttons = [], dock = false) {
   input.held.delete('sprint');
   phase = state;
+  clockAt=performance.now();
   main.className = dock ? 'dock' : 'cover';
   hud.hidden = true;
   markers.replaceChildren();
@@ -237,11 +280,13 @@ function panel(state, html, buttons = [], dock = false) {
   }
   $('#pause').hidden = !['ready', 'live', 'call'].includes(state);
   dirty = true;
+  board();
 }
 
 function menu() {
+  stopWorker();
   m = match(length);
-  $('#score').innerHTML = '';
+  $('#score').dataset.last = '';
   practice = false;
   panel('menu', '<small>★ &nbsp; Saturday Football League &nbsp; / &nbsp; 01</small><h1>Gridiron<br><em>Saturday</em></h1><p>' + club(0)[0] + ' ' + club(0)[1] + ' &nbsp; / &nbsp; ' + club(1)[0] + ' ' + club(1)[1] + '</p>', [
     ['Quick play →', () => start(false), 'primary'],
@@ -285,6 +330,7 @@ function tutorial() {
 }
 
 function start(drill) {
+  worker?.terminate();worker=null;
   practice = drill;
   m = match(length, !drill);
   kit();
@@ -348,6 +394,7 @@ function calls() {
 
 function prepare(concept, shell, side, kick, preview = false) {
   power = 0;
+  kickTiming=null;
   worker ??= new Worker(new URL('./live.js', import.meta.url), {
     type: 'module'
   });
@@ -367,7 +414,7 @@ function prepare(concept, shell, side, kick, preview = false) {
   worker.onmessage = ({
     data: d
   }) => {
-    if (d.seed !== job.seed) return;
+    if (d.seed !== job?.seed) return;
     if (d.type === 'error') {
       console.error(d.message);
       panel('error', 'Play unavailable', [
@@ -421,6 +468,7 @@ function prepare(concept, shell, side, kick, preview = false) {
       if (d.stamp) debug.inputToFrame = performance.now() - d.stamp;
       rec.frames.push(...d.frames);
       liveTime = d.time;
+      if(d.kickTiming)kickTiming=d.kickTiming;
       selected = d.id;
       debug.cost = d.cost;
       if (!kick) view.select(selected);
@@ -495,7 +543,10 @@ function controls() {
 
 function go() {
   if (phase !== 'ready') return;
+  advanceClock(performance.now());
+  if (phase !== 'ready') return;
   phase = 'live';
+  liveTime=0;clockAt=performance.now();
   last = 0;
   main.replaceChildren();
   main.className = '';
@@ -503,9 +554,11 @@ function go() {
   lastKey = '';
   hud.hidden = !!job.kick;
   controls();
+  board();
   tone(185, .14, 48);
   worker.postMessage({
     type: 'go',
+    clock: Math.ceil(m.clock),
     power: m.side ? .87 + random() * .13 : power
   });
 }
@@ -540,12 +593,7 @@ function end(d) {
   tone(1700, .21, 1400);
   if (before !== m.score.join())
     for (let i = 0; i < 4; i++) setTimeout(() => tone(330 * 1.26 ** i, .4), 130 * i);
-  const next = () => m.break === 'Final' ? panel('final', summary(), [
-    ['Rematch', () => start(false), 'primary'],
-    ['Menu', menu]
-  ]) : m.break ? panel('break', summary(), [
-    ['Continue', calls, 'primary']
-  ]) : calls();
+  const next = () => m.break ? showBreak() : calls();
   panel('dead', '<h2>' + label + '</h2>', [
     [m.break || 'Next play', next, 'primary'],
     ['Menu', menu]
@@ -569,13 +617,14 @@ function pause() {
         hud.hidden = !!job.kick;
         $('#pause').hidden = false;
         controls();
+        board();
         worker.postMessage({
           type: 'resume'
         })
       }
     }, 'primary'],
     ['Restart', () => {
-      worker.terminate();
+      worker?.terminate();
       worker = null;
       start(practice)
     }],
@@ -587,11 +636,13 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') pause()
 });
 document.addEventListener('visibilitychange', () => {
+  clockAt=performance.now();
   if (document.hidden) pause()
 });
 
 function frame(now) {
   requestAnimationFrame(frame);
+  advanceClock(now);
   input.update();
   if (input.take('hike') && phase === 'ready') go();
   if (phase === 'ready' && $('meter')) $('meter').value = power = 1 - Math.abs(((now - readyAt) / 900) % 2 - 1);
@@ -617,7 +668,7 @@ function frame(now) {
       })
     });
   }
-  if (!rec || !dirty) return;
+  if (!rec || !job || !dirty) return;
   if (phase === 'live' && last && now - last > 65 && view.r3.getPixelRatio() > .8) {
     view.r3.setPixelRatio(.8);
     view.resize()

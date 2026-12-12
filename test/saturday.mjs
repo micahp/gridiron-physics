@@ -8,6 +8,7 @@ import {
 const {
   simulateAutonomousPlay
 } = await import((process.env.FROZEN || '..') + '/engine/autonomous/simulator.js');
+import {tickBetween} from '../web/saturday/rules.js';
 const concepts = ['inside_zone', 'power_o', 'slant_flat', 'mesh', 'four_verticals', 'curls'];
 
 function run(m, concept, seed, human, stick = {}, shell = 'man') {
@@ -76,7 +77,9 @@ for (let game = 0; game < 6; game++) {
   const m = match(45,true);
   let idx = 0;
   while (m.break !== 'Final') {
-    assert.ok(++idx < 180);
+    assert.ok(++idx < 350);
+    if(m.break)m.break='';
+    if(tickBetween(m,5)==='period')continue;
     const c = concepts[(idx + game) % 6];
     const r = m.pending || m.down === 4 ? kick(m,m.pending || (m.x >= 56 ? 'fg' : 'punt'),.98,[0,1],game*100+idx) : run(m, c, game * 100 + idx, true, {
       target: 'O.WR2',
