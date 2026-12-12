@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { runPlayableSnap } from '../web/playable/session.js';
 
 const OUT = new URL('../audit-output/playable-browser/', import.meta.url);
 await mkdir(OUT, { recursive: true });
@@ -50,6 +51,16 @@ try {
     if (errors.length) console.log(errors);
     console.log(`snap ${i + 1}: ${s.end.terminal?.reason ?? s.end.failure.reason} ${s.end.terminal?.yards_gained?.toFixed(1) ?? ''} yd, frames ${s.frames}, max engine lag ${s.lagMax.toFixed(3)} s`);
   }
+  // No touch: the phone must play the same snap as the engine alone.
+  await page.locator('#snap').dispatchEvent('pointerdown');
+  await page.locator('#snap').dispatchEvent('pointerup');
+  await page.waitForFunction(() => window.__playable.end && window.__playable.end.n === 3, null, { timeout: 60000 });
+  const idle = await page.evaluate(() => window.__playable);
+  const engine = runPlayableSnap(idle.start.setup).result;
+  assert.equal(idle.end.human_control ?? null, null, 'no touch, but the stick took control');
+  assert.deepEqual(idle.end.input_log, [], 'no touch, but input was logged');
+  assert.deepEqual(idle.end.terminal, engine.terminal, 'no-touch snap differs from the engine run');
+  console.log(`snap 3 (no touch): ${idle.end.terminal?.reason} ${idle.end.terminal?.yards_gained?.toFixed(1)} yd, same as the engine`);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
