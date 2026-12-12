@@ -94,19 +94,22 @@ Result: **115 of 124** (gate 90%). Evidence: `docs/evidence/film-room-spots-2026
 
 ESPN is not used. `pipeline/build_game_nflverse.py` builds the same game schema from nflverse play-by-play (`pbp_2026_week7.csv.gz`, sha256 `30f31f1faf184be5a3014395c6830ed81ac5f60a03790e3e4a849dc020a70396`, from `gridiron-playbooks-research/data/raw`, not tracked) and a rated roster: `data/teams/week7-six-2026-10-24.json` for week 7, `data/ratings.json` (nflverse `gsis` ids) for SEA-DEN. Lineups beyond the named participants are depth estimates, as in the ESPN build. Built files: `test/fixtures/film-room/`. Reproduce: `node test/validate.mjs --game test/fixtures/film-room/2026_07_SF_ATL.json`.
 
-**Parser check against the existing game.** The nflverse SEA-DEN build agrees with the ESPN build on 114 of the 124 spot plays (same kind, line of scrimmage and recorded spot). All 10 differences are defects in the ESPN-built `web/data/game.json`, confirmed in the nflverse description ([diff](../evidence/film-room-second-game-2026-12-12/sea-den-espn-vs-nflverse.txt)):
+**Parser check against the existing game.** The nflverse SEA-DEN build agrees with the ESPN build on 114 of the 124 spot plays (same kind, line of scrimmage and recorded spot). The 10 differences ([diff](../evidence/film-room-second-game-2026-12-12/sea-den-espn-vs-nflverse.txt)):
 
-- 8 punts (gate indices 14, 80, 96, 111, 127, 146, 165, 178) start from the mirrored line of scrimmage (for example 88 instead of 12). Their recorded landing and end spots are right, so 7 still pass; 127 fails.
-- Index 154 is an interception that was reversed on replay; the real play is an incompletion. It passes the gate as an interception return. Earlier this report called it a reconstruction limitation; it is an incorrect historical interpretation from the source.
-- Index 166 is a run nullified by offensive holding ("No Play"); its expected spot is not the real dead-ball spot. It passes.
+- 8 punts (gate indices 14, 80, 96, 111, 127, 146, 165, 178) start from the mirrored line of scrimmage (for example 88 instead of 12). ESPN's `start.yardsToEndzone` equals the punter's own yard line on every DEN punt; the possession text ("DEN 12") is right. Their recorded landing and end spots are right, so 7 passed; 127 failed.
+- Index 154 is an interception that was reversed on replay; the real play is an incompletion. It passed the gate as an interception return. Earlier this report called it a reconstruction limitation; it is an incorrect historical interpretation from the source.
+- Index 166 is a run nullified by offensive holding ("No Play"). Correction: this is **not** a source defect. The run happened and ended at SEA 33, which is its recorded spot. The ESPN build keeps other no-play snaps as the actions that happened (27, 63, 88, 148); the nflverse build drops the action (`presnap`). Both are choices, not errors.
 
-The gate file is not changed here: it is the Film Room product data and its fix is a separate decision.
+**Source data fix (owner approved, 2026-12-12).** `pipeline/build_game.py` now takes the line of scrimmage from the possession text when it parses, and reads a pass from the ruling after "REVERSED.". It rebuilds from the cached raw files with no network call (the unchanged builder reproduced `web/data/game.json` byte for byte first; pbp sha256 `a6ddee607edda2d530bc65fd869c0eb2f8019ea0d962b020e039dae52c840399`). Exactly 9 plays change: the 8 punts' `los` and 154 (`int` to `incomplete`, defender K. Abrams-Draine). No other field in the file changes. File sha256 `9e793b8d…` to `5ffa93c6…`.
+
+Gate after the fix: **115 of 123** (93.5%). 127 now passes; 154 has no spot and leaves the gate. Evidence: `docs/evidence/film-room-spots-2026-12-12/spots-source-fixed.jsonl`.
 
 **Results, same engine and controller.**
 
 | Game file | Spots matched | Share | Speed violations | Timeouts |
 |---|---|---|---|---|
-| SEA-DEN, ESPN build (the gate) | 115 / 124 | 92.7% | 0 | 0 |
+| SEA-DEN, ESPN build (the gate, before the source fix) | 115 / 124 | 92.7% | 0 | 0 |
+| SEA-DEN, ESPN build (the gate, after the source fix) | 115 / 123 | 93.5% | 0 | 0 |
 | SEA-DEN, nflverse build | 109 / 122 | 89.3% | 0 | 0 |
 | SF-ATL week 7, nflverse build | 103 / 115 | 89.6% | 0 | 1 |
 
@@ -124,9 +127,9 @@ The nflverse SEA-DEN differs from the gate in lineups, in the play ids (the repl
 
 Play 142 (SF-ATL) and SEA-DEN nflverse index 145 end with the legal spot past the goal line on plays that were not touchdowns. By rule that would be a touchdown. Film Room reports it as a spot discrepancy; it does not clamp the spot.
 
-**Reading.** The controller transfers to a new game at about the same rate (89.6%), so the constants are not badly overfitted to SEA-DEN. The main shared defect is the small-YAC catch: 6 of 12 failures on SF-ATL and 3 of 9 on SEA-DEN. It needs a catch-and-stop approach in the Film Room controller, not a constant change. No tuning was done after this evaluation.
+**Reading.** The controller transfers to a new game at about the same rate (89.6%), so the constants are not badly overfitted to SEA-DEN. The main shared defect is the small-YAC catch: 6 of 12 failures on SF-ATL and 3 of 8 on SEA-DEN. It needs a catch-and-stop approach in the Film Room controller, not a constant change. No tuning was done after this evaluation.
 
-### Unresolved discrepancies on the gate (9 of 124, after forward progress)
+### Unresolved discrepancies on the gate (8 of 123, after forward progress and the source fix)
 
 | Play | Kind | Error (yd) | Class |
 |---|---|---|---|
@@ -135,7 +138,9 @@ Play 142 (SF-ATL) and SEA-DEN nflverse index 145 end with the legal spot past th
 | 41 | complete | -1.04 | Pile slide prediction |
 | 137 | sack | -1.76 | Driven back; the forward-progress point is still 1.76 yd short |
 | 82, 171 | complete | +1.01, +1.02 | Head-on tackle: slide prediction aimed the physical rest point at the spot |
-| 127 | punt | -1.75 | Same, and a wrong line of scrimmage in the source file |
+
+
+Errors are unchanged by the source fix. 127 (punt, -1.75 yd with the mirrored line of scrimmage) passes after it.
 
 The original ten (2026-12-12 morning): 4, 25, 161, 172 are now fixed by forward progress; 137, 77, 168, 182, 8 and 41 remain as above.
 
