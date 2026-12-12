@@ -22,7 +22,8 @@ Import closure per page, from `scripts/research/execution-modes/import-closure.m
 | Controller consumers | `engine/what-if.js`, `web/what-if.js`, `web/prototype*.js` (matchup prototype) | Use `play.js` | No | No | Film Room |
 | Controller | `engine/autonomous/` (perception, decisions, executors split and unified, contact attempts, carrier rulings, results, special teams), `engine/autonomous-run.js` | No | Yes | No | Autonomous |
 | Pages | `index.html` + `web/app.js`; `autonomous.html` + `web/autonomous*.js` | Film Room | Autonomous | | Mode |
-| Playable | `play.html`, `web/play/{game,input,field}.js`, `web/mesh/*` (skinned body, paired tackles, tackle probability), `web/stack/*`, `web/rigged-player.js` on `feat/rigged-animation-controller` (`b7d750b`, not on main) | | | Yes | Playable, separate loop |
+| Playable prototype | `play.html`, `web/play/{game,input,field}.js`, `web/mesh/*` (skinned body, paired tackles, tackle probability), `web/stack/*`, `web/rigged-player.js` on `feat/rigged-animation-controller` (`b7d750b`, not on main) | | | Yes | Prototype, separate loop |
+| Controller | `web/playable/session.js` (Playable controller: builds the viewer's inside-zone call, steps `startInsideZone`), `web/playable/worker.js` (paces `step()` against wall time), `web/playable/page.js` + `playable.html`, `web/play/input.js` (the prototype's touch stick, unchanged) | No | Steps the autonomous run executor | | Playable (vertical slice, 2026-12-12) |
 
 Findings:
 
@@ -40,15 +41,35 @@ Mode-specific acceptance is now separate from shared physics invariants (`packag
 | Shared invariants | `npm run test:shared` | `film-room-physics-invariants.mjs` (World contact solver: synthetic witnesses, then penetration and pre-snap checks on every historical play as a driver), `film-room-visual-geometry.mjs` | Shared |
 | Film Room acceptance | `npm run test:mode:film-room` | `validate.mjs --strict` (recorded spots, 90% gate; speed plausibility), `historical-tackle-continuity.mjs` (whistle at the physical ball: no warping), `film-room-acceptance.mjs` (direct snap to the named runner), What-If, matchup prototype | Film Room |
 | Autonomous acceptance | `npm run test:mode:autonomous` | `test:autonomous`, full-snap role regression, QB progression, viewer playbook | Autonomous |
-| Playable | none on main | Add with the Playable controller | Playable |
+| Playable acceptance | `npm run test:mode:playable` | `playable-acceptance.mjs`: batch, stepped, Playable and viewer runs identical with no human input (5 setups); 18 scripted human runs that reconcile, start control at the handoff, stay within vmax and replay exactly from their recorded input; rules under human control (sideline, own end zone) | Playable |
+| Playable browser | `npm run test:playable:browser` | `playable.browser.mjs`: phone viewport, real touch events, two snaps to the whistle, no page errors, screenshots | Playable |
 
 The ball-spot and direct-snap checks moved out of `film-room-physics-invariants.mjs` into the Film Room suite. The ball-spot check was a duplicate of `validate.mjs`.
 
-CI: [`.github/workflows/execution-modes.yml`](../../.github/workflows/execution-modes.yml) runs on pushes to `dev` and `main` and on pull requests into them. A `changes` job maps the changed paths to groups. A shared change runs the shared invariants and every mode. A mode change runs the shared invariants and that mode. A manual run runs everything. The older per-topic workflows are unchanged.
+CI: [`.github/workflows/execution-modes.yml`](../../.github/workflows/execution-modes.yml) runs on pushes to `dev` and `main` and on pull requests into them. A `changes` job maps the changed paths to groups with [`scripts/ci/mode-groups.mjs`](../../scripts/ci/mode-groups.mjs): each mode's dependencies are its measured import closure (static and dynamic imports, `new URL(..., import.meta.url)`, page fetches and scripts) from its npm suite and pages, not a hand-written list. A file in more than one mode's closure runs every mode; a file in one closure runs the shared invariants and that mode; an unreached file under `engine/`, `web/`, `data/` or `assets/` runs every mode. `test/ci-mode-groups.mjs` checks the classification in the `changes` job. A manual run runs everything. The older per-topic workflows are unchanged.
+
+Measured, not assumed: the autonomous suite imports the historical director (`test/autonomous-kneel.mjs`, `autonomous-spike.mjs`, and the `autonomous-rules.mjs` source hashes), so `engine/play.js` runs every mode. Playable steps the autonomous run executor, so `engine/autonomous-run.js` and `engine/autonomous/` run Autonomous and Playable.
 
 ## 3. Smallest integration path toward the playable mobile game
 
 Goal: a human controls one player while the engine's own football runs the other 21, on a phone. No rewrite.
+
+**Status 2026-12-12: steps 1 to 5 and 7 done for one play (inside zone, branch `feat/playable-inside-zone`).**
+
+- Step 1. `simulateInsideZone` is now `startInsideZone` plus a loop: the old `while` body is `tick()`, the post-loop code is a cached `result()`. `simulateInsideZone` calls `step()` to the whistle, so batch and Playable run one loop body. Exact parity: 104 full records (4 run concepts, 3 fronts, 2 shells, 2 sides, 2 seeds through the viewer, and 8 unassigned seeds) hash identical before and after the change.
+- Step 2. One hook, `humanDrive`, before the decision cadence check: while the running back carries the ball after the handoff (no tackle, fumble or loose pitch), the stick `{forward, left}` sets his desired velocity (`p.dv`, scaled by his own `vmax`). `World` applies his limits; the executor resolves blocks, contact, tackles, fumbles, the whistle and the result. A null stick leaves him to his own brain, which is why the parity holds with an idle stick.
+- Step 3. Inside zone, 11 personnel, the viewer's own call (`buildViewerCall`). The viewer runs nickel inside zone on the unified executor, which is not steppable yet, so Playable refuses nickel (fails closed) and offers 4-3 over, 4-3 under and 3-4 odd, which the viewer runs on the same split executor.
+- Step 4. A module worker paces `step()` against wall time and posts recorded frames; the page only draws. Cost measured in Node on this host: 0.5 to 0.9 ms per 1/120 s tick. Phone cost is not measured yet.
+- Step 5. `web/play/input.js` copied unchanged from the prototype. A chase camera (new `chase` mode in `web/render.js`, presentation only) looks straight downfield, so stick up is forward and stick right is the engine's offense-left (+y attacking +x; the renderer draws field y as three.js z).
+- Step 7. Playable acceptance and CI job above.
+
+Findings from the slice (not fixed; no new player intelligence):
+
+- A carrier who stands still is not always tackled: in one of 5 setups two unblocked gap-fit defenders 3.4 and 3.8 yd away hold their fits, and the engine's 3.5 s no-progress watchdog ends the play as an explicit failure (`live_play_no_progress`). The page shows "Play stopped: engine limit".
+- A fumble ends human control; the engine runs the loose ball and any return (one scripted run: the running back recovered his own fumble and the fumble-return brain scored).
+- The shared pose sampler (`web/replay-pose.js`) caches per record object and assumes a complete record; the page hands the renderer a new record object per frame chunk.
+
+Next: play a snap on a physical phone; measure tick cost and frame rate there.
 
 1. **Step the existing autonomous executor.** It now runs a whole play in one loop (`engine/autonomous/passing.js:2568`, `engine/autonomous-run.js:1354`). Expose the same loop body as one tick at a time. Headless runs keep stepping to the end, so there is still one loop and one code path.
 2. **One control hook.** An optional input for one player id sets that player's desired velocity (`p.dv`) each tick, in place of his autonomous brain. `World` already turns `dv` into motion within each player's own speed, acceleration, cutting and traction limits, so the human gets the same physics as everyone else. No new mechanism.
