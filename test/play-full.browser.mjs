@@ -1,0 +1,122 @@
+// Actual consumer entry point, real input, no injected game outcomes.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+const out=new URL('../audit-output/playable-browser/',import.meta.url);
+await mkdir(out,{recursive:true});
+const port=8768;
+const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore',cwd:new URL('..',import.meta.url).pathname});
+let browser;
+try{
+  await new Promise(r=>setTimeout(r,800));
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+  const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+  page.setDefaultTimeout(90000);
+  const errors=[];page.on('pageerror',e=>errors.push(String(e.stack||e)));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  await page.goto('http://127.0.0.1:'+port+'/play.html?seed=2026');
+  const tap=async name=>page.getByRole('button',{name}).first().tap();
+  const wait=async(...phases)=>page.waitForFunction(p=>p.includes(window.__play?.phase),phases);
+  const state=()=>page.evaluate(()=>({phase:__play.phase,m:__play.m,kick:__play.job?.kick,concept:__play.job?.concept,
+    routes:__play.routes,liveTime:__play.liveTime,selected:__play.selected,result:__play.lastResult}));
+  const shot=name=>page.screenshot({path:new URL('full-'+name+'.png',out).pathname,timeout:90000});
+  const cdp=await page.context().newCDPSession(page);
+  let sawOffense=false,sawDefense=false,sawInput=false,sawKick=false;
+  async function choose(i){
+    const s=await state(),m=s.m;
+    if(s.phase!=='playcall')return;
+    if(m.pending){sawKick=true;await tap(new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i'));}
+    else if(m.side&&m.down===4)await tap(/Watch/i);
+    else if(m.side)await tap(/Man blitz/i);
+    else if(m.down===4)await tap(/^Punt$/);
+    else await tap(i%2?/Slants/i:/Power right/i);
+    await wait('presnap','dead','break','final','error');
+    assert.notEqual((await state()).phase,'error',errors.join('\n'));
+  }
+  async function snap(touch=false){
+    const s=await state();
+    if(s.phase!=='presnap')return;
+    if(s.kick&&!s.m.side)await page.waitForFunction(()=>document.querySelector('meter')?.value>.8);
+    await tap(s.kick?/^KICK$/:/^SNAP$/);
+    await wait('live','dead','break','final','error');
+    if(!s.kick&&(await state()).phase==='live'){
+      if(s.m.side){sawDefense=true;await page.keyboard.press('q');}
+      else sawOffense=true;
+      if(s.routes.length&&!s.m.side){
+        await page.keyboard.press('2');
+      }else if(touch){
+        const zone=await page.locator('.stick-zone').boundingBox();
+        if(zone){
+          const x=zone.x+90,y=zone.y+zone.height-100;
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+20,y:y+(s.m.side?45:-45),id:1}]});
+          await page.waitForTimeout(300);
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+      }else await page.keyboard.down(s.m.side?'s':'w');
+    }
+    await wait('dead','break','final','error');
+    await page.keyboard.up('w');await page.keyboard.up('s');
+    const r=await state();assert.notEqual(r.phase,'error',errors.join('\n'));
+    assert.ok(r.result,'no engine result');
+    assert.ok(!r.result.failure,JSON.stringify(r.result.failure));
+    if(s.kick)assert.equal(r.result.special.status,'complete');
+    if(!s.kick&&r.result.log?.some(x=>Math.abs(x.input.x||0)>.01||Math.abs(x.input.y||0)>.01||x.input.target||x.input.change))sawInput=true;
+  }
+  async function next(){
+    const s=await state();
+    if(s.phase==='dead')await tap(s.m.break||'Next play');
+    else if(s.phase==='break')await tap('CONTINUE');
+  }
+  await wait('title');
+  assert.ok(await page.locator('#go').isEnabled(),'could not load skinned players');
+  await page.setViewportSize({width:390,height:844});await shot('portrait-title');
+  await page.setViewportSize({width:844,height:390});
+  await page.locator('#quarter-length').selectOption('90');
+  await tap('KICK IT OFF');await wait('playcall');
+  assert.equal(await page.locator('#game-clock').innerText(),'1:30');
+  assert.equal(await page.locator('#play-clock').innerText(),'—');
+  await choose(0);await shot('opening-kick');await snap();await next();await wait('playcall');
+  await choose(0);await wait('presnap');
+  const start=(await state()).m.playClock;assert.ok(start>0);
+  await page.waitForTimeout(1250);assert.ok((await state()).m.playClock<start-.7);
+  await tap('PAUSE');await wait('paused');const stopped=(await state()).m;
+  await page.waitForTimeout(1250);assert.equal((await state()).m.clock,stopped.clock);assert.equal((await state()).m.playClock,stopped.playClock);
+  await tap('RESUME');await wait('presnap');await shot('scorebug');await snap(true);
+  let sawClock=false;
+  for(let i=0;i<28;i++){
+    const s=await state();
+    if(s.phase==='dead'&&s.m.clockRunning&&s.m.clock>4&&s.m.playClock>4){
+      const before=s.m.clock;await page.waitForTimeout(1250);
+      assert.ok((await state()).m.clock<before-.7,'game clock not running after in-bounds play');
+      await page.locator('#timeout').tap();const to=(await state()).m;assert.equal(to.timeouts[0],2);assert.equal(to.clockRunning,false);
+      await page.waitForTimeout(1250);assert.equal((await state()).m.clock,to.clock);
+      sawClock=true;await shot('timeout');break;
+    }
+    if(s.phase==='final')break;
+    if(s.phase==='dead'||s.phase==='break')await next();else if(s.phase==='playcall')await choose(i);else if(s.phase==='presnap')await snap(true);
+  }
+  assert.ok(sawClock,'no in-bounds clock sequence observed');
+  await tap('PAUSE');await wait('paused');await tap('MENU');await wait('title');
+  await page.locator('#quarter-length').selectOption('15');await tap('KICK IT OFF');
+  for(let g=0;g<2;g++){
+    const periods=new Set();
+    for(let i=0;i<220;i++){
+      await wait('playcall','presnap','dead','break','final','error');const s=await state();periods.add(s.m.q);
+      assert.notEqual(s.phase,'error',errors.join('\n'));
+      if(s.phase==='final')break;
+      if(s.phase==='playcall')await choose(i);else if(s.phase==='presnap')await snap(g===0);else await next();
+    }
+    await wait('final');const s=await state();
+    assert.ok([1,2,3,4].every(q=>periods.has(q)),'missing regulation quarter');
+    assert.equal(s.m.clock,0);assert.equal(await page.locator('#game-clock').innerText(),'0:00');
+    assert.ok(s.m.q===4||s.m.q===5);await shot('final-'+g);
+    console.log('Complete consumer game',g,s.m.score,[...periods]);
+    if(!g){await tap('PLAY AGAIN');await wait('playcall');assert.deepEqual((await state()).m.score,[0,0]);assert.equal((await state()).m.clock,15);}
+  }
+  assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
+  assert.deepEqual(errors,[]);
+  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed');
+}finally{await browser?.close();server.kill();}

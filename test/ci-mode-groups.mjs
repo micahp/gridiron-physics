@@ -16,6 +16,9 @@ assert.deepEqual(on('web/autonomous.js'), ['autonomous', 'shared']);
 assert.deepEqual(on('web/playable/session.js'), ['playable', 'shared']);
 assert.deepEqual(on('web/playable/worker.js'), ['playable', 'shared']);
 assert.deepEqual(on('playable.html'), ['playable', 'shared']);
+assert.deepEqual(on('play.html'), ['playable', 'shared']);
+assert.deepEqual(on('web/play/game.js'), ['playable', 'shared']);
+assert.deepEqual(on('test/play-full.browser.mjs'), ['playable', 'shared']);
 assert.deepEqual(on('web/play/input.js'), ['playable', 'shared']);
 // Browser tests run with their mode (the Autonomous one regressed unseen).
 assert.deepEqual(on('test/playable.browser.mjs'), ['playable', 'shared']);

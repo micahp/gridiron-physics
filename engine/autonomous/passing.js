@@ -217,6 +217,20 @@ export function isIneligibleOffensivePassCatcher(player) {
  * the rushing executor so the Stage One result adapter treats both identically.
  */
 export function simulatePassPlay(options = {}) {
+  return passTicks(options, null).next().value;
+}
+
+// Batch and human-controlled play execute the same physics and rulings.
+export function startLivePass(options, control) {
+  const ticks = passTicks(options, control);
+  let cursor = ticks.next();
+  if(cursor.done)throw new Error('Live pass ended before its first physics step');
+  const { world, roster, frames } = cursor.value;
+  return { world, roster, frames, get time() { return world.t; },
+    step() { if(cursor.done)return false;cursor = ticks.next(); return !cursor.done; },
+    result() { if (cursor.done) return cursor.value; } };
+}
+function* passTicks(options, control) {
   const cfg = validateConfig(options);
   const rand = rng(cfg.seed);
   const sharedSnapshot = cfg.playerEvaluationMode === 'shared_snapshot';
@@ -822,7 +836,9 @@ export function simulatePassPlay(options = {}) {
     const gaze = qb.ai.gazeHeading;
     // Read only delayed observations and their confidence/uncertainty, never a target's live position.
     return throwers.flatMap((rec) => {
-      const receiver = observe(rec);
+      const receiver = control?.quarterback
+        ? { position: rec.p, velocity: rec.v, confidence: 1, down: rec.down, uncertaintyMeters: 0, ageSeconds: 0 }
+        : observe(rec);
       W.auditDecision?.('qb_receiver_input', { player_id:qb.id, receiver_id:rec.id,
         source:cfg.behaviorMode==='retro'&&!cfg.assignments?'live_truth':'memory', estimate:receiver??null });
       if (!receiver || receiver.down || receiver.confidence < 0.12) return [];
@@ -984,6 +1000,15 @@ export function simulatePassPlay(options = {}) {
     if(qbAction)return;
     if(!cfg.qbPhysicalAction&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
+    if (control?.quarterback) {
+      if (!control.target || elapsed < .22 || carrier || fOf(qb) >= 0) return;
+      const best = readOptions().find(o => o.receiver.id === control.target);
+      if (best && (best.aim.x-qb.p.x)*dir > 0) {
+        pendingPass = preparePassLaunch(best);
+        if (pendingPass) control.target = null;
+      }
+      return;
+    }
     // Restore the measured timed control for the baseline. This is an authored
     // game-action window, not an NFL timing target. The explicit physical arm
     // retains its earlier readiness semantics for comparison.
@@ -2624,6 +2649,10 @@ export function simulatePassPlay(options = {}) {
     phase: W.ball.state, distance: 0.25 * YD });
   let failureReason = null;
   while (!terminal && (W.t < HARD_MAX_SECONDS || (tackle && W.t < HARD_MAX_SECONDS + 0.5))) {
+    if (control) {
+      yield { world: W, roster, frames };
+      control.before?.(W, carrier, tackle);
+    }
     if(rpo&&rpoChoice===null){
       // Pre-snap and mesh read use an independent bounded head direction,
       // never the key's hidden coordinates. Keep the read defender unblocked.
@@ -2756,7 +2785,10 @@ export function simulatePassPlay(options = {}) {
     }
     const qbBallBefore={x:W.ball.x,y:W.ball.y,z:W.ball.z},qbStepBefore=W.t;
     qbActionContact=false;
-    W.step(physicsDt, tickBrains, resolveTickActions);
+    W.step(physicsDt, control ? p => {
+      tickBrains(p);
+      if (!tackle && (p !== qb || received)) control.drive?.(p, W, carrier);
+    } : tickBrains, resolveTickActions);
     if(cfg.qbPhysicalAction&&!terminal)advanceLiveQbAction(qbBallBefore,W.t-qbStepBefore);
     if(!terminal){
       const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);
