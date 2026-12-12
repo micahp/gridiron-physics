@@ -1,0 +1,57 @@
+// Playable in a phone-sized browser: snap, drag the touch stick after the
+// handoff, run to the whistle. The engine runs in a worker; the page draws.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const OUT = new URL('../audit-output/playable-browser/', import.meta.url);
+await mkdir(OUT, { recursive: true });
+const port = 8766;
+const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { stdio: 'ignore', cwd: new URL('..', import.meta.url).pathname });
+let browser;
+try {
+  await new Promise((r) => setTimeout(r, 800));
+  browser = await chromium.launch({
+    headless: true, executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.stack || e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto(`http://127.0.0.1:${port}/playable.html`);
+  await page.waitForFunction(() => document.querySelector('#field')?.dataset.ready === 'true');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(width <= 390, `horizontal scroll at phone width: ${width}`);
+
+  for (const [i, drag] of [[0, { dx: 0, dy: -50 }], [1, { dx: 45, dy: -25 }]]) {
+    // Hold the stick before the snap, as a thumb would; the engine reads it
+    // only after the handoff. Real touches through the Chrome DevTools
+    // protocol, so pointer capture works as on a phone.
+    const zone = await page.locator('.stick-zone').boundingBox();
+    const x0 = zone.x + 90, y0 = zone.y + zone.height - 140;
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await touch('touchStart', x0, y0);
+    for (let k = 1; k <= 5; k++) await touch('touchMove', x0 + drag.dx * k / 5, y0 + drag.dy * k / 5);
+    await page.waitForFunction(() => Math.hypot(window.__playable.stick?.x ?? 0, window.__playable.stick?.y ?? 0) > 0.5);
+    await page.locator('#snap').dispatchEvent('pointerdown');
+    await page.locator('#snap').dispatchEvent('pointerup');
+    await page.waitForFunction((n) => window.__playable.snaps === n, i + 1, { timeout: 20000 });
+    await page.waitForFunction((n) => window.__playable.end && window.__playable.end.n === n, i + 1, { timeout: 60000 });
+    await touch('touchEnd');
+    const s = await page.evaluate(() => window.__playable);
+    assert.ok(s.end.human_control, `snap ${i + 1}: the stick never drove the carrier`);
+    assert.ok(s.end.input_log.length > 0 && s.end.input_log[0].t >= s.end.events.find((e) => e.type === 'handoff').t - 1e-9);
+    assert.ok(s.end.terminal || s.end.failure, 'no end state');
+    assert.ok(s.frames > 30, 'no live frames drawn');
+    await page.screenshot({ path: new URL(`snap-${i + 1}.png`, OUT).pathname, timeout: 90000 });
+    if (errors.length) console.log(errors);
+    console.log(`snap ${i + 1}: ${s.end.terminal?.reason ?? s.end.failure.reason} ${s.end.terminal?.yards_gained?.toFixed(1) ?? ''} yd, frames ${s.frames}, max engine lag ${s.lagMax.toFixed(3)} s`);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.kill();
+}
