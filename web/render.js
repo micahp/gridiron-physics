@@ -182,10 +182,10 @@ export function buildPlayer(info, kit) {
 
 // -------------------------------------------------------------- scene
 export class Renderer {
-  constructor(canvas, game, { displayFont }) {
+  constructor(canvas, game, { displayFont, antialias = true }) {
     this.game = game;
     this.canvas = canvas;
-    const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;

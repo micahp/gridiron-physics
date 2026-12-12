@@ -1,0 +1,61 @@
+# Gridiron Saturday
+
+From the repository root run `npm run serve` and open [Gridiron Saturday](http://localhost:8080/saturday.html). No build or asset downloads are needed. On a phone on the same trusted network, replace localhost with the computer's LAN address. Use landscape for play.
+
+![Title screen](menu.jpg)
+
+[Watch a practice run and pass](practice.mp4) · [Matchup](teams.jpg) · [Play call](calls.jpg) · [Pre-snap](ready.jpg) · [Run](rush.jpg) · [Pass](pass.jpg) · [Defense](defense.jpg) · [Tackle](tackle.jpg) · [Touchdown](touchdown.jpg) · [Half](halftime.jpg) · [Final](final0.jpg)
+
+## First drive
+
+Choose Quick play, or open Matchup and tap either club to change it. You wear the colored jersey on both sides. The gold circle marks your player. In Practice, Red zone puts the offense on the opponent's 20.
+
+| Action | Touch | Keyboard |
+|---|---|---|
+| Play selection | Tap a card | Click a card |
+| Snap or kick | Snap or Kick | Enter |
+| Steer | Drag on left | WASD or arrows |
+| Throw | Numbered receiver button | 1–5 |
+| Sprint | Hold Sprint while moving | Hold Shift while moving |
+| Cut or close for a tackle | Cut or Tackle | Space |
+| Switch defender | Switch | Q |
+| Pause | Ⅱ | Escape |
+
+Up follows the offense on every snap. On defense move down toward the quarterback. Release the stick to let the engine follow assignments. On runs the quarterback gives automatically. Wait for the handoff to cut. On passes, release after the route develops or scramble past the blue line. The gold line marks the first down. Take control after a catch or interception. A tackle command steers toward the ball briefly. Contact still has to occur.
+
+## What runs
+
+- [App](../../web/saturday/app.js) uses the existing stick, Three.js field, player joints, pose sampling, team uniforms and ball. It adds the menu, play diagrams, camera, receiver labels, four fictional teams, procedural stands, lighting, resolution adjustment, Web Audio and game UI. Art and sounds are generated in code. The older skinned prototype depends on its own gameplay state and tackle sequences, so this game uses the shared articulated renderer.
+- [Worker](../../web/saturday/live.js) paces the simulation against elapsed time, accepts intent between ticks and sends 30 Hz frames. The [pose cache](../../web/replay-pose.js) now extends as frames arrive. The camera and animation consume outcomes. Only the clock and rules reducer update match state.
+- [Football](../../web/saturday/football.js) builds validated viewer calls with actual down, spot, clock and direction. All six plays use 11 personnel against a base 4–3 with man, zone or either blitz. The split [run](../../engine/autonomous-run.js) and [pass](../../engine/autonomous/passing.js) executors drive the shared World. Human movement supplies desired velocity. A human throw chooses an eligible route using visible receiver coordinates, with the existing accuracy, pressure, ball flight and contest logic. CPU quarterbacks keep their original perception and reads. The pass generator runs to completion in batch mode and yields before ticks in interactive mode. No sampled CPU drive results.
+- The older prototype stays on its existing branch. Film Room, Autonomous and the inside-zone page keep their entry points. No production pin, NFL reducer or deployment changes.
+
+## Exhibition rules and gaps
+
+Four quarters of 15, 45 (default) or 90 seconds. Every play charges elapsed simulation time rounded up plus five seconds between calls. Finish the last snap even when time expires. Teams switch ends after quarters one and three. The visitor opens the second half. Ties stand. Touchdowns include an automatic extra point. New possessions after ordinary scores start at the 25, the safety beneficiary receives at the 40. Turnovers transfer the actual dead-ball spot. A failure without a terminal repeats the down with no award. Stats report net yards on non-turnover scrimmage snaps, excluding kick and return yards.
+
+Special teams are unopposed. Kick near full power. The shared tumbling-ball integrator decides distance and height. Kicks aim straight, punts end on landing, touchbacks go to the 20 and misses go to the kick spot or 20, whichever favors the receiving team. There are no kick returns, blocks, contested snaps, penalties, challenge system or overtime. No pitch, unified nickel packages or production statistical claims. Protection and player attributes vary by club using viewer rating controls. Real rosters and the prototype's paired animations are absent. Player contact can overlap and camera movement on long balls can be abrupt. The playbook, timing, scoring balance and overall fun still need human playtesting.
+
+## Reproduce
+
+Run from the project root with Node 22 or newer. Browser tests require Python Playwright and Chromium. Set CHROMIUM_PATH to an installed binary if needed.
+
+```sh
+npm run test:shared
+npm run test:mode:film-room
+npm run test:mode:autonomous
+npm run test:mode:playable
+git worktree add --detach ../saturday-baseline e63161c8dca4fef87fe5a9188a44e5a5ba16ae44
+FROZEN="$(cd ../saturday-baseline && pwd)" node test/saturday.mjs
+python3 test/saturday_browser.py
+```
+
+The frozen test compares all frames, terminal and events on twelve calls, then checks steering, target choice, six complete 45-second-quarter games, kicking, rulings and a growing replay. Without FROZEN it compares against current batch mode. The browser script overwrites its screenshots. The touchdown capture came from an earlier unseeded run. Add `?seed=2026` to reproduce the random call sequence. Live input timing also matters. The browser exposes `window.saturday` for phase, match, active job, selected player, input log with simulation times, terminal, recent frame intervals and renderer resource counts.
+
+### Local results
+
+All four repository commands above passed. The original 18-snap Playable suite still reports a no-progress failure among its accepted cases. The new frozen checks passed 12/12. Six headless exhibitions produced 136 terminals, including ten touchdowns, eight punts and four field goals. Scores were 7–10, 7–3, 21–0, 14–0, 10–7 and 3–0.
+
+In the final software-rendered Chromium run, two 15-second-quarter browser games finished 0–0 across 18 snaps with no reported page errors. The script exercised portrait menus, landscape play, simultaneous stick and sprint, receiver selection, defensive switching, halftime, rematch, a made [field goal](field_goal.jpg), and a paused and resumed punt. An earlier unseeded browser game finished 7–0. The short games highlight scoring risk. The two scripted calls on offense and immediate throws are a narrow test of balance.
+
+The final run had a 33.3 ms median interval between live draws, versus 66.7 ms on another run. These are software-rendered desktop samples, with variable concurrent test load. The median of the last reported input-to-worker-frame samples per snap was about 74 ms, excluding display latency. Worker pump durations cover chunks of ticks. The renderer's resource counters are partial diagnostics. Sustained mobile frame rate, full memory use, heat, battery, sound quality and real-device touch latency remain unverified.
