@@ -3,8 +3,8 @@ inside_zone 43748d334d7ef3d0
 slant_flat c4c8de18e09efcae
 rpo 599440c92044ad30
 play_action a93cf9ada78c30e3
-after (run latch)
-inside_zone 3bc3114e30c85954
-slant_flat c4c8de18e09efcae
-rpo 599440c92044ad30
-play_action a93cf9ada78c30e3
+after (carrier latch with invalidation)
+inside_zone 3d3f318e05a29c04
+slant_flat 690b284476d066eb
+rpo e105980fe810543b
+play_action 94d6cb67efbab0c7

@@ -15,7 +15,7 @@
 {"i":14,"yards":-1.038,"td":false,"reverting_defenders":0}
 {"i":15,"yards":-0.622,"td":false,"reverting_defenders":0}
 {"i":16,"yards":3.261,"td":false,"reverting_defenders":0}
-{"i":17,"yards":6.869,"td":false,"reverting_defenders":1}
+{"i":17,"yards":35,"td":true,"reverting_defenders":0}
 {"i":18,"yards":-0.128,"td":false,"reverting_defenders":0}
 {"i":19,"yards":35,"td":true,"reverting_defenders":0}
 {"i":20,"yards":35,"td":true,"reverting_defenders":0}
@@ -26,7 +26,7 @@
 {"i":25,"yards":8.591,"td":false,"reverting_defenders":0}
 {"i":26,"yards":-0.551,"td":false,"reverting_defenders":0}
 {"i":27,"yards":5.367,"td":false,"reverting_defenders":0}
-{"i":28,"yards":13.601,"td":false,"reverting_defenders":0}
+{"i":28,"yards":12.571,"td":false,"reverting_defenders":0}
 {"i":29,"yards":7.175,"td":false,"reverting_defenders":0}
 {"i":30,"yards":-0.557,"td":false,"reverting_defenders":0}
 {"i":31,"yards":-1.396,"td":false,"reverting_defenders":0}
@@ -34,8 +34,8 @@
 {"i":33,"yards":-0.643,"td":false,"reverting_defenders":0}
 {"i":34,"yards":-0.533,"td":false,"reverting_defenders":0}
 {"i":35,"yards":33.412,"td":false,"reverting_defenders":0}
-{"i":36,"yards":11.653,"td":false,"reverting_defenders":0}
+{"i":36,"yards":11.683,"td":false,"reverting_defenders":0}
 {"i":37,"yards":10.213,"td":false,"reverting_defenders":0}
 {"i":38,"yards":-0.065,"td":false,"reverting_defenders":0}
 {"i":39,"yards":5.773,"td":false,"reverting_defenders":0}
-SUMMARY {"recognizing_defenders":270,"of_which_fell_back_while_runner_carried":2,"dispatches_after_recognition_while_carried":4767,"of_which_assignment_role":2,"knowledge_at_fall_back":{"carrier":2},"intents_after_fall_back":{"maintain local block":1,"support recognized teammate":1},"mean_reverting_defenders":{"touchdown_plays":"0.0","gain_10_plus":"0.1","under_10":"0.0"}}
+SUMMARY {"recognizing_defenders":269,"of_which_fell_back_while_runner_carried":1,"dispatches_after_recognition_while_carried":4984,"of_which_assignment_role":1,"knowledge_at_fall_back":{"carrier":1},"intents_after_fall_back":{"support recognized teammate":1},"mean_reverting_defenders":{"touchdown_plays":"0.0","gain_10_plus":"0.1","under_10":"0.0"}}
