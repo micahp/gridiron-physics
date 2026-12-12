@@ -1,0 +1,10 @@
+before (main a1ed8a2)
+inside_zone 43748d334d7ef3d0
+slant_flat c4c8de18e09efcae
+rpo 599440c92044ad30
+play_action a93cf9ada78c30e3
+after (run latch)
+inside_zone 3bc3114e30c85954
+slant_flat c4c8de18e09efcae
+rpo 599440c92044ad30
+play_action a93cf9ada78c30e3
