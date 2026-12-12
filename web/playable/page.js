@@ -84,10 +84,11 @@ worker.onmessage = ({ data }) => {
 // downfield from behind the runner for either field direction, so screen up
 // is forward, and screen right is the engine's offense-left (+y when
 // attacking +x; the renderer draws field y as three.js z). Fixed by the view,
-// not by the camera's current swing.
+// not by the camera's current swing. A stick at rest is no input (null), so
+// the engine runs the carrier exactly as it would with no human.
 function fieldStick() {
   const s = input.stick;
-  return Math.hypot(s.x, s.y) < 0.08 ? { forward: 0, left: 0 } : { forward: s.y, left: s.x };
+  return Math.hypot(s.x, s.y) < 0.08 ? null : { forward: s.y, left: s.x };
 }
 
 let prev = performance.now();
