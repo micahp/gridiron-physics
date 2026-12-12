@@ -22,7 +22,7 @@ const rows = [
     ['mode', 'engine/autonomous/', 'Perception, decisions, executors; no historical outcome.'],
     ['mode', 'web/playable/', 'Inside zone: the autonomous run executor stepped per tick; touch stick drives the RB after the handoff.']]],
   ['Outcome authority', 'cells', [
-    ['mode', 'Recorded result', 'Gate: 115 of 124 recorded spots (90% needed); forward progress is the legal spot.'],
+    ['mode', 'Recorded result', 'Gate: 115 of 123 recorded spots (90% needed); forward progress is the legal spot.'],
     ['mode', 'Ratings, contact and rules', 'Outcome-neutral acceptance.'],
     ['mode', 'Autonomous contact and rules', 'The executor resolves tackles, fumbles, whistle and result.']]],
   ['Mechanics', 'band3', 'world.js, ball.js, routes.js, rng.js, constants.js: bodies, limits, collision, engagement, wrap, ball flight. One loop body for batch and Playable.'],

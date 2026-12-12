@@ -83,4 +83,4 @@ Not part of this path: navigation (path feasibility for non-carriers), new playe
 
 ## 4. Film Room regression (G1), resolved
 
-The historical end-spot gate fell from 123 to 79 of 124 when the dev merge removed Film Room's positional warp. The Film Room controller now reaches 114 of 124 without warping. Detail and the classification of every failure: [Film Room record, G1 resolution](FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-resolution-historical-end-spot-regression-2026-12-12).
+The historical end-spot gate fell from 123 to 79 of 124 when the dev merge removed Film Room's positional warp. The Film Room controller now reaches 114 of 124 without warping, 115 of 124 with forward progress as the legal spot, and 115 of 123 after 9 source defects in the game file were fixed (154 became an incompletion and left the gate). Detail and the classification of every failure: [Film Room record, G1 resolution](FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-resolution-historical-end-spot-regression-2026-12-12).
