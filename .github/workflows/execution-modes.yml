@@ -2,7 +2,6 @@ name: Execution modes
 # Owner decision 2026-12-12: Film Room, Autonomous and Playable are separate
 # supported products over shared football mechanics. A change to a shared
 # dependency runs every affected mode, on dev and before merging to main.
-# Playable has no suite on main yet; its job lands with the Playable controller.
 on:
   push:
     branches: [dev, main]
@@ -70,3 +69,22 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:mode:autonomous
+  playable:
+    needs: changes
+    if: needs.changes.outputs.playable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:mode:playable
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:playable:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playable-browser-screenshots
+          path: audit-output/playable-browser

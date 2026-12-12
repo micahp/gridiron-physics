@@ -490,7 +490,7 @@ export class Renderer {
     const c = this.cam;
     const bp = this.ballPos || { x: 50, y: W / 2, z: 0 };
     const sel = this.selected && this.players.get(this.selected);
-    const tgt = sel && c.mode === 'follow' ? new THREE.Vector3(sel.position.x, 1, sel.position.z) : new THREE.Vector3(bp.x, Math.min(bp.z * 0.35, 6), bp.y);
+    const tgt = sel && (c.mode === 'follow' || c.mode === 'chase') ? new THREE.Vector3(sel.position.x, 1, sel.position.z) : new THREE.Vector3(bp.x, Math.min(bp.z * 0.35, 6), bp.y);
     const k = 1 - Math.exp(-dt * (c.mode === 'top' ? 2 : 2.8));
     c.focus.lerp(tgt, k);
     if (c.mode === 'free') {
@@ -505,6 +505,8 @@ export class Renderer {
     else if (c.mode === 'all22') pos = new THREE.Vector3(f.x - dir * 52, 44, W / 2 + (f.z - W / 2) * 0.3), fov = 38;
     else if (c.mode === 'sky') pos = new THREE.Vector3(f.x - dir * 15, 9, f.z), fov = 55;
     else if (c.mode === 'follow') pos = new THREE.Vector3(f.x - dir * 9, 5, f.z + 7), fov = 50;
+    // Directly behind the selected player, so screen up is downfield (Playable).
+    else if (c.mode === 'chase') pos = new THREE.Vector3(f.x - dir * 11, 6.5, f.z), fov = 55;
     else pos = new THREE.Vector3(f.x, 95, f.z + 0.01), fov = 40;
     c.pos.lerp(pos, 1 - Math.exp(-dt * 3));
     this.camera.position.copy(c.pos);

@@ -15,7 +15,7 @@ export const MODES = {
   shared: { suite: 'test:shared', pages: [] },
   film_room: { suite: 'test:mode:film-room', pages: ['index.html', 'what-if.html', 'prototype.html'] },
   autonomous: { suite: 'test:mode:autonomous', pages: ['autonomous.html'] },
-  playable: { suite: 'test:mode:playable', pages: ['play.html'] },
+  playable: { suite: 'test:mode:playable', pages: ['playable.html'] },
 };
 const ALWAYS = /^(package(-lock)?\.json|\.github\/workflows\/execution-modes\.yml|scripts\/ci\/)/;
 const FAIL_SAFE = /^(engine|web|data|assets)\//;
