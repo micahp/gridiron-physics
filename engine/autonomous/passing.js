@@ -13,7 +13,7 @@ import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import {transferHeldBall,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
@@ -2371,7 +2371,7 @@ export function simulatePassPlay(options = {}) {
         const projected=leadEstimate(e,.32),pf=(projected.x/YD-cfg.los)*dir,pl=(projected.y/YD-cfg.ballY)*dir;
         // Reuse the split front-fit criterion: attack a locally observed
         // threatening path instead of freezing at a landmark until +3 yd.
-        const threatens=pf>=0||Math.abs(pl-gap)<=1.12;
+        const threatens=frontFitPursues({forward:pf,lateral:pl,gap,forwardSpeedYds:e.velocity.x*dir/YD});
         target=threatens?projected:at(p.info.group==='DL'?.45:.85,gap);
         fraction=threatens?.98:p.info.group==='DL'?.82:.60;
         W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target});

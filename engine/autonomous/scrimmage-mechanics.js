@@ -66,6 +66,17 @@ export function transferHeldBall(world,from,to,maxReach=1.28,{syncPose=false}={}
   return true;
 }
 
+/** Front gap fit, both executors: pursue the observed runner when his
+ * projected path (yards past the line, lateral yards from the ball) is past
+ * the line or within 1.12 yd of the fit's own gap; otherwise hold the gap.
+ * A runner still behind the line who is not advancing toward it (forward
+ * speed within the visible run cue's 0.35 yd/s) threatens no gap, so the
+ * fit attacks him instead of holding the landmark (2026-12-12: a stationary
+ * human carrier stalled the play into the no-progress watchdog). */
+export function frontFitPursues({forward,lateral,gap,forwardSpeedYds}){
+  return forward>=0||Math.abs(lateral-gap)<=1.12||forward<0&&forwardSpeedYds<=.35;
+}
+
 /** After a runner clears the first level, fixed outside offsets cannot
  * finish a tackle. Intercept from an independently delivered estimate.
  * Hold leverage while the runner is still behind/near the LOS. */

@@ -9,7 +9,7 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -1109,7 +1109,7 @@ export function startInsideZone(options = {}, control = null) {
       const projected=seen?{x:seen.position.x+seen.velocity.x*0.32,y:seen.position.y+seen.velocity.y*0.32}:null;
       const projectedF=projected?(projected.x/YD-cfg.los)*dir:null;
       const projectedL=projected?(projected.y/YD-cfg.ballY)*dir:null;
-      const pursue=!!projected&&(projectedF>=0||Math.abs(projectedL-gap)<=1.12);
+      const pursue=!!projected&&frontFitPursues({forward:projectedF,lateral:projectedL,gap,forwardSpeedYds:seen.velocity.x*dir/YD});
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
       if(cfg.assignments&&seen&&pursue){
