@@ -2282,6 +2282,16 @@ export function simulatePassPlay(options = {}) {
     W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
       target_id:known.kind==='carrier'?known.candidateId:null,observed_at_s:known.observedAt,
       source:'delivered_visual_geometry'});
+    // Report a defender's own first recognition that the runner carries the
+    // ball on a designed give, as the split run executor does. It is his
+    // confirmed carrier hypothesis from delivered observations, reported
+    // whether or not he is blocked. Reporting only: no decision reads it.
+    // Never on a pass, play-action fake, interception or fumble.
+    if(role==='pursuit'&&designedGive&&!playAction&&!fumble&&p.team==='D'&&known.team==='O'&&known.slot==='RB'&&!p.ai.runReadReported){
+      p.ai.runReadReported=true;
+      W.event('defensive_run_read',{player_id:p.id,role:p.roleKey,observed_at:known.observedAt,
+        reaction_delay_seconds:W.t-known.observedAt});
+    }
     // A player directly feels an existing opposing block. Releasing from
     // that physical constraint cannot require prior visual ball recognition.
     // The contact initiator owns the block, not the current global carrier.
