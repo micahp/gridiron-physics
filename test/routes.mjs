@@ -9,17 +9,31 @@ assert.deepEqual(routeOffsets('curl', -2), [[11, 0], [9.5, 1]]);
 assert.deepEqual(routeWaypoints('out', 1, 2, (f, l) => [f, l]), [[11, 2], [11.5, 9]]);
 assert.throws(() => routeOffsets('unknown', 0), /unsupported route/);
 
-// These exact historical replay records were captured from commit 2851ffe.
-const baseline = [
-  [1, '652c22d93c75219fbeec7498401199a1e1385f13fbf09ad8546ba269d0cdf649'],
-  [7, '57849046faf4fa5e0e9e3961f8662cfc66cf16a44f58a568c3f6daee616050c7'],
-  [13, '1dc17c9312f013b828f12a07aa97b75d770e225c024625b45bbb03d63920eb70'],
-  [154, 'd8a56af6a96525a748e92cd0db5a94c0e9db870f38c1b856f4a6b469a10c91d8'],
-];
-const game = JSON.parse(readFileSync(new URL('../web/data/game.json', import.meta.url)));
-for (const [index, expected] of baseline) {
-  const result = simulatePlay(game, game.plays[index]);
-  const hash = createHash('sha256').update(JSON.stringify(result)).digest('hex');
-  assert.equal(hash, expected, `historical replay changed at play ${index}`);
+// Route geometry of the nine original routes, generated from engine/routes.js
+// at 7dd7613, the commit that extracted it from the historical director.
+// Until 2026-12-12 this test pinned SHA-256 hashes of four whole historical
+// replays instead. Those hashes covered tackles, contact and the whistle as
+// well as routes, so the intended tackle-warp removal (67f6621) broke them
+// while the route geometry stayed equal. Whole replays are measured by the
+// Film Room acceptance suite (recorded spots, tackle continuity).
+const ORIGINAL = {
+  go: [[[12, 0], [35, -1]], [[12, 0], [35, 1]]],
+  curl: [[[11, 0], [9.5, 1]], [[11, 0], [9.5, -1]]],
+  out: [[[10, 0], [10.5, -7]], [[10, 0], [10.5, 7]]],
+  dig: [[[12, 0], [12, 12]], [[12, 0], [12, -12]]],
+  slant: [[[2.5, 0], [8, 6]], [[2.5, 0], [8, -6]]],
+  flat: [[[1, -3], [2, -9]], [[1, 3], [2, 9]]],
+  post: [[[11, 0], [26, 10]], [[11, 0], [26, -10]]],
+  seam: [[[10, 0], [28, 1]], [[10, 0], [28, -1]]],
+  check: [[[0.5, -2.5], [3, -5]], [[0.5, 2.5], [3, 5]]],
+};
+for (const [kind, [left, right]] of Object.entries(ORIGINAL)) {
+  assert.deepEqual(routeOffsets(kind, -1), left, `${kind} left changed`);
+  assert.deepEqual(routeOffsets(kind, 1), right, `${kind} right changed`);
 }
-console.log('route geometry and four historical replay records unchanged');
+
+// The historical replays that use routes stay deterministic.
+const game = JSON.parse(readFileSync(new URL('../web/data/game.json', import.meta.url)));
+const hash = (index) => createHash('sha256').update(JSON.stringify(simulatePlay(game, game.plays[index]))).digest('hex');
+for (const index of [1, 7, 13, 154]) assert.equal(hash(index), hash(index), `historical replay ${index} is not deterministic`);
+console.log('route geometry unchanged from 7dd7613; four historical replays deterministic');
