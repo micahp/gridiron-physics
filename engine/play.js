@@ -368,6 +368,7 @@ export function simulatePlay(game, S, ctx = {}) {
     if(!w){st.tTackle=null;return;}
     st.wrap = w;
     st.tackler = d;
+    st.progress = W.ball.x;
     c.pose = POSE.WRAP;
     ev('wrapped', { by: d.id, on: c.id });
   }
@@ -377,6 +378,7 @@ export function simulatePlay(game, S, ctx = {}) {
     const c = st.carrier;
     const fall = 0.55;
     const el = W.t - st.tTackle;
+    trackProgress(c);
     // Historical yardage is a reference, never a positional constraint
     // during contact. World.wrapForces and locomote own all pile movement.
     // The existing timed fall is still a schematic contact proxy.
@@ -396,9 +398,20 @@ export function simulatePlay(game, S, ctx = {}) {
         }
       }
       if(W.ball.state==='held'&&W.ball.holder===c)syncHeldBall(W.ball);
-      ev('tackle_complete',{by:st.tackler.id,on:c.id,physical_spot_m:{x:W.ball.x,y:W.ball.y},historical_end_x:st.endX});
+      trackProgress(c);
+      ev('tackle_complete',{by:st.tackler.id,on:c.id,physical_spot_m:{x:W.ball.x,y:W.ball.y},legal_spot_x:st.progress/YD,historical_end_x:st.endX});
       whistle('tackle', { by: st.tackler.id });
     }
+  }
+
+  // Forward progress (NFL Rule 7-2-1, 3-2-4): when an opponent's contact
+  // drives the runner back, the ball is dead at the most forward point it
+  // reached while he was held. Only the wrap window counts, not the whole
+  // play: a runner who retreats on his own gets no credit. Bodies and the
+  // ball stay where physics put them; only the legal spot uses this.
+  function trackProgress(c) {
+    const fwd = dir * (c.team === off ? 1 : -1);
+    if ((W.ball.x - st.progress) * fwd > 0) st.progress = W.ball.x;
   }
 
   function whistle(reason, data = {}) {
@@ -406,12 +419,16 @@ export function simulatePlay(game, S, ctx = {}) {
     st.dead = true;
     st.deadT = W.t;
     st.whistle = reason;
-    // the spot: where the ball was when the play died (for out of bounds,
-    // the last point it was still in bounds)
+    // Physical: where the ball is when the play dies (for out of bounds,
+    // the last point it was still in bounds). Legal: the dead-ball spot,
+    // which is the forward-progress point after a tackle. The recorded
+    // historical spot (st.endX) is separate and never moves either.
     const b = W.ball;
     const src = reason.includes('out_of_bounds') && st.lastIn ? st.lastIn : { x: b.x, y: b.y };
-    st.spot = { x: src.x / YD, y: Math.max(0, Math.min(FIELD_W_YD, src.y / YD)) };
-    ev('whistle', { reason, spot: st.spot, ...data });
+    const y = Math.max(0, Math.min(FIELD_W_YD, src.y / YD));
+    st.physical = { x: src.x / YD, y };
+    st.spot = reason === 'tackle' && st.progress != null ? { x: st.progress / YD, y } : st.physical;
+    ev('whistle', { reason, spot: st.spot, physical: st.physical, ...data });
     W.wraps = [];
     for (const e of [...W.engagements]) W.disengage(e);
     for (const p of W.players) {
@@ -1750,7 +1767,8 @@ export function simulatePlay(game, S, ctx = {}) {
   const top = W.players.reduce((m, p) => (p.topSpeed > m.v ? { v: p.topSpeed, id: p.id } : m), { v: 0, id: null });
   return {
     id: S.id, roster, stride: STRIDE, frames, t0: -PRE, hz: REC_HZ, events: W.events,
-    end: { x: st.spot ? st.spot.x : b.x / YD, y: st.spot ? st.spot.y : b.y / YD, reason: st.whistle, t: st.deadT },
+    end: { x: st.spot ? st.spot.x : b.x / YD, y: st.spot ? st.spot.y : b.y / YD, reason: st.whistle, t: st.deadT,
+      physical: st.physical ?? { x: b.x / YD, y: b.y / YD } },
     expectEndX: st.endX ?? null,
     biggestHit: W.biggestHit, topSpeed: top, throwSpeed: st.throwSpeed ?? null,
     carrierId: st.carrier?.id ?? null,
