@@ -26,6 +26,30 @@ try {
   await page.waitForFunction(() => document.querySelector('#field')?.dataset.ready === 'true');
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(width <= 390, `horizontal scroll at phone width: ${width}`);
+  // Camera per drawn frame: [ms, live frames, x, y, z].
+  const camLog = (ms) => page.evaluate((ms) => new Promise((done) => {
+    const rows = [], t0 = performance.now(), c = window.__playableCamera;
+    const loop = () => { rows.push([performance.now() - t0, window.__playable.frames ?? 0, c.position.x, c.position.y, c.position.z]); performance.now() - t0 < ms ? requestAnimationFrame(loop) : done(rows); };
+    requestAnimationFrame(loop);
+  }), ms);
+  // The camera must not glide in when the page opens (it swung 178 degrees
+  // across the field before 2026-12-12).
+  {
+    const rows = await camLog(1500);
+    const travel = rows.slice(1).reduce((a, r, k) => a + Math.hypot(r[2] - rows[k][2], r[3] - rows[k][3], r[4] - rows[k][4]), 0);
+    assert.ok(travel < 1, `camera glides after the page opens: ${travel.toFixed(1)} yd`);
+  }
+  // On a snap's first drawn frames the chase camera is already behind the
+  // backfield (about 11 yd behind the RB), not gliding in from the last play.
+  const checkCut = async (rows, n) => {
+    const { line_of_scrimmage: los, direction: dir } = await page.evaluate(() => window.__playable.start);
+    const k = rows.findIndex((r) => r[1] > 0);
+    assert.ok(k >= 0, `snap ${n}: no frame drawn`);
+    for (const r of rows.slice(k + 2, k + 6)) {
+      const behind = dir * (los - r[2]);
+      assert.ok(behind > 10 && behind < 25 && Math.abs(r[3] - 6.5) < 1.5, `snap ${n}: camera not in place at the start (${behind.toFixed(1)} yd behind the line, ${r[3].toFixed(1)} yd high)`);
+    }
+  };
 
   for (const [i, drag] of [[0, { dx: 0, dy: -50 }], [1, { dx: 45, dy: -25 }]]) {
     // Hold the stick before the snap, as a thumb would; the engine reads it
@@ -37,11 +61,13 @@ try {
     await touch('touchStart', x0, y0);
     for (let k = 1; k <= 5; k++) await touch('touchMove', x0 + drag.dx * k / 5, y0 + drag.dy * k / 5);
     await page.waitForFunction(() => Math.hypot(window.__playable.stick?.x ?? 0, window.__playable.stick?.y ?? 0) > 0.5);
+    const cam = camLog(3000);
     await page.locator('#snap').dispatchEvent('pointerdown');
     await page.locator('#snap').dispatchEvent('pointerup');
     await page.waitForFunction((n) => window.__playable.snaps === n, i + 1, { timeout: 20000 });
     await page.waitForFunction((n) => window.__playable.end && window.__playable.end.n === n, i + 1, { timeout: 60000 });
     await touch('touchEnd');
+    await checkCut(await cam, i + 1);
     const s = await page.evaluate(() => window.__playable);
     assert.ok(s.end.human_control, `snap ${i + 1}: the stick never drove the carrier`);
     assert.ok(s.end.input_log.length > 0 && s.end.input_log[0].t >= s.end.events.find((e) => e.type === 'handoff').t - 1e-9);
@@ -52,9 +78,11 @@ try {
     console.log(`snap ${i + 1}: ${s.end.terminal?.reason ?? s.end.failure.reason} ${s.end.terminal?.yards_gained?.toFixed(1) ?? ''} yd, frames ${s.frames}, max engine lag ${s.lagMax.toFixed(3)} s`);
   }
   // No touch: the phone must play the same snap as the engine alone.
+  const cam3 = camLog(3000);
   await page.locator('#snap').dispatchEvent('pointerdown');
   await page.locator('#snap').dispatchEvent('pointerup');
   await page.waitForFunction(() => window.__playable.end && window.__playable.end.n === 3, null, { timeout: 60000 });
+  await checkCut(await cam3, 3);
   const idle = await page.evaluate(() => window.__playable);
   const engine = runPlayableSnap(idle.start.setup).result;
   assert.equal(idle.end.human_control ?? null, null, 'no touch, but the stick took control');

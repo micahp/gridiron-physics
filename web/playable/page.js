@@ -25,6 +25,7 @@ const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'modu
 let rec = null, dir = 1, live = false, seed = 10000, lastSent = 'null', lastFrameAt = 0;
 const state = { snaps: 0, lagMax: 0 };
 window.__playable = state;
+window.__playableCamera = renderer.camera;
 
 function snap() {
   if (live) return;
@@ -50,6 +51,7 @@ worker.onmessage = ({ data }) => {
     dir = data.direction;
     live = true;
     state.snaps++;
+    state.frames = 0;
     state.start = data;
     el.status.textContent = 'Handoff coming: you are the running back.';
     return;

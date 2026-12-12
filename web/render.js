@@ -261,7 +261,8 @@ export class Renderer {
 
     this.players = new Map();
     this.kits = this.makeKits();
-    this.cam = { mode: 'broadcast', focus: new THREE.Vector3(50, 0, W / 2), pos: new THREE.Vector3(50, 30, -40) };
+    // cut 'now': the first update places the camera; it does not glide in.
+    this.cam = { mode: 'broadcast', focus: new THREE.Vector3(50, 0, W / 2), pos: new THREE.Vector3(50, 30, -40), cut: 'now' };
     this.raycaster = new THREE.Raycaster();
     this.selected = null;
     this.paths = new THREE.Group();
@@ -371,6 +372,10 @@ export class Renderer {
     });
     this.paths.clear();
     this.trailN = 0;
+    // A new play: hold the camera until its first frame is drawn (the new
+    // bodies are still at the origin), then cut to it instead of gliding
+    // across the field from the last play.
+    if (this.cam) this.cam.cut = 'wait';
   }
 
   setLines(losX, fdX) {
@@ -408,7 +413,8 @@ export class Renderer {
 
   /** Draw interpolated frame state. */
   draw(rec, t, dt) {
-    if (!rec) return;
+    if (!rec || !rec.frames.length) return;
+    if (this.cam?.cut === 'wait') this.cam.cut = 'now';
     const fi = Math.max(0, Math.min(rec.frames.length - 1.001, (t - rec.t0) * rec.hz));
     const k0 = Math.floor(fi), a = fi - k0;
     const f0 = rec.frames[k0], f1 = rec.frames[Math.min(rec.frames.length - 1, k0 + 1)];
@@ -488,10 +494,13 @@ export class Renderer {
 
   updateCamera(dt, ctx) {
     const c = this.cam;
+    if (c.cut === 'wait' && c.mode !== 'free') return;
+    const cut = c.cut === 'now' && c.mode !== 'free';
+    c.cut = null;
     const bp = this.ballPos || { x: 50, y: W / 2, z: 0 };
     const sel = this.selected && this.players.get(this.selected);
     const tgt = sel && (c.mode === 'follow' || c.mode === 'chase') ? new THREE.Vector3(sel.position.x, 1, sel.position.z) : new THREE.Vector3(bp.x, Math.min(bp.z * 0.35, 6), bp.y);
-    const k = 1 - Math.exp(-dt * (c.mode === 'top' ? 2 : 2.8));
+    const k = cut ? 1 : 1 - Math.exp(-dt * (c.mode === 'top' ? 2 : 2.8));
     c.focus.lerp(tgt, k);
     if (c.mode === 'free') {
       this.controls.target.lerp(tgt, k * 0.5);
@@ -508,10 +517,10 @@ export class Renderer {
     // Directly behind the selected player, so screen up is downfield (Playable).
     else if (c.mode === 'chase') pos = new THREE.Vector3(f.x - dir * 11, 6.5, f.z), fov = 55;
     else pos = new THREE.Vector3(f.x, 95, f.z + 0.01), fov = 40;
-    c.pos.lerp(pos, 1 - Math.exp(-dt * 3));
+    c.pos.lerp(pos, cut ? 1 : 1 - Math.exp(-dt * 3));
     this.camera.position.copy(c.pos);
     if (Math.abs(this.camera.fov - fov) > 0.1) {
-      this.camera.fov += (fov - this.camera.fov) * (1 - Math.exp(-dt * 3));
+      this.camera.fov += (fov - this.camera.fov) * (cut ? 1 : 1 - Math.exp(-dt * 3));
       this.camera.updateProjectionMatrix();
     }
     this.camera.lookAt(f);
