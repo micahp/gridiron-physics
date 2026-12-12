@@ -1,5 +1,8 @@
-// Run the real historical entry point and the shared World contact solver.
-// Default: all confirmed historical defects are hard gates. --focused is only a repair smoke test.
+// Shared physics invariants: the World contact solver, checked on synthetic
+// witnesses and on every historical play as a driver. Film Room acceptance
+// (recorded spots, direct snap) is in test/film-room-acceptance.mjs and
+// test/validate.mjs. All confirmed defects are hard gates; --focused is only a
+// repair smoke test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { World, Player } from '../engine/world.js';
@@ -41,8 +44,7 @@ function actor(id,team,x,y=0) {
   assert.ok(Math.abs(a.p.x*a.m+b.p.x*b.m+c.p.x*c.m-before)<1e-8,'projection conserves center of mass');
 }
 const game=JSON.parse(readFileSync(new URL('../web/data/game.json',import.meta.url)));
-let current,stats,previous=null,rows=[],target,targetSource;
-const spots=[];
+let current,stats,previous=null,rows=[],target;
 const step=World.prototype.step;
 World.prototype.step=function(dt,brains,...rest){
   if(!stats.first)stats.first=this.players.map(p=>({...p.p}));
@@ -68,13 +70,7 @@ try{
     previous=r;delete stats.first;
     stats.preEvents=r.events.filter(e=>e.t<0&&['hit','tackle','shed','handoff'].includes(e.type)).length;
     stats.end=r.end.reason;rows.push(stats);
-    // Same historical ball-spot contract as validate.mjs (not an autonomous outcome quota).
-    let expected=null;
-    if(['run','scramble','complete','sack','kneel'].includes(current.kind)&&!current.td)expected=current.los+current.dir*(current.gain??0);
-    if(current.kind==='int'||(['punt','kickoff'].includes(current.kind)&&current.returner&&!current.fairCatch&&!current.touchback))expected=current.end;
-    if(current.kind==='punt'&&(current.fairCatch||current.oob))expected=current.land;
-    if(expected!=null){const tolerance=/out_of_bounds/.test(r.end.reason)?1.5:1;const error=Math.abs(r.end.x-expected);spots.push({i,id:current.id,expected,actual:r.end.x,error,tolerance,pass:Number.isFinite(error)&&error<=tolerance});}
-    if(current.id==='4018729951469'){target=r;targetSource=current;assert.equal(r.end.reason,'touchdown');assert.ok(stats.over<=PENETRATION_LIMIT_M);}
+    if(current.id==='4018729951469'){target=r;assert.equal(r.end.reason,'touchdown');assert.ok(stats.over<=PENETRATION_LIMIT_M);}
   }
 }finally{World.prototype.step=step;}
 assert.ok(target&&rows.length>100,'historical witness and whole-game coverage');
@@ -96,15 +92,6 @@ assert.notEqual(sampleReplayPose(target,i,at).lean,.75,'leaves set stance on liv
 const failures=[];
 function check(id,pass,evidence){console.log('PHYSICS_DEFECT '+JSON.stringify({id,pass,evidence}));if(!pass)failures.push(id);}
 check('standing-body-penetration',standing.length===0,{count:standing.length,worst:[...standing].sort((a,b)=>b.over-a.over).slice(0,5)});
-const snap=target.events.find(e=>e.type==='snap');
-const firstPossession=target.frames.flatMap((f,k)=>target.roster.flatMap((p,j)=>f[j*6+5]>.5?[{id:p.id,t:target.t0+k/target.hz}]:[]))[0];
-const handoffs=target.events.filter(e=>e.type==='handoff');
-assert.match(targetSource.text,/Direct snap to R\.Harvey/i,'fixture provenance');
-assert.equal(targetSource.carrier,'4568490','historical direct-snap recipient');
-check('direct-snap-possession',snap?.to===targetSource.carrier&&firstPossession?.id===targetSource.carrier&&handoffs.length===0,{play:targetSource.id,expected:targetSource.carrier,snap,firstPossession,handoffs});
-const matched=spots.filter(s=>s.pass).length;
-assert.ok(spots.length>=100,'historical spot evaluation cohort present');
-check('historical-ball-spot-accuracy',matched/spots.length>=.9,{matched,total:spots.length,minimum:.9,failures:spots.filter(s=>!s.pass).sort((a,b)=>b.error-a.error)});
 console.log('PHYSICS_DEFECT_SUMMARY '+JSON.stringify({failures,focused:process.argv.includes('--focused')}));
 if(!process.argv.includes('--focused'))assert.deepEqual(failures,[],'all known historical physics defects must be resolved');
 else console.log('Focused repair smoke only; known-defect failures above are NOT a pass of the full gate.');
