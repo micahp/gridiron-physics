@@ -1,0 +1,79 @@
+{
+ "inside_zone": {
+  "plays": 40,
+  "unified": 40,
+  "events": 243,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 3,
+  "interceptions": 0,
+  "completions": 0
+ },
+ "slant_flat": {
+  "plays": 40,
+  "unified": 40,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 2,
+  "interceptions": 0,
+  "completions": 16
+ },
+ "curls": {
+  "plays": 40,
+  "unified": 0,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 0,
+  "interceptions": 2,
+  "completions": 3
+ },
+ "four_verticals": {
+  "plays": 40,
+  "unified": 0,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 1,
+  "interceptions": 1,
+  "completions": 20
+ },
+ "rb_screen": {
+  "plays": 40,
+  "unified": 0,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 0,
+  "interceptions": 0,
+  "completions": 18
+ },
+ "rpo": {
+  "plays": 40,
+  "unified": 40,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 0,
+  "interceptions": 0,
+  "completions": 8
+ },
+ "play_action": {
+  "plays": 40,
+  "unified": 40,
+  "events": 0,
+  "before_runner_held_ball": 0,
+  "after_fumble_or_interception": 0,
+  "non_defender": 0,
+  "fumbles": 3,
+  "interceptions": 0,
+  "completions": 36
+ }
+}
