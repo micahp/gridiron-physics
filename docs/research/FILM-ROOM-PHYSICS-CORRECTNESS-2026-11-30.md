@@ -35,3 +35,38 @@ Native first candidate CI [46371440233](https://github.com/micahp/gridiron-physi
 All eight full-snap role traces executed in native CI; five findings were stable block/rush intent labels, not missing controller callbacks. Replace the label-change quota with actual scheduled decisions and nonzero steering; retain role identities/assignments, causal timing, collision, possession and reconciliation checks; add target and route checks. Native renderer observed 468/468 floating set-stance samples and 13 core overlaps. Candidate grounds the existing shoe primitive using its analytic support point and centers the existing torso lean over the physical core. Renderer correction is presentation-only, deterministic from replay time, not an IK/biomechanics claim. Re-run actual mesh tests before acceptance.
 
 Second native run [46371814638](https://github.com/micahp/gridiron-physics/actions/runs/46371814638): geometry suite passed (468 set stance samples, zero floating or below ground; 336 replay frames, 47,683 checked pairs, zero core intersections). This is primitive mesh geometry, not visual style approval. Role tests isolated the MLB assigned RB man coverage in slant-flat/man seed 10000, in both split and unified: 21/17 strategic evaluations and 97/264 observations, but zero steering and displacement, despite 21/17 man-tracking audit rows. Source fallback sought the defender's own starting point and turned gaze by +0.4 repeatedly; it could remain trapped behind an occluded offensive line. Candidate reuses the public pre-snap receiver alignment (frozen once at setup) to move laterally while keeping the defender's initial depth and facing that landmark until delayed observation becomes available. No private opponent route, actual live position or outcome input. Same policy for split and unified; regression verifies the fallback coordinate equals initial defender depth and initial receiver lateral position. Native verification pending. Historical spot gate remains red (no forced spot edits).
+
+## G1 resolution: historical end-spot regression (2026-12-12)
+
+Owner decision, 2026-12-12: Film Room is a supported product. Historical outcomes stay authoritative in Film Room, without positional warping. See the [execution modes architecture](EXECUTION-MODES-ARCHITECTURE-2026-12-12.md). Diagnosis reused: [G1 diagnosis](https://github.com/micahp/gridiron-physics/blob/candidate/engine-changes/docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-diagnosis-of-the-historical-ball-spot-gate-2026-12-11) (`5368b22`), script `scripts/research/g1-ball-spot/spot-split.mjs`.
+
+**Cause.** Pre-merge main `1b77bb0` matched 123 of 124 recorded spots because `updateTackle` pulled the carrier and tackler to the recorded spot during the fall. `8447d75` (restore of the expanded engine, merged to main on 2026-12-12) removed that warp, correctly, and nothing replaced it. Same test file on both trees: 123 of 124 before, 79 of 124 after.
+
+**Fix (Film Room controller only, `engine/play.js`).** No body or ball is moved to the spot. The historical controller decides when contact becomes the tackle and how players approach:
+
+1. A contact becomes the tackle once the carrier is within 0.5 yd of the recorded spot along his approach, or earlier if the predicted pile end is within 0.5 yd. The pile slide is predicted at 0.33 yd per m/s of shared forward speed (fit on 101 tackles; correlation 0.75). Earlier contact stays a broken tackle. Before: any designated tackler within 2.6 yd, any defender within 1.1 yd, or anyone after 1.4 s of waiting.
+2. The carrier approaches the spot at a speed he can stop from (2 m/s²), measured along his approach, so a sack or a loss retreats to its spot.
+3. A defender within 3 m of the carrier closes at 1 m/s relative to the carrier's intended motion, and after the wrap stops on contact. This removed pursuers driving the pile forward.
+4. The stall timer starts a tackle only under the same spot rule.
+5. An out-of-bounds punt lands on the sideline at the recorded spot (before: 1.6 yd past it and 0.4 yd outside). This also fixes the one play that failed before the merge.
+
+**Result.** 114 of 124 (gate 90%). `test/historical-tackle-continuity.mjs` passes (whistle at the physical ball on all 101 tackles), and so do the shared invariants, visual geometry, What-If and the matchup prototype. Evidence: `docs/evidence/film-room-spots-2026-12-12/` (`spots-before-402de95.jsonl`, `spots-after.jsonl`).
+
+**Classification of the 45 failures at `402de95`** (owner categories):
+
+| Category | Plays | Meaning |
+|---|---|---|
+| Physical execution defect in the historical controller | 35 | Tackle started too early (window up to 2.6 yd, waiting rule, stall timer), defenders drove the pile, carrier overshot the spot. Fixed by items 1 to 4 |
+| Incorrect historical interpretation | 9 | 8 piles driven back after the wrap: the recorded spot is forward progress, the replay spots the ball at rest. 1 out-of-bounds punt aimed past the sideline spot. The punt is fixed (item 5). The forward-progress plays are open (see below) |
+| Reconstruction limitation | 1 | Interception return out of bounds, no wrap (play 154). No direct change; it passes after the fix because the other players' paths changed |
+| Invalid test assumption | 0 | The gate measures what Film Room promises: the recorded result |
+
+**Remaining 10 (114 of 124).**
+
+| Class | Plays | Next step |
+|---|---|---|
+| Pile driven back after the wrap (forward progress) | 4, 25, 161, 172, 137 | Owner decision: a forward-progress spot fixes these (measured), but it conflicts with the continuity contract "whistle at the physical ball". Forward progress is a rule, not warping; the contract needs an explicit exception if adopted |
+| Catch at speed with 0 to 2 yd after the catch | 77, 168, 182 | Route timing: the receiver runs through the catch point at speed and cannot stop within 1 yd. Needs a catch-and-stop approach when the recorded YAC is small |
+| Pile slide prediction | 8 (sack), 41 | Slide model is linear in speed; a sack pile and a fast pile slide differ |
+
+**Limits.** The replay is chaotic: the same three constants at nearby values give 106 to 116 of 124. The chosen values (2 m/s², 3 m, 1 m/s) sit in the most stable region measured (113 to 114). Two plays that passed before now fail (161, 172; both driven back). The constants are fitted on the one game the gate measures; a second historical game would test them. `test/routes.mjs` fails on unmodified main too (source hash pin); not related.

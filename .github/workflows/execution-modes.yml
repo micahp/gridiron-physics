@@ -1,0 +1,75 @@
+name: Execution modes
+# Owner decision 2026-12-12: Film Room, Autonomous and Playable are separate
+# supported products over shared football mechanics. A change to a shared
+# dependency runs every affected mode, on dev and before merging to main.
+# Playable has no controller on main yet; add its group and job when it lands.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      shared: ${{ steps.groups.outputs.shared }}
+      film_room: ${{ steps.groups.outputs.film_room }}
+      autonomous: ${{ steps.groups.outputs.autonomous }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: groups
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          all() { for g in shared film_room autonomous; do echo "$g=true" >> "$GITHUB_OUTPUT"; done; }
+          if [ "$EVENT" = workflow_dispatch ] || [ -z "${BASE:-}" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then all; exit 0; fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "$changed"
+          match() { echo "$changed" | grep -qE "$1" && echo true || echo false; }
+          # Shared mechanics, player models and animation used by more than one mode.
+          shared=$(match '^(engine/(world|ball|routes|rng|constants|vec)\.js|web/(render|replay-pose|cmu-bvh|qb-cmu-motion|qb-live-replay|qb-replay-animation)\.js|assets/motion/|web/vendor/|package(-lock)?\.json|test/film-room-(physics-invariants|visual-geometry)\.mjs|\.github/workflows/execution-modes\.yml)')
+          # Historical reconstruction controller and its consumers (What-If, matchup prototype).
+          film_room=$(match '^(engine/(play|game|what-if)\.js|web/(app|what-if|prototype[a-z-]*)\.js|web/data/|index\.html|what-if\.html|prototype\.html|test/(validate|historical-tackle-continuity|film-room-acceptance|prototype)\.mjs|test/what-if\.mjs)')
+          # Independently generated simulation.
+          autonomous=$(match '^(engine/autonomous/|engine/autonomous-run\.js|web/autonomous[a-z-]*\.js|autonomous\.html|test/(autonomous-[a-z-]*|full-snap-role-regression)\.mjs|scripts/batch-autonomous-runs\.mjs)')
+          echo "shared=$shared" >> "$GITHUB_OUTPUT"
+          echo "film_room=$film_room" >> "$GITHUB_OUTPUT"
+          echo "autonomous=$autonomous" >> "$GITHUB_OUTPUT"
+  shared-invariants:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.film_room == 'true' || needs.changes.outputs.autonomous == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:shared
+  film-room:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.film_room == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:mode:film-room
+  autonomous:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.autonomous == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:mode:autonomous
