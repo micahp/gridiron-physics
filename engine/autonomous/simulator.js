@@ -82,11 +82,12 @@ export function scenarioFromCall(call) {
   };
   if(call.research_playbook_version&&new Set(Object.keys(translation(playerIds,true,call.defense.front))).size!==22)
     throw new Error('lab role mapping is not bijective');
+  const direction = call.situation.offense_direction;
   const common = {
     seed: call.seed,
     ...(call.research_playbook_version==='playbook-lab-v1'?{legalAlignment:true}:{}),
     ...(call.offense.formation!=='singleback_11'?{formation:call.offense.formation}:{}),
-    los: call.situation.yardline_100,
+    los: direction === 1 ? 100 - call.situation.yardline_100 : call.situation.yardline_100,
     ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,
     ballY: call.situation.ball_lateral_yards,
@@ -142,7 +143,7 @@ function executeSplit(call, inspect = null) {
   const scenario = scenarioFromCall(call);
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
-  record.diagnostics.reconciliation = reconcileResult(record);
+  reconcileAndFailClosed(record);
   if (inspect) inspect(run, scenario);
   return record;
 }
@@ -180,8 +181,18 @@ function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false
   const record=toResultRecord(call,execution);
   record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
   if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
-  record.diagnostics.reconciliation=reconcileResult(record);
+  reconcileAndFailClosed(record);
   if(inspect)inspect(execution,{kind:'pass',config});
+  return record;
+}
+
+export function reconcileAndFailClosed(record) {
+  record.diagnostics.reconciliation = reconcileResult(record);
+  if (record.status === 'complete' && !record.diagnostics.reconciliation.ok) {
+    record.status = 'failed';
+    record.result = null;
+    record.failure = { reason: 'reconciliation', problems: record.diagnostics.reconciliation.problems };
+  }
   return record;
 }
 

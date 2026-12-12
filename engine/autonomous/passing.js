@@ -208,6 +208,10 @@ export function createPassRoster(options = {}) {
   });
 }
 
+export function isIneligibleOffensivePassCatcher(player) {
+  return player.team === 'O' && player.info.group === 'OL';
+}
+
 /**
  * Simulate one quick-pass snap. Returns the same prospective record shape as
  * the rushing executor so the Stage One result adapter treats both identically.
@@ -1173,6 +1177,7 @@ export function simulatePassPlay(options = {}) {
     const out = [];
     for (const p of W.players) {
       if (p.down) continue;
+      if (isIneligibleOffensivePassCatcher(p)) continue;
       if (cfg.assignments && p.team === 'O' && !receivingAssignmentActive(cfg.assignments.offense[p.slot],
         p.ai.protectionReleased, !!p.engaged)) continue;
       const geometry=ballCatchGeometry(p,b);
