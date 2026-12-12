@@ -2284,7 +2284,7 @@ export function simulatePassPlay(options = {}) {
   // last seen would run away from him with his back turned, so he keeps
   // closing on the last estimate instead.
   function runnerSearch(p,estimate){
-    if(!p.ai.lastRunBehind)return null;
+    if(!p.ai.carrierBehind)return null;
     const f=(estimate.position.x/YD-cfg.los)*dir,v=estimate.velocity;
     if(f<3||v.x*dir<=1)return null;
     const age=W.t-estimate.observedAt;
@@ -2294,19 +2294,32 @@ export function simulatePassPlay(options = {}) {
     return {heading:Math.atan2(u.y,u.x),direction:u,age,observedAt:estimate.observedAt};
   }
   function localDispatch(p,known){
-    // A confirmed read of the designed give is kept while sight lapses, as
-    // the split executor latches runRecognized: an unknown or unconfirmed
-    // hypothesis keeps the run role on the last delivered carrier estimate
-    // instead of the pre-snap pass shell. Any new flight, loose-ball, pocket
-    // or other-carrier hypothesis is dispatched normally.
-    if(p.team==='D'&&p.ai.lastRunKnown&&(known.kind==='unknown'||known.kind==='candidate')){
-      const search=runnerSearch(p,p.ai.lastRunKnown.estimate);
-      if(search&&!p.engaged){
-        p.dv={x:search.direction.x*p.vmax*.98,y:search.direction.y*p.vmax*.98};p.face=search.heading;
-        W.auditDecision?.('run_reacquire_direction',{player_id:p.id,source:'last_delivered_runner_velocity',observed_at_s:search.observedAt,observation_age_s:search.age,direction:search.direction});
-        setIntent(p,'reacquire open-field runner','continue along last observed travel direction and scan for a fresh read');return true;
+    // A defender's own confirmed hypothesis that an opponent carries the
+    // ball is kept while sight lapses, as the split executor latches
+    // runRecognized: an unknown or unconfirmed hypothesis keeps pursuit on
+    // the last fresh carrier estimate instead of the pre-snap pass shell.
+    // Confirmed contradictory evidence (a loose or airborne ball, a
+    // quarterback in the pocket, a carrier of his own team) clears it and a
+    // new opposing carrier replaces it; an unconfirmed candidate does not.
+    if(p.team==='D'){
+      if(known.kind==='carrier'&&known.team==='O'){
+        if(!known.retained){
+          const e=known.estimate;
+          p.ai.carrierKnown=known;
+          p.ai.carrierBehind=(p.p.x-e.position.x)*e.velocity.x+(p.p.y-e.position.y)*e.velocity.y<0;
+        }
+      }else if(known.kind!=='unknown'&&known.kind!=='candidate')p.ai.carrierKnown=null;
+      if(p.ai.carrierKnown&&(known.kind==='unknown'||known.kind==='candidate')){
+        const last=p.ai.carrierKnown;
+        W.auditDecision?.('local_carrier_retained',{player_id:p.id,carrier_id:last.candidateId,known_kind:known.kind,observed_at_s:last.observedAt});
+        const search=runnerSearch(p,last.estimate);
+        if(search&&!p.engaged){
+          p.dv={x:search.direction.x*p.vmax*.98,y:search.direction.y*p.vmax*.98};p.face=search.heading;
+          W.auditDecision?.('run_reacquire_direction',{player_id:p.id,source:'last_delivered_runner_velocity',observed_at_s:search.observedAt,observation_age_s:search.age,direction:search.direction});
+          setIntent(p,'reacquire open-field runner','continue along last observed travel direction and scan for a fresh read');return true;
+        }
+        known={...last,retained:true};
       }
-      known={...p.ai.lastRunKnown,retained:true};
     }
     const role=possessionRole(p,known);
     W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
@@ -2321,11 +2334,6 @@ export function simulatePassPlay(options = {}) {
       p.ai.runReadReported=true;
       W.event('defensive_run_read',{player_id:p.id,role:p.roleKey,observed_at:known.observedAt,
         reaction_delay_seconds:W.t-known.observedAt});
-    }
-    if(p.ai.runReadReported&&role==='pursuit'&&known.slot==='RB'&&!known.retained){
-      const e=known.estimate;
-      p.ai.lastRunKnown=known;
-      p.ai.lastRunBehind=(p.p.x-e.position.x)*e.velocity.x+(p.p.y-e.position.y)*e.velocity.y<0;
     }
     // A player directly feels an existing opposing block. Releasing from
     // that physical constraint cannot require prior visual ball recognition.

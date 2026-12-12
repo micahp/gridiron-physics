@@ -1,0 +1,66 @@
+// Unified executor: a defender's own confirmed read that an opponent carries
+// the ball survives a lapse in sight, and confirmed contradictory evidence
+// (loose ball, own-team carrier, airborne ball, pocket) ends it.
+// Regression for 2026-12-12: defenders returned to pre-snap pass coverage
+// while the runner still had the ball; the first repair keyed on the
+// designed-give report flag and missed RPO gives.
+import assert from 'node:assert/strict';
+import { World } from '../engine/world.js';
+import { buildViewerCall } from '../web/autonomous-playbook.js';
+import { simulateAutonomousPlay } from '../engine/autonomous/simulator.js';
+
+function audit(setup) {
+  const log = [], prior = World.prototype.auditDecision;
+  World.prototype.auditDecision = function (type, d) {
+    if (d?.player_id?.startsWith('D.') && ['local_possession_recognition', 'local_role_dispatch', 'local_carrier_retained'].includes(type))
+      log.push({ type, t: this.t, carried: this.ball.holder?.id === 'O.RB' && this.ball.state === 'held', ...d });
+    return prior?.call(this, type, d);
+  };
+  let run = null;
+  try { simulateAutonomousPlay(buildViewerCall({ front: 'nickel_over', ...setup }), { inspect: (r) => { run = r; } }); }
+  finally { if (prior === undefined) delete World.prototype.auditDecision; else World.prototype.auditDecision = prior; }
+  return { log, run };
+}
+
+// No defender who has confirmed the runner returns to his pre-snap role
+// while the runner still carries the ball.
+function noFallBack(label, log) {
+  const confirmed = new Set();
+  let retained = 0;
+  for (const x of log) {
+    if (x.type === 'local_possession_recognition' && x.kind === 'carrier' && x.carrier_id === 'O.RB') confirmed.add(x.player_id);
+    if (x.type === 'local_carrier_retained' && x.carrier_id === 'O.RB') retained++;
+    if (x.type === 'local_role_dispatch' && x.role === 'assignment' && x.carried)
+      assert.ok(!confirmed.has(x.player_id), `${label}: ${x.player_id} fell back to his pre-snap role at ${x.t.toFixed(2)} s with the runner carrying`);
+  }
+  assert.ok(confirmed.size > 0 && retained > 0, `${label}: no lapse in sight exercised`);
+  return { confirmed: confirmed.size, retained };
+}
+
+// 1. An actual RPO give (no designed give, no run-read report).
+const rpo = audit({ concept: 'rpo', seed: '30000', shell: 'man', side: 'right' });
+assert.ok(rpo.run.events.some((e) => e.type === 'handoff'), 'the RPO call must give');
+assert.ok(!rpo.run.events.some((e) => e.type === 'defensive_run_read'), 'this case must not rely on the designed-give report');
+const rpoStats = noFallBack('RPO give', rpo.log);
+
+// 2. Inside zone: two of the traced plays (touchdowns before the repair).
+for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20036', 'man', 'right']])
+  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log);
+
+// 3. Possession transition, then loss of sight: carrier, loose ball, unknown.
+// After a confirmed contradiction, no retained carrier older than it.
+const fumble = audit({ concept: 'inside_zone', seed: '30030', shell: 'man_blitz', side: 'right' });
+assert.ok(fumble.run.events.some((e) => e.type === 'fumble'), 'the transition case must fumble');
+const contradicted = new Map();
+let transitions = 0;
+for (const x of fumble.log) {
+  if (x.type === 'local_possession_recognition') {
+    const opposing = x.kind === 'carrier' && x.team === 'O';
+    if (!opposing && !['unknown', 'candidate'].includes(x.kind)) contradicted.set(x.player_id, x.observed_at_s);
+    if (x.kind === 'unknown' && contradicted.has(x.player_id)) transitions++;
+  }
+  if (x.type === 'local_carrier_retained' && contradicted.has(x.player_id))
+    assert.ok(x.observed_at_s > contradicted.get(x.player_id), `${x.player_id} restored a carrier seen at ${x.observed_at_s?.toFixed(2)} s after a contradiction at ${contradicted.get(x.player_id).toFixed(2)} s`);
+}
+assert.ok(transitions > 0, 'no lapse in sight after a contradiction exercised');
+console.log('CARRIER_LATCH ' + JSON.stringify({ rpo_give: rpoStats, fumble_transitions: transitions }));
