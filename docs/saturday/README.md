@@ -32,9 +32,9 @@ Up follows the offense on every snap. On defense move down toward the quarterbac
 
 ## Exhibition rules and gaps
 
-Four quarters of 15, 45 (default) or 90 seconds. Every play charges elapsed simulation time rounded up plus five seconds between calls. Finish the last snap even when time expires. Teams switch ends after quarters one and three. The visitor opens the second half. Ties stand. Touchdowns include an automatic extra point. New possessions after ordinary scores start at the 25, the safety beneficiary receives at the 40. Turnovers transfer the actual dead-ball spot. A failure without a terminal repeats the down with no award. Stats report net yards on non-turnover scrimmage snaps, excluding kick and return yards.
+Four quarters of 15, 45 (default) or 90 seconds. Scrimmage charges elapsed simulation time rounded up plus five seconds between calls. Special-teams clock runoff comes from the existing special-teams executor. A touchdown awards six points, followed by an untimed extra-point attempt; a score leads to a kickoff, and a safety leads to a free kick by the conceding team. The same field renders actual kick, protection, return and recovery frames. The visitor kicks to open the game and the home team kicks to open the second half. Short or illegal free kicks use simplified exhibition enforcement. Finish a touchdown try even at expiration. Ties stand. Failures do not award points or consume a down. The final screen explicitly reports win, loss or tie.
 
-Special teams are unopposed. Kick near full power. The shared tumbling-ball integrator decides distance and height. Kicks aim straight, punts end on landing, touchbacks go to the 20 and misses go to the kick spot or 20, whichever favors the receiving team. There are no kick returns, blocks, contested snaps, penalties, challenge system or overtime. No pitch, unified nickel packages or production statistical claims. Protection and player attributes vary by club using viewer rating controls. Real rosters and the prototype's paired animations are absent. Player contact can overlap and camera movement on long balls can be abrupt. The playbook, timing, scoring balance and overall fun still need human playtesting.
+Special teams use the existing contested simulator, not a flight-only approximation. The power meter maps to temporary effective kick ratings; returners and coverage are still CPU-controlled, and the entire special-teams sequence is computed in the worker before playback. Real rosters, a two-point play choice, overtime, native app packaging and real-device performance remain unverified or unimplemented. The existing research and production modes are unchanged. The old screenshots, video and local-results section below are evidence of the earlier revision only, not of the updated game.
 
 ## Reproduce
 
@@ -46,6 +46,7 @@ npm run test:mode:film-room
 npm run test:mode:autonomous
 npm run test:mode:playable
 git worktree add --detach ../saturday-baseline e63161c8dca4fef87fe5a9188a44e5a5ba16ae44
+node test/saturday-rules.mjs
 FROZEN="$(cd ../saturday-baseline && pwd)" node test/saturday.mjs
 python3 test/saturday_browser.py
 ```

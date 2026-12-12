@@ -1,0 +1,43 @@
+import {match,settle} from '../web/saturday/rules.js';
+function checkRules() {
+  let count=0;
+  function eq(a,b,msg){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;}
+  const sr=(kind,result,more={})=>({special:{kind,status:'complete',result:{result,clock_runoff_seconds:0,...more}}});
+  const snap=(reason,spot,team='O',time=2)=>({terminal:{reason,spot:{x:spot},time},possession_team:team});
+  let m=match(45,true);
+  eq([m.side,m.x,m.pending,m.dir],[1,35,'kickoff',-1],"opening kickoff");
+  settle(m,sr('kickoff','return',{possession_after:'receiving_team',dead_ball_at:{x:72.5},clock_runoff_seconds:3}));
+  eq([m.side,m.x,m.pending,m.clock],[0,27.5,null,42],"kick return spot");
+  settle(m,snap('touchdown',100));
+  eq([m.score,m.side,m.pending,m.x],[[6,0],0,'xp',85],"touchdown");
+  settle(m,sr('field_goal','missed'));
+  eq([m.score,m.pending,m.x],[[6,0],'kickoff',35],"missed extra point");
+  settle(m,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));
+  eq([m.side,m.x,m.pending],[1,35,null],"post-score kickoff");
+  m=match(15);m.q=4;m.dir=1;m.clock=1;settle(m,snap('touchdown',100));
+  eq([m.q,m.clock,m.break,m.pending],[4,0,'','xp'],"untimed try");
+  settle(m,sr('field_goal','made'));
+  eq([m.score,m.break,m.pending],[[7,0],'Final',null],"final after extra point");
+  m=match(15);m.q=2;m.dir=-1;m.clock=1;settle(m,snap('touchdown',0));settle(m,sr('field_goal','made'));
+  eq([m.score,m.q,m.break,m.pending,m.side,m.x],[[7,0],3,'Halftime','kickoff',0,35],"halftime after try");
+  m=match();settle(m,snap('safety',0));
+  eq([m.score,m.side,m.pending,m.x],[[0,2],0,'safety_kick',20],"safety free kick");
+  settle(m,sr('kickoff','return',{possession_after:'receiving_team',dead_ball_at:{x:68.1}}));
+  eq([m.side,Math.round(m.x*10),m.pending],[1,319,null],"safety kick return");
+  m=match();m.down=4;settle(m,sr('field_goal','blocked',{possession_after:'kicking_team',dead_ball_at:{x:22}}));
+  eq([m.side,m.x,m.down],[1,78,1],"blocked kick turnover on downs");
+  m=match();m.x=50;m.line=60;settle(m,sr('field_goal','made',{scoring:'field_goal'}));
+  eq([m.score,m.side,m.pending],[[3,0],0,'kickoff'],"field goal kickoff");
+  m=match();settle(m,snap('tackle',56,'D'));
+  eq([m.side,m.x,m.down],[1,44,1],"turnover spot");
+  m=match();settle(m,snap('tackle',36));
+  eq([m.side,m.x,m.down,m.stats[0].firsts],[0,36,1,1],"first down");
+  m=match();m.down=4;settle(m,snap('incomplete',25));
+  eq([m.side,m.x,m.down],[1,75,1],"turnover on downs");
+  m=match();const before=JSON.stringify(m);settle(m,{failure:{reason:'live_play_no_progress'},terminal:{reason:'simulation_failure'}});
+  eq(JSON.stringify(m),before,"failed snap no state mutation");
+  m=match(15,true);const beforeKick=JSON.stringify(m);settle(m,{special:{kind:'kickoff',status:'failed'}});
+  eq(JSON.stringify(m),beforeKick,"failed kickoff no state mutation");
+  return count;
+}
+console.log(checkRules()+' exhibition state assertions passed');

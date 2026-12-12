@@ -56,33 +56,33 @@ for (const target of ['O.WR1', 'O.WR2']) {
   });
   assert.equal(r.throw.target_id, target);
 }
-for (const dir of [1, -1]) {
-  const m = {
-    ...match(),
-    x: 70,
-    line: 80,
-    dir
-  };
-  settle(m, kick(m, 'fg', 1));
-  assert.deepEqual(m.score, [3, 0]);
-  assert.equal(m.side, 1);
-  assert.equal(kick({
-    ...m,
-    x: 15
-  }, 'fg', 1).terminal.reason, 'miss');
+for (const dir of [1,-1]) {
+  for (const kind of ['fg','punt','kickoff','xp','safety_kick']) {
+    const m={...match(),dir,x:kind==='fg'?70:kind==='xp'?85:kind==='safety_kick'?20:kind==='kickoff'?35:40,
+      pending:['xp','kickoff','safety_kick'].includes(kind)?kind:null};
+    m.line=Math.min(100,m.x+10);
+    const r=kick(m,kind,1,[0,1],42);
+    assert.equal(r.special.status,'complete',kind+' '+JSON.stringify(r.failure));
+    assert.equal(r.roster.length,22);
+    assert.ok(r.frames.length>1);
+    assert.ok(r.diagnostics.assignments_executed===22);
+    assert.ok(r.frames.every(f=>f.length===138&&f.every(Number.isFinite)));
+    settle(m,r);
+    assert.ok(m.x>0&&m.x<m.line);
+  }
 }
 const counts = {};
 for (let game = 0; game < 6; game++) {
-  const m = match(45);
+  const m = match(45,true);
   let idx = 0;
   while (m.break !== 'Final') {
-    assert.ok(++idx < 80);
+    assert.ok(++idx < 180);
     const c = concepts[(idx + game) % 6];
-    const r = m.down === 4 ? kick(m, m.x >= 56 ? 'fg' : 'punt', .98) : run(m, c, game * 100 + idx, true, {
+    const r = m.pending || m.down === 4 ? kick(m,m.pending || (m.x >= 56 ? 'fg' : 'punt'),.98,[0,1],game*100+idx) : run(m, c, game * 100 + idx, true, {
       target: 'O.WR2',
       y: m.side ? -1 : 1
     }, ['zone', 'man', 'zone_blitz', 'man_blitz'][idx % 4]);
-    const reason = r.terminal?.reason ?? r.failure.reason;
+    const reason = r.failure ? 'failure:'+r.failure.reason : r.terminal?.reason ?? 'missing_terminal';
     counts[reason] = (counts[reason] || 0) + 1;
     settle(m, r);
     assert.ok(m.x > 0 && m.x < m.line && m.line <= 100);
@@ -90,43 +90,8 @@ for (let game = 0; game < 6; game++) {
   console.log('final', m.score, m.stats.map(s => s.snaps));
 }
 console.log(counts);
-// Isolated officiating fixtures supplement the live matches.
-for (const dir of [1, -1]) {
-  const play = (reason, x, possession_team = 'O') => ({
-    terminal: {
-      reason,
-      spot: {
-        x: dir > 0 ? x : 100 - x
-      },
-      time: 2
-    },
-    possession_team
-  });
-  for (const [reason, x, team, points, newSide, line] of [
-      ['touchdown', 100, 'O', [7, 0], 1, 25],
-      ['touchdown', 0, 'D', [0, 7], 0, 25],
-      ['safety', 0, 'O', [0, 2], 1, 40],
-      ['safety', 100, 'D', [2, 0], 0, 40],
-      ['touchback', 100, 'D', [0, 0], 1, 20],
-      ['tackle', 56, 'D', [0, 0], 1, 44],
-      ['out_of_bounds', 35, 'O', [0, 0], 0, 35],
-      ['punt', 102, 'O', [0, 0], 1, 20]
-    ]) {
-    const m = {
-      ...match(),
-      dir
-    };
-    settle(m, play(reason, x, team));
-    assert.deepEqual([m.score, m.side, m.x, m.down], [points, newSide, line, 1]);
-  }
-  const m = {
-    ...match(),
-    dir,
-    down: 4
-  };
-  settle(m, play('incomplete', 25));
-  assert.deepEqual([m.x, m.side, m.down], [75, 1, 1]);
-}
+// Isolated rule fixtures live in saturday-rules.mjs.
+assert.ok(counts.touchdown || counts.field_goal,'the exhibitions must exercise scoring');
 const {
   sampleReplayPose
 } = await import('../web/replay-pose.js');

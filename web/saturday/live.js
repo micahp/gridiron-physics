@@ -19,6 +19,15 @@ onmessage = ({
       flight = null;
       stamp = 0;
       log = [];
+      if (d.kick) {
+        snap = null;
+        // Preview the actual special-teams lineup. The chosen power is applied at go.
+        flight = kick(d.m, d.kick, 1, d.teams, d.seed);
+        seen = 1;
+        postMessage({seed:job.seed,type:'ready',info:flight.info,routes:[],
+          roster:flight.roster,frame:flight.frames[0],id:null,hz:flight.hz});
+        return;
+      }
       snap = scrimmage(d.m, d.teams, d.concept, d.shell, d.side, d.seed);
       const {
         info,
@@ -37,9 +46,9 @@ onmessage = ({
         id: control.id
       });
     } else if (d.type === 'go') {
-      origin = performance.now();
       paused = false;
-      if (job.kick) flight = kick(job.m, job.kick, d.power);
+      if (job.kick && d.power !== 1) flight = kick(job.m, job.kick, d.power, job.teams, job.seed);
+      origin = performance.now();
       pump();
     } else if (d.type === 'pause') {
       paused = performance.now();
@@ -48,7 +57,7 @@ onmessage = ({
       origin += performance.now() - paused;
       paused = false;
       pump();
-    } else if (d.type === 'input') {
+    } else if (d.type === 'input' && snap) {
       stamp = d.stamp;
       log.push({
         time: snap.play.time,
@@ -73,29 +82,25 @@ function pump() {
   try {
     const now = performance.now(),
       elapsed = (now - origin) / 1000;
-    const {
-      play: p,
-      control: c
-    } = snap;
-    let done = false,
-      frames = [];
-    if (flight) {
-      const i = Math.min(flight.frames.length - 1, Math.floor(elapsed * 30));
-      const f = p.frames[0].slice();
-      f.set(flight.frames[i], 132);
-      frames = [f];
-      done = i === flight.frames.length - 1;
-    } else {
-      while (p.time < elapsed && performance.now() - now < 10) {
-        if (!p.step()) {
-          done = true;
-          break
-        }
-      }
-      if (done) p.result(); // The run executor records the whistle in result().
-      frames = p.frames.slice(seen);
-      seen = p.frames.length;
+    if(flight){
+      const index=Math.min(flight.frames.length-1,Math.floor(elapsed*flight.hz));
+      const frames=flight.frames.slice(seen,index+1);
+      seen=Math.max(seen,index+1);
+      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:elapsed,cost:performance.now()-now});
+      if(index===flight.frames.length-1){
+        postMessage({seed:job.seed,type:'end',log,terminal:flight.terminal,
+          failure:flight.failure,special:flight.special,carrier_id:flight.carrier_id});
+      }else timer=setTimeout(pump,7);
+      return;
     }
+    const {play:p,control:c}=snap;
+    let done=false;
+    while(p.time<elapsed && performance.now()-now<10){
+      if(!p.step()){done=true;break;}
+    }
+    if(done)p.result();
+    const frames=p.frames.slice(seen);
+    seen=p.frames.length;
     if (frames.length) postMessage({
       seed: job.seed,
       type: 'motion',
@@ -105,7 +110,7 @@ function pump() {
       id: c.id,
       air: c.air,
       carry: c.carry,
-      time: flight ? elapsed : p.time,
+      time: p.time,
       cost: performance.now() - now
     });
     if (frames.length) stamp = 0;
@@ -116,7 +121,7 @@ function pump() {
         throw: pass,
         failure,
         carrier_id
-      } = flight || p.result();
+      } = p.result();
       postMessage({
         seed: job.seed,
         type: 'end',

@@ -15,105 +15,14 @@ import {
   startLivePass,
   createPassRoster
 } from '../../engine/autonomous/passing.js';
-import {
-  AERO,
-  dragK,
-  flyStep
-} from '../../engine/ball.js';
-import {
-  YD
-} from '../../engine/constants.js';
-
 export const clubs = [
   ['Austin', 'Comets', 'AUS', '#ac3414', '#ee5726', 83, 76, 80, 74],
   ['Houston', 'Orbit', 'HOU', '#1646ae', '#2469ed', 74, 86, 75, 78],
   ['Tulsa', 'Voltage', 'TUL', '#582b90', '#8945d7', 77, 79, 73, 85],
   ['Oakland', 'Oaks', 'OAK', '#006450', '#009572', 79, 72, 86, 77]
 ];
-export function match(length = 45) {
-  return {
-    length,
-    clock: length,
-    q: 1,
-    side: 0,
-    x: 25,
-    line: 35,
-    down: 1,
-    score: [0, 0],
-    stats: [0, 1].map(() => ({
-      snaps: 0,
-      yards: 0,
-      takeaways: 0,
-      firsts: 0,
-      sacks: 0
-    })),
-    dir: 1
-  };
-}
-export function settle(m, r) {
-  const t = r.terminal;
-  if (!t) return 'No play · repeat down';
-  const a = m.side,
-    b = 1 - a,
-    ret = r.possession_team === 'D',
-    owner = ret ? b : a;
-  let label = t.reason.replaceAll('_', ' '),
-    spot = m.dir === 1 ? t.spot.x : 100 - t.spot.x;
-  const series = (side, x) => {
-    m.side = side;
-    m.x = Math.max(.01, Math.min(99.99, x));
-    m.line = Math.min(100, m.x + 10);
-    m.down = 1;
-  };
-  const score = (team, n) => {
-    m.score[team] += n;
-    series(n === 2 ? team : 1 - team, n === 2 ? 40 : 25)
-  };
-  const stats = m.stats[a];
-  stats.snaps++;
-  if (t.reason === 'field_goal') score(a, 3);
-  else if (t.reason === 'miss') series(b, Math.max(20, 107 - m.x));
-  else if (t.reason === 'punt') series(b, spot >= 100 ? 20 : 100 - spot);
-  else {
-    if (ret) m.stats[b].takeaways++;
-    if (t.reason === 'sack') m.stats[b].sacks++;
-    if (t.reason === 'incomplete') spot = m.x;
-    if (!ret) {
-      const gain = Math.min(100, Math.max(0, spot)) - m.x;
-      stats.yards += gain;
-      if (t.reason !== 'incomplete') label += '  ' + (gain >= 0 ? '+' : '') + gain.toFixed(1) + ' yd';
-    } else label = 'Turnover · ' + label;
-    if (t.reason === 'touchdown') score(owner, 7);
-    else if (t.reason === 'safety') score(1 - owner, 2);
-    else if (t.reason === 'touchback') series(b, 20);
-    else if (ret) series(b, 100 - spot);
-    else if (spot >= m.line) {
-      stats.firsts++;
-      series(a, spot);
-      label += ' · First down'
-    } else if (m.down === 4) {
-      series(b, 100 - spot);
-      label += ' · On downs'
-    } else {
-      m.x = spot;
-      m.down++
-    }
-  }
-  m.clock = Math.max(0, m.clock - Math.ceil(t.time) - 5);
-  m.break = '';
-  if (!m.clock) {
-    if (m.q === 4) {
-      m.break = 'Final';
-      return label
-    }
-    m.q++;
-    m.clock = m.length;
-    m.break = m.q === 3 ? 'Halftime' : 'Quarter ' + m.q;
-    if (m.q === 3) series(1, 25);
-  }
-  m.dir = (m.side ? -1 : 1) * ([1, 4].includes(m.q) ? 1 : -1);
-  return label;
-}
+export { match, settle } from './rules.js';
+import { simulateKick } from './special.js';
 
 // Input changes desired velocity only. Contact, traction and possession stay in World.
 export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
@@ -207,36 +116,7 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
   };
 }
 
-// Unopposed special teams. Resolve at first ground or goal-plane crossing.
-export function kick(m, type, power) {
-  const fg = type === 'fg',
-    v = (fg ? 38 : 32) * (.55 + .45 * power);
-  const ball = {
-    x: (m.x - (fg ? 7 : 10)) * YD,
-    y: 0,
-    z: fg ? .15 : 1,
-    vx: v * .8,
-    vy: 0,
-    vz: v * .6
-  };
-  const frames = [];
-  for (let i = 1; i < 800; i++) {
-    flyStep(ball, 1 / 120, dragK(AERO.tumble));
-    const x = ball.x / YD;
-    if (i % 4 === 0) frames.push([m.dir > 0 ? x : 100 - x, 26.67, ball.z]);
-    if (ball.z <= 0 || x >= 110) {
-      const reason = fg ? (x >= 110 && ball.z >= 3.048 ? 'field_goal' : 'miss') : 'punt';
-      return {
-        terminal: {
-          reason,
-          time: i / 120,
-          spot: {
-            x: m.dir > 0 ? x : 100 - x
-          }
-        },
-        frames
-      };
-    }
-  }
-  throw Error('Kick flight limit');
+// Existing contested special-teams executor, rendered through the same field.
+export function kick(m, type, power, teams=[0,1], seed=42) {
+  return simulateKick(m,clubs,teams,type,power,seed);
 }

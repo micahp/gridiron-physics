@@ -16,7 +16,7 @@
     "test:physics:strict": "npm run test:physics",
     "test:shared": "node test/film-room-physics-invariants.mjs && node test/film-room-visual-geometry.mjs && node test/routes.mjs",
     "test:mode:film-room": "node test/validate.mjs --strict && node test/historical-tackle-continuity.mjs && node test/film-room-acceptance.mjs && node --test test/what-if.mjs && node test/prototype.mjs",
-    "test:mode:playable": "node test/playable-acceptance.mjs",
+    "test:mode:playable": "node test/playable-acceptance.mjs && npm run test:saturday",
     "test:playable:browser": "node test/playable.browser.mjs",
     "test:mode:autonomous": "npm run test:autonomous && node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/autonomous-viewer-playbook.mjs",
     "test:ui": "bash test/serve-ui.sh",
@@ -26,7 +26,8 @@
     "test:physics:visual": "node test/film-room-visual-geometry.mjs",
     "test:physics:roles": "node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs",
     "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs",
-    "test:run-contact": "node test/run-contact-regression.mjs"
+    "test:run-contact": "node test/run-contact-regression.mjs",
+    "test:saturday": "node test/saturday-rules.mjs && node test/saturday.mjs"
   },
   "license": "MIT",
   "devDependencies": {

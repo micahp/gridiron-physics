@@ -212,9 +212,9 @@ $('#sound').onclick = e => {
 };
 
 function board() {
-  const t = Math.max(0, m.clock - Math.floor(liveTime));
+  const t = Math.max(0, m.clock - Math.floor(job?.kick ? 0 : liveTime));
   $('#score').innerHTML = teams.map((_, i) => '<b style="background:' + club(i)[3] + '">' + (m.side === i ? '● ' : '') + club(i)[2] + ' ' + m.score[i] + '</b>').join('') +
-    '<b>' + (practice ? 'DRILL' : 'Q' + m.q + ' ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')) + '</b><span>' + ['', '1st', '2nd', '3rd', '4th'][m.down] + ' & ' + (m.line === 100 ? 'G' : Math.ceil(m.line - m.x)) + '</span>';
+    '<b>' + (practice ? 'DRILL' : 'Q' + m.q + ' ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')) + '</b><span>' + (m.pending ? kickLabel(m.pending) : ['', '1st', '2nd', '3rd', '4th'][m.down] + ' & ' + (m.line === 100 ? 'G' : Math.ceil(m.line - m.x))) + '</span>';
 }
 
 function panel(state, html, buttons = [], dock = false) {
@@ -286,7 +286,7 @@ function tutorial() {
 
 function start(drill) {
   practice = drill;
-  m = match(length);
+  m = match(length, !drill);
   kit();
   calls();
 }
@@ -310,9 +310,17 @@ function diagram([name, , path]) {
 }
 const pick = a => a[Math.floor(random() * a.length)];
 
+const kickLabel = kind => ({xp:'Extra point',kickoff:'Kickoff',safety_kick:'Safety free kick',fg:'Field goal',punt:'Punt'})[kind];
 function calls() {
   liveTime = 0;
+  m.break = '';
   board();
+  if(m.pending){
+    const kind=m.pending;
+    panel('call','<small>'+kickLabel(kind)+' · '+club(m.side)[2]+'</small>',
+      [[(m.side?'Watch ':'')+kickLabel(kind),()=>prepare('inside_zone','man','right',kind),'primary']],true);
+    return;
+  }
   const cpuKick = m.side && m.down === 4 ? (m.x >= 54 ? 'fg' : 'punt') : null;
   const attack = pick(m.down >= 3 && m.line - m.x > 4 ? plays.slice(2) : plays);
   const cards = (m.side ? defenses : plays).map((p, i) => [diagram(p), () => {
@@ -398,37 +406,19 @@ function prepare(concept, shell, side, kick, preview = false) {
       rec = {
         roster: d.roster,
         frames: [d.frame],
-        hz: 30,
+        hz: d.hz || 30,
         t0: 0
       };
       defending = !!m.side;
       routes = m.side ? [] : d.routes;
       selected = d.id;
       view.select(preview || kick ? null : selected);
-      if (kick) {
-        // Unopposed kicks start behind the line. Put the kicker and ball
-        // at the same release spot used by the flight integrator.
-        const x = d.frame[132] - job.m.dir * (kick === 'fg' ? 7 : 10);
-        d.frame[132] = x;
-        d.frame[134] = kick === 'fg' ? .15 : 1;
-        const i = d.roster.findIndex(p => p.id === 'O.QB') * 6;
-        d.frame[i] = x - job.m.dir * .55;
-        d.frame[i + 1] = 26.67;
-      }
-      view.setLines(preview ? null : d.frame[132], preview ? null : m.dir > 0 ? m.line : 100 - m.line);
+      view.setLines(preview || kick ? null : d.frame[132], preview || kick ? null : m.dir > 0 ? m.line : 100 - m.line);
       dirty = true;
       if (!preview) ready();
     }
     if (d.type === 'motion') {
       if (d.stamp) debug.inputToFrame = performance.now() - d.stamp;
-      if (kick) {
-        const i = rec.roster.findIndex(p => p.id === 'O.QB') * 6;
-        for (const f of d.frames) {
-          f[i] = rec.frames[0][i];
-          f[i + 1] = 26.67;
-          f[i + 4] = d.time < .6 ? 6 : 1;
-        }
-      }
       rec.frames.push(...d.frames);
       liveTime = d.time;
       selected = d.id;
@@ -438,7 +428,7 @@ function prepare(concept, shell, side, kick, preview = false) {
         routes = [];
         controls()
       }
-      if (phase === 'live' && d.owner && defending !== (d.owner !== (m.side ? 'D' : 'O'))) {
+      if (!kick && phase === 'live' && d.owner && defending !== (d.owner !== (m.side ? 'D' : 'O'))) {
         defending = !defending;
         controls();
       }
@@ -524,7 +514,8 @@ function summary() {
   const rows = [
     ['Score', ...m.score], ...Object.keys(m.stats[0]).map(k => [k, ...m.stats.map(s => Math.round(s[k]))])
   ];
-  return '<h2>' + m.break+'</h2><table><tr><th></th><th>' + club(0)[2] + '</th><th>' + club(1)[2] + '</th></tr>' + rows.map(row => '<tr>' + row.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</table>';
+  const result=m.break==='Final'?(m.score[0]===m.score[1]?'Tie game':m.score[0]>m.score[1]?'You win':'You lose'):m.break;
+  return '<h2>' + result+'</h2><table><tr><th></th><th>' + club(0)[2] + '</th><th>' + club(1)[2] + '</th></tr>' + rows.map(row => '<tr>' + row.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</table>';
 }
 
 function end(d) {
@@ -638,7 +629,7 @@ function frame(now) {
   }
   last = now;
   dirty = false;
-  view.draw(rec, (rec.frames.length - 1) / 30, dt);
+  view.draw(rec, (rec.frames.length - 1) / rec.hz, dt);
   const ball = view.ballPos,
     dir = job.m.dir,
     cam = view.camera;
