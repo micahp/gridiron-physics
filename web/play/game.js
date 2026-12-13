@@ -2,7 +2,7 @@
 import { MeshScene } from './visual.js';
 import { Input } from './input.js';
 import { clubs } from './clubs.js';
-import { match, settle, tickBetween, timeout, liveClock } from './rules.js';
+import { match, settle, tickBetween, timeout, liveClock, resolveToss, chooseTry, cpuTry, cpuTimeout, CPU_TEAM } from './rules.js';
 const $=id=>document.getElementById(id);
 const ORD=['','1st','2nd','3rd','4th'];
 const OFF=[
@@ -19,7 +19,7 @@ const DEF=[
  ['Man blitz','man_blitz','M7 8V25 M56 8V25 M31 5L35 31'],
  ['Zone blitz','zone_blitz','M5 12Q16 3 28 12 M36 12Q50 3 62 12 M25 9L34 31']
 ];
-const KICK={kickoff:'Kickoff',safety_kick:'Safety free kick',xp:'Extra point',fg:'Field goal',punt:'Punt'};
+const KICK={kickoff:'Kickoff',safety_kick:'Safety free kick',xp:'Extra point',two:'Two-point try',fg:'Field goal',punt:'Punt'};
 const fmt=n=>{const t=Math.max(0,Math.ceil(n));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 const safeText=s=>String(s).replace(/[&<>"]/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[v]);
 const SOUND={snap:'snap.ogg',whistle:'whistle.ogg',bigcheer:'crowd-big-cheer.ogg',bed:'stadium-bed.ogg'};
@@ -99,17 +99,17 @@ export class Game {
     $('game-clock').textContent=fmt(t);
     const play=!live&&!m.break&&m.playClock!==null?String(Math.ceil(m.playClock)).padStart(2,'0'):'—';
     $('play-clock').textContent=play;$('play-clock').classList.toggle('urgent',play!=='—'&&+play<=5);
-    $('dd').textContent=m.pending?KICK[m.pending]:ORD[m.down]+' & '+(m.line>=100?'Goal':Math.max(1,Math.ceil(m.line-m.x)));
+    $('dd').textContent=m.tossPending?'Coin toss':m.pending?KICK[m.pending]:ORD[m.down]+' & '+(m.line>=100?'Goal':Math.max(1,Math.ceil(m.line-m.x)));
     $('bo').textContent=(m.x<50?'OWN ':m.x>50?'OPP ':'')+(m.x===50?'50':Math.round(Math.min(m.x,100-m.x)));
     $('bug').querySelector('.home').classList.toggle('possession',m.side===0);
     $('bug').querySelector('.away').classList.toggle('possession',m.side===1);
-    $('timeout').hidden=!!m.break||!!m.pending||!['playcall','presnap','dead'].includes(this.phase);
+    $('timeout').hidden=!!m.break||!!m.pending||m.tossPending||!['playcall','presnap','dead'].includes(this.phase);
     $('timeout').textContent='TO '+m.timeouts[0];$('timeout').disabled=!m.timeouts[0];
     $('pause').hidden=!['playcall','presnap','live','dead'].includes(this.phase);
   }
   stopWorker(){this.worker?.terminate();this.worker=null;this.job=null;this.routes=[];}
   start(){
-    this.stopWorker();this.m=match(this.length,true);this.plays=[];this.liveTime=0;this.kickTiming=null;this.lastResult=null;this.resultLabel='';
+    this.stopWorker();this.m=match(this.length,'toss');this.plays=[];this.liveTime=0;this.kickTiming=null;this.lastResult=null;this.resultLabel='';
     this.view.setTeams(this.teams);this.view.select(null);
     const root=document.documentElement.style;
     root.setProperty('--home',clubs[this.teams[0]][3]);root.setProperty('--homeAlt',clubs[this.teams[0]][4]);
@@ -135,11 +135,17 @@ export class Game {
     this.liveTime=0;this.m.break='';this.job=null;this.routes=[];this.view.select(null);this.setPhase('playcall');
     const m=this.m,items=[];
     const select=(concept,shell,side,kick=null)=>()=>this.prepare(concept,shell,side,kick);
-    if(m.pending){
+    if(m.tossPending){this.showToss();return;}
+    if(m.pending==='xp'&&!m.side){
+      this.callPanel([{label:'Extra point',primary:true,action:select('inside_zone','man','right','xp')},
+        {label:'Go for two',action:()=>{if(this.phase!=='playcall')return;this.advanceClock(performance.now());if(this.phase!=='playcall'||this.m.pending!=='xp')return;chooseTry(this.m,'two');this.board();this.showCalls();}}],
+        clubs[this.teams[0]][2]+' · TRY');return;
+    }
+    if(m.pending&&m.pending!=='two'){
       items.push({label:(m.side?'Watch ':'')+KICK[m.pending],primary:true,action:select('inside_zone','man','right',m.pending)});
       this.callPanel(items,clubs[this.teams[m.side]][2]+' · '+KICK[m.pending]);return;
     }
-    if(m.side&&m.down===4){
+    if(m.side&&m.down===4&&!m.pending){
       const kick=m.x>=54?'fg':'punt';
       this.callPanel([{label:'Watch '+KICK[kick].toLowerCase(),primary:true,action:select('inside_zone','man','right',kick)}],'CPU special teams');return;
     }
@@ -148,10 +154,23 @@ export class Game {
       for(const [label,shell,path] of DEF)items.push({label,path,action:select(attack[1],shell,attack[1]==='power_o'?'left':'right')});
     }else{
       for(const [label,concept,path] of OFF)items.push({label,path,action:()=>this.prepare(concept,this.pick(DEF)[1],concept==='power_o'?'left':'right',null)});
-      items.push({label:'Punt',action:select('inside_zone','man','right','punt')});
-      if(m.x>=53)items.push({label:'Field goal · '+Math.round(117-m.x)+' yd',action:select('inside_zone','man','right','fg')});
+      if(!m.pending)items.push({label:'Punt',action:select('inside_zone','man','right','punt')});
+      if(!m.pending&&m.x>=53)items.push({label:'Field goal · '+Math.round(117-m.x)+' yd',action:select('inside_zone','man','right','fg')});
     }
-    this.callPanel(items,m.side?'CHOOSE DEFENSE':'CHOOSE OFFENSE');
+    this.callPanel(items,(m.pending==='two'?'TWO-POINT TRY · ':'')+(m.side?'CHOOSE DEFENSE':'CHOOSE OFFENSE'));
+  }
+  // Coin toss: the player calls it; the winner receives or defers. The CPU
+  // defers at the opening toss and receives in overtime.
+  showToss(){
+    const m=this.m,ot=m.q===5;
+    const call=side=>()=>{
+      if(this.phase!=='playcall'||!this.m.tossPending)return;
+      const coin=this.random()<.5?'Heads':'Tails',won=coin===side;
+      if(!won){resolveToss(m,CPU_TEAM,ot?'receive':'kick');this.toast(coin+' · CPU '+(ot?'receives':'defers'));this.board();this.showCalls();return;}
+      const pick=choice=>()=>{if(this.phase!=='playcall'||!this.m.tossPending)return;resolveToss(m,0,choice);this.board();this.showCalls();};
+      this.callPanel([{label:'Receive',primary:true,action:pick('receive')},{label:'Kick',action:pick('kick')}],coin+' · you won the toss');
+    };
+    this.callPanel([{label:'Heads',primary:true,action:call('Heads')},{label:'Tails',action:call('Tails')}],(ot?'OVERTIME · ':'')+'COIN TOSS · CALL IT');
   }
   prepare(concept,shell,side,kick){
     if(this.phase!=='playcall')return;
@@ -224,6 +243,8 @@ export class Game {
     // Gate A audit trail: which shared executor decided each settled play.
     this.plays.push({executorId:d.executorId??null,kick:this.job?.kick??null,concept:this.job?.kick?null:this.job?.concept,offense:this.job?.m.side,reason:d.terminal?.reason??d.failure?.reason??null});
     this.resultLabel=settle(this.m,d);this.view.select(null);sound('whistle',.5);
+    if(this.m.pending==='xp'&&this.m.side===CPU_TEAM&&!this.m.break){chooseTry(this.m,cpuTry(this.m));if(this.m.pending==='two')this.resultLabel+=' · CPU goes for two';}
+    else if(cpuTimeout(this.m))this.resultLabel+=' · CPU timeout';
     if(this.m.score.join()!==before)sound('bigcheer',.8);
     if(wasPaused){this.pausedPhase='dead';this.board();}else this.showDead();
   }
@@ -268,6 +289,8 @@ export class Game {
     if(document.hidden||!['playcall','presnap','dead'].includes(this.phase)||this.m.break)return;
     const event=tickBetween(this.m,dt);
     if(event==='period'){this.stopWorker();this.showBreak();}
+    else if(event==='warning'){this.stopWorker();this.showBreak();}
+    else if(event==='cpu_timeout'){this.toast('CPU timeout · '+this.m.timeouts[CPU_TEAM]+' remaining');}
     else if(event==='delay'){this.stopWorker();this.resultLabel='Delay of game · five yards or half the distance';this.showDead();}
     this.board();
   }

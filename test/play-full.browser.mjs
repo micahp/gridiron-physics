@@ -41,13 +41,23 @@ try{
     routes:__play.routes,liveTime:__play.liveTime,selected:__play.selected,result:__play.lastResult}));
   const shot=name=>page.screenshot({path:new URL('full-'+name+'.png',out).pathname,timeout:90000});
   const cdp=await page.context().newCDPSession(page);
-  let sawOffense=false,sawDefense=false,sawInput=false,sawKick=false;
+  let sawOffense=false,sawDefense=false,sawInput=false,sawKick=false,sawToss=false,tosses=0,twoPoint=0;
   async function choose(i){
     const s=await state(),m=s.m;
     if(s.phase!=='playcall')return;
-    const name=m.pending?new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i')
-      :m.side&&m.down===4?/Watch/i:m.side?/Man blitz/i:m.down===4?/^Punt$/:i%2?/Slants/i:/Power right/i;
-    if(m.pending)sawKick=true;
+    // Coin toss (opening and overtime): call heads, receive if the call wins.
+    if(m.tossPending){
+      await tap(/^Heads$/);
+      const receive=page.getByRole('button',{name:/^Receive$/});
+      if(await receive.count()){sawToss=true;await receive.first().tap();}
+      await page.waitForFunction(()=>!__play.m.tossPending);
+      tosses++;return choose(i);
+    }
+    const kick=m.pending&&m.pending!=='two',scrimmage=!m.pending||m.pending==='two';
+    if(m.pending==='two')twoPoint++;
+    const name=kick?new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i')
+      :m.side&&m.down===4&&!m.pending?/Watch/i:m.side?/Man blitz/i:m.down===4&&scrimmage&&!m.pending?/^Punt$/:i%2?/Slants/i:/Power right/i;
+    if(kick)sawKick=true;
     if(!await tapIn(name,'playcall'))return;
     await wait('presnap','dead','break','final','error');
     assert.notEqual((await state()).phase,'error',errors.join('\n'));
@@ -149,5 +159,7 @@ try{
   }
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
   assert.deepEqual(errors,[]);
+  assert.ok(tosses>=3,'opening coin toss not played in every game');
+  console.log('Coin tosses',tosses,'(player won and received at least once:',sawToss+')','two-point tries',twoPoint);
   console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays||expiries?` (${delays} delay-of-game rulings, ${expiries} periods ended mid-selection at this frame rate)`:''));
 }finally{await browser?.close();server.kill();}

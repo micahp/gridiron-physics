@@ -1,4 +1,4 @@
-import {match,settle,tickBetween,timeout,liveClock} from '../web/play/rules.js';
+import {match,settle,tickBetween,timeout,liveClock,resolveToss,chooseTry,cpuTry,cpuTimeout} from '../web/play/rules.js';
 import {scrimmage} from '../web/play/football.js';
 const RUN='gridiron.autonomous-inside-zone.v1',ST='gridiron.autonomous-special-teams.v1';
 function checkRules() {
@@ -47,7 +47,9 @@ function checkRules() {
   m=match(90);settle(m,snap('incomplete',25));tickBetween(m,10);
   eq([m.clock,m.clockRunning,m.playClock],[88,false,15],"incomplete stops game clock");
   m=match(90);settle(m,snap('out_of_bounds',30));tickBetween(m,7);
-  eq([m.clock,m.clockRunning],[88,false],"sideline stops clock");
+  eq([m.clock,m.clockRunning],[81,true],"sideline keeps clock running early");
+  m=match(900);m.q=4;m.clock=290;settle(m,snap('out_of_bounds',30));tickBetween(m,7);
+  eq([m.clock,m.clockRunning],[288,false],"sideline stops clock late in the second half");
   m=match(90);settle(m,snap('tackle',30,'D'));tickBetween(m,5);
   eq([m.clock,m.clockRunning],[88,false],"turnover stops clock");
   m=match(90);eq(tickBetween(m,25),'delay',"delay penalty");
@@ -55,14 +57,85 @@ function checkRules() {
   m=match(15);settle(m,snap('tackle',29,'O',10));eq(tickBetween(m,6),'period',"quarter expires without snap");
   eq([m.q,m.clock,m.break],[2,15,'Quarter 2'],"quarter resets");
   m=match(15);m.q=4;m.clock=1;settle(m,snap('incomplete',25));
-  eq([m.q,m.clock,m.break,m.pending],[5,15,'Overtime','kickoff'],"tied regulation enters overtime");
+  eq([m.q,m.clock,m.break,m.pending,m.tossPending,m.timeouts],[5,10,'Overtime',null,true,[2,2]],"tied regulation enters overtime toss");
   m.pending=null;m.break='';m.clock=1;settle(m,snap('incomplete',35));
   eq([m.break,m.clock],['Final',0],"timed overtime ends");
   m=match(45);eq(liveClock(m,3),42,"live snap clock");
   eq(liveClock(m,3,'xp'),45,"untimed extra point");
   eq(liveClock(m,2,'kickoff',{start:3,runoff:5}),45,"kickoff flight before legal touch");
   eq(liveClock(m,6,'kickoff',{start:3,runoff:5}),42,"kickoff return clock");
+  count+=checkLifecycle(eq,sr,snap);
   return count;
+}
+// Package B: toss, tries, two-minute warning, overtime and CPU clock use.
+function checkLifecycle(eq,sr,snap) {
+  let n=0;const ok=(a,b,msg)=>{eq(a,b,msg);n++;};
+  let m=match(900,'toss');
+  ok([m.tossPending,m.pending,m.playClock],[true,null,null],"game opens at the coin toss");
+  ok(tickBetween(m,60),null,"no clock runs during the toss");
+  resolveToss(m,1,'kick');
+  ok([m.receivers,m.side,m.pending,m.toss.receiver],[{1:0,3:1},1,'kickoff',0],"CPU wins and defers");
+  m=match(900,'toss');resolveToss(m,0,'kick');
+  ok([m.receivers,m.side,m.pending],[{1:1,3:0},0,'kickoff'],"player defers, receives the second half");
+  m.q=2;m.clock=1;m.pending=null;settle(m,snap('incomplete',40));
+  ok([m.q,m.break,m.side,m.pending],[3,'Halftime',1,'kickoff'],"deferring team receives in the third quarter");
+  // Two-point tries.
+  m=match(900);settle(m,snap('touchdown',100));chooseTry(m,'two');
+  ok([m.pending,m.x,m.line,m.down],['two',98,100,1],"two-point try spot");
+  ok(liveClock(m,4),900-2,"two-point try is untimed");
+  settle(m,snap('touchdown',100,'O',4));
+  ok([m.score,m.pending,m.side,m.clock],[[8,0],'kickoff',0,898],"two-point conversion");
+  m=match(900);settle(m,snap('touchdown',100));chooseTry(m,'two');settle(m,snap('tackle',99));
+  ok([m.score,m.pending],[[6,0],'kickoff'],"failed two-point try");
+  m=match(900);settle(m,snap('touchdown',100));chooseTry(m,'two');settle(m,snap('touchdown',0,'D'));
+  ok([m.score,m.scoring.at(-1).cause,m.pending,m.side],[[6,2],'defensive_two_point_return','kickoff',0],"defensive two-point return");
+  m=match(900);m.q=4;m.score=[14,0];m.side=1;m.pending='xp';
+  ok(cpuTry(m),'kick',"CPU kicks down 14 after the touchdown");
+  m.score=[14,12];ok(cpuTry(m),'two',"CPU goes for two down 2");
+  m.q=2;ok(cpuTry(m),'kick',"CPU kicks before the fourth quarter");
+  // Two-minute warning, after a play and between plays.
+  m=match(900);m.q=2;m.clock=124;settle(m,snap('tackle',30,'O',6));
+  ok([m.clock,m.break,m.clockRunning,m.warned[2]],[118,'Two-minute warning',false,true],"warning after a play");
+  m=match(900);m.q=4;m.clock=130;settle(m,snap('tackle',30,'O',4));
+  ok([tickBetween(m,30),m.clock,m.break],['warning',120,'Two-minute warning'],"warning between plays");
+  m.break='';m.clock=125;m.clockRunning=true;tickBetween(m,10);
+  ok(m.break,'',"warning only once a half");
+  m=match(900);m.q=1;m.clock=124;settle(m,snap('tackle',30,'O',6));
+  ok(m.break,'',"no warning in the first quarter");
+  // CPU timeouts.
+  m=match(900);m.q=4;m.clock=100;m.score=[10,3];m.side=0;settle(m,snap('tackle',30,'O',4));
+  ok([cpuTimeout(m),m.timeouts,m.clockRunning],[true,[3,2],false],"trailing CPU stops the clock late");
+  m=match(900);m.q=4;m.clock=100;m.score=[3,10];settle(m,snap('tackle',30,'O',4));
+  ok([cpuTimeout(m),m.timeouts],[false,[3,3]],"leading CPU lets the clock run");
+  m=match(900);m.q=4;m.clock=20;m.score=[10,7];m.side=1;m.dir=-1;m.x=60;m.line=70;settle(m,snap('tackle',38,'O',4));
+  m.break='';ok([m.clockRunning,tickBetween(m,30),m.clock,m.timeouts[1]],[true,'cpu_timeout',5,2],"CPU stops the clock for a last kick");
+  // Overtime.
+  const ot=(first)=>{const g=match(600);g.q=5;g.clock=400;g.score=[10,10];g.tossPending=true;resolveToss(g,first,'receive');
+    settle(g,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));return g;};
+  m=ot(0);ok([m.side,m.ot.first,m.ot.stage],[0,0,'first'],"overtime receiver has the first possession");
+  settle(m,sr('field_goal','made'));
+  ok([m.break,m.ot.stage,m.score],['','second',[13,10]],"first-possession field goal does not end it");
+  settle(m,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));settle(m,snap('touchdown',0));
+  ok([m.break,m.score,m.pending],['Final',[13,16],null],"second team wins with a touchdown, no try");
+  m=ot(0);settle(m,snap('touchdown',100));
+  ok([m.break,m.pending],['','xp'],"first-possession touchdown still gives a try");
+  settle(m,sr('field_goal','made'));ok([m.ot.stage,m.score],['second',[17,10]],"then the other team gets the ball");
+  settle(m,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));m.down=4;settle(m,snap('incomplete',30));
+  ok([m.break,m.score],['Final',[17,10]],"second team stopped on downs loses");
+  m=ot(1);settle(m,snap('tackle',50,'D'));
+  ok([m.ot.stage,m.ot.second,m.side],['second',0,0],"turnover ends the first possession");
+  settle(m,snap('safety',0));ok([m.break,m.score],['Final',[10,12]],"defensive score on the second possession ends it");
+  m=ot(0);settle(m,sr('field_goal','made'));settle(m,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));settle(m,sr('field_goal','made'));
+  ok([m.break,m.ot.stage,m.score],['','sudden',[13,13]],"matching field goal goes to sudden death");
+  settle(m,sr('kickoff','touchback',{receiving_restart_yardline_100:35}));settle(m,snap('safety',0));
+  ok([m.break,m.score],['Final',[13,15]],"any sudden-death score wins");
+  m=ot(0);settle(m,snap('tackle',0,'D'));
+  ok(m.break,'',"defensive tackle with no score continues");
+  m=ot(0);settle(m,snap('touchdown',0,'D'));
+  ok([m.break,m.score],['Final',[10,16]],"defensive touchdown on the first possession ends it");
+  m=ot(0);m.clock=1;settle(m,snap('incomplete',40));
+  ok([m.break,m.score],['Final',[10,10]],"overtime can end tied");
+  return n;
 }
 // The game's own scrimmage request, both field directions: m.x is yards from
 // the offense's own goal, the engine places the ball, and a no-gain result

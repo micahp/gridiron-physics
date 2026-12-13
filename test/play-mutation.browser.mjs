@@ -40,6 +40,11 @@ async function mutatedGame(kind) {
   await wait('title');
   await page.locator('#quarter-length').selectOption('240');
   await tap('KICK IT OFF'); await wait('playcall');
+  // Opening coin toss: whoever wins, the player receives (the CPU defers).
+  await tap(/^Heads$/);
+  const receive = page.getByRole('button', { name: /^Receive$/ });
+  if (await receive.count()) await receive.first().tap();
+  await page.waitForFunction(() => !__play.m.tossPending && __play.m.side === 1);
   let before;
   if (kind === 'pass') {
     // Real opening kickoff, then the human offense calls a pass.
