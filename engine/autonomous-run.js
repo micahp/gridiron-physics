@@ -9,7 +9,7 @@ import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
+import {transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -308,6 +308,18 @@ export function createInsideZoneRoster(options = {}) {
 }
 
 export function simulateInsideZone(options = {}) {
+  const play = startInsideZone(options);
+  while (play.step());
+  return play.result();
+}
+
+// The run executor as a steppable play. step() runs one tick of the same
+// loop body simulateInsideZone runs to the whistle; result() builds the same
+// record. control (Playable only): { input(t) } returns the human carrier's
+// stick { forward, left } in -1..1, or null to leave the running back to his
+// own brain. It applies only while the running back carries the ball after
+// the handoff. With no input the play is identical to the batch run.
+export function startInsideZone(options = {}, control = null) {
   const cfg = validateConfig(options);
   const rand = rng(cfg.seed);
   const rosterInfo = createInsideZoneRoster(cfg);
@@ -1097,7 +1109,7 @@ export function simulateInsideZone(options = {}) {
       const projected=seen?{x:seen.position.x+seen.velocity.x*0.32,y:seen.position.y+seen.velocity.y*0.32}:null;
       const projectedF=projected?(projected.x/YD-cfg.los)*dir:null;
       const projectedL=projected?(projected.y/YD-cfg.ballY)*dir:null;
-      const pursue=!!projected&&(projectedF>=0||Math.abs(projectedL-gap)<=1.12);
+      const pursue=!!projected&&frontFitPursues({forward:projectedF,lateral:projectedL,gap,forwardSpeedYds:seen.velocity.x*dir/YD});
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
       if(cfg.assignments&&seen&&pursue){
@@ -1351,12 +1363,33 @@ export function simulateInsideZone(options = {}) {
   const progress = makeLiveProgressTracker({ time: W.t, x: W.ball.x, y: W.ball.y,
     phase: W.ball.state, distance: 0.25 * YD });
   let failureReason = null;
-  while (!terminal && (W.t < snapTime + HARD_MAX_SECONDS || (tackle && W.t < snapTime + HARD_MAX_SECONDS + 0.5))) {
+  let stopped = false;
+  const live = () => !stopped && !terminal && (W.t < snapTime + HARD_MAX_SECONDS || (tackle && W.t < snapTime + HARD_MAX_SECONDS + 0.5));
+  let humanSince = null;
+  // The human replaces only the carrier's desired velocity. World applies his
+  // own speed, acceleration and cutting limits; the engine resolves contact,
+  // tackles, the whistle and the result as for every other player.
+  function humanDrive(p) {
+    if (!control || p !== rb || carrier !== rb || !handed || !snapped || tackle || fumble || pitchLoose || p.down) return false;
+    const stick = control.input(W.t);
+    if (!stick) return false;
+    const m = Math.min(1, Math.hypot(stick.forward, stick.left));
+    const k = m > 0 ? m / Math.hypot(stick.forward, stick.left) : 0;
+    p.dv = { x: dir * stick.forward * k * p.vmax, y: dir * stick.left * k * p.vmax };
+    if (m > 0.05) p.face = Math.atan2(p.dv.y, p.dv.x);
+    if (humanSince == null) {
+      humanSince = W.t;
+      W.event('human_control', { player_id: p.id, role: p.roleKey });
+    }
+    return true;
+  }
+  function tick() {
+    if (!live()) return false;
     if (!snapped) {
       if(cfg.legalAlignment){
         const alignment=verifySnapAlignment(W.players,{los:cfg.los,ballY:cfg.ballY,dir,formation:cfg.formation});
         W.event('snap_alignment',alignment);
-        if(!alignment.legal){failureReason='illegal_offensive_snap_alignment';break;}
+        if(!alignment.legal){failureReason='illegal_offensive_snap_alignment';stopped=true;return false;}
       }
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
@@ -1416,6 +1449,7 @@ export function simulateInsideZone(options = {}) {
         if(repairedContact&&tackle&&(p===tackle.tackler||tackle.assists.includes(p)||p===tackle.carrier)){
           p.dv={...p.v};p.pose=POSE.WRAP;return;
         }
+        if (humanDrive(p)) return;
         if (cfg.assignments) {
           if (p.down) { p.dv = { x: 0, y: 0 }; return; }
           const phase = `${snapped}:${handed}:${W.ball.state}:${carrier?.id ?? ''}:${!!fumble}:${!!fumbleRecovery}:${!!tackle}`;
@@ -1447,7 +1481,7 @@ export function simulateInsideZone(options = {}) {
       }
     } : null);
     if(!terminal&&resolvePhysicalSnap(W,qb,beforeSnap)==='loose'){
-      failureReason='unadjudicated_live_loose_snap';break;
+      failureReason='unadjudicated_live_loose_snap';stopped=true;return false;
     }
     if(previousPitch && !handed && !terminal){
       // Sensor measures contact with EVERY player, not just the intended receiver.
@@ -1556,14 +1590,19 @@ export function simulateInsideZone(options = {}) {
     }
     if (!terminal && !tackle && secondsWithoutProgress >= NO_PROGRESS_SECONDS) {
       failureReason = 'live_play_no_progress';
-      break;
+      stopped = true;
+      return false;
     }
     if (!cfg.resultOnly && !terminal && W.t >= nextRecord - 1e-9) {
       record();
       nextRecord += 1 / REC_HZ;
     }
+    return live();
   }
 
+  let result = null;
+  function complete() {
+  if (result) return result;
   const failureState = !terminal ? {
     elapsed_seconds: W.t,
     ball: { state: W.ball.state, x_yards: W.ball.x / YD, y_yards: W.ball.y / YD,
@@ -1613,7 +1652,7 @@ export function simulateInsideZone(options = {}) {
   });
   const trajectories = Object.fromEntries([...samples].map(([id, path]) => [id, path]));
   const topSpeed = W.players.reduce((best, p) => p.topSpeed > best.speed ? { player_id: p.id, speed_mps: p.topSpeed } : best, { player_id: null, speed_mps: 0 });
-  return {
+  result = {
     schema_version: 'gridiron.autonomous-inside-zone.v1', mode: 'autonomous', play_call: cfg.runConcept,
     seed: String(cfg.seed), front: cfg.front, run_side: cfg.runSide, direction: dir,
     line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: jet ? -snapTime : 0,
@@ -1638,6 +1677,7 @@ export function simulateInsideZone(options = {}) {
       hard_time_limit_seconds: HARD_MAX_SECONDS,
       no_progress_limit_seconds: NO_PROGRESS_SECONDS },
     failure_state: failureState,
+    ...(humanSince != null ? { human_control: { player_id: rb.id, role: rb.roleKey, since: humanSince } } : {}),
     tackle_id: terminal?.reason === 'tackle' ? tackle?.tackler.id ?? null : null,
     blockers, topSpeed,
     ...(cfg.assignments ? { diagnostics: { cadence: cadenceRecord(W.players, assignedInterval) } } : {}),
@@ -1647,6 +1687,15 @@ export function simulateInsideZone(options = {}) {
       allowed_decision_inputs: ['declared formation and play call', 'declared front and direction', 'player roles, physical profiles, ratings and snap positions', 'current simulated player and ball state', 'past-only pre-snap velocity'],
       outcome_inputs: [],
     },
+  };
+  return result;
+  }
+
+  return {
+    world: W, roster, frames, step: tick, live, result: complete,
+    get time() { return W.t; },
+    get carrierId() { return carrier?.id ?? null; },
+    get handed() { return handed; },
   };
 }
 

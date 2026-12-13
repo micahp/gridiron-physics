@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1016">
+<title>Playable · Gridiron Physics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { --night: #0b1016; --panel: rgba(10, 14, 20, 0.86); --line: rgba(255, 255, 255, 0.14); --gold: #f5d33a;
+  --f-display: 'Saira Condensed', 'Arial Narrow', sans-serif; --f-ui: 'IBM Plex Sans', system-ui, sans-serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: #fff; font-family: var(--f-ui);
+  touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas#field { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+.top { position: absolute; left: 0; right: 0; top: max(10px, env(safe-area-inset-top)); display: flex; justify-content: center; gap: 8px;
+  padding: 0 16px; flex-wrap: wrap; }
+.top select, .top button { font: 600 13px var(--f-ui); color: #fff; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 9px; }
+.status { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; font: 600 13px var(--f-ui); white-space: nowrap; pointer-events: none; }
+.banner { position: absolute; left: 50%; top: 28%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+  font: 800 clamp(34px, 9vw, 72px)/1 var(--f-display); letter-spacing: .04em; text-shadow: 0 4px 18px rgba(0,0,0,.6);
+  opacity: 0; transition: opacity .2s; }
+.banner small { display: block; margin-top: 8px; font: 600 15px var(--f-ui); letter-spacing: 0; color: rgba(255,255,255,.8); }
+.banner.on { opacity: 1; }
+/* Stick and button styles from the Playable prototype (web/play/input.js). */
+.stick-zone { position: absolute; left: 0; bottom: 0; width: 50vw; height: 70vh; touch-action: none; }
+.stick-base { position: absolute; left: 34px; bottom: 70px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08);
+  border: 2px solid rgba(255,255,255,.18); opacity: .55; }
+.stick-base.live { opacity: 1; bottom: auto; }
+.stick-knob { position: absolute; left: 40px; top: 40px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.btns { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 70px; }
+.btn { min-width: 140px; height: 64px; border-radius: 32px; border: 2px solid #6ee7a8; background: #1f9d55; color: #fff;
+  font: 800 24px var(--f-display); letter-spacing: .05em; touch-action: none; }
+.btn.down { background: rgba(245,211,58,.85); color: #111; }
+.btn[hidden] { display: none; }
+@media (max-width: 520px) { .top select { max-width: 30vw; } }
+</style>
+</head>
+<body>
+<canvas id="field" aria-label="Playable inside zone: you run the ball after the handoff"></canvas>
+<div id="hud">
+  <div class="top">
+    <select id="front" aria-label="Defensive front">
+      <option value="base_43_over">4-3 over</option>
+      <option value="base_43_under">4-3 under</option>
+      <option value="base_34_odd">3-4 odd</option>
+    </select>
+    <select id="shell" aria-label="Coverage">
+      <option value="man">Man</option><option value="zone">Zone</option>
+      <option value="man_blitz">Man blitz</option><option value="zone_blitz">Zone blitz</option>
+    </select>
+    <select id="side" aria-label="Run side"><option value="right">Run right</option><option value="left">Run left</option></select>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="btns"><button class="btn" id="snap">SNAP</button></div>
+  <div class="status" id="status">Inside zone. Snap, then run with the stick after the handoff.</div>
+</div>
+<script type="module" src="web/playable/page.js"></script>
+</body>
+</html>

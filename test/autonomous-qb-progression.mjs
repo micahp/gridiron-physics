@@ -226,13 +226,18 @@ for (const initialLateral of [0, 6]) {
   }
 }
 {
+  const call = buildSampleCall({ family: 'pass', concept: 'assigned', snap_type: 'shotgun', coverage: 'cover_3' });
+  call.situation.yardline_100 = 35;
+  call.assignments = exampleAssignments('slant_flat', 'zone');
   const step = World.prototype.step;
   let injected = false;
   World.prototype.step = function (dt, brains, afterBrains) {
     if (!injected && this.t >= 0.4) {
       const qb = this.players.find((p) => p.roleKey === 'O.QB');
       for (const defender of this.players.filter((p) => p.team === 'D')) defender.down = true;
-      qb.p.x = 35 * YD + 0.25;
+      const lineX = call.situation.offense_direction === 1
+        ? 100 - call.situation.yardline_100 : call.situation.yardline_100;
+      qb.p.x = (lineX + call.situation.offense_direction * 0.25) * YD;
       qb.p.y = (FIELD_W_YD - 0.05) * YD;
       qb.v = { x: 2, y: 7 };
       qb.ai.nextDecision = this.t + 2;
@@ -241,9 +246,6 @@ for (const initialLateral of [0, 6]) {
     return step.call(this, dt, brains, afterBrains);
   };
   try {
-    const call = buildSampleCall({ family: 'pass', concept: 'assigned', snap_type: 'shotgun', coverage: 'cover_3' });
-    call.situation.yardline_100 = 35;
-    call.assignments = exampleAssignments('slant_flat', 'zone');
     const result = simulateAutonomousPlay(call);
     assert.ok(injected && result.events.some((event) => event.type === 'quarterback_state'
       && event.state === 'carry' && event.reason === 'crossed_line'));

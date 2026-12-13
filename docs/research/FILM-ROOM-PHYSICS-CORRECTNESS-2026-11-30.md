@@ -55,3 +55,115 @@ Forward progress here is the farthest forward ball point of the final carrier fr
 - Cause of most early wraps: `tryTackle` (`play.js:305-309`) lets a designated tackler start the wrap when the carrier is within 2.6 yd of the recorded spot (others 1.1 yd), or after a 1.4 s wait. The gate allows 1 yd. 13 of the 22 early wraps are inside the 2.6 yd window. 9 start more than 2.6 yd short (3.2 to 10.9 yd); their trigger is not traced.
 
 Not done: no change to the tackle window, the spot rule or the gate. Narrowing the window toward the recorded spot moves the replay toward history; it does not make officiating more correct, and it must not warp the carrier. Owner decisions: (1) whether this gate stays a reconstruction gate on the historical path; (2) whether the historical path needs a forward-progress spot for officiating correctness, judged on its own witnesses and not on this gate; (3) whether to trace the 9 wraps that start more than 2.6 yd short.
+
+## G1 resolution: historical end-spot regression (2026-12-12)
+
+Owner decision, 2026-12-12: Film Room is a supported product. Historical outcomes stay authoritative in Film Room, without positional warping. See the [execution modes architecture](EXECUTION-MODES-ARCHITECTURE-2026-12-12.md). Diagnosis reused: [G1 diagnosis](https://github.com/micahp/gridiron-physics/blob/candidate/engine-changes/docs/research/FILM-ROOM-PHYSICS-CORRECTNESS-2026-11-30.md#g1-diagnosis-of-the-historical-ball-spot-gate-2026-12-11) (`5368b22`), script `scripts/research/g1-ball-spot/spot-split.mjs`.
+
+**Cause.** Pre-merge main `1b77bb0` matched 123 of 124 recorded spots because `updateTackle` pulled the carrier and tackler to the recorded spot during the fall. `8447d75` (restore of the expanded engine, merged to main on 2026-12-12) removed that warp, correctly, and nothing replaced it. Same test file on both trees: 123 of 124 before, 79 of 124 after.
+
+**Fix (Film Room controller only, `engine/play.js`).** No body or ball is moved to the spot. The historical controller decides when contact becomes the tackle and how players approach:
+
+1. A contact becomes the tackle once the carrier is within 0.5 yd of the recorded spot along his approach, or earlier if the predicted pile end is within 0.5 yd. The pile slide is predicted at 0.33 yd per m/s of shared forward speed (fit on 101 tackles; correlation 0.75). Earlier contact stays a broken tackle. Before: any designated tackler within 2.6 yd, any defender within 1.1 yd, or anyone after 1.4 s of waiting.
+2. The carrier approaches the spot at a speed he can stop from (2 m/s²), measured along his approach, so a sack or a loss retreats to its spot.
+3. A defender within 3 m of the carrier closes at 1 m/s relative to the carrier's intended motion, and after the wrap stops on contact. This removed pursuers driving the pile forward.
+4. The stall timer starts a tackle only under the same spot rule.
+5. An out-of-bounds punt lands on the sideline at the recorded spot (before: 1.6 yd past it and 0.4 yd outside). This also fixes the one play that failed before the merge.
+
+**Result.** 114 of 124 (gate 90%). `test/historical-tackle-continuity.mjs` passes (whistle at the physical ball on all 101 tackles), and so do the shared invariants, visual geometry, What-If and the matchup prototype. Evidence: `docs/evidence/film-room-spots-2026-12-12/` (`spots-before-402de95.jsonl`, `spots-after.jsonl`).
+
+**Classification of the 45 failures at `402de95`** (owner categories):
+
+| Category | Plays | Meaning |
+|---|---|---|
+| Physical execution defect in the historical controller | 35 | Tackle started too early (window up to 2.6 yd, waiting rule, stall timer), defenders drove the pile, carrier overshot the spot. Fixed by items 1 to 4 |
+| Incorrect historical interpretation | 9 | 8 piles driven back after the wrap: the recorded spot is forward progress, the replay spots the ball at rest. 1 out-of-bounds punt aimed past the sideline spot. The punt is fixed (item 5). The forward-progress plays are open (see below) |
+| Reconstruction limitation | 1 | Interception return out of bounds, no wrap (play 154). No direct change; it passes after the fix because the other players' paths changed |
+| Invalid test assumption | 0 | The gate measures what Film Room promises: the recorded result |
+
+**Remaining 10 (114 of 124).**
+
+| Class | Plays | Next step |
+|---|---|---|
+| Pile driven back after the wrap (forward progress) | 4, 25, 161, 172, 137 | Owner decision: a forward-progress spot fixes these (measured), but it conflicts with the continuity contract "whistle at the physical ball". Forward progress is a rule, not warping; the contract needs an explicit exception if adopted |
+| Catch at speed with 0 to 2 yd after the catch | 77, 168, 182 | Route timing: the receiver runs through the catch point at speed and cannot stop within 1 yd. Needs a catch-and-stop approach when the recorded YAC is small |
+| Pile slide prediction | 8 (sack), 41 | Slide model is linear in speed; a sack pile and a fast pile slide differ |
+
+**Limits.** The replay is chaotic: the same three constants at nearby values give 106 to 116 of 124. The chosen values (2 m/s², 3 m, 1 m/s) sit in the most stable region measured (113 to 114). Two plays that passed before now fail (161, 172; both driven back). The constants are fitted on the one game the gate measures; a second historical game would test them. `test/routes.mjs` failed on unmodified main too; resolved below.
+
+### Forward progress: three separate spots (2026-12-12, owner decision)
+
+Owner decision: forward progress is a legitimate football rule. Film Room now keeps three spots apart:
+
+| Spot | Meaning | Where |
+|---|---|---|
+| Physical ball | Where physics leaves the ball when the play dies | `result.end.physical`, whistle `physical`, `tackle_complete.physical_spot_m` |
+| Legal dead-ball spot | After a tackle, the forward-progress point; otherwise the physical spot (last in-bounds point for out of bounds) | `result.end.x/y`, whistle `spot`, `tackle_complete.legal_spot_x` |
+| Recorded historical spot | The play-by-play result | `result.expectEndX` (unchanged) |
+
+Rule (NFL Rule 7-2-1 and 3-2-4, forward progress): the legal spot is the most forward ball position *while the carrier is wrapped by an opponent*, from the wrap to the whistle. Not the maximum over the whole play: a runner who retreats on his own gets no credit. No body or ball moves. The Film Room controller is unchanged (a version that also made the pile-slide prediction ignore backward slides scored the same 115 and was reverted, so the controller stayed unchanged for the second-game test).
+
+`test/historical-tackle-continuity.mjs` now checks, on all 101 tackles: the whistle's physical spot is the physical ball; the legal spot is the forward-progress point and the record's end; the legal spot is never behind the physical ball and is a point the ball reached in the replay frames (a +1 yd mutation of the legal spot fails it). 37 tackles are driven back more than 0.05 yd; the most is 1.28 yd.
+
+Result: **115 of 124** (gate 90%). Evidence: `docs/evidence/film-room-spots-2026-12-12/spots-forward-progress.jsonl`.
+
+- Fixed by the rule: 4, 25, 161, 172 (driven back).
+- Newly failing: 82, 127, 171. In each, a head-on tackler drives the carrier back 0.4 to 0.95 yd. The controller's pile-slide prediction aimed the *physical* rest point at the recorded spot, so the forward-progress point is now past it. Play 127 also starts from a wrong line of scrimmage (see the data defects below).
+
+### Second historical game: unchanged controller (2026-12-12)
+
+ESPN is not used. `pipeline/build_game_nflverse.py` builds the same game schema from nflverse play-by-play (`pbp_2026_week7.csv.gz`, sha256 `30f31f1faf184be5a3014395c6830ed81ac5f60a03790e3e4a849dc020a70396`, from `gridiron-playbooks-research/data/raw`, not tracked) and a rated roster: `data/teams/week7-six-2026-10-24.json` for week 7, `data/ratings.json` (nflverse `gsis` ids) for SEA-DEN. Lineups beyond the named participants are depth estimates, as in the ESPN build. Built files: `test/fixtures/film-room/`. Reproduce: `node test/validate.mjs --game test/fixtures/film-room/2026_07_SF_ATL.json`.
+
+**Parser check against the existing game.** The nflverse SEA-DEN build agrees with the ESPN build on 114 of the 124 spot plays (same kind, line of scrimmage and recorded spot). The 10 differences ([diff](../evidence/film-room-second-game-2026-12-12/sea-den-espn-vs-nflverse.txt)):
+
+- 8 punts (gate indices 14, 80, 96, 111, 127, 146, 165, 178) start from the mirrored line of scrimmage (for example 88 instead of 12). ESPN's `start.yardsToEndzone` equals the punter's own yard line on every DEN punt; the possession text ("DEN 12") is right. Their recorded landing and end spots are right, so 7 passed; 127 failed.
+- Index 154 is an interception that was reversed on replay; the real play is an incompletion. It passed the gate as an interception return. Earlier this report called it a reconstruction limitation; it is an incorrect historical interpretation from the source.
+- Index 166 is a run nullified by offensive holding ("No Play"). Correction: this is **not** a source defect. The run happened and ended at SEA 33, which is its recorded spot. The ESPN build keeps other no-play snaps as the actions that happened (27, 63, 88, 148); the nflverse build drops the action (`presnap`). Both are choices, not errors.
+
+**Source data fix (owner approved, 2026-12-12).** `pipeline/build_game.py` now takes the line of scrimmage from the possession text when it parses, and reads a pass from the ruling after "REVERSED.". It rebuilds from the cached raw files with no network call (the unchanged builder reproduced `web/data/game.json` byte for byte first; pbp sha256 `a6ddee607edda2d530bc65fd869c0eb2f8019ea0d962b020e039dae52c840399`). Exactly 9 plays change: the 8 punts' `los` and 154 (`int` to `incomplete`, defender K. Abrams-Draine). No other field in the file changes. File sha256 `9e793b8d…` to `5ffa93c6…`.
+
+Gate after the fix: **115 of 123** (93.5%). 127 now passes; 154 has no spot and leaves the gate. Evidence: `docs/evidence/film-room-spots-2026-12-12/spots-source-fixed.jsonl`.
+
+**Results, same engine and controller.**
+
+| Game file | Spots matched | Share | Speed violations | Timeouts |
+|---|---|---|---|---|
+| SEA-DEN, ESPN build (the gate, before the source fix) | 115 / 124 | 92.7% | 0 | 0 |
+| SEA-DEN, ESPN build (the gate, after the source fix) | 115 / 123 | 93.5% | 0 | 0 |
+| SEA-DEN, nflverse build | 109 / 122 | 89.3% | 0 | 0 |
+| SF-ATL week 7, nflverse build | 103 / 115 | 89.6% | 0 | 1 |
+
+The nflverse SEA-DEN differs from the gate in lineups, in the play ids (the replay's random seed) and in the 10 corrected plays. The 6-play drop on the same game measures how much of 115 is specific to this file and these seeds. SF-ATL is one play short of 90%.
+
+**SF-ATL failures (12),** with facts in [`2026_07_SF_ATL.spots.jsonl`](../evidence/film-room-second-game-2026-12-12/2026_07_SF_ATL.spots.jsonl) (`scripts/research/film-room-second-game/classify.mjs`):
+
+| Class | Plays | Same class on SEA-DEN |
+|---|---|---|
+| Catch at speed with 0 to 1 yd after the catch: the receiver runs through the spot (0.1 to 0.8 yd of forward progress adds to it) | 22, 34, 123, 133, 142, 150 | 77, 168, 182 |
+| Kick return slides past the spot | 1, 92 | 8, 41 (slide prediction) |
+| Out-of-bounds return ends at the wrong spot | 15, 153 | none |
+| Long catch-and-run overshoots | 167 | none |
+| No tackle: the play times out | 164 (QB run up the middle) | none |
+
+Play 142 (SF-ATL) and SEA-DEN nflverse index 145 end with the legal spot past the goal line on plays that were not touchdowns. By rule that would be a touchdown. Film Room reports it as a spot discrepancy; it does not clamp the spot.
+
+**Reading.** The controller transfers to a new game at about the same rate (89.6%), so the constants are not badly overfitted to SEA-DEN. The main shared defect is the small-YAC catch: 6 of 12 failures on SF-ATL and 3 of 8 on SEA-DEN. It needs a catch-and-stop approach in the Film Room controller, not a constant change. No tuning was done after this evaluation.
+
+### Unresolved discrepancies on the gate (8 of 123, after forward progress and the source fix)
+
+| Play | Kind | Error (yd) | Class |
+|---|---|---|---|
+| 77, 168, 182 | complete | -1.31, +2.93, +1.46 | Small-YAC catch at speed |
+| 8 | sack | -2.64 | Pile slide prediction (sack pile) |
+| 41 | complete | -1.04 | Pile slide prediction |
+| 137 | sack | -1.76 | Driven back; the forward-progress point is still 1.76 yd short |
+| 82, 171 | complete | +1.01, +1.02 | Head-on tackle: slide prediction aimed the physical rest point at the spot |
+
+
+Errors are unchanged by the source fix. 127 (punt, -1.75 yd with the mirrored line of scrimmage) passes after it.
+
+The original ten (2026-12-12 morning): 4, 25, 161, 172 are now fixed by forward progress; 137, 77, 168, 182, 8 and 41 remain as above.
+
+### Route replay hash test (2026-12-12)
+
+`test/routes.mjs` pinned SHA-256 hashes of four whole historical replays from `7dd7613`, the commit that extracted `engine/routes.js` from the historical director. Bisect from `7dd7613` to `fd9d9de`: the first commit that changes the hashes is `67f6621`, the intended removal of the tackle warp, which changes tackles and not routes. The nine original route offsets are equal at `7dd7613` and now; `routes.js` has only gained routes since. So the test was not wrong about routes; it measured the whole replay. Fix, without refreshing hashes: the test now pins the nine original route offsets taken from `7dd7613` and checks that the four replays are deterministic. Whole-replay outcomes are covered by the Film Room acceptance suite. It runs in `test:shared`.

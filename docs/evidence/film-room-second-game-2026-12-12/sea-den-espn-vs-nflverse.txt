@@ -1,0 +1,12 @@
+{ espnSpotPlays: 124, matched: 124, same: 114, onlyEspn: 0 }
+kind diff [ '3611 int/incomplete', '3958 run/presnap' ]
+spot diff [
+  '359 punt espn 55 nv 55 los 88/12',
+  '1813 punt espn 13 nv 13 los 38/62',
+  '2204 punt espn 84 nv 84 los 56/44',
+  '2569 punt espn 80 nv 80 los 59/41',
+  '2951 punt espn 70 nv 70 los 87/13',
+  '3394 punt espn 33 nv 33 los 25/75',
+  '3939 punt espn 26 nv 26 los 18/82',
+  '4200 punt espn 46 nv 46 los 33/67'
+]

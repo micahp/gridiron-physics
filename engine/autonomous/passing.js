@@ -13,7 +13,7 @@ import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import {transferHeldBall,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
@@ -206,6 +206,10 @@ export function createPassRoster(options = {}) {
     const roleKey = `${info.team}.${slot}`;
     return { ...info, physical_slot:info.slot,slot, roleKey, name: `${info.team === 'O' ? cfg.offenseTeam : cfg.defenseTeam} ${slot}` };
   });
+}
+
+export function isIneligibleOffensivePassCatcher(player) {
+  return player.team === 'O' && player.info.group === 'OL';
 }
 
 /**
@@ -1219,6 +1223,7 @@ export function simulatePassPlay(options = {}) {
     const out = [];
     for (const p of W.players) {
       if (p.down) continue;
+      if (isIneligibleOffensivePassCatcher(p)) continue;
       if (cfg.assignments && p.team === 'O' && !receivingAssignmentActive(cfg.assignments.offense[p.slot],
         p.ai.protectionReleased, !!p.engaged)) continue;
       const geometry=ballCatchGeometry(p,b);
@@ -2330,11 +2335,64 @@ export function simulatePassPlay(options = {}) {
     memory:roleMemory,players:W.players,now:()=>W.t,los:cfg.los,direction:dir,
     audit:data=>W.auditDecision?.('local_possession_recognition',data)
   }):null;
+  // Split openFieldSearch, same rule and constants: once the recognized
+  // runner was past the first level and moving downfield, and his estimate
+  // has aged, follow his last delivered direction and look for a new sample.
+  // The rule is for a chaser: a defender who was in front of the runner when
+  // last seen would run away from him with his back turned, so he keeps
+  // closing on the last estimate instead.
+  function runnerSearch(p,estimate){
+    if(!p.ai.carrierBehind)return null;
+    const f=(estimate.position.x/YD-cfg.los)*dir,v=estimate.velocity;
+    if(f<3||v.x*dir<=1)return null;
+    const age=W.t-estimate.observedAt;
+    if(age<=Math.max(.35,(p.ai.runReadDelay??.2)+.2))return null;
+    const heading=unit(v.x,v.y),dx=estimate.position.x-p.p.x,dy=estimate.position.y-p.p.y;
+    const u=dx*heading.x+dy*heading.y>0.6?unit(dx,dy):heading;
+    return {heading:Math.atan2(u.y,u.x),direction:u,age,observedAt:estimate.observedAt};
+  }
   function localDispatch(p,known){
+    // A defender's own confirmed hypothesis that an opponent carries the
+    // ball is kept while sight lapses, as the split executor latches
+    // runRecognized: an unknown or unconfirmed hypothesis keeps pursuit on
+    // the last fresh carrier estimate instead of the pre-snap pass shell.
+    // Confirmed contradictory evidence (a loose or airborne ball, a
+    // quarterback in the pocket, a carrier of his own team) clears it and a
+    // new opposing carrier replaces it; an unconfirmed candidate does not.
+    if(p.team==='D'){
+      if(known.kind==='carrier'&&known.team==='O'){
+        if(!known.retained){
+          const e=known.estimate;
+          p.ai.carrierKnown=known;
+          p.ai.carrierBehind=(p.p.x-e.position.x)*e.velocity.x+(p.p.y-e.position.y)*e.velocity.y<0;
+        }
+      }else if(known.kind!=='unknown'&&known.kind!=='candidate')p.ai.carrierKnown=null;
+      if(p.ai.carrierKnown&&(known.kind==='unknown'||known.kind==='candidate')){
+        const last=p.ai.carrierKnown;
+        W.auditDecision?.('local_carrier_retained',{player_id:p.id,carrier_id:last.candidateId,known_kind:known.kind,observed_at_s:last.observedAt});
+        const search=runnerSearch(p,last.estimate);
+        if(search&&!p.engaged){
+          p.dv={x:search.direction.x*p.vmax*.98,y:search.direction.y*p.vmax*.98};p.face=search.heading;
+          W.auditDecision?.('run_reacquire_direction',{player_id:p.id,source:'last_delivered_runner_velocity',observed_at_s:search.observedAt,observation_age_s:search.age,direction:search.direction});
+          setIntent(p,'reacquire open-field runner','continue along last observed travel direction and scan for a fresh read');return true;
+        }
+        known={...last,retained:true};
+      }
+    }
     const role=possessionRole(p,known);
     W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
       target_id:known.kind==='carrier'?known.candidateId:null,observed_at_s:known.observedAt,
       source:'delivered_visual_geometry'});
+    // Report a defender's own first recognition that the runner carries the
+    // ball on a designed give, as the split run executor does. It is his
+    // confirmed carrier hypothesis from delivered observations, reported
+    // whether or not he is blocked. Reporting only: no decision reads it.
+    // Never on a pass, play-action fake, interception or fumble.
+    if(role==='pursuit'&&designedGive&&!playAction&&!fumble&&p.team==='D'&&known.team==='O'&&known.slot==='RB'&&!p.ai.runReadReported){
+      p.ai.runReadReported=true;
+      W.event('defensive_run_read',{player_id:p.id,role:p.roleKey,observed_at:known.observedAt,
+        reaction_delay_seconds:W.t-known.observedAt});
+    }
     // A player directly feels an existing opposing block. Releasing from
     // that physical constraint cannot require prior visual ball recognition.
     // The contact initiator owns the block, not the current global carrier.
@@ -2371,7 +2429,7 @@ export function simulatePassPlay(options = {}) {
         const projected=leadEstimate(e,.32),pf=(projected.x/YD-cfg.los)*dir,pl=(projected.y/YD-cfg.ballY)*dir;
         // Reuse the split front-fit criterion: attack a locally observed
         // threatening path instead of freezing at a landmark until +3 yd.
-        const threatens=pf>=0||Math.abs(pl-gap)<=1.12;
+        const threatens=frontFitPursues({forward:pf,lateral:pl,gap,forwardSpeedYds:e.velocity.x*dir/YD});
         target=threatens?projected:at(p.info.group==='DL'?.45:.85,gap);
         fraction=threatens?.98:p.info.group==='DL'?.82:.60;
         W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target});

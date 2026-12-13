@@ -1,6 +1,24 @@
 # AGENTS.md — Gridiron Physics
 
-## Current owner decision — scoring regression quarantine (2026-12-01)
+## Three execution modes: owner architecture decision (2026-12-12)
+
+**Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.
+
+- **Outcome authority.** In Film Room the recorded result is authoritative, reached through the Film Room controller (`engine/play.js`): when contact becomes the tackle, how players approach. Never by positional warping of bodies or the ball. No historical outcome constraint may enter Autonomous or Playable.
+- **Architecture.** Shared football mechanics (`engine/world.js`, `ball.js`, `routes.js`, `rng.js`, `constants.js`), shared player models and animation infrastructure (`web/render.js`, pose and motion modules), and separate historical, autonomous and interactive controllers. No wholesale rewrite or consolidation now. Inventory and integration path: [execution modes architecture](docs/research/EXECUTION-MODES-ARCHITECTURE-2026-12-12.md).
+- **Tests.** Shared physics invariants (`npm run test:shared`) are separate from mode acceptance (`npm run test:mode:film-room`, `npm run test:mode:autonomous`; Playable when its controller lands). CI (`.github/workflows/execution-modes.yml`) runs every affected mode on pushes to `dev` and `main` and on pull requests into them; a shared change runs all modes.
+- **Product objective.** Ship the playable mobile football game. The smallest path: step the existing autonomous executor per tick and let touch input drive one player's desired velocity through the shared `World`; no second game loop.
+- **Supersedes** any earlier instruction in this file, the roadmap or dated reports that treats Film Room as historical context only, deprecated or outside acceptance; that applies historical outcomes to autonomous or interactive play; or that lets the Playable prototype keep its own physics and tackle roll as the product's football. Historical findings stay as evidence.
+
+## Current main runtime: owner decision (2026-12-12)
+
+**Main runs the expanded engine, not the ordinary engine `2e8b5a5c`.** The owner merged `dev` into `main` on 2026-12-12 as a fast-forward (`1b77bb0` to `402de95`). Main's executable tree is the expanded engine restored from `80f0f545` at `8447d75`, plus the later role-grading, test and playbook viewer commits. `2e8b5a5c` stays the ordinary reference for matched comparisons; it is no longer main's runtime.
+
+The pin gates of the 2026-12-01 quarantine below still apply. This merge is not an LP or production repin and does not qualify any engine for LP. No LP or production repin and no configuration admission until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass ([scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md)). The [mobile release evaluation](https://github.com/micahp/gridiron-physics/blob/candidate/engine-changes/docs/research/MOBILE-RELEASE-EVALUATION-2026-12-12.md) recommends this engine (`402de95`) for the mobile playbook viewer; the candidate `candidate/engine-changes` is not on main.
+
+## Historical: scoring regression quarantine (2026-12-01)
+
+The runtime statements in this section (main restored to `2e8b5a5c`, no experimental runtime on main) are superseded by the 2026-12-12 decision above. Its pin and admission gates remain active.
 
 **Only `2e8b5a5c` is the active ordinary engine reference.** Main's executable tree was restored at `729c6f92`. No experimental runtime profile is admitted on main. `0fb22006` and `8e5e02b8` have disqualifying scoring tails; `80f0f545` is not yet qualified. The three proposed QB configurations are archived, not active. Preserve all historical checkpoints and traces for diagnosis; no config admission, new production pin or broad feature work until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass. See the [scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). Earlier recommendations and configuration diagrams below are historical, not current approval.
 

@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL || 'http://127.0.0.1:8080';
+// Without BASE_URL (CI, npm run test:autonomous:browser) serve the repo here.
+const server = process.env.BASE_URL ? null : spawn('python3', ['-m', 'http.server', '8767', '--bind', '127.0.0.1'],
+  { stdio: 'ignore', cwd: new URL('..', import.meta.url).pathname });
+if (server) await new Promise((r) => setTimeout(r, 800));
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:8767';
 const SHOTS = new URL('../docs/evidence/autonomous-acceptance/', import.meta.url);
 await mkdir(SHOTS, { recursive: true });
 
@@ -59,8 +64,8 @@ try {
 
   await page.locator('#show-decisions').check();
   assert.equal(await page.locator('#decision-list .decision-row').count(), 22);
-  await page.locator('#focus-player').selectOption('D.MIKE');
-  assert.match(await page.locator('#focus-decision').innerText(), /D\.MIKE/);
+  await page.locator('#focus-player').selectOption('D.MLB');
+  assert.match(await page.locator('#focus-decision').innerText(), /D\.MLB/);
   await page.locator('[data-cam="top"]').click();
   assert.ok(await page.locator('[data-cam="top"]').evaluate((button) => button.classList.contains('on')));
   await page.locator('[data-cam="broadcast"]').click();
@@ -69,18 +74,18 @@ try {
   await page.screenshot({ path: new URL('inside-zone-player-decisions.png', SHOTS).pathname });
   await page.locator('.controls').evaluate((panel) => { panel.scrollTop = 0; });
 
-  await page.locator('#front').selectOption('bear');
+  await page.locator('#front').selectOption('base_43_over');
   const second = await runToWhistle();
   assert.ok(await page.locator('#compare-runs').innerText().then((text) => text.includes('Previous') && text.includes('Current')));
-  assert.match(await page.locator('#compare-runs').innerText(), /over[\s\S]*bear|bear[\s\S]*over/);
+  assert.match(await page.locator('#compare-runs').innerText(), /nickel_over[\s\S]*base_43_over/);
   await page.screenshot({ path: new URL('inside-zone-run-comparison.png', SHOTS).pathname });
 
   // Passing family: the same viewer runs the slant–flat executor end to end.
   await page.locator('#play-call').selectOption('slant_flat');
   assert.equal(await page.locator('#coverage-row').isVisible(), true, 'coverage appears for a pass call');
-  assert.equal(await page.locator('#front option[value="bear"]').isVisible(), false, 'run fronts are hidden for a pass call');
+  assert.equal(await page.locator('#front option[value="dime_41"]').count(), 1, 'the pass-only dime front appears for a pass call');
   await page.locator('#front').selectOption('nickel_over');
-  await page.locator('#coverage').selectOption('cover_1');
+  await page.locator('#coverage').selectOption('man');
   await page.locator('#seed').fill('slant-flat-browser-1');
   const pass = await runToWhistle();
   assert.match(pass.result, /tackle|touchdown|out of bounds|incomplete|sack|failure/i);
@@ -92,7 +97,7 @@ try {
   await page.screenshot({ path: new URL('slant-flat-outcome.png', SHOTS).pathname });
 
   await page.locator('#play-call').selectOption('inside_zone');
-  await page.locator('#front').selectOption('bear');
+  await page.locator('#front').selectOption('base_43_over');
   await page.locator('#seed').fill('inside-zone-demo-1');
   const replay = await runToWhistle();
   assert.deepEqual(replay, second, 'same seed, front and ratings reproduce the displayed result exactly');
@@ -100,4 +105,5 @@ try {
   console.log(`PASS autonomous browser: ${first.result}; same-seed replay ${replay.result}; comparison screenshot captured`);
 } finally {
   await browser.close();
+  server?.kill();
 }
