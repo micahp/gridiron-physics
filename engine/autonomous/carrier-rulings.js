@@ -1,6 +1,7 @@
 // Held-ball adjudication of the existing ball-centre proxy. Geometry is
 // observed by spatial-sensors; this module selects the legal terminal proxy.
-// No AI inputs, tackle/contact decisions, or own-end-zone impetus inference.
+// No AI inputs or tackle/contact decisions. Own-end-zone impetus is inferred
+// only from where and how possession was gained (ownEndZoneDeadBallRuling).
 import { FIELD_W, YD } from '../constants.js';
 import { senseBallPlanes, boundaryCrossings } from './spatial-sensors.js';
 
@@ -34,6 +35,49 @@ export function establishedOffenseDeadBallRuling(reason, spot, direction) {
     return {reason:'safety',spot:{...spot,x:ownGoal}};
   }
   return {reason,spot};
+}
+
+// Rule 11-5-1 and its momentum exception, for a carrier who gained
+// possession by a change of possession or after a fumble. Field x in metres;
+// `direction` is the carrier's own direction of advance.
+const ownGoalX=direction=>direction===1?0:100*YD;
+function requireDirection(direction){if(![-1,1].includes(direction))throw new RangeError('invalid carrier direction');}
+
+/** Where possession was gained. Original momentum counts only when it was
+ * gained between the own 5-yard line and the goal line while moving toward
+ * the own goal. */
+export function acquisitionMomentum({x,vx,direction}){
+  requireDirection(direction);
+  const depth=(x-ownGoalX(direction))*direction;
+  return {x,inEndZone:depth<=0,state:depth>0&&depth<=5*YD&&vx*direction<0?'moving':'none'};
+}
+
+/** The momentum carries him in only if he never stops or turns in the field
+ * of play; coming back out of the end zone ends it. Leaving the end zone
+ * also ends possession gained there. */
+export function advanceMomentum(m,{x,vx,direction}){
+  requireDirection(direction);
+  if(!m)return m;
+  const depth=(x-ownGoalX(direction))*direction;
+  const next={...m,inEndZone:m.inEndZone&&depth<=0};
+  if(m.state==='moving')next.state=depth<=0?'carried':vx*direction>=0?'lost':'moving';
+  else if(m.state==='carried'&&depth>0)next.state='lost';
+  return next;
+}
+
+/** A dead ball in the carrier's own end zone. Possession gained there from
+ * an opponent (and never brought out) is a touchback; the momentum exception
+ * returns the ball to the spot where possession was gained; otherwise the
+ * carrier supplied the impetus: safety. Null outside the own end zone. */
+export function ownEndZoneDeadBallRuling(reason,spot,direction,acquisition){
+  requireDirection(direction);
+  const own=ownGoalX(direction);
+  if(!['tackle','out_of_bounds'].includes(reason)||(spot.x-own)*direction>0)return null;
+  if(acquisition?.fromOpponent&&acquisition.inEndZone)
+    return {reason:'touchback',spot:{x:own,y:spot.y},basis:'possession_gained_in_end_zone',restart_yardline_100:80};
+  if(acquisition?.fromOpponent&&acquisition.state==='carried')
+    return {reason,spot:{x:acquisition.x,y:acquisition.y},basis:'momentum_exception'};
+  return {reason:'safety',spot:{x:own,y:spot.y},basis:'own_impetus'};
 }
 
 // Rule 8-7-3, 11-5, 11-6. Only established snap-offense possession

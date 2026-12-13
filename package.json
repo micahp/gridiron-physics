@@ -19,7 +19,7 @@
     "test:mode:playable": "node test/playable-acceptance.mjs",
     "test:playable:browser": "node test/playable.browser.mjs",
     "test:autonomous:browser": "node test/autonomous.browser.mjs",
-    "test:mode:autonomous": "npm run test:autonomous && node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/autonomous-viewer-playbook.mjs && node test/autonomous-carrier-latch.mjs && node test/front-fit-rule.mjs && node test/autonomous-pitch-regression.mjs",
+    "test:mode:autonomous": "npm run test:autonomous && node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/autonomous-viewer-playbook.mjs && node test/autonomous-carrier-latch.mjs && node test/momentum-exception.mjs && node test/front-fit-rule.mjs && node test/autonomous-pitch-regression.mjs",
     "test:ui": "bash test/serve-ui.sh",
     "serve": "python3 -m http.server 8080 --directory .",
     "test:physics:focused": "node test/film-room-physics-invariants.mjs --focused",

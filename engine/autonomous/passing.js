@@ -22,7 +22,8 @@ import {createQbThrowAction,advanceQbThrowAction} from './qb-action.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling } from './carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling,
+  acquisitionMomentum, advanceMomentum, ownEndZoneDeadBallRuling } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './contact-attempts.js';
 
@@ -482,6 +483,8 @@ export function simulatePassPlay(options = {}) {
   let physicalOpportunitySequence = 0;
   const contestDiagnostics = cfg.contestDiagnostics ? { throws: [], by_player: {} } : null;
   let sack = null, tackle = null, terminal = null, fumble = null, fumbleRecovery = null;
+  // Where and how a fumble recoverer gained possession (own-end-zone rulings).
+  let acquisition = null;
   const fumbleRecoveryAttempts = new Set();
   let looseBallRuling = null;
   let pendingPass = null, pendingThrowaway = false;
@@ -1530,7 +1533,7 @@ export function simulatePassPlay(options = {}) {
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
     W.ball.vy = victim.v.y * 0.34 + away.y * 1.6;
     W.ball.vz = 1.4; W.ball.k = 0.28; W.ball.tumble = true;
-    carrier = null; tackle = null; maxForward = null; lastCarrierX = null;
+    carrier = null; tackle = null; maxForward = null; lastCarrierX = null; acquisition = null;
     W.event('fumble', { fumbler_id: victim.id, forced_by_id: d.id,
       ball_spot: { x: spot.x / YD, y: spot.y / YD }, chance: Number(chance.toFixed(4)) });
     return true;
@@ -1602,6 +1605,8 @@ export function simulatePassPlay(options = {}) {
     fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y };
     interceptionPossession = null; // a new recovery needs its own possession/impetus ruling
     carrier = p; carrierSince = W.t; possession = p.team;
+    if (cfg.exactLegalPlacement) acquisition = { ...acquisitionMomentum({ x: W.ball.x, vx: p.v.x, direction: p.team === 'O' ? dir : -dir }),
+      y: W.ball.y, fromOpponent: p.team !== fumble.fumbler.team };
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
@@ -1627,7 +1632,7 @@ export function simulatePassPlay(options = {}) {
     W.auditDecision?.('tackle_draw', { player_id: d.id, carrier_id: carrier.id,
       closing_speed_yards_per_s: closing, chance: finishChance, draw, success: draw < finishChance });
     if (draw < finishChance) {
-      tackle = { tackler: d, carrier, t0: W.t };
+      tackle = { tackler: d, carrier, t0: W.t, wrapSpot: { x: W.ball.x, y: W.ball.y } };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
       W.wrap(d, carrier, { fall: 0.48, keepCarrier: 0.25 });
@@ -2572,6 +2577,17 @@ export function simulatePassPlay(options = {}) {
     if (terminal) return;
     const physicalReason = reason;
     if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
+    else if (cfg.exactLegalPlacement && carrier && fumble && fumbleRecovery === carrier) {
+      // Same ruling as the split run executor (carrier-rulings.js).
+      const at = reason === 'tackle' && tackle?.wrapSpot ? tackle.wrapSpot : spot;
+      const ruling = ownEndZoneDeadBallRuling(reason, at, carrier.team === 'O' ? dir : -dir, acquisition);
+      if (ruling) {
+        W.event('own_end_zone_ruling', { carrier_id: carrier.id, team: carrier.team, physical_reason: reason,
+          ruling: ruling.reason, basis: ruling.basis, spot: { x: ruling.spot.x / YD, y: ruling.spot.y / YD },
+          possession_gained_at: acquisition ? { x: acquisition.x / YD, y: acquisition.y / YD } : null });
+        ({ reason, spot } = ruling);
+      }
+    }
     if (carrier?.team === 'D' && interceptionPossession && !fumble) {
       const ownGoal = interceptionPossession.ownGoal;
       const inOwnEndZone = ownGoal === 100 ? spot.x / YD >= 100 : spot.x / YD <= 0;
@@ -2659,6 +2675,12 @@ export function simulatePassPlay(options = {}) {
         return;
       }
       lastInBounds = { x: W.ball.x, y: W.ball.y };
+      if (acquisition && fumbleRecovery === carrier) acquisition = advanceMomentum(acquisition, { x: W.ball.x, vx: carrier.v.x, direction: carrierDir });
+      // After a fumble recovery, crossing the own goal line is not a dead ball; the end line is.
+      if (cfg.exactLegalPlacement && fumble && fumbleRecovery === carrier && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+        finish('out_of_bounds', W.ball);
+        return;
+      }
       if (interceptionPossession && carrier.team === 'D'
           && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
         finish('out_of_bounds', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
@@ -2668,7 +2690,8 @@ export function simulatePassPlay(options = {}) {
         finish('out_of_bounds', W.ball);
         return;
       }
-      if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
+      if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && !(cfg.exactLegalPlacement && fumble && fumbleRecovery === carrier)
+          && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
           || (carrierDir < 0 && previousX <= 100 && x > 100))) {
         finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;
