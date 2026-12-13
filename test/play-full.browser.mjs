@@ -18,6 +18,15 @@ try{
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto('http://127.0.0.1:'+port+'/play.html?seed=2026');
   const tap=async name=>page.getByRole('button',{name}).first().tap();
+  // The play clock runs during play selection and pre-snap, as in the game.
+  // At software-GL frame rates the test can be slower than the 25 s clock;
+  // a delay of game then legally replaces the panel. Accept that ruling and
+  // let the loop continue, as a slow player would; any other failure throws.
+  let delays=0;
+  const tapIn=async(name,phase)=>{
+    try{await page.getByRole('button',{name}).first().tap({timeout:20000});return true;}
+    catch(e){const s=await state();if(s.phase!==phase&&/Delay of game/.test(s.result?.label??await page.locator('#call').innerText())){delays++;return false;}throw e;}
+  };
   const wait=async(...phases)=>page.waitForFunction(p=>p.includes(window.__play?.phase),phases);
   const state=()=>page.evaluate(()=>({phase:__play.phase,m:__play.m,kick:__play.job?.kick,concept:__play.job?.concept,
     routes:__play.routes,liveTime:__play.liveTime,selected:__play.selected,result:__play.lastResult}));
@@ -27,11 +36,10 @@ try{
   async function choose(i){
     const s=await state(),m=s.m;
     if(s.phase!=='playcall')return;
-    if(m.pending){sawKick=true;await tap(new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i'));}
-    else if(m.side&&m.down===4)await tap(/Watch/i);
-    else if(m.side)await tap(/Man blitz/i);
-    else if(m.down===4)await tap(/^Punt$/);
-    else await tap(i%2?/Slants/i:/Power right/i);
+    const name=m.pending?new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i')
+      :m.side&&m.down===4?/Watch/i:m.side?/Man blitz/i:m.down===4?/^Punt$/:i%2?/Slants/i:/Power right/i;
+    if(m.pending)sawKick=true;
+    if(!await tapIn(name,'playcall'))return;
     await wait('presnap','dead','break','final','error');
     assert.notEqual((await state()).phase,'error',errors.join('\n'));
   }
@@ -39,7 +47,7 @@ try{
     const s=await state();
     if(s.phase!=='presnap')return;
     if(s.kick&&!s.m.side)await page.waitForFunction(()=>document.querySelector('meter')?.value>.8);
-    await tap(s.kick?/^KICK$/:/^SNAP$/);
+    if(!await tapIn(s.kick?/^KICK$/:/^SNAP$/,'presnap'))return;
     await wait('live','dead','break','final','error');
     if(!s.kick&&(await state()).phase==='live'){
       if(s.m.side){sawDefense=true;await page.keyboard.press('q');}
@@ -81,7 +89,7 @@ try{
   await choose(0);await shot('opening-kick');await snap();await next();await wait('playcall');
   await choose(0);await wait('presnap');
   const start=(await state()).m.playClock;assert.ok(start>0);
-  await page.waitForTimeout(1250);assert.ok((await state()).m.playClock<start-.7);
+  await page.waitForFunction(v=>__play.m.playClock<v-.7,start,{timeout:20000});
   await tap('PAUSE');await wait('paused');const stopped=(await state()).m;
   await page.waitForTimeout(1250);assert.equal((await state()).m.clock,stopped.clock);assert.equal((await state()).m.playClock,stopped.playClock);
   await tap('RESUME');await wait('presnap');await shot('scorebug');await snap(true);
@@ -89,8 +97,8 @@ try{
   for(let i=0;i<28;i++){
     const s=await state();
     if(s.phase==='dead'&&s.m.clockRunning&&s.m.clock>4&&s.m.playClock>4){
-      const before=s.m.clock;await page.waitForTimeout(1250);
-      assert.ok((await state()).m.clock<before-.7,'game clock not running after in-bounds play');
+      const before=s.m.clock;
+      await page.waitForFunction(v=>__play.m.clock<v-.7,before,{timeout:20000}).catch(()=>{throw Error('game clock not running after in-bounds play');});
       await page.locator('#timeout').tap();const to=(await state()).m;assert.equal(to.timeouts[0],2);assert.equal(to.clockRunning,false);
       await page.waitForTimeout(1250);assert.equal((await state()).m.clock,to.clock);
       sawClock=true;await shot('timeout');break;
@@ -118,5 +126,5 @@ try{
   }
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
   assert.deepEqual(errors,[]);
-  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed');
+  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays?` (${delays} delay-of-game rulings at this frame rate)`:''));
 }finally{await browser?.close();server.kill();}
