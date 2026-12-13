@@ -19,7 +19,7 @@
     "test:mode:playable": "node test/playable-acceptance.mjs",
     "test:playable:browser": "node test/playable.browser.mjs",
     "test:autonomous:browser": "node test/autonomous.browser.mjs",
-    "test:mode:autonomous": "npm run test:autonomous && node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/autonomous-viewer-playbook.mjs && node test/autonomous-carrier-latch.mjs && node test/front-fit-rule.mjs",
+    "test:mode:autonomous": "npm run test:autonomous && node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/autonomous-viewer-playbook.mjs && node test/autonomous-carrier-latch.mjs && node test/front-fit-rule.mjs && node test/autonomous-pitch-regression.mjs",
     "test:ui": "bash test/serve-ui.sh",
     "serve": "python3 -m http.server 8080 --directory .",
     "test:physics:focused": "node test/film-room-physics-invariants.mjs --focused",
@@ -27,7 +27,8 @@
     "test:physics:visual": "node test/film-room-visual-geometry.mjs",
     "test:physics:roles": "node test/full-snap-role-regression.mjs && node test/autonomous-qb-progression.mjs && node test/role-special-rating-regression.mjs",
     "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs",
-    "test:run-contact": "node test/run-contact-regression.mjs"
+    "test:run-contact": "node test/run-contact-regression.mjs",
+    "test:pitch": "node test/autonomous-pitch-regression.mjs"
   },
   "license": "MIT",
   "devDependencies": {

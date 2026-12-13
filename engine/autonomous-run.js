@@ -4,7 +4,7 @@
 import { DT, FIELD_W_YD, REC_HZ, YD } from './constants.js';
 import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
-import { Player, POSE, World } from './world.js';
+import { Player, POSE, World, syncHeldBall } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
@@ -496,6 +496,27 @@ export function startInsideZone(options = {}, control = null) {
   const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
   let snapTime = 0, pitchFlight = null, pitchLoose = false, pitchRecovery = null, pitchBoundary = null;
   const pitchContacts = new Set(),pitchCatchAttempts=new Set();
+  // A short toss or ground pickup is caught at its physical contact point.
+  // Bring the ball into the carry pose over a bounded gather instead of
+  // snapping to the torso on the following tick. The legal spot is separate.
+  let pitchGather = null;
+  function beginPitchGather(p) {
+    if(!pitch)return;
+    pitchGather={holder:p,at:W.t,x:W.ball.x-p.p.x,y:W.ball.y-p.p.y,z:W.ball.z};
+    W.ball.vx=p.v.x;W.ball.vy=p.v.y;W.ball.vz=0;
+  }
+  if(pitch) W.deferHeldBallPose = b => {
+    if(!pitchGather||pitchGather.holder!==b.holder){pitchGather=null;return false;}
+    const g=pitchGather,p=b.holder;
+    const u=clamp((W.t+DT-g.at)/.16,0,1);
+    if(u>=1){pitchGather=null;return false;}
+    const target={...b};syncHeldBall(target);
+    const x=p.p.x+(1-u)*g.x+u*(target.x-p.p.x);
+    const y=p.p.y+(1-u)*g.y+u*(target.y-p.p.y);
+    const z=(1-u)*g.z+u*target.z;
+    Object.assign(b,{vx:(x-b.x)/DT,vy:(y-b.y)/DT,vz:(z-b.z)/DT,x,y,z,rot:target.rot});
+    return true;
+  };
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
@@ -825,6 +846,7 @@ export function startInsideZone(options = {}, control = null) {
     carrier = p; carrierSince = W.t;
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
+    beginPitchGather(p);
     possession = p.team;
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
@@ -1290,7 +1312,13 @@ export function startInsideZone(options = {}, control = null) {
     }
     for (const engagement of [...W.engagements]) W.disengage(engagement);
     if (W.ball.holder) W.ball.holder = null;
-    W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
+    if(pitch){
+      // Do not relocate the physical ball to the official next-snap spot in
+      // the final live-play frame. The whistle/terminal already own that spot.
+      W.ball.state='dead';
+    }else{
+      W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
+    }
     W.event('whistle', { reason, ball_spot: terminal.spot });
     if (cfg.assignments) W.livePlayEnded = true;
   }
@@ -1492,7 +1520,7 @@ export function startInsideZone(options = {}, control = null) {
       const first=hits.find(h=>!pitchContacts.has(h.p.id));
       if(W.ball.state==='air'){
         const geometry=W.players.filter(p=>p!==qb&&!p.down&&!p.engaged)
-          .map(p=>({p,g:ballCatchGeometry(p,W.ball)})).filter(x=>x.g)
+          .map(p=>({p,g:ballCatchGeometry(p,W.ball)})).filter(x=>x.g&&x.g.planar*YD<=.9)
           .sort((a,b)=>a.g.planar-b.g.planar||a.p.id.localeCompare(b.p.id));
         for(const id of pitchCatchAttempts)if(!geometry.some(c=>c.p.id===id))pitchCatchAttempts.delete(id);
         // A real body obstruction can preempt an arm-reach opportunity.
@@ -1516,6 +1544,7 @@ export function startInsideZone(options = {}, control = null) {
             Object.assign(W.ball,{state:'held',holder:p,hand:'carry'});
             lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
             p.hasBall=true;p.mode='carry';
+            beginPitchGather(p);
             pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'air_acquisition'};
             W.event('pitch_acquisition',{player_id:p.id,from:qb.id,team:p.team,height_m:g.ball_z,
               contact_distance_m:g.planar*YD,reach_m:g.reach*YD,spot:pitchRecovery.spot,source:'memory'});
