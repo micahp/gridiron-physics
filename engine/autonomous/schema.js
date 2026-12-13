@@ -110,8 +110,10 @@ export function validatePlayInput(input) {
   const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
   const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
   if (exactPlacement) {
-    const relative = situation.offense_direction === 1 ? 100-yardline : yardline;
-    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) {
+    // yardline_100 is the distance to the opponent goal in either direction
+    // (simulator.js maps it to the absolute line), so the line to gain can
+    // be no farther than it.
+    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= yardline)) {
       throw new RangeError('exact legal snap/line-to-gain outside the playable field');
     }
   }
