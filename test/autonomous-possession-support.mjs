@@ -64,7 +64,7 @@ const cases = [
     support: 'escort the carrier', pursue: 'pursue the returner',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
-  { input: fumbleCall, original: 19, seed: 48, acquisition: 'fumble_recovery', side: 'defense',
+  { input: fumbleCall, original: 19, seed: 52, acquisition: 'fumble_recovery', side: 'defense',
     support: 'escort the fumble return', pursue: 'pursue the fumble returner',
     search: ['locate recovered carrier', 'shed return block'],
     supportChannel: 'recovered-carrier:', pursueChannel: 'recovered-carrier:' },
@@ -76,7 +76,7 @@ for (const spec of cases) {
   const { result, observations } = execute(spec.input, spec.seed);
   const acquisition = result.events.find(e => e.type === spec.acquisition);
   assert.ok(acquisition, `${spec.acquisition}: pinned positive witness`);
-  // Seed 48 is a defensive-recovery witness. Seed 39 recovers on offense, so the
+  // Seed 52 is a defensive-recovery witness (48 until the 2026-12-13 zone blocking repair moved the draws). Seed 39 recovers on offense, so the
   // defense-side checks below apply only to this witness.
   if (spec.acquisition === 'fumble_recovery') assert.equal(acquisition.team, 'D', 'pinned witness: the defense recovers');
   const carrier = acquisition.recoverer_id ?? acquisition.player_id;

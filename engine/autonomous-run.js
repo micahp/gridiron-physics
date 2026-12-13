@@ -588,10 +588,17 @@ export function startInsideZone(options = {}, control = null) {
         if(seen&&!seen.down)return p.ai.comboClimb;
         p.ai.comboClimb=null;
       }
+      // A defender takes one blocker unless a declared combination partner
+      // joins him (canCombine), so one another teammate already holds is out
+      // of reach: skip him and take the next level. The hold is a visible
+      // fact, seen only after this blocker's own reaction delay.
+      const partner=task.combination_with?get('O.'+task.combination_with):null;
+      const delay=roleMemory.entryFor(p,'run-block').memory.reactionDelaySeconds;
+      const held=q=>W.engagements.some(e=>e.b===q.player&&e.a!==p&&e.a!==partner&&e.a.team==='O'&&W.t-e.t0>=delay);
       const eligible=roleMemory.players(p,defense,'run-block',{maxDistance:16*YD})
-        .map(({player,estimate})=>({player,f:(estimate.position.x/YD-cfg.los)*dir,l:(estimate.position.y/YD-cfg.ballY)*dir}))
+        .map(({player,estimate})=>({player,position:estimate.position,f:(estimate.position.x/YD-cfg.los)*dir,l:(estimate.position.y/YD-cfg.ballY)*dir}))
         .filter(q=>['DL','LB'].includes(q.player.info.group)&&Math.abs(q.l-track)<=1.68&&q.f>=-2.5
-          &&q.f<=(q.player.info.group==='DL'?3.7:5));
+          &&q.f<=(q.player.info.group==='DL'?3.7:5)&&!held(q));
       const first=eligible.filter(q=>q.player.info.group==='DL');
       const pool=first.length?first:eligible;
       const selected=pool.find(q=>q.player===current)??pool.slice().sort((a,b)=>
