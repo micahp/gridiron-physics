@@ -64,6 +64,24 @@ try {
       await page.waitForTimeout(200);
     }
   }
+  // Back to the play-call panel. The game clock runs during selection, so a
+  // quarter can end between snaps at software-GL speed: continue through the
+  // break screen as a player would. The final whistle or the error panel fails.
+  async function toCall() {
+    for (let i = 0; i < 60; i++) {
+      const s = await state();
+      if (s.phase === 'playcall') return s;
+      if (['error', 'final'].includes(s.phase)) {
+        await page.screenshot({ path: 'audit-output/playable-browser/gate-c-stuck.png' }).catch(() => {});
+        assert.fail(`game reached ${s.phase} before gate C finished (${snaps.join(', ')}): ${errors.join('\n')}`);
+      }
+      if (['dead', 'break'].includes(s.phase)) await next();
+      else await page.waitForTimeout(500);
+    }
+    const s = await state();
+    await page.screenshot({ path: 'audit-output/playable-browser/gate-c-stuck.png' }).catch(() => {});
+    assert.fail(`never returned to play calling: phase ${s.phase}, break ${s.m.break}, panel "${await page.locator('#call').innerText().catch(() => '')}", after ${snaps.join(', ')}`);
+  }
   const moved = r => r.log.some(x => Math.hypot(x.input.x ?? 0, x.input.y ?? 0) > .07);
 
   await wait('title');
@@ -91,7 +109,7 @@ try {
 
   // 2. Human offense: QB moved by touch, receiver chosen by an on-screen button.
   for (let tries = 0; !done.qb && tries < 4; tries++) {
-    await wait('playcall');
+    await toCall();
     if ((await state()).m.side) break;
     await tap(/Curls/i); await wait('presnap');
     r = await play('QB move and receiver button', async () => {
@@ -106,7 +124,7 @@ try {
   assert.ok(done.qb, 'the QB never threw from a receiver button after moving');
 
   // 3. Drifting carrier (PR #39): a thumb barely off centre must still end.
-  await wait('playcall');
+  await toCall();
   if (!(await state()).m.side) {
     await tap(/Inside zone/i); await wait('presnap');
     await touch(9, 0, 0);
@@ -117,7 +135,7 @@ try {
   }
 
   // 4. Keyboard carrier: arrows and Shift through the window key handlers.
-  await wait('playcall');
+  await toCall();
   if (!(await state()).m.side) {
     await tap(/Power right/i); await wait('presnap');
     r = await play('keyboard carrier', async () => {
@@ -130,7 +148,7 @@ try {
   }
 
   // 5. Kick meter: the human punts, timing the meter.
-  await wait('playcall');
+  await toCall();
   if (!(await state()).m.side) {
     await tap(/^Punt$/); await wait('presnap');
     r = await play('kick meter punt', async () => {});
@@ -141,7 +159,7 @@ try {
 
   // 6. Defense: steer the selected defender and switch with the button.
   for (let tries = 0; !done.defense && tries < 6; tries++) {
-    await wait('playcall');
+    await toCall();
     const s = await state();
     if (!s.m.side || s.m.pending || s.m.down === 4) { await tap(/Watch|Kickoff|Extra point|Next/i).catch(() => {}); if ((await state()).phase === 'presnap') await play('cpu kick', async () => {}); await next(); continue; }
     await tap(/Man blitz/i); await wait('presnap');
@@ -159,7 +177,7 @@ try {
 
   // 7. Punt return with a fair catch from the on-screen button.
   for (let tries = 0; !done.fairCatch && tries < 4; tries++) {
-    await wait('playcall');
+    await toCall();
     let s = await state();
     if (!s.m.side || s.m.pending) { snaps.push('skipped'); break; }
     // Test setup: CPU faces 4th down short of field-goal range.
