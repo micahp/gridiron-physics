@@ -21,7 +21,8 @@ assert.ok(recoveredKick.result.crossing.z >= 3.05);
 // this fixture's return ends in a tackle after about 3 s, so only the block and
 // recovery are asserted; the return length and scoring are outcomes. Explicit
 // extreme ratings are a transition fixture, not NFL frequency calibration.
-const longBlock = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:58,kpw:1,kac:1,rush:99,protect:1,
+// Seed 2 since the launch-based field-goal model (2026-12-13) changed the kick flight.
+const longBlock = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:2,kpw:1,kac:1,rush:99,protect:1,
   ratingOverrides:{coverage:{SPD:50,ACC:50,TAK:20},blocker:{SPD:99,ACC:99,AGI:99,BSH:99,STR:90},returner:{SPD:99,ACC:99,AGI:99,BSH:99,STR:90}}}));
 assert.equal(longBlock.status,'complete');
 assert.equal(longBlock.result.result,'blocked');
@@ -98,7 +99,7 @@ const originalAdverseKick = simulateAutonomousSpecialTeams(call({kind:'field_goa
 assert.equal(originalAdverseKick.result.result,'missed');
 assert.ok(!originalAdverseKick.events.some(e=>e.type==='kick_blocked'));
 const blockedFieldGoal = simulateAutonomousSpecialTeams(call({
-  kind: 'field_goal', seed: 4, kpw: 1, kac: 1, rush: 99, protect: 1,
+  kind: 'field_goal', seed: 1, kpw: 1, kac: 1, rush: 99, protect: 1, // seed 1 since the launch-based model
 }));
 const launched=blockedFieldGoal.events.find(e=>e.type==='field_goal_kick');
 const blocked=blockedFieldGoal.events.find(e=>e.type==='kick_blocked');

@@ -4,7 +4,7 @@
 // come from the live simulation.
 import { DT, FIELD_W, FIELD_W_YD, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
-import { AERO, solveLaunch, flyStep } from '../ball.js';
+import { AERO, solveLaunch, flyStep, dragK } from '../ball.js';
 import { Player, POSE, World } from '../world.js';
 import { assertNoOutcomeFields } from './schema.js';
 import { footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
@@ -932,6 +932,27 @@ export function* specialTeamsTicks(input, control = null) {
   return resultRecord;
 }
 
+// Field-goal launch model (see the comment where it is used).
+export const FG_LAUNCH = Object.freeze({ speedAt25: 24.6, speedPerPoint: 0.166, angleMeanDeg: 35,
+  angleSigmaAt99: 1.5, angleSigmaPerPoint: 0.05, speedSigma: 0.6 });
+export const FG_BAR_CLEAR = 3.05 + 0.11; // crossbar height plus the ball's radius
+// Launch velocity: launch speed and angle, aimed left-right at the target.
+export function fieldGoalLaunch(from, target, speed, angleDeg) {
+  const a = angleDeg * Math.PI / 180, dx = target.x - from.x, dy = target.y - from.y, h = Math.hypot(dx, dy) || 1;
+  return { vx: speed * Math.cos(a) * dx / h, vy: speed * Math.cos(a) * dy / h, vz: speed * Math.sin(a), k: dragK(AERO.tumble) };
+}
+// Height of an unobstructed launch when it reaches the goal plane (-Infinity if it lands first).
+export function fieldGoalHeightAtPosts(from, goalX, speed, angleDeg, dt = DT, aimY = from.y) {
+  const v = fieldGoalLaunch(from, { x: goalX, y: aimY }, speed, angleDeg);
+  const b = { x: from.x, y: from.y, z: from.z, vx: v.vx, vy: v.vy, vz: v.vz };
+  while (b.x < goalX) {
+    const px = b.x, pz = b.z; flyStep(b, dt, v.k);
+    if (b.z < 0) return -Infinity;
+    if (b.x >= goalX) return pz + (goalX - px) / (b.x - px) * (b.z - pz);
+  }
+  return from.z;
+}
+
 function simulateAutonomousFieldGoal(cfg) {
   const rand = rng(cfg.seed);
   const W = new World(rand);
@@ -1023,12 +1044,20 @@ function simulateAutonomousFieldGoal(cfg) {
   const kickAccuracy = clamp(kicker.R.KAC ?? 70, 1, 99);
   const accuracyScale = clamp(1.5 - kickAccuracy * 0.01, 0.45, 1.5);
   const horizontalSigma = (0.7 + distanceYards * 0.018) * accuracyScale;
-  const verticalSigma = (0.65 + distanceYards * 0.01) * accuracyScale;
+  // Launch, not an aim point: the height at the posts comes out of the flight.
+  // Baseline from NFL TrackMan field goals (70.3 mph average, 82.5 mph max ball
+  // speed; launch angles about 26-40 degrees). Kick Power sets launch speed,
+  // 55 mph at KPW 25 up to 82.5 mph at KPW 99. Kick Accuracy sets how much the
+  // launch angle varies around 35 degrees, 1.5 degrees at KAC 99 up to 5 at KAC 30.
+  // See docs/research/KICK-LAUNCH-MODEL-2026-12-13.md.
+  const launchSpeedMean = FG_LAUNCH.speedAt25 + FG_LAUNCH.speedPerPoint * (kickPower - 25);
+  const launchAngleSigma = FG_LAUNCH.angleSigmaAt99 + FG_LAUNCH.angleSigmaPerPoint * (99 - kickAccuracy);
   const target = {
     x: goalpostX,
     y: center + rand.normal() * horizontalSigma,
-    z: 3.75 + rand.normal() * verticalSigma,
   };
+  const launchAngleDeg = FG_LAUNCH.angleMeanDeg + rand.normal() * launchAngleSigma;
+  const launchSpeed = Math.max(1, launchSpeedMean + rand.normal() * FG_LAUNCH.speedSigma);
   let snapCaught = false;
   let snapStarted = false;
   let kickLaunched = false;
@@ -1198,16 +1227,11 @@ function simulateAutonomousFieldGoal(cfg) {
     if(snapCaught&&!kickLaunched&&!blocked&&W.t>=kickAt&&dist(kicker.p,W.ball)<=kicker.r+0.75*YD){
         kickLaunched = true;
         const from = { x: W.ball.x, y: W.ball.y, z: 0.55 };
-        const distanceMeters = Math.max(1, goalpostX - from.x);
-        const flightSeconds = clamp(0.95 + distanceMeters / 25, 1.4, 3.8);
-        const flight = solveLaunch(from, target, flightSeconds, AERO.tumble);
-        const speed = Math.hypot(flight.vx, flight.vy, flight.vz);
-        const powerLimit = 16 + kickPower * 0.15;
-        const powerSufficient = speed <= powerLimit;
-        if (!powerSufficient) {
-          const scale = powerLimit / speed;
-          flight.vx *= scale; flight.vy *= scale; flight.vz *= scale;
-        }
+        const flight = fieldGoalLaunch(from, target, launchSpeed, launchAngleDeg);
+        const speed = launchSpeed;
+        const powerLimit = launchSpeedMean;
+        // Whether this kicker's average launch clears the bar from here.
+        const powerSufficient = fieldGoalHeightAtPosts(from, goalpostX, launchSpeedMean, FG_LAUNCH.angleMeanDeg) >= FG_BAR_CLEAR;
         Object.assign(W.ball, { state: 'air', holder: null, x: from.x, y: from.y, z: from.z,
           vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k, tumble: true });
         holder.hasBall = false;
@@ -1217,7 +1241,8 @@ function simulateAutonomousFieldGoal(cfg) {
           power_limit_mps: powerLimit });
         W.auditDecision?.('field_goal_launch_geometry',{ball:{x:from.x,y:from.y,z:from.z},rushers:rushers.map(p=>({id:p.id,x:p.p.x,y:p.p.y,engaged:!!p.engaged,down:p.down}))});
         kickModel = { power_rating: kickPower, accuracy_rating: kickAccuracy, distance_yards: distanceYards,
-          horizontal_sigma_meters: horizontalSigma, vertical_sigma_meters: verticalSigma,
+          horizontal_sigma_meters: horizontalSigma, launch_angle_deg: launchAngleDeg, launch_angle_sigma_deg: launchAngleSigma,
+          launch_from_m: { ...from }, goal_plane_x_m: goalpostX, aim_y_m: target.y,
           launch_speed_mps: speed, power_limit_mps: powerLimit, power_sufficient: powerSufficient };
 
     }
@@ -1307,7 +1332,7 @@ function simulateAutonomousFieldGoal(cfg) {
       crossing = {x:fact.at.x/YD,y:fact.at.y/YD,z:fact.at.z};
       const halfWidth = 2.82;
       const made = Math.abs(crossing.y * YD - center) <= halfWidth - 0.11
-        && crossing.z >= 3.05 + 0.11;
+        && crossing.z >= FG_BAR_CLEAR;
       resultName = made ? 'made' : 'missed';
       terminal = W.t;
       W.event(made ? 'field_goal_made' : 'field_goal_missed', { kicker_id: kicker.id,
