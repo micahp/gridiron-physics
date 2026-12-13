@@ -37,19 +37,34 @@ export function establishedOffenseDeadBallRuling(reason, spot, direction) {
   return {reason,spot};
 }
 
-// Rule 11-5-1 and its momentum exception, for a carrier who gained
-// possession by a change of possession or after a fumble. Field x in metres;
-// `direction` is the carrier's own direction of advance.
+// Rule 11-5-1 Exception 2 (2026 rulebook): a defensive player in the field of
+// play who recovers or intercepts a ball, and whose original momentum carries
+// him into his end zone where the ball is declared dead in his team's
+// possession, does not cause a safety. The ball belongs to the defense at the
+// spot where he established possession: a touchback if that spot is in the end
+// zone (11-6-1), the one-yard line if it is inside the one, otherwise that spot.
+// Field x in metres; `direction` is the carrier's own direction of advance.
 const ownGoalX=direction=>direction===1?0:100*YD;
 function requireDirection(direction){if(![-1,1].includes(direction))throw new RangeError('invalid carrier direction');}
 
-/** Where possession was gained. Original momentum counts only when it was
- * gained between the own 5-yard line and the goal line while moving toward
- * the own goal. */
+/** Where possession was established, and whether he was moving toward his own
+ * goal line when he gained it. The rule has no yard-line limit on where the
+ * recovery or interception may happen. */
 export function acquisitionMomentum({x,vx,direction}){
   requireDirection(direction);
   const depth=(x-ownGoalX(direction))*direction;
-  return {x,inEndZone:depth<=0,state:depth>0&&depth<=5*YD&&vx*direction<0?'moving':'none'};
+  return {x,inEndZone:depth<=0,state:depth>0&&vx*direction<0?'moving':'none'};
+}
+
+/** Spot where a defensive player's possession is established (11-5-1 Exc. 2
+ * and its (d) placement rule). Returns the x of that spot and whether it is a
+ * touchback in the end zone. */
+export function possessionSpot(x,direction){
+  requireDirection(direction);
+  const depth=(x-ownGoalX(direction))*direction;
+  if(depth<=0)return {x:ownGoalX(direction),touchback:true};
+  if(depth<YD)return {x:ownGoalX(direction)+direction*YD,touchback:false};
+  return {x,touchback:false};
 }
 
 /** The momentum carries him in only if he never stops or turns in the field
@@ -73,10 +88,13 @@ export function ownEndZoneDeadBallRuling(reason,spot,direction,acquisition){
   requireDirection(direction);
   const own=ownGoalX(direction);
   if(!['tackle','out_of_bounds'].includes(reason)||(spot.x-own)*direction>0)return null;
+  if(acquisition?.fromOpponent&&acquisition.state==='carried'){
+    const at=possessionSpot(acquisition.x,direction);
+    if(at.touchback)return {reason:'touchback',spot:{x:own,y:spot.y},basis:'possession_established_in_end_zone',restart_yardline_100:80};
+    return {reason,spot:{x:at.x,y:acquisition.y},basis:'momentum_exception'};
+  }
   if(acquisition?.fromOpponent&&acquisition.inEndZone)
     return {reason:'touchback',spot:{x:own,y:spot.y},basis:'possession_gained_in_end_zone',restart_yardline_100:80};
-  if(acquisition?.fromOpponent&&acquisition.state==='carried')
-    return {reason,spot:{x:acquisition.x,y:acquisition.y},basis:'momentum_exception'};
   return {reason:'safety',spot:{x:own,y:spot.y},basis:'own_impetus'};
 }
 

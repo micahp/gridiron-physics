@@ -3,7 +3,7 @@
 // is not by itself a dead ball.
 import assert from 'node:assert/strict';
 import { YD } from '../engine/constants.js';
-import { acquisitionMomentum, advanceMomentum, ownEndZoneDeadBallRuling } from '../engine/autonomous/carrier-rulings.js';
+import { acquisitionMomentum, advanceMomentum, ownEndZoneDeadBallRuling, possessionSpot } from '../engine/autonomous/carrier-rulings.js';
 
 // Field x in yards for a carrier advancing in `direction`, `depth` yards
 // from his own goal line (negative = inside his end zone).
@@ -45,18 +45,47 @@ for (const direction of [1, -1]) {
     assert.equal(r.reason, 'safety');
     assert.equal(r.spot.x, ownGoal);
   }
-  // Carried in, came back out to the field, then went back in: safety.
+  // Carried in, came back out to the field, then went back in: no exception
+  // (original momentum ended). Interpretation: the 2026 text does not define
+  // a stop or turn; flagged for review, not a rule quote.
   {
     const m = carry([[2, 7], [-0.5, 3], [0.5, -2], [-0.5, 2]], direction);
     assert.equal(m.state, 'lost');
     assert.equal(deadIn(-0.5, direction, m).reason, 'safety');
   }
-  // Recovery outside the 5: no exception, even with momentum.
+  // Rule example: recovery at the six-yard line, original momentum carries
+  // him into the end zone: the ball goes back to the spot of recovery, no safety.
   {
-    const m = carry([[6.5, 9], [2, 8], [-1, 5]], direction);
-    assert.equal(m.state, 'none');
-    assert.equal(deadIn(-1, direction, m).reason, 'safety');
+    const m = carry([[6, 9], [2, 8], [-1, 5]], direction);
+    assert.equal(m.state, 'carried');
+    const r = deadIn(-1, direction, m);
+    assert.equal(r.reason, 'tackle');
+    assert.equal(r.basis, 'momentum_exception');
+    assert.ok(Math.abs(r.spot.x - xAt(6, direction)) < 1e-9, 'placed at the six-yard line');
   }
+  // Possession established inside the one-yard line: spotted at the one-yard line.
+  {
+    const m = carry([[0.6, 6], [-0.4, 4]], direction);
+    assert.equal(m.state, 'carried');
+    const r = deadIn(-0.4, direction, m);
+    assert.equal(r.basis, 'momentum_exception');
+    assert.ok(Math.abs(r.spot.x - xAt(1, direction)) < 1e-9, 'placed at the one-yard line');
+  }
+  // Possession established exactly on the goal line is in the end zone: touchback.
+  {
+    const m = carry([[0, 6], [-0.5, 4]], direction);
+    assert.equal(deadIn(-0.5, direction, m).reason, 'touchback');
+  }
+  // Crossing the own goal line alone does not end the play or the momentum.
+  {
+    const m = carry([[1.28, 8.4], [-0.3, 3.5]], direction);
+    assert.equal(m.state, 'carried');
+    assert.equal(m.inEndZone, false, 'possession was established in the field');
+  }
+  // Placement helper: field, one-yard line, end zone.
+  assert.equal(possessionSpot(xAt(6, direction), direction).x, xAt(6, direction));
+  assert.equal(possessionSpot(xAt(0.4, direction), direction).x, xAt(1, direction));
+  assert.equal(possessionSpot(xAt(-0.4, direction), direction).touchback, true);
   // Possession gained inside the end zone from an opponent's fumble: touchback.
   {
     const m = carry([[-2, 1]], direction);
