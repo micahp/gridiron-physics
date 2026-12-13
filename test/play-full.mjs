@@ -9,6 +9,7 @@ const {
   simulateAutonomousPlay
 } = await import((process.env.FROZEN || '..') + '/engine/autonomous/simulator.js');
 import {tickBetween} from '../web/play/rules.js';
+import {executorOf} from '../web/play/executors.js';
 const concepts = ['inside_zone', 'power_o', 'slant_flat', 'mesh', 'four_verticals', 'curls'];
 
 function run(m, concept, seed, human, stick = {}, shell = 'man') {
@@ -29,7 +30,7 @@ function run(m, concept, seed, human, stick = {}, shell = 'man') {
     assert.deepEqual(r.terminal, frozen.terminal);
     assert.deepEqual(r.events, frozen.events);
   }
-  return r;
+  return { ...r, executorId: executorOf(r) };
 }
 for (const dir of [1, -1])
   for (const c of concepts) run({
@@ -93,7 +94,7 @@ for (let game = 0; game < 6; game++) {
   console.log('final', m.score, m.stats.map(s => s.snaps));
 }
 console.log(counts);
-// Isolated rule fixtures live in saturday-rules.mjs.
+// Isolated rule fixtures live in play-full-rules.mjs.
 assert.ok(counts.touchdown || counts.field_goal,'the exhibitions must exercise scoring');
 
 console.log('Complete engine-driven exhibitions passed');

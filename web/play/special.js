@@ -46,6 +46,6 @@ export function simulateKick(m, clubs, teams, type, power, seed) {
     time:r.elapsed_seconds,
     spot:{x:frames.at(-1)[132],y:frames.at(-1)[133]}
   }:null;
-  return {roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,
+  return {executorId:out.schema_version,roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,
     special:{kind:call.kind,status:out.status,result:r,failure},diagnostics:out.diagnostics};
 }

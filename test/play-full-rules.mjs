@@ -1,10 +1,11 @@
 import {match,settle,tickBetween,timeout,liveClock} from '../web/play/rules.js';
 import {scrimmage} from '../web/play/football.js';
+const RUN='gridiron.autonomous-inside-zone.v1',ST='gridiron.autonomous-special-teams.v1';
 function checkRules() {
   let count=0;
   function eq(a,b,msg){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;}
-  const sr=(kind,result,more={})=>({special:{kind,status:'complete',result:{result,clock_runoff_seconds:0,...more}}});
-  const snap=(reason,spot,team='O',time=2)=>({terminal:{reason,spot:{x:spot},time},possession_team:team});
+  const sr=(kind,result,more={})=>({executorId:ST,special:{kind,status:'complete',result:{result,clock_runoff_seconds:0,...more}}});
+  const snap=(reason,spot,team='O',time=2)=>({executorId:RUN,terminal:{reason,spot:{x:spot},time},possession_team:team});
   let m=match(45,true);
   eq([m.side,m.x,m.pending,m.dir],[1,35,'kickoff',-1],"opening kickoff");
   settle(m,sr('kickoff','return',{possession_after:'receiving_team',dead_ball_at:{x:72.5},clock_runoff_seconds:3}));
@@ -35,9 +36,9 @@ function checkRules() {
   eq([m.side,m.x,m.down,m.stats[0].firsts],[0,36,1,1],"first down");
   m=match();m.down=4;settle(m,snap('incomplete',25));
   eq([m.side,m.x,m.down],[1,75,1],"turnover on downs");
-  m=match();const before=JSON.stringify(m);settle(m,{failure:{reason:'live_play_no_progress'},terminal:{reason:'simulation_failure'}});
+  m=match();const before=JSON.stringify(m);settle(m,{executorId:RUN,failure:{reason:'live_play_no_progress'},terminal:{reason:'simulation_failure'}});
   eq(JSON.stringify(m),before,"failed snap no state mutation");
-  m=match(15,true);const beforeKick=JSON.stringify(m);settle(m,{special:{kind:'kickoff',status:'failed'}});
+  m=match(15,true);const beforeKick=JSON.stringify(m);settle(m,{executorId:ST,special:{kind:'kickoff',status:'failed'}});
   eq(JSON.stringify(m),beforeKick,"failed kickoff no state mutation");
   m=match(90);settle(m,snap('tackle',30,'O',4));
   eq([m.clock,m.clockRunning,m.playClock],[86,true,40],"no fictional runoff");
@@ -75,7 +76,7 @@ function checkPlacement() {
     const ballX = play.frames[0][play.roster.length * 6];
     const fromOwnGoal = dir > 0 ? ballX : 100 - ballX;
     if (Math.abs(fromOwnGoal - 25) > 0.01) throw Error(`direction ${dir}: own 25 placed ${fromOwnGoal.toFixed(1)} yd from own goal`);
-    settle(m, { terminal: { reason: 'tackle', spot: { x: ballX }, time: 3 }, possession_team: 'O' });
+    settle(m, { executorId: RUN, terminal: { reason: 'tackle', spot: { x: ballX }, time: 3 }, possession_team: 'O' });
     if (Math.abs(m.x - 25) > 0.01 || m.down !== 2) throw Error(`direction ${dir}: a no-gain tackle settled at ${m.x}, down ${m.down}`);
     count += 2;
   }

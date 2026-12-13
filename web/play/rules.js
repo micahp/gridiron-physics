@@ -1,4 +1,7 @@
-// Gridiron Saturday exhibition state. The live engine owns play outcomes.
+// play.html exhibition state (the consumer game, not Saturday/PR #37).
+// The live engine owns play outcomes; settle() refuses any result that a
+// shared executor did not produce.
+import { requireSharedExecutor } from './executors.js';
 function direction(m) { return (m.side ? -1 : 1) * ([1,4,5].includes(m.q) ? 1 : -1); }
 
 function series(m, side, x) {
@@ -113,6 +116,7 @@ function settleSpecial(m,s) {
 }
 
 function settle(m,r) {
+  requireSharedExecutor(r);
   if(r.special) return settleSpecial(m,r.special);
   const t=r.terminal;
   if(!t||r.failure||['simulation_failure','live_play_no_progress'].includes(t.reason)) return 'Engine stopped · repeat down';

@@ -109,7 +109,7 @@ export class Game {
   }
   stopWorker(){this.worker?.terminate();this.worker=null;this.job=null;this.routes=[];}
   start(){
-    this.stopWorker();this.m=match(this.length,true);this.liveTime=0;this.kickTiming=null;this.lastResult=null;this.resultLabel='';
+    this.stopWorker();this.m=match(this.length,true);this.plays=[];this.liveTime=0;this.kickTiming=null;this.lastResult=null;this.resultLabel='';
     this.view.setTeams(this.teams);this.view.select(null);
     const root=document.documentElement.style;
     root.setProperty('--home',clubs[this.teams[0]][3]);root.setProperty('--homeAlt',clubs[this.teams[0]][4]);
@@ -221,6 +221,8 @@ export class Game {
     const wasPaused=this.phase==='paused'&&this.pausedPhase==='live';
     if(this.phase!=='live'&&!wasPaused)return;
     const before=this.m.score.join();this.lastResult=d;this.liveTime=0;this.routes=[];
+    // Gate A audit trail: which shared executor decided each settled play.
+    this.plays.push({executorId:d.executorId??null,kick:this.job?.kick??null,concept:this.job?.kick?null:this.job?.concept,offense:this.job?.m.side,reason:d.terminal?.reason??d.failure?.reason??null});
     this.resultLabel=settle(this.m,d);this.view.select(null);sound('whistle',.5);
     if(this.m.score.join()!==before)sound('bigcheer',.8);
     if(wasPaused){this.pausedPhase='dead';this.board();}else this.showDead();

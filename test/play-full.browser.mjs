@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { SHARED_EXECUTORS } from '../web/play/executors.js';
+const SHARED=[...SHARED_EXECUTORS.scrimmage,...SHARED_EXECUTORS.special];
 const out=new URL('../audit-output/playable-browser/',import.meta.url);
 await mkdir(out,{recursive:true});
 const port=8768;
@@ -131,7 +133,11 @@ try{
     assert.ok([1,2,3,4].every(q=>periods.has(q)),'missing regulation quarter');
     assert.equal(s.m.clock,0);assert.equal(await page.locator('#game-clock').innerText(),'0:00');
     assert.ok(s.m.q===4||s.m.q===5);await shot('final-'+g);
-    console.log('Complete consumer game',g,s.m.score,[...periods]);
+    // Gate A: every settled play in the consumer game came from a shared executor.
+    const plays=await page.evaluate(()=>__play.plays),executors={};
+    assert.ok(plays.length>0,'no settled plays recorded');
+    for(const p of plays){assert.ok(SHARED.includes(p.executorId),'play without a shared executor: '+JSON.stringify(p));executors[p.executorId]=(executors[p.executorId]||0)+1;}
+    console.log('Complete consumer game',g,s.m.score,[...periods],executors);
     if(!g){await tap('PLAY AGAIN');await wait('playcall');assert.deepEqual((await state()).m.score,[0,0]);assert.equal((await state()).m.clock,15);}
   }
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');

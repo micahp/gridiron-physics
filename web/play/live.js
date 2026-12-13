@@ -3,6 +3,7 @@ import {
   kick
 } from './football.js';
 import { kickRunoff } from './rules.js';
+import { executorOf } from './executors.js';
 // Older mobile worker runtimes only clone plain assignment data.
 Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
@@ -97,7 +98,7 @@ function pump() {
       const kickTiming=result?{start:result.clock_started_at??0,runoff:kickRunoff(result)}:{start:0,runoff:0};
       if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:index/flight.hz,kickTiming,cost:performance.now()-now});
       if(index===flight.frames.length-1){
-        postMessage({seed:job.seed,type:'end',log,terminal:flight.terminal,
+        postMessage({seed:job.seed,type:'end',executorId:flight.executorId,log,terminal:flight.terminal,
           failure:flight.failure,special:flight.special,carrier_id:flight.carrier_id});
       }else timer=setTimeout(pump,7);
       return;
@@ -124,16 +125,17 @@ function pump() {
     });
     if (frames.length) stamp = 0;
     if (done) {
-      const {
+      const result = p.result(), {
         terminal,
         possession_team,
         throw: pass,
         failure,
         carrier_id
-      } = p.result();
+      } = result;
       postMessage({
         seed: job.seed,
         type: 'end',
+        executorId: executorOf(result),
         log,
         terminal,
         possession_team,
