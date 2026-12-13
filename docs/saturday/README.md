@@ -2,6 +2,14 @@
 
 From the repository root run `npm run serve` and open [Gridiron Saturday](http://localhost:8080/saturday.html). No build or asset downloads are needed. On a phone on the same trusted network, replace localhost with the computer's LAN address. Use landscape for play.
 
+## Player motion
+
+Run a play from scrimmage in Practice and choose **Replay** after the whistle. The half-speed sideline camera follows the ball carrier or intended target. Restart, close or let the clip return to the play result. Replay does not start another worker or settle the play again.
+
+![Receiver before and after, 3.1 seconds after the snap](players.jpg)
+
+The [uniform and equipment mesh](../../web/saturday/athlete.js) and [action controller](../../web/saturday/motion/playback.js) are specific to Saturday. See [joint ownership and limits](../animation/OWNERSHIP.md). Other views default to the original player factory. Screenshots in the stadium section predate the new player models.
+
 ## Hill Country Field
 
 Open **360° Stadium view** from the title screen. Drag to orbit and change height, use the mouse wheel to zoom, or select Corner, Midfield, End zone or Upper deck. Arrow keys move the view. Press Escape or Menu to return. This is a fictional Austin venue with a continuous camera path. There is no numbered seat map.
@@ -35,8 +43,8 @@ Up follows the offense on every snap. On defense move down toward the quarterbac
 
 ## What runs
 
-- [App](../../web/saturday/app.js) uses the existing stick, Three.js field, player joints, pose sampling, team uniforms and ball. It adds the menu, play diagrams, camera, receiver labels, four fictional teams, procedural stands, lighting, resolution adjustment, Web Audio and game UI. Art and sounds are generated in code. The older skinned prototype depends on its own gameplay state and tackle sequences, so this game uses the shared articulated renderer.
-- [Worker](../../web/saturday/live.js) paces the simulation against elapsed time, accepts intent between ticks and sends 30 Hz frames. The [pose cache](../../web/replay-pose.js) now extends as frames arrive. The camera and animation consume outcomes. Only the clock and rules reducer update match state.
+- [App](../../web/saturday/app.js) uses the existing stick, Three.js field and ball. It adds the menu, play diagrams, camera, receiver labels, four fictional teams, procedural stands, lighting, resolution adjustment, Web Audio and game UI. Art and sounds are generated in code. Saturday samples its action clips from the shared renderer’s actual frame history.
+- [Worker](../../web/saturday/live.js) paces the simulation against elapsed time, accepts intent between ticks and sends 30 Hz frames. The gait and possession history extends as frames arrive. The camera and animation consume outcomes. Only the clock and rules reducer update match state.
 - [Football](../../web/saturday/football.js) builds validated viewer calls with actual down, spot, clock and direction. All six plays use 11 personnel against a base 4–3 with man, zone or either blitz. The split [run](../../engine/autonomous-run.js) and [pass](../../engine/autonomous/passing.js) executors drive the shared World. Human movement supplies desired velocity. A human throw chooses an eligible route using visible receiver coordinates, with the existing accuracy, pressure, ball flight and contest logic. CPU quarterbacks keep their original perception and reads. The pass generator runs to completion in batch mode and yields before ticks in interactive mode. No sampled CPU drive results.
 - The older prototype stays on its existing branch. Film Room, Autonomous and the inside-zone page keep their entry points. No production pin, NFL reducer or deployment changes.
 
@@ -57,6 +65,7 @@ npm run test:mode:autonomous
 npm run test:mode:playable
 git worktree add --detach ../saturday-baseline e63161c8dca4fef87fe5a9188a44e5a5ba16ae44
 node test/saturday-rules.mjs
+node test/saturday-athletes.mjs
 FROZEN="$(cd ../saturday-baseline && pwd)" node test/saturday.mjs
 npm run test:playable:browser
 python3 test/saturday_browser.py

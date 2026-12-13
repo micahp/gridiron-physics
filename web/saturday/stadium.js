@@ -1,3 +1,5 @@
+import { benchGeometry } from './athlete.js';
+import { animateAthlete } from './motion/playback.js';
 // Longhorn country at dusk. Positions are in the renderer's yard coordinates.
 import * as T from '../vendor/three.module.js';
 const W = 160/3, PI=Math.PI;
@@ -245,18 +247,29 @@ export function buildBowl(view){
     for(const x of [0,100])beam(V(x,0,z-s),V(x,.58,z-s),.19,'#ff5716');
     for(let x=20;x<=80;x+=8){
       beam(V(x,.55,z+5*s),V(x+5,.55,z+5*s),.55,'#b4c1ca');
-      for(let j=0;j<8;j++){
-        const u=x+rand()*7,v=z+s*(2.2+rand()*3);
-        const jersey=s>0?'#c64419':'#dce0e5';
-        for(const k of [-1,1]){
-          beam(V(u+.14*k,0,v),V(u+.1*k,.96,v),.135,'#273249');
-          beam(V(u+.25*k,1.47,v),V(u+.29*k,.91,v-.09*s),.112,'#95604c');
-        }
-        beam(V(u,.9,v),V(u,1.53,v),.39,jersey);
-        beam(V(u-.3,1.44,v),V(u+.3,1.44,v),.19,jersey);
-        beam(V(u,1.53,v),V(u,1.79,v),.26,s>0?'#ff661b':'#204491');
-        beam(V(u-.09,1.62,v-.136*s),V(u+.09,1.62,v-.136*s),.055,'#1e273d');
+    }
+  }
+  const benches=[];
+  let teamKey;
+  function substitutes(a,b){
+    if(teamKey===a[2]+b[2])return;
+    teamKey=a[2]+b[2];
+    for(const obj of benches){
+      scene.remove(obj);obj.dispose();obj.geometry.dispose();obj.material.dispose();
+    }
+    benches.length=0;
+    const seed=generator();
+    for(const s of [-1,1]){
+      const club=s>0?a:b;
+      const geometry=benchGeometry({jersey:s>0?club[4]:'#f4f5f2',helmet:club[3]},animateAthlete);
+      const obj=new T.InstancedMesh(geometry,new T.MeshLambertMaterial({vertexColors:true,toneMapped:false}),24);
+      for(let i=0;i<24;i++){
+        const h=.93+seed()*.13;
+        const transform=new T.Matrix4().makeRotationY(s*Math.PI/2+seed()*.48-.24);
+        transform.scale(V(h,h,h)).setPosition(20+i*2.63+seed(),0,W/2+s*(W/2+3+seed()*1.7));
+        obj.setMatrixAt(i,transform);
       }
+      benches.push(obj);scene.add(obj);
     }
   }
   const geo=new T.BufferGeometry();
@@ -269,6 +282,7 @@ export function buildBowl(view){
     const key=[a[2],b[2],m.q,...m.score].join();
     if(key===lastScore)return;
     lastScore=key;
+    substitutes(a,b);
     const g=board.image.getContext('2d');
     g.fillStyle='#091529';g.fillRect(0,0,1024,320);
     g.textAlign='center';g.fillStyle='#eff4ff';g.font='italic 900 51px Arial';

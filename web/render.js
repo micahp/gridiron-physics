@@ -364,7 +364,7 @@ export class Renderer {
     this.roster = roster;
     roster.forEach((r, i) => {
       const info = this.game.players[r.id];
-      const o = buildPlayer(info, this.kits[r.team]);
+      const o = (this.playerFactory || buildPlayer)(info, this.kits[r.team]);
       o.userData.index = i;
       this.players.set(r.id, o);
       this.scene.add(o);
@@ -426,6 +426,7 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
+      if(this.playerAnimator){this.playerAnimator(o,rec,i,t);continue;}
       applyReplayPose(o,sampleReplayPose(rec,i,t));
       if(qbTrack?.index===i){
         const sample=sampleLiveQb(rec,qbTrack,this.qbCmuClip,t);

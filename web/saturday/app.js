@@ -1,3 +1,5 @@
+import { athlete } from './athlete.js';
+import { animateAthlete, heldProp } from './motion/playback.js';
 import {buildBowl,spectatorBox} from './stadium.js';
 import {
   Renderer
@@ -80,13 +82,24 @@ function colors() {
 }
 colors();
 class SaturdayRenderer extends Renderer {
+  draw(rec,t,dt){
+    super.draw(rec,t,dt);
+    heldProp(this,rec,t);
+  }
   buildStadium() {} // The exhibition adds its own bowl after the field is ready.
 }
 const view = new SaturdayRenderer($('#field'), field, {
   displayFont: 'Arial',
   antialias: true
 });
+view.ballMesh.scale.set(1.34,.83,.83);
+view.ballMesh.material.color.set('#a94f22');
+view.playerFactory=athlete;
+view.playerAnimator=animateAthlete;
 view.r3.shadowMap.enabled = false;
+const fill=new T.DirectionalLight('#c2dcff',1.05);
+fill.position.set(-22,40,-45);
+view.scene.add(fill);
 view.field.material = new T.MeshBasicMaterial({
   map: view.field.material.map,
   toneMapped: false
@@ -167,28 +180,9 @@ for(const [r,c] of [[188,'#f9f5dc'],[174,'#13243b'],[149,'#da5423'],[137,'#13243
 }
 grass.fillStyle='#fff7db';grass.font='italic 1000 177px Arial';grass.textAlign='center';
 grass.fillText('S',-6,62);grass.restore();
-// Preserve the original joint hierarchy and numbers with cheaper mobile lighting.
-function lightKit(root) {
-  const materials = new Map();
-
-  function simple(old) {
-    if (!old.isMeshStandardMaterial) return old;
-    if (!materials.has(old)) {
-      materials.set(old, new T.MeshLambertMaterial({
-        color: old.color,
-        map: old.map
-      }));
-      old.dispose();
-    }
-    return materials.get(old);
-  }
-  root.traverse(o => {
-    if (o.material) o.material = Array.isArray(o.material) ? o.material.map(simple) : simple(o.material);
-  });
-}
-
 function dispose(obj) {
   obj.traverse(o => {
+    o.skeleton?.dispose();
     o.geometry?.dispose();
     for (const mat of [o.material].flat())
       if (mat) {
@@ -260,7 +254,7 @@ function board() {
   scoreboard(club(0),club(1),m);
   const score=$('#score'), timeoutButton=$('#timeout');
   const active=!['menu','setup','tutorial'].includes(phase);
-  score.hidden=!active;
+  score.hidden=!active||phase==='film';
   timeoutButton.hidden=!active||practice||!!m.break||!!m.pending||!['call','ready','dead'].includes(phase);
   timeoutButton.disabled=!m.timeouts[0];
   timeoutButton.textContent='TO '+m.timeouts[0];
@@ -486,7 +480,7 @@ function prepare(concept, shell, side, kick, preview = false) {
       view.setRoster(d.roster);
       view.clearTrail();
       for (const o of view.players.values()) {
-        lightKit(o);
+
         const shade = new T.Mesh(new T.CircleGeometry(.55, 12), new T.MeshBasicMaterial({
           color: 0x04161c,
           transparent: true,
@@ -498,6 +492,7 @@ function prepare(concept, shell, side, kick, preview = false) {
       }
       rec = {
         roster: d.roster,
+        concept: job.concept,
         frames: [d.frame],
         hz: d.hz || 30,
         t0: 0
@@ -619,6 +614,7 @@ function summary() {
 
 function end(d) {
   debug.result = d;
+  rec.ended=performance.now();
   dirty = true;
   if (d.terminal?.reason === 'touchdown') {
     const i = rec.roster.findIndex(p => p.id === d.carrier_id);
@@ -640,12 +636,50 @@ function end(d) {
   if (before !== m.score.join())
     for (let i = 0; i < 4; i++) setTimeout(() => tone(330 * 1.26 ** i, .4), 130 * i);
   const next = () => m.break ? showBreak() : calls();
-  panel('dead', '<h2>' + label + '</h2>', [
-    [m.break || 'Next play', next, 'primary'],
-    ['Menu', menu]
-  ], true);
+  const buttons=[[m.break || 'Next play', next, 'primary']];
+  const resultPanel=()=>panel('dead','<h2>'+label+'</h2>',buttons,true);
+  if(practice&&!job.kick&&rec.frames.length>1)buttons.push(['Replay',()=>watch(resultPanel,d)]);
+  buttons.push(['Menu',menu]);
+  resultPanel();
 }
 
+// Practice film uses only the completed recording. No clock, possession or
+// worker updates run during playback. Exit restores the original result.
+let film;
+function watch(returnToPlay,d){
+  const focus=d.carrier_id||d.pass?.target_id||'O.QB';
+  const stop=()=>{
+    rec.finish=.85;
+    view.select(selected);
+    film=null;
+    returnToPlay();
+  };
+  film={start:performance.now(),focus,stop};
+  rec.finish=0;
+  view.select(null);
+  panel('film','<small>Practice replay &nbsp; / &nbsp; ½ speed</small>',[
+    ['Restart',()=>{film.start=performance.now()}],['Close',stop]
+  ],true);
+}
+function showFilm(now){
+  const end=(rec.frames.length-1)/rec.hz;
+  const elapsed=Math.max(0,(now-film.start)/2000);
+  const t=Math.min(elapsed,end);
+  rec.finish=Math.min(.85,elapsed-t);
+  view.draw(rec,t,1/60);
+  const target=view.players.get(film.focus)||view.players.get('O.QB');
+  const cam=view.camera;
+  const dir=job.m.dir;
+  const x=target.position.x,z=target.position.z;
+  const distance=Math.max(5.8,4.8/cam.aspect);
+  cam.clearViewOffset();
+  cam.fov=34;
+  cam.position.set(x+dir*distance*.52,1.82,z+dir*distance);
+  cam.lookAt(x+dir*.35,rec.finish>0?1.03-.5*rec.finish:1.03,z);
+  cam.updateProjectionMatrix();
+  view.render();
+  if(elapsed>end+1.35)film.stop();
+}
 function pause() {
   if (!['ready', 'call', 'live'].includes(phase)) return;
   paused = phase;
@@ -679,7 +713,8 @@ function pause() {
 }
 $('#pause').onclick = pause;
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') pause()
+  if(e.key==='Escape'&&film)film.stop();
+  else if (e.key === 'Escape') pause()
 });
 document.addEventListener('visibilitychange', () => {
   clockAt=performance.now();
@@ -688,6 +723,7 @@ document.addEventListener('visibilitychange', () => {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if(film){showFilm(now);return;}
   advanceClock(now);
   input.update();
   if (input.take('hike') && phase === 'ready') go();
@@ -714,7 +750,16 @@ function frame(now) {
       })
     });
   }
-  if (!rec || !job || !dirty) return;
+  if (!rec || !job) return;
+  if(phase==='ready' && now-last>=65){
+    rec.idle=Math.max(0,now-readyAt)/1000;
+    dirty=true;
+  }
+  if(phase==='dead' && rec.ended && (rec.finish||0)<.85){
+    rec.finish=Math.max(0,now-rec.ended)/1000;
+    dirty=true;
+  }
+  if(!dirty)return;
   if (phase === 'live' && last && now - last > 65 && view.r3.getPixelRatio() > .8) {
     view.r3.setPixelRatio(.8);
     view.resize()
@@ -732,7 +777,7 @@ function frame(now) {
     cam = view.camera;
   const title = ['menu', 'setup', 'tutorial'].includes(phase);
   const wide = routes.length > 0 || job.kick || ball.z > 2;
-  const dist = wide ? Math.max(14, Math.min(27, 22 / cam.aspect)) : 12;
+  const dist = wide ? Math.max(15.8, Math.min(27, 25 / cam.aspect)) : 10.5;
   const blend = phase === 'live' ? 1 - Math.exp(-dt * 9) : 1;
   cam.fov += ((wide ? 64 : 53) - cam.fov) * blend;
   box.visible=touring;
@@ -758,7 +803,7 @@ function frame(now) {
   } else {
     const x = ball.x,
       z = ball.y;
-    cam.position.lerp(new T.Vector3(x - dir * dist, dist * .63 + ball.z * .45, z), blend);
+    cam.position.lerp(new T.Vector3(x - dir * dist, dist * (wide?.56:.50) + ball.z * .45, z), blend);
     cam.lookAt(x + dir * (wide ? 6 : 3), ball.z * .3, z);
   }
   cam.updateProjectionMatrix();
