@@ -1,0 +1,5246 @@
+{
+ "arms": {
+  "cand-generic": {
+   "arm": "cand-generic",
+   "profile": "generic",
+   "sliders": {},
+   "seeds": [
+    "10000",
+    "10001",
+    "10002",
+    "10003"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 2016,
+   "status": {
+    "complete": 2016
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 2016,
+   "movement_fail": 884,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 839,
+     "plays": 839,
+     "max": 73.4414,
+     "unit": "m/s"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 77,
+     "plays": 66,
+     "max": 4.3039,
+     "unit": "m/s^2 non-gravity"
+    },
+    "speed_over_vmax": {
+     "episodes": 45,
+     "plays": 44,
+     "max": 10.0572,
+     "unit": "m/s"
+    },
+    "displacement_without_velocity": {
+     "episodes": 29,
+     "plays": 28,
+     "max": 9.2579,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {
+    "acquisition_beyond_reach": 2
+   },
+   "wall_ms": {
+    "p50": 74,
+    "p95": 313,
+    "max": 1271
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 176
+     },
+     "events": {
+      "tackle": 191,
+      "touchdown": 1
+     },
+     "yards_mean": 8.05,
+     "yards_median": 2.94,
+     "long_gain": 8,
+     "touchdown": 1,
+     "big_loss": 1,
+     "long_play": 0,
+     "turnover": 7,
+     "movement_audited": 192,
+     "movement_fail": 10,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 6,
+      "displacement_without_velocity": 4
+     },
+     "wall_ms_p50": 80,
+     "wall_ms_max": 796
+    },
+    "power_o": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 192
+     },
+     "events": {
+      "tackle": 188,
+      "touchdown": 4
+     },
+     "yards_mean": 9.01,
+     "yards_median": 4.41,
+     "long_gain": 9,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 1,
+     "turnover": 19,
+     "movement_audited": 192,
+     "movement_fail": 15,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 3,
+      "displacement_without_velocity": 10,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 109,
+     "wall_ms_max": 560
+    },
+    "jet_sweep": {
+     "runs": 64,
+     "complete": 64,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 64
+     },
+     "events": {
+      "tackle": 62,
+      "touchdown": 2
+     },
+     "yards_mean": 23.21,
+     "yards_median": 22.84,
+     "long_gain": 8,
+     "touchdown": 2,
+     "big_loss": 1,
+     "long_play": 2,
+     "turnover": 8,
+     "movement_audited": 64,
+     "movement_fail": 12,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 14,
+      "displacement_without_velocity": 3
+     },
+     "wall_ms_p50": 181,
+     "wall_ms_max": 609
+    },
+    "pitch": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 192
+     },
+     "events": {
+      "tackle": 179,
+      "touchdown": 13
+     },
+     "yards_mean": 21.56,
+     "yards_median": 25.67,
+     "long_gain": 32,
+     "touchdown": 13,
+     "big_loss": 17,
+     "long_play": 4,
+     "turnover": 47,
+     "movement_audited": 192,
+     "movement_fail": 192,
+     "hard_defects": {
+      "ball_jump": 192,
+      "ball_flight_not_ballistic": 47,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 150,
+     "wall_ms_max": 641
+    },
+    "slant_flat": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 144
+     },
+     "events": {
+      "incomplete": 64,
+      "tackle": 93,
+      "touchdown": 2,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 8.05,
+     "yards_median": 4.34,
+     "long_gain": 6,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 160,
+     "movement_fail": 66,
+     "hard_defects": {
+      "ball_jump": 64,
+      "displacement_without_velocity": 2,
+      "speed_over_vmax": 3
+     },
+     "wall_ms_p50": 96,
+     "wall_ms_max": 1271
+    },
+    "flat_first": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 64,
+      "tackle": 93,
+      "touchdown": 2,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 8.33,
+     "yards_median": 4.34,
+     "long_gain": 8,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 160,
+     "movement_fail": 66,
+     "hard_defects": {
+      "ball_jump": 64,
+      "displacement_without_velocity": 2,
+      "speed_over_vmax": 3
+     },
+     "wall_ms_p50": 54,
+     "wall_ms_max": 298
+    },
+    "curls": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 76,
+      "out_of_bounds": 12,
+      "tackle": 66,
+      "touchdown": 6
+     },
+     "yards_mean": 9.3,
+     "yards_median": 0.0,
+     "long_gain": 16,
+     "touchdown": 6,
+     "big_loss": 8,
+     "long_play": 0,
+     "turnover": 11,
+     "movement_audited": 160,
+     "movement_fail": 80,
+     "hard_defects": {
+      "ball_jump": 80,
+      "speed_over_vmax": 10
+     },
+     "wall_ms_p50": 57,
+     "wall_ms_max": 338
+    },
+    "four_verticals": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "tackle": 61,
+      "incomplete": 87,
+      "touchdown": 9,
+      "out_of_bounds": 3
+     },
+     "yards_mean": 9.45,
+     "yards_median": 0.0,
+     "long_gain": 20,
+     "touchdown": 9,
+     "big_loss": 6,
+     "long_play": 0,
+     "turnover": 22,
+     "movement_audited": 160,
+     "movement_fail": 65,
+     "hard_defects": {
+      "ball_jump": 65,
+      "ball_flight_not_ballistic": 2,
+      "speed_over_vmax": 3
+     },
+     "wall_ms_p50": 43,
+     "wall_ms_max": 268
+    },
+    "rb_screen": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 53,
+      "tackle": 86,
+      "touchdown": 20,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 15.53,
+     "yards_median": 7.6,
+     "long_gain": 36,
+     "touchdown": 20,
+     "big_loss": 6,
+     "long_play": 0,
+     "turnover": 10,
+     "movement_audited": 160,
+     "movement_fail": 99,
+     "hard_defects": {
+      "ball_jump": 98,
+      "displacement_without_velocity": 5,
+      "speed_over_vmax": 8
+     },
+     "wall_ms_p50": 62,
+     "wall_ms_max": 199
+    },
+    "flood": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 40,
+      "tackle": 39,
+      "touchdown": 1
+     },
+     "yards_mean": 9.6,
+     "yards_median": 0.0,
+     "long_gain": 3,
+     "touchdown": 1,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 80,
+     "movement_fail": 40,
+     "hard_defects": {
+      "ball_jump": 40,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 43,
+     "wall_ms_max": 206
+    },
+    "smash": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 30,
+      "sack": 5,
+      "tackle": 44,
+      "touchdown": 1
+     },
+     "yards_mean": 10.17,
+     "yards_median": 4.47,
+     "long_gain": 3,
+     "touchdown": 1,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 80,
+     "movement_fail": 35,
+     "hard_defects": {
+      "ball_jump": 35,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 50,
+     "wall_ms_max": 171
+    },
+    "mesh": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 66,
+      "tackle": 89,
+      "touchdown": 5
+     },
+     "yards_mean": 9.62,
+     "yards_median": 2.06,
+     "long_gain": 15,
+     "touchdown": 5,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 8,
+     "movement_audited": 160,
+     "movement_fail": 89,
+     "hard_defects": {
+      "ball_jump": 89,
+      "ball_flight_not_ballistic": 2,
+      "speed_over_vmax": 4
+     },
+     "wall_ms_p50": 71,
+     "wall_ms_max": 440
+    },
+    "stick": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 26,
+      "tackle": 41,
+      "out_of_bounds": 9,
+      "touchdown": 4
+     },
+     "yards_mean": 13.67,
+     "yards_median": 14.14,
+     "long_gain": 8,
+     "touchdown": 4,
+     "big_loss": 3,
+     "long_play": 0,
+     "turnover": 3,
+     "movement_audited": 80,
+     "movement_fail": 54,
+     "hard_defects": {
+      "ball_jump": 54,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 63,
+     "wall_ms_max": 255
+    },
+    "dagger": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 38,
+      "out_of_bounds": 5,
+      "tackle": 35,
+      "touchdown": 2
+     },
+     "yards_mean": 13.0,
+     "yards_median": 0.0,
+     "long_gain": 11,
+     "touchdown": 2,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 5,
+     "movement_audited": 80,
+     "movement_fail": 42,
+     "hard_defects": {
+      "ball_jump": 42,
+      "speed_over_vmax": 7
+     },
+     "wall_ms_p50": 67,
+     "wall_ms_max": 266
+    },
+    "rpo": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 64
+     },
+     "events": {
+      "tackle": 79,
+      "touchdown": 1
+     },
+     "yards_mean": 4.75,
+     "yards_median": 1.11,
+     "long_gain": 3,
+     "touchdown": 1,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 11,
+     "hard_defects": {
+      "ball_jump": 8,
+      "ball_flight_not_ballistic": 3,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 79,
+     "wall_ms_max": 680
+    },
+    "play_action": {
+     "runs": 16,
+     "complete": 16,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16
+     },
+     "events": {
+      "incomplete": 4,
+      "tackle": 9,
+      "out_of_bounds": 2,
+      "touchdown": 1
+     },
+     "yards_mean": 12.62,
+     "yards_median": 17.2,
+     "long_gain": 1,
+     "touchdown": 1,
+     "big_loss": 1,
+     "long_play": 1,
+     "turnover": 1,
+     "movement_audited": 16,
+     "movement_fail": 8,
+     "hard_defects": {
+      "ball_jump": 8
+     },
+     "wall_ms_p50": 576,
+     "wall_ms_max": 1032
+    }
+   },
+   "players": null
+  },
+  "cand-mirror-generic": {
+   "arm": "cand-mirror-generic",
+   "profile": "generic",
+   "sliders": {},
+   "seeds": [
+    "10000"
+   ],
+   "sides": [
+    {
+     "side": "left",
+     "direction": -1
+    }
+   ],
+   "cells": 504,
+   "runs": 504,
+   "status": {
+    "complete": 504
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 504,
+   "movement_fail": 160,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 151,
+     "plays": 151,
+     "max": 68.5547,
+     "unit": "m/s"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 22,
+     "plays": 14,
+     "max": 3.1454,
+     "unit": "m/s^2 non-gravity"
+    },
+    "displacement_without_velocity": {
+     "episodes": 13,
+     "plays": 13,
+     "max": 9.0652,
+     "unit": "m/s"
+    },
+    "speed_over_vmax": {
+     "episodes": 3,
+     "plays": 3,
+     "max": 9.4706,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {},
+   "wall_ms": {
+    "p50": 74,
+    "p95": 266,
+    "max": 1323
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 48,
+     "complete": 48,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 4,
+      "split-compatibility": 44
+     },
+     "events": {
+      "tackle": 45,
+      "touchdown": 3
+     },
+     "yards_mean": 8.55,
+     "yards_median": 3.5,
+     "long_gain": 5,
+     "touchdown": 3,
+     "big_loss": 2,
+     "long_play": 2,
+     "turnover": 5,
+     "movement_audited": 48,
+     "movement_fail": 3,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 2,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 131,
+     "wall_ms_max": 1323
+    },
+    "power_o": {
+     "runs": 48,
+     "complete": 48,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 48
+     },
+     "events": {
+      "tackle": 48
+     },
+     "yards_mean": 2.08,
+     "yards_median": 0.61,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 48,
+     "movement_fail": 3,
+     "hard_defects": {
+      "displacement_without_velocity": 3
+     },
+     "wall_ms_p50": 36,
+     "wall_ms_max": 128
+    },
+    "jet_sweep": {
+     "runs": 16,
+     "complete": 16,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 16
+     },
+     "events": {
+      "tackle": 16
+     },
+     "yards_mean": 20.04,
+     "yards_median": 20.91,
+     "long_gain": 1,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_jump": 16
+     },
+     "wall_ms_p50": 73,
+     "wall_ms_max": 152
+    },
+    "pitch": {
+     "runs": 48,
+     "complete": 48,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 48
+     },
+     "events": {
+      "touchdown": 4,
+      "tackle": 44
+     },
+     "yards_mean": 17.48,
+     "yards_median": 15.03,
+     "long_gain": 14,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 8,
+     "movement_audited": 48,
+     "movement_fail": 48,
+     "hard_defects": {
+      "ball_jump": 48,
+      "ball_flight_not_ballistic": 20
+     },
+     "wall_ms_p50": 119,
+     "wall_ms_max": 284
+    },
+    "slant_flat": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 4,
+      "split-compatibility": 36
+     },
+     "events": {
+      "incomplete": 32,
+      "tackle": 8
+     },
+     "yards_mean": 5.27,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 4,
+     "hard_defects": {
+      "ball_jump": 4
+     },
+     "wall_ms_p50": 50,
+     "wall_ms_max": 378
+    },
+    "flat_first": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 32,
+      "tackle": 8
+     },
+     "yards_mean": 5.27,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 4,
+     "hard_defects": {
+      "ball_jump": 4
+     },
+     "wall_ms_p50": 47,
+     "wall_ms_max": 250
+    },
+    "curls": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 10,
+      "incomplete": 28,
+      "touchdown": 2
+     },
+     "yards_mean": 4.18,
+     "yards_median": 0.0,
+     "long_gain": 2,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 12,
+     "hard_defects": {
+      "ball_jump": 12
+     },
+     "wall_ms_p50": 78,
+     "wall_ms_max": 280
+    },
+    "four_verticals": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 5,
+      "incomplete": 34,
+      "touchdown": 1
+     },
+     "yards_mean": 7.27,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 1,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 6,
+     "hard_defects": {
+      "ball_jump": 6
+     },
+     "wall_ms_p50": 73,
+     "wall_ms_max": 225
+    },
+    "rb_screen": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 12,
+      "tackle": 26,
+      "touchdown": 2
+     },
+     "yards_mean": 13.71,
+     "yards_median": 10.61,
+     "long_gain": 4,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 1,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 28,
+     "hard_defects": {
+      "ball_jump": 28,
+      "displacement_without_velocity": 5,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 130,
+     "wall_ms_max": 401
+    },
+    "flood": {
+     "runs": 20,
+     "complete": 20,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 20
+     },
+     "events": {
+      "incomplete": 16,
+      "tackle": 4
+     },
+     "yards_mean": 4.91,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 20,
+     "movement_fail": 4,
+     "hard_defects": {
+      "ball_jump": 4
+     },
+     "wall_ms_p50": 77,
+     "wall_ms_max": 273
+    },
+    "smash": {
+     "runs": 20,
+     "complete": 20,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 20
+     },
+     "events": {
+      "tackle": 4,
+      "incomplete": 14,
+      "touchdown": 2
+     },
+     "yards_mean": 15.58,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 20,
+     "movement_fail": 6,
+     "hard_defects": {
+      "ball_jump": 6
+     },
+     "wall_ms_p50": 69,
+     "wall_ms_max": 338
+    },
+    "mesh": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 12,
+      "incomplete": 28
+     },
+     "yards_mean": 6.2,
+     "yards_median": 0.0,
+     "long_gain": 1,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 9,
+     "hard_defects": {
+      "ball_jump": 8,
+      "displacement_without_velocity": 1,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 56,
+     "wall_ms_max": 266
+    },
+    "stick": {
+     "runs": 20,
+     "complete": 20,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 20
+     },
+     "events": {
+      "incomplete": 12,
+      "tackle": 5,
+      "out_of_bounds": 2,
+      "touchdown": 1
+     },
+     "yards_mean": 8.95,
+     "yards_median": 0.0,
+     "long_gain": 1,
+     "touchdown": 1,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 20,
+     "movement_fail": 10,
+     "hard_defects": {
+      "ball_jump": 8,
+      "speed_over_vmax": 1,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 67,
+     "wall_ms_max": 141
+    },
+    "dagger": {
+     "runs": 20,
+     "complete": 20,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 20
+     },
+     "events": {
+      "tackle": 4,
+      "incomplete": 14,
+      "touchdown": 2
+     },
+     "yards_mean": 7.74,
+     "yards_median": 0.0,
+     "long_gain": 2,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 20,
+     "movement_fail": 6,
+     "hard_defects": {
+      "ball_jump": 6
+     },
+     "wall_ms_p50": 79,
+     "wall_ms_max": 200
+    },
+    "rpo": {
+     "runs": 20,
+     "complete": 20,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 4,
+      "split-compatibility": 16
+     },
+     "events": {
+      "tackle": 19,
+      "incomplete": 1
+     },
+     "yards_mean": 4.87,
+     "yards_median": -2.25,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 20,
+     "movement_fail": 1,
+     "hard_defects": {
+      "ball_jump": 1,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 75,
+     "wall_ms_max": 306
+    },
+    "play_action": {
+     "runs": 4,
+     "complete": 4,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 4
+     },
+     "events": {
+      "incomplete": 4
+     },
+     "yards_mean": 0,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 4,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": 360,
+     "wall_ms_max": 548
+    }
+   },
+   "players": null
+  },
+  "cand-real": {
+   "arm": "cand-real",
+   "profile": "real",
+   "sliders": {},
+   "seeds": [
+    "10000",
+    "10001"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 1008,
+   "status": {
+    "complete": 1008
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 1008,
+   "movement_fail": 394,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 368,
+     "plays": 368,
+     "max": 78.832,
+     "unit": "m/s"
+    },
+    "displacement_without_velocity": {
+     "episodes": 52,
+     "plays": 51,
+     "max": 9.7173,
+     "unit": "m/s"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 14,
+     "plays": 14,
+     "max": 2.869,
+     "unit": "m/s^2 non-gravity"
+    },
+    "speed_over_vmax": {
+     "episodes": 6,
+     "plays": 6,
+     "max": 11.231,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {
+    "acquisition_beyond_reach": 2
+   },
+   "wall_ms": {
+    "p50": 64,
+    "p95": 210,
+    "max": 985
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 88
+     },
+     "events": {
+      "tackle": 96
+     },
+     "yards_mean": 8.05,
+     "yards_median": 2.54,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 96,
+     "movement_fail": 2,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 1,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 65,
+     "wall_ms_max": 704
+    },
+    "power_o": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 95,
+      "touchdown": 1
+     },
+     "yards_mean": 5.18,
+     "yards_median": 0.86,
+     "long_gain": 2,
+     "touchdown": 1,
+     "big_loss": 1,
+     "long_play": 0,
+     "turnover": 7,
+     "movement_audited": 96,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": 40,
+     "wall_ms_max": 155
+    },
+    "jet_sweep": {
+     "runs": 32,
+     "complete": 32,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 32
+     },
+     "yards_mean": 15.0,
+     "yards_median": 13.46,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 32,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": 71,
+     "wall_ms_max": 193
+    },
+    "pitch": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 89,
+      "touchdown": 7
+     },
+     "yards_mean": 2.06,
+     "yards_median": 2.5,
+     "long_gain": 8,
+     "touchdown": 7,
+     "big_loss": 7,
+     "long_play": 3,
+     "turnover": 8,
+     "movement_audited": 96,
+     "movement_fail": 57,
+     "hard_defects": {
+      "displacement_without_velocity": 10,
+      "ball_jump": 48,
+      "ball_flight_not_ballistic": 13,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 62,
+     "wall_ms_max": 391
+    },
+    "slant_flat": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 72
+     },
+     "events": {
+      "incomplete": 40,
+      "tackle": 37,
+      "touchdown": 2,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 7.18,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 80,
+     "movement_fail": 40,
+     "hard_defects": {
+      "ball_jump": 40,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 54,
+     "wall_ms_max": 357
+    },
+    "flat_first": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 36,
+      "tackle": 40,
+      "touchdown": 3,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 7.27,
+     "yards_median": 0.82,
+     "long_gain": 5,
+     "touchdown": 3,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 44,
+     "hard_defects": {
+      "ball_jump": 44,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 56,
+     "wall_ms_max": 243
+    },
+    "curls": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 34,
+      "out_of_bounds": 2,
+      "incomplete": 39,
+      "touchdown": 5
+     },
+     "yards_mean": 3.56,
+     "yards_median": 0.0,
+     "long_gain": 6,
+     "touchdown": 5,
+     "big_loss": 5,
+     "long_play": 0,
+     "turnover": 8,
+     "movement_audited": 80,
+     "movement_fail": 39,
+     "hard_defects": {
+      "ball_jump": 37,
+      "displacement_without_velocity": 12
+     },
+     "wall_ms_p50": 78,
+     "wall_ms_max": 338
+    },
+    "four_verticals": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 46,
+      "tackle": 32,
+      "touchdown": 2
+     },
+     "yards_mean": 5.9,
+     "yards_median": 0.0,
+     "long_gain": 9,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 18,
+     "movement_audited": 80,
+     "movement_fail": 33,
+     "hard_defects": {
+      "ball_jump": 27,
+      "speed_over_vmax": 1,
+      "displacement_without_velocity": 12
+     },
+     "wall_ms_p50": 71,
+     "wall_ms_max": 360
+    },
+    "rb_screen": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 28,
+      "tackle": 42,
+      "touchdown": 9,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 11.77,
+     "yards_median": 7.48,
+     "long_gain": 14,
+     "touchdown": 9,
+     "big_loss": 5,
+     "long_play": 0,
+     "turnover": 14,
+     "movement_audited": 80,
+     "movement_fail": 54,
+     "hard_defects": {
+      "ball_jump": 50,
+      "displacement_without_velocity": 13
+     },
+     "wall_ms_p50": 92,
+     "wall_ms_max": 241
+    },
+    "flood": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 19,
+      "tackle": 20,
+      "touchdown": 1
+     },
+     "yards_mean": 8.53,
+     "yards_median": 0.0,
+     "long_gain": 1,
+     "touchdown": 1,
+     "big_loss": 1,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 40,
+     "movement_fail": 18,
+     "hard_defects": {
+      "ball_jump": 17,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 53,
+     "wall_ms_max": 214
+    },
+    "smash": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 23,
+      "sack": 2,
+      "incomplete": 11,
+      "touchdown": 4
+     },
+     "yards_mean": 8.96,
+     "yards_median": 1.54,
+     "long_gain": 8,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 6,
+     "movement_audited": 40,
+     "movement_fail": 24,
+     "hard_defects": {
+      "ball_jump": 22,
+      "displacement_without_velocity": 2,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 80,
+     "wall_ms_max": 234
+    },
+    "mesh": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 41,
+      "tackle": 39
+     },
+     "yards_mean": 2.74,
+     "yards_median": 0.0,
+     "long_gain": 1,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 11,
+     "movement_audited": 80,
+     "movement_fail": 29,
+     "hard_defects": {
+      "ball_jump": 29,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 56,
+     "wall_ms_max": 188
+    },
+    "stick": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 14,
+      "tackle": 23,
+      "touchdown": 3
+     },
+     "yards_mean": 11.09,
+     "yards_median": 10.78,
+     "long_gain": 4,
+     "touchdown": 3,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 40,
+     "movement_fail": 26,
+     "hard_defects": {
+      "ball_jump": 26,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 85,
+     "wall_ms_max": 281
+    },
+    "dagger": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 18,
+      "out_of_bounds": 2,
+      "incomplete": 16,
+      "touchdown": 4
+     },
+     "yards_mean": 4.98,
+     "yards_median": 0.0,
+     "long_gain": 5,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 7,
+     "movement_audited": 40,
+     "movement_fail": 22,
+     "hard_defects": {
+      "ball_jump": 22
+     },
+     "wall_ms_p50": 45,
+     "wall_ms_max": 201
+    },
+    "rpo": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 38,
+      "incomplete": 2
+     },
+     "yards_mean": 2.26,
+     "yards_median": -3.87,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 40,
+     "movement_fail": 1,
+     "hard_defects": {
+      "ball_jump": 1
+     },
+     "wall_ms_p50": 111,
+     "wall_ms_max": 307
+    },
+    "play_action": {
+     "runs": 8,
+     "complete": 8,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8
+     },
+     "events": {
+      "incomplete": 3,
+      "tackle": 5
+     },
+     "yards_mean": 10.47,
+     "yards_median": 7.43,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 8,
+     "movement_fail": 5,
+     "hard_defects": {
+      "ball_jump": 5
+     },
+     "wall_ms_p50": 402,
+     "wall_ms_max": 985
+    }
+   },
+   "players": {
+    "QB": "J. Stidham QB 71",
+    "RB": "J.K. Dobbins RB 81",
+    "LT": "M. McGlinchey OT 86",
+    "LG": "Q. Meinerz G 83",
+    "C": "M. Deiter C 75",
+    "RG": "B. Powers G 72",
+    "RT": "G. Bolles OT 86",
+    "TE": "A. Trautman TE 75",
+    "WR1": "J. Waddle WR 85",
+    "WR2": "M. Mims Jr. WR 78",
+    "WR3": "T. Franklin WR 77",
+    "LEDGE": "M. Morris DE 55",
+    "LDT": "L. Williams DT 94",
+    "RDT": "B. Murphy II DT 91",
+    "REDGE": "E. Jones IV LB 90",
+    "MLB": "D. Thomas LB 82",
+    "WLB": "D. Lawrence LB 78",
+    "NB": "T. Arnold CB 80",
+    "LCB": "D. Witherspoon CB 79",
+    "RCB": "J. Jobe CB 76",
+    "SS": "J. Love S 93",
+    "FS": "N. Emmanwori S 87"
+   }
+  },
+  "cand-slider_high": {
+   "arm": "cand-slider_high",
+   "profile": "slider_high",
+   "sliders": {
+    "ol": 99,
+    "dl": 40,
+    "rb": 99,
+    "tha": 99
+   },
+   "seeds": [
+    "10000",
+    "10001"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 1008,
+   "status": {
+    "complete": 1008
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 1008,
+   "movement_fail": 386,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 357,
+     "plays": 357,
+     "max": 74.2622,
+     "unit": "m/s"
+    },
+    "speed_over_vmax": {
+     "episodes": 24,
+     "plays": 24,
+     "max": 10.9467,
+     "unit": "m/s"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 13,
+     "plays": 13,
+     "max": 2.8306,
+     "unit": "m/s^2 non-gravity"
+    },
+    "displacement_without_velocity": {
+     "episodes": 7,
+     "plays": 7,
+     "max": 8.3014,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {
+    "acquisition_beyond_reach": 2
+   },
+   "wall_ms": {
+    "p50": 75,
+    "p95": 277,
+    "max": 1244
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 88
+     },
+     "events": {
+      "tackle": 95,
+      "touchdown": 1
+     },
+     "yards_mean": 8.63,
+     "yards_median": 3.59,
+     "long_gain": 1,
+     "touchdown": 1,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 96,
+     "movement_fail": 1,
+     "hard_defects": {
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 67,
+     "wall_ms_max": 916
+    },
+    "power_o": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 96
+     },
+     "yards_mean": 5.85,
+     "yards_median": 2.66,
+     "long_gain": 1,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 96,
+     "movement_fail": 2,
+     "hard_defects": {
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 46,
+     "wall_ms_max": 130
+    },
+    "jet_sweep": {
+     "runs": 32,
+     "complete": 32,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 32
+     },
+     "yards_mean": 18.97,
+     "yards_median": 15.68,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 32,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": 111,
+     "wall_ms_max": 387
+    },
+    "pitch": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 91,
+      "touchdown": 5
+     },
+     "yards_mean": 36.2,
+     "yards_median": 37.83,
+     "long_gain": 45,
+     "touchdown": 5,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 96,
+     "movement_fail": 96,
+     "hard_defects": {
+      "ball_jump": 96,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 98,
+     "wall_ms_max": 481
+    },
+    "slant_flat": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 72
+     },
+     "events": {
+      "incomplete": 40,
+      "touchdown": 6,
+      "tackle": 31,
+      "out_of_bounds": 3
+     },
+     "yards_mean": 10.59,
+     "yards_median": 0.0,
+     "long_gain": 11,
+     "touchdown": 6,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 27,
+     "hard_defects": {
+      "ball_jump": 20,
+      "speed_over_vmax": 8
+     },
+     "wall_ms_p50": 101,
+     "wall_ms_max": 1244
+    },
+    "flat_first": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 40,
+      "tackle": 30,
+      "out_of_bounds": 5,
+      "touchdown": 5
+     },
+     "yards_mean": 11.2,
+     "yards_median": 0.0,
+     "long_gain": 12,
+     "touchdown": 5,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 27,
+     "hard_defects": {
+      "ball_jump": 20,
+      "speed_over_vmax": 8
+     },
+     "wall_ms_p50": 91,
+     "wall_ms_max": 446
+    },
+    "curls": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 46,
+      "touchdown": 8,
+      "tackle": 24,
+      "out_of_bounds": 2
+     },
+     "yards_mean": 2.79,
+     "yards_median": 0.0,
+     "long_gain": 8,
+     "touchdown": 8,
+     "big_loss": 8,
+     "long_play": 0,
+     "turnover": 12,
+     "movement_audited": 80,
+     "movement_fail": 34,
+     "hard_defects": {
+      "ball_jump": 32,
+      "speed_over_vmax": 2,
+      "ball_flight_not_ballistic": 2
+     },
+     "wall_ms_p50": 67,
+     "wall_ms_max": 308
+    },
+    "four_verticals": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 33,
+      "tackle": 44,
+      "touchdown": 3
+     },
+     "yards_mean": 7.72,
+     "yards_median": 0.0,
+     "long_gain": 10,
+     "touchdown": 3,
+     "big_loss": 7,
+     "long_play": 1,
+     "turnover": 21,
+     "movement_audited": 80,
+     "movement_fail": 47,
+     "hard_defects": {
+      "ball_jump": 45,
+      "ball_flight_not_ballistic": 4
+     },
+     "wall_ms_p50": 75,
+     "wall_ms_max": 263
+    },
+    "rb_screen": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 39,
+      "touchdown": 12,
+      "tackle": 29
+     },
+     "yards_mean": 11.57,
+     "yards_median": 0.0,
+     "long_gain": 21,
+     "touchdown": 12,
+     "big_loss": 8,
+     "long_play": 1,
+     "turnover": 10,
+     "movement_audited": 80,
+     "movement_fail": 40,
+     "hard_defects": {
+      "ball_jump": 35,
+      "ball_flight_not_ballistic": 5,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 88,
+     "wall_ms_max": 320
+    },
+    "flood": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 16,
+      "tackle": 22,
+      "touchdown": 2
+     },
+     "yards_mean": 7.54,
+     "yards_median": 2.69,
+     "long_gain": 4,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 8,
+     "movement_audited": 40,
+     "movement_fail": 20,
+     "hard_defects": {
+      "ball_jump": 20,
+      "displacement_without_velocity": 1,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 46,
+     "wall_ms_max": 179
+    },
+    "smash": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 18,
+      "tackle": 15,
+      "touchdown": 7
+     },
+     "yards_mean": 5.19,
+     "yards_median": 0.0,
+     "long_gain": 7,
+     "touchdown": 7,
+     "big_loss": 5,
+     "long_play": 0,
+     "turnover": 7,
+     "movement_audited": 40,
+     "movement_fail": 11,
+     "hard_defects": {
+      "ball_jump": 11,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 74,
+     "wall_ms_max": 385
+    },
+    "mesh": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 46,
+      "touchdown": 3,
+      "tackle": 31
+     },
+     "yards_mean": 9.82,
+     "yards_median": 0.0,
+     "long_gain": 12,
+     "touchdown": 3,
+     "big_loss": 0,
+     "long_play": 1,
+     "turnover": 7,
+     "movement_audited": 80,
+     "movement_fail": 34,
+     "hard_defects": {
+      "ball_jump": 32,
+      "ball_flight_not_ballistic": 2
+     },
+     "wall_ms_p50": 90,
+     "wall_ms_max": 321
+    },
+    "stick": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 18,
+      "tackle": 16,
+      "touchdown": 6
+     },
+     "yards_mean": 11.19,
+     "yards_median": 0.0,
+     "long_gain": 9,
+     "touchdown": 6,
+     "big_loss": 4,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 40,
+     "movement_fail": 22,
+     "hard_defects": {
+      "ball_jump": 22,
+      "displacement_without_velocity": 2,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 55,
+     "wall_ms_max": 330
+    },
+    "dagger": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 22,
+      "touchdown": 4,
+      "tackle": 14
+     },
+     "yards_mean": 7.89,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 4,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 6,
+     "movement_audited": 40,
+     "movement_fail": 18,
+     "hard_defects": {
+      "ball_jump": 18
+     },
+     "wall_ms_p50": 86,
+     "wall_ms_max": 311
+    },
+    "rpo": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 40
+     },
+     "yards_mean": -0.54,
+     "yards_median": -4.25,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 4,
+     "hard_defects": {
+      "ball_jump": 4
+     },
+     "wall_ms_p50": 59,
+     "wall_ms_max": 604
+    },
+    "play_action": {
+     "runs": 8,
+     "complete": 8,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8
+     },
+     "events": {
+      "incomplete": 4,
+      "out_of_bounds": 1,
+      "tackle": 3
+     },
+     "yards_mean": 9.48,
+     "yards_median": 3.1,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 8,
+     "movement_fail": 3,
+     "hard_defects": {
+      "ball_jump": 2,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 624,
+     "wall_ms_max": 847
+    }
+   },
+   "players": null
+  },
+  "cand-slider_low": {
+   "arm": "cand-slider_low",
+   "profile": "slider_low",
+   "sliders": {
+    "ol": 40,
+    "dl": 99,
+    "rb": 40,
+    "tha": 1
+   },
+   "seeds": [
+    "10000",
+    "10001"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 1008,
+   "status": {
+    "complete": 1008
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 1008,
+   "movement_fail": 352,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 331,
+     "plays": 331,
+     "max": 71.1251,
+     "unit": "m/s"
+    },
+    "ball_away_from_carrier": {
+     "episodes": 84,
+     "plays": 84,
+     "max": 1.3347,
+     "unit": "m"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 29,
+     "plays": 27,
+     "max": 4.9666,
+     "unit": "m/s^2 non-gravity"
+    },
+    "displacement_without_velocity": {
+     "episodes": 12,
+     "plays": 12,
+     "max": 8.4408,
+     "unit": "m/s"
+    },
+    "speed_over_vmax": {
+     "episodes": 4,
+     "plays": 4,
+     "max": 9.4481,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {
+    "acquisition_beyond_reach": 1
+   },
+   "wall_ms": {
+    "p50": 62,
+    "p95": 232,
+    "max": 890
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 88
+     },
+     "events": {
+      "tackle": 96
+     },
+     "yards_mean": 3.75,
+     "yards_median": 0.73,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 9,
+     "movement_audited": 96,
+     "movement_fail": 4,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 2,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 70,
+     "wall_ms_max": 890
+    },
+    "power_o": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 96
+     },
+     "yards_mean": 1.7,
+     "yards_median": -0.77,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 1,
+     "long_play": 0,
+     "turnover": 11,
+     "movement_audited": 96,
+     "movement_fail": 3,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 3
+     },
+     "wall_ms_p50": 46,
+     "wall_ms_max": 449
+    },
+    "jet_sweep": {
+     "runs": 32,
+     "complete": 32,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 32
+     },
+     "yards_mean": 19.01,
+     "yards_median": 16.27,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 3,
+     "movement_audited": 32,
+     "movement_fail": 1,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 1
+     },
+     "wall_ms_p50": 123,
+     "wall_ms_max": 298
+    },
+    "pitch": {
+     "runs": 96,
+     "complete": 96,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 96
+     },
+     "events": {
+      "tackle": 96
+     },
+     "yards_mean": 13.51,
+     "yards_median": 13.64,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 9,
+     "movement_audited": 96,
+     "movement_fail": 87,
+     "hard_defects": {
+      "ball_away_from_carrier": 84,
+      "ball_jump": 84,
+      "ball_flight_not_ballistic": 7
+     },
+     "wall_ms_p50": 82,
+     "wall_ms_max": 343
+    },
+    "slant_flat": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 72
+     },
+     "events": {
+      "incomplete": 48,
+      "tackle": 32
+     },
+     "yards_mean": 4.91,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 80,
+     "movement_fail": 29,
+     "hard_defects": {
+      "ball_jump": 28,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 72,
+     "wall_ms_max": 497
+    },
+    "flat_first": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 45,
+      "tackle": 35
+     },
+     "yards_mean": 5.89,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 80,
+     "movement_fail": 32,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 4,
+      "ball_jump": 31,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 51,
+     "wall_ms_max": 215
+    },
+    "curls": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 20,
+      "out_of_bounds": 19,
+      "incomplete": 39,
+      "fumble_out_of_bounds": 2
+     },
+     "yards_mean": 12.24,
+     "yards_median": 5.06,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 80,
+     "movement_fail": 41,
+     "hard_defects": {
+      "ball_jump": 41,
+      "speed_over_vmax": 1,
+      "ball_flight_not_ballistic": 1
+     },
+     "wall_ms_p50": 59,
+     "wall_ms_max": 134
+    },
+    "four_verticals": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 23,
+      "incomplete": 57
+     },
+     "yards_mean": 7.34,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 23,
+     "hard_defects": {
+      "ball_jump": 19,
+      "ball_flight_not_ballistic": 6,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 70,
+     "wall_ms_max": 329
+    },
+    "rb_screen": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 51,
+      "tackle": 29
+     },
+     "yards_mean": 5.5,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 80,
+     "movement_fail": 26,
+     "hard_defects": {
+      "ball_jump": 26,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 62,
+     "wall_ms_max": 198
+    },
+    "flood": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 10,
+      "incomplete": 30
+     },
+     "yards_mean": 4.79,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 10,
+     "hard_defects": {
+      "ball_jump": 10
+     },
+     "wall_ms_p50": 52,
+     "wall_ms_max": 103
+    },
+    "smash": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "sack": 2,
+      "incomplete": 22,
+      "tackle": 16
+     },
+     "yards_mean": 6.92,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 40,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_jump": 16,
+      "ball_flight_not_ballistic": 1,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 51,
+     "wall_ms_max": 150
+    },
+    "mesh": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 39,
+      "incomplete": 41
+     },
+     "yards_mean": 6.95,
+     "yards_median": 0.0,
+     "long_gain": 1,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 80,
+     "movement_fail": 39,
+     "hard_defects": {
+      "ball_jump": 39,
+      "ball_flight_not_ballistic": 2
+     },
+     "wall_ms_p50": 57,
+     "wall_ms_max": 298
+    },
+    "stick": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "incomplete": 23,
+      "tackle": 17
+     },
+     "yards_mean": 8.82,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 40,
+     "movement_fail": 14,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 1,
+      "ball_jump": 13,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 46,
+     "wall_ms_max": 131
+    },
+    "dagger": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 40
+     },
+     "events": {
+      "tackle": 10,
+      "out_of_bounds": 8,
+      "incomplete": 20,
+      "fumble_out_of_bounds": 2
+     },
+     "yards_mean": 12.5,
+     "yards_median": 2.53,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 40,
+     "movement_fail": 20,
+     "hard_defects": {
+      "ball_jump": 20,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 77,
+     "wall_ms_max": 266
+    },
+    "rpo": {
+     "runs": 40,
+     "complete": 40,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8,
+      "split-compatibility": 32
+     },
+     "events": {
+      "tackle": 38,
+      "incomplete": 2
+     },
+     "yards_mean": -1.69,
+     "yards_median": -3.91,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 1,
+     "movement_audited": 40,
+     "movement_fail": 5,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 1,
+      "ball_jump": 2,
+      "displacement_without_velocity": 2
+     },
+     "wall_ms_p50": 60,
+     "wall_ms_max": 796
+    },
+    "play_action": {
+     "runs": 8,
+     "complete": 8,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 8
+     },
+     "events": {
+      "incomplete": 6,
+      "tackle": 2
+     },
+     "yards_mean": 3.23,
+     "yards_median": 0.0,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 8,
+     "movement_fail": 2,
+     "hard_defects": {
+      "ball_jump": 2
+     },
+     "wall_ms_p50": 426,
+     "wall_ms_max": 540
+    }
+   },
+   "players": null
+  },
+  "dev-generic": {
+   "arm": "dev-generic",
+   "profile": "generic",
+   "sliders": {},
+   "seeds": [
+    "10000",
+    "10001",
+    "10002",
+    "10003"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 2016,
+   "status": {
+    "complete": 2016
+   },
+   "unsupported_reasons": {},
+   "failure_reasons": {},
+   "movement_audited": 2016,
+   "movement_fail": 703,
+   "hard_defects": {
+    "ball_jump": {
+     "episodes": 648,
+     "plays": 648,
+     "max": 68.401,
+     "unit": "m/s"
+    },
+    "ball_flight_not_ballistic": {
+     "episodes": 97,
+     "plays": 77,
+     "max": 5.0737,
+     "unit": "m/s^2 non-gravity"
+    },
+    "speed_over_vmax": {
+     "episodes": 24,
+     "plays": 24,
+     "max": 10.5932,
+     "unit": "m/s"
+    },
+    "displacement_without_velocity": {
+     "episodes": 21,
+     "plays": 20,
+     "max": 9.2579,
+     "unit": "m/s"
+    },
+    "spot_beyond_forward_progress": {
+     "episodes": 2,
+     "plays": 2,
+     "max": 0.8624,
+     "unit": "yards past the furthest ball position"
+    }
+   },
+   "soft_defects": {},
+   "wall_ms": {
+    "p50": 81,
+    "p95": 325,
+    "max": 1376
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 176
+     },
+     "events": {
+      "tackle": 190,
+      "touchdown": 2
+     },
+     "yards_mean": 8.11,
+     "yards_median": 2.86,
+     "long_gain": 10,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 8,
+     "movement_audited": 192,
+     "movement_fail": 10,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 6,
+      "displacement_without_velocity": 4
+     },
+     "wall_ms_p50": 82,
+     "wall_ms_max": 1376
+    },
+    "power_o": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 192
+     },
+     "events": {
+      "tackle": 188,
+      "touchdown": 4
+     },
+     "yards_mean": 9.01,
+     "yards_median": 4.41,
+     "long_gain": 9,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 1,
+     "turnover": 19,
+     "movement_audited": 192,
+     "movement_fail": 15,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 3,
+      "displacement_without_velocity": 10,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 96,
+     "wall_ms_max": 402
+    },
+    "jet_sweep": {
+     "runs": 64,
+     "complete": 64,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 64
+     },
+     "events": {
+      "tackle": 62,
+      "touchdown": 2
+     },
+     "yards_mean": 23.21,
+     "yards_median": 22.84,
+     "long_gain": 8,
+     "touchdown": 2,
+     "big_loss": 1,
+     "long_play": 2,
+     "turnover": 8,
+     "movement_audited": 64,
+     "movement_fail": 12,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 14,
+      "displacement_without_velocity": 3
+     },
+     "wall_ms_p50": 170,
+     "wall_ms_max": 597
+    },
+    "pitch": {
+     "runs": 192,
+     "complete": 192,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 192
+     },
+     "events": {
+      "tackle": 179,
+      "touchdown": 13
+     },
+     "yards_mean": 21.56,
+     "yards_median": 25.67,
+     "long_gain": 32,
+     "touchdown": 13,
+     "big_loss": 17,
+     "long_play": 4,
+     "turnover": 47,
+     "movement_audited": 192,
+     "movement_fail": 192,
+     "hard_defects": {
+      "ball_jump": 192,
+      "ball_flight_not_ballistic": 47,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 181,
+     "wall_ms_max": 662
+    },
+    "slant_flat": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 144
+     },
+     "events": {
+      "incomplete": 118,
+      "tackle": 38,
+      "touchdown": 2,
+      "out_of_bounds": 2
+     },
+     "yards_mean": 3.25,
+     "yards_median": 0.0,
+     "long_gain": 3,
+     "touchdown": 2,
+     "big_loss": 2,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 160,
+     "movement_fail": 28,
+     "hard_defects": {
+      "ball_jump": 26,
+      "speed_over_vmax": 4
+     },
+     "wall_ms_p50": 88,
+     "wall_ms_max": 929
+    },
+    "flat_first": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 115,
+      "tackle": 40,
+      "touchdown": 4,
+      "out_of_bounds": 1
+     },
+     "yards_mean": 3.65,
+     "yards_median": 0.0,
+     "long_gain": 6,
+     "touchdown": 4,
+     "big_loss": 4,
+     "long_play": 1,
+     "turnover": 4,
+     "movement_audited": 160,
+     "movement_fail": 33,
+     "hard_defects": {
+      "ball_jump": 31,
+      "spot_beyond_forward_progress": 2,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 58,
+     "wall_ms_max": 273
+    },
+    "curls": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 96,
+      "tackle": 34,
+      "sack": 21,
+      "out_of_bounds": 1,
+      "touchdown": 8
+     },
+     "yards_mean": 4.25,
+     "yards_median": 0.0,
+     "long_gain": 15,
+     "touchdown": 8,
+     "big_loss": 6,
+     "long_play": 1,
+     "turnover": 10,
+     "movement_audited": 160,
+     "movement_fail": 36,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 12,
+      "ball_jump": 31,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 91,
+     "wall_ms_max": 497
+    },
+    "four_verticals": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "touchdown": 5,
+      "tackle": 62,
+      "incomplete": 93
+     },
+     "yards_mean": 9.5,
+     "yards_median": 0.0,
+     "long_gain": 14,
+     "touchdown": 5,
+     "big_loss": 1,
+     "long_play": 0,
+     "turnover": 17,
+     "movement_audited": 160,
+     "movement_fail": 63,
+     "hard_defects": {
+      "ball_jump": 63,
+      "ball_flight_not_ballistic": 4,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 67,
+     "wall_ms_max": 413
+    },
+    "rb_screen": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 72,
+      "tackle": 86,
+      "touchdown": 2
+     },
+     "yards_mean": 10.65,
+     "yards_median": 3.65,
+     "long_gain": 11,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 160,
+     "movement_fail": 88,
+     "hard_defects": {
+      "ball_jump": 88,
+      "displacement_without_velocity": 2,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 96,
+     "wall_ms_max": 419
+    },
+    "flood": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 48,
+      "tackle": 32
+     },
+     "yards_mean": 10.66,
+     "yards_median": 0.0,
+     "long_gain": 11,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 5,
+     "movement_audited": 80,
+     "movement_fail": 30,
+     "hard_defects": {
+      "ball_jump": 30,
+      "speed_over_vmax": 1
+     },
+     "wall_ms_p50": 61,
+     "wall_ms_max": 421
+    },
+    "smash": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 37,
+      "sack": 2,
+      "incomplete": 40,
+      "touchdown": 1
+     },
+     "yards_mean": 7.91,
+     "yards_median": 0.0,
+     "long_gain": 4,
+     "touchdown": 1,
+     "big_loss": 3,
+     "long_play": 0,
+     "turnover": 7,
+     "movement_audited": 80,
+     "movement_fail": 38,
+     "hard_defects": {
+      "ball_jump": 35,
+      "ball_flight_not_ballistic": 4,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 40,
+     "wall_ms_max": 173
+    },
+    "mesh": {
+     "runs": 160,
+     "complete": 160,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 160
+     },
+     "events": {
+      "incomplete": 70,
+      "tackle": 65,
+      "touchdown": 23,
+      "out_of_bounds": 2
+     },
+     "yards_mean": 8.29,
+     "yards_median": 0.0,
+     "long_gain": 43,
+     "touchdown": 23,
+     "big_loss": 22,
+     "long_play": 0,
+     "turnover": 30,
+     "movement_audited": 160,
+     "movement_fail": 84,
+     "hard_defects": {
+      "ball_jump": 84,
+      "speed_over_vmax": 6,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 72,
+     "wall_ms_max": 297
+    },
+    "stick": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "incomplete": 51,
+      "tackle": 25,
+      "out_of_bounds": 3,
+      "touchdown": 1
+     },
+     "yards_mean": 2.45,
+     "yards_median": 0.0,
+     "long_gain": 2,
+     "touchdown": 1,
+     "big_loss": 3,
+     "long_play": 0,
+     "turnover": 16,
+     "movement_audited": 80,
+     "movement_fail": 19,
+     "hard_defects": {
+      "ball_jump": 19
+     },
+     "wall_ms_p50": 32,
+     "wall_ms_max": 90
+    },
+    "dagger": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "split-compatibility": 80
+     },
+     "events": {
+      "tackle": 23,
+      "sack": 2,
+      "incomplete": 42,
+      "touchdown": 13
+     },
+     "yards_mean": 12.35,
+     "yards_median": 0.0,
+     "long_gain": 21,
+     "touchdown": 13,
+     "big_loss": 5,
+     "long_play": 0,
+     "turnover": 10,
+     "movement_audited": 80,
+     "movement_fail": 32,
+     "hard_defects": {
+      "ball_flight_not_ballistic": 4,
+      "ball_jump": 29,
+      "speed_over_vmax": 2
+     },
+     "wall_ms_p50": 60,
+     "wall_ms_max": 184
+    },
+    "rpo": {
+     "runs": 80,
+     "complete": 80,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16,
+      "split-compatibility": 64
+     },
+     "events": {
+      "tackle": 78,
+      "touchdown": 2
+     },
+     "yards_mean": 5.33,
+     "yards_median": 1.11,
+     "long_gain": 4,
+     "touchdown": 2,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 4,
+     "movement_audited": 80,
+     "movement_fail": 10,
+     "hard_defects": {
+      "ball_jump": 7,
+      "ball_flight_not_ballistic": 3,
+      "displacement_without_velocity": 1
+     },
+     "wall_ms_p50": 53,
+     "wall_ms_max": 1052
+    },
+    "play_action": {
+     "runs": 16,
+     "complete": 16,
+     "unsupported": 0,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "unified-local-possession-v1": 16
+     },
+     "events": {
+      "incomplete": 3,
+      "tackle": 13
+     },
+     "yards_mean": 18.26,
+     "yards_median": 16.43,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 13,
+     "hard_defects": {
+      "ball_jump": 13
+     },
+     "wall_ms_p50": 320,
+     "wall_ms_max": 767
+    }
+   },
+   "players": null
+  },
+  "ordinary-generic": {
+   "arm": "ordinary-generic",
+   "profile": "generic",
+   "sliders": {},
+   "seeds": [
+    "10000",
+    "10001",
+    "10002",
+    "10003"
+   ],
+   "sides": [
+    {
+     "side": "right",
+     "direction": 1
+    }
+   ],
+   "cells": 504,
+   "runs": 2016,
+   "status": {
+    "unsupported": 1920,
+    "complete": 96
+   },
+   "unsupported_reasons": {
+    "TypeError: unsupported MLB gap-fit assignment field": 64,
+    "RangeError: only the singleback_11 formation is supported": 864,
+    "RangeError: unsupported offensive concept: power_o": 64,
+    "RangeError: unsupported offensive concept: jet_sweep": 64,
+    "RangeError: unsupported offensive concept: pitch": 64,
+    "RangeError: unsupported defensive front: base_43_over": 96,
+    "RangeError: unsupported defensive front: base_43_under": 96,
+    "RangeError: unsupported defensive front: base_34_odd": 96,
+    "RangeError: unsupported defensive front: dime_41": 96,
+    "RangeError: unsupported route: rb_screen": 80,
+    "RangeError: unsupported route: hitch": 80,
+    "RangeError: unsupported route: drag_low": 80,
+    "RangeError: unsupported route: stick": 80,
+    "TypeError: unsupported offensive assignment: RB": 96
+   },
+   "failure_reasons": {},
+   "movement_audited": 2016,
+   "movement_fail": 96,
+   "hard_defects": {
+    "ball_away_from_carrier": {
+     "episodes": 96,
+     "plays": 96,
+     "max": 4.1721,
+     "unit": "m"
+    },
+    "possession_change_at_distance": {
+     "episodes": 96,
+     "plays": 96,
+     "max": 3.8902,
+     "unit": "m edge gap"
+    },
+    "ball_jump": {
+     "episodes": 47,
+     "plays": 47,
+     "max": 68.0178,
+     "unit": "m/s"
+    },
+    "body_clipping": {
+     "episodes": 20,
+     "plays": 18,
+     "max": 0.6349,
+     "unit": "m penetration"
+    },
+    "speed_over_vmax": {
+     "episodes": 3,
+     "plays": 3,
+     "max": 9.131,
+     "unit": "m/s"
+    }
+   },
+   "soft_defects": {},
+   "wall_ms": {
+    "p50": 61,
+    "p95": 268,
+    "max": 370
+   },
+   "concepts": {
+    "inside_zone": {
+     "runs": 192,
+     "complete": 0,
+     "unsupported": 192,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "power_o": {
+     "runs": 192,
+     "complete": 0,
+     "unsupported": 192,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "jet_sweep": {
+     "runs": 64,
+     "complete": 0,
+     "unsupported": 64,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "pitch": {
+     "runs": 192,
+     "complete": 0,
+     "unsupported": 192,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "slant_flat": {
+     "runs": 160,
+     "complete": 16,
+     "unsupported": 144,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "incomplete": 10,
+      "tackle": 6
+     },
+     "yards_mean": 8.69,
+     "yards_median": 0.0,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 2,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "possession_change_at_distance": 16,
+      "ball_jump": 6,
+      "body_clipping": 2
+     },
+     "wall_ms_p50": 143,
+     "wall_ms_max": 370
+    },
+    "flat_first": {
+     "runs": 160,
+     "complete": 16,
+     "unsupported": 144,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "incomplete": 8,
+      "tackle": 8
+     },
+     "yards_mean": 16.78,
+     "yards_median": 7.98,
+     "long_gain": 4,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "possession_change_at_distance": 16,
+      "ball_jump": 8,
+      "speed_over_vmax": 1,
+      "body_clipping": 2
+     },
+     "wall_ms_p50": 80,
+     "wall_ms_max": 344
+    },
+    "curls": {
+     "runs": 160,
+     "complete": 16,
+     "unsupported": 144,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "tackle": 4,
+      "out_of_bounds": 6,
+      "incomplete": 6
+     },
+     "yards_mean": 15.91,
+     "yards_median": 1.84,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "ball_jump": 10,
+      "possession_change_at_distance": 16,
+      "speed_over_vmax": 1,
+      "body_clipping": 6
+     },
+     "wall_ms_p50": 42,
+     "wall_ms_max": 214
+    },
+    "four_verticals": {
+     "runs": 160,
+     "complete": 16,
+     "unsupported": 144,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "out_of_bounds": 2,
+      "incomplete": 11,
+      "tackle": 3
+     },
+     "yards_mean": 11.46,
+     "yards_median": 0.0,
+     "long_gain": 3,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "ball_jump": 5,
+      "possession_change_at_distance": 16,
+      "body_clipping": 2
+     },
+     "wall_ms_p50": 36,
+     "wall_ms_max": 75
+    },
+    "rb_screen": {
+     "runs": 160,
+     "complete": 0,
+     "unsupported": 160,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "flood": {
+     "runs": 80,
+     "complete": 16,
+     "unsupported": 64,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "tackle": 8,
+      "incomplete": 8
+     },
+     "yards_mean": 12.69,
+     "yards_median": 6.45,
+     "long_gain": 3,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "ball_jump": 8,
+      "possession_change_at_distance": 16,
+      "body_clipping": 2
+     },
+     "wall_ms_p50": 53,
+     "wall_ms_max": 113
+    },
+    "smash": {
+     "runs": 80,
+     "complete": 0,
+     "unsupported": 80,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "mesh": {
+     "runs": 160,
+     "complete": 0,
+     "unsupported": 160,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "stick": {
+     "runs": 80,
+     "complete": 0,
+     "unsupported": 80,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "dagger": {
+     "runs": 80,
+     "complete": 16,
+     "unsupported": 64,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {
+      "ordinary": 16
+     },
+     "events": {
+      "tackle": 4,
+      "out_of_bounds": 6,
+      "incomplete": 6
+     },
+     "yards_mean": 15.92,
+     "yards_median": 1.84,
+     "long_gain": 2,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 16,
+     "movement_fail": 16,
+     "hard_defects": {
+      "ball_away_from_carrier": 16,
+      "ball_jump": 10,
+      "possession_change_at_distance": 16,
+      "speed_over_vmax": 1,
+      "body_clipping": 6
+     },
+     "wall_ms_p50": 66,
+     "wall_ms_max": 161
+    },
+    "rpo": {
+     "runs": 80,
+     "complete": 0,
+     "unsupported": 80,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    },
+    "play_action": {
+     "runs": 16,
+     "complete": 0,
+     "unsupported": 16,
+     "failures": 0,
+     "reconciliation_fail": 0,
+     "simulation_failure_event": 0,
+     "concept_not_executed": 0,
+     "nondeterministic": 0,
+     "kernels": {},
+     "events": {},
+     "yards_mean": null,
+     "yards_median": null,
+     "long_gain": 0,
+     "touchdown": 0,
+     "big_loss": 0,
+     "long_play": 0,
+     "turnover": 0,
+     "movement_audited": 0,
+     "movement_fail": 0,
+     "hard_defects": {},
+     "wall_ms_p50": null,
+     "wall_ms_max": null
+    }
+   },
+   "players": null
+  }
+ },
+ "paired": {
+  "cand-generic vs dev-generic": {
+   "totals": {
+    "pairs": 2016,
+    "both_complete": 2016,
+    "long_gain_base": 187,
+    "long_gain_other": 195,
+    "big_loss_base": 59,
+    "big_loss_other": 70,
+    "long_play_base": 8,
+    "long_play_other": 9,
+    "touchdown_base": 74,
+    "touchdown_other": 82,
+    "turnover_base": 153,
+    "turnover_other": 189,
+    "same_result": 624
+   },
+   "by_concept": {
+    "inside_zone": {
+     "long_gain_base": 8,
+     "long_gain_other": 10,
+     "big_loss_base": 1,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 2,
+     "turnover_base": 7,
+     "turnover_other": 8,
+     "pairs": 192
+    },
+    "power_o": {
+     "long_gain_base": 9,
+     "long_gain_other": 9,
+     "big_loss_base": 4,
+     "big_loss_other": 4,
+     "long_play_base": 1,
+     "long_play_other": 1,
+     "touchdown_base": 4,
+     "touchdown_other": 4,
+     "turnover_base": 19,
+     "turnover_other": 19,
+     "pairs": 192
+    },
+    "jet_sweep": {
+     "long_gain_base": 8,
+     "long_gain_other": 8,
+     "big_loss_base": 1,
+     "big_loss_other": 1,
+     "long_play_base": 2,
+     "long_play_other": 2,
+     "touchdown_base": 2,
+     "touchdown_other": 2,
+     "turnover_base": 8,
+     "turnover_other": 8,
+     "pairs": 64
+    },
+    "pitch": {
+     "long_gain_base": 32,
+     "long_gain_other": 32,
+     "big_loss_base": 17,
+     "big_loss_other": 17,
+     "long_play_base": 4,
+     "long_play_other": 4,
+     "touchdown_base": 13,
+     "touchdown_other": 13,
+     "turnover_base": 47,
+     "turnover_other": 47,
+     "pairs": 192
+    },
+    "slant_flat": {
+     "long_gain_base": 6,
+     "long_gain_other": 3,
+     "big_loss_base": 2,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 2,
+     "turnover_base": 2,
+     "turnover_other": 4,
+     "pairs": 160
+    },
+    "flat_first": {
+     "long_gain_base": 8,
+     "long_gain_other": 6,
+     "big_loss_base": 2,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 1,
+     "touchdown_base": 2,
+     "touchdown_other": 4,
+     "turnover_base": 2,
+     "turnover_other": 4,
+     "pairs": 160
+    },
+    "curls": {
+     "long_gain_base": 16,
+     "long_gain_other": 15,
+     "big_loss_base": 8,
+     "big_loss_other": 6,
+     "long_play_base": 0,
+     "long_play_other": 1,
+     "touchdown_base": 6,
+     "touchdown_other": 8,
+     "turnover_base": 11,
+     "turnover_other": 10,
+     "pairs": 160
+    },
+    "four_verticals": {
+     "long_gain_base": 20,
+     "long_gain_other": 14,
+     "big_loss_base": 6,
+     "big_loss_other": 1,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 9,
+     "touchdown_other": 5,
+     "turnover_base": 22,
+     "turnover_other": 17,
+     "pairs": 160
+    },
+    "rb_screen": {
+     "long_gain_base": 36,
+     "long_gain_other": 11,
+     "big_loss_base": 6,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 20,
+     "touchdown_other": 2,
+     "turnover_base": 10,
+     "turnover_other": 0,
+     "pairs": 160
+    },
+    "flood": {
+     "long_gain_base": 3,
+     "long_gain_other": 11,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 5,
+     "pairs": 80
+    },
+    "smash": {
+     "long_gain_base": 3,
+     "long_gain_other": 4,
+     "big_loss_base": 0,
+     "big_loss_other": 3,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 1,
+     "turnover_base": 2,
+     "turnover_other": 7,
+     "pairs": 80
+    },
+    "mesh": {
+     "long_gain_base": 15,
+     "long_gain_other": 43,
+     "big_loss_base": 2,
+     "big_loss_other": 22,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 5,
+     "touchdown_other": 23,
+     "turnover_base": 8,
+     "turnover_other": 30,
+     "pairs": 160
+    },
+    "stick": {
+     "long_gain_base": 8,
+     "long_gain_other": 2,
+     "big_loss_base": 3,
+     "big_loss_other": 3,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 4,
+     "touchdown_other": 1,
+     "turnover_base": 3,
+     "turnover_other": 16,
+     "pairs": 80
+    },
+    "dagger": {
+     "long_gain_base": 11,
+     "long_gain_other": 21,
+     "big_loss_base": 4,
+     "big_loss_other": 5,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 13,
+     "turnover_base": 5,
+     "turnover_other": 10,
+     "pairs": 80
+    },
+    "rpo": {
+     "long_gain_base": 3,
+     "long_gain_other": 4,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 2,
+     "turnover_base": 4,
+     "turnover_other": 4,
+     "pairs": 80
+    },
+    "play_action": {
+     "long_gain_base": 1,
+     "long_gain_other": 2,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 0,
+     "pairs": 16
+    }
+   }
+  },
+  "cand-generic vs ordinary-generic": {
+   "totals": {
+    "pairs": 2016,
+    "status complete -> unsupported": 1920,
+    "both_complete": 96,
+    "long_gain_base": 5,
+    "long_gain_other": 16,
+    "big_loss_base": 6,
+    "big_loss_other": 0,
+    "long_play_base": 0,
+    "long_play_other": 0,
+    "touchdown_base": 2,
+    "touchdown_other": 0,
+    "turnover_base": 8,
+    "turnover_other": 2,
+    "same_result": 0
+   },
+   "by_concept": {
+    "slant_flat": {
+     "long_gain_base": 0,
+     "long_gain_other": 2,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 0,
+     "turnover_other": 2,
+     "pairs": 16
+    },
+    "flat_first": {
+     "long_gain_base": 2,
+     "long_gain_other": 4,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 0,
+     "turnover_other": 0,
+     "pairs": 16
+    },
+    "curls": {
+     "long_gain_base": 1,
+     "long_gain_other": 2,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 16
+    },
+    "four_verticals": {
+     "long_gain_base": 2,
+     "long_gain_other": 3,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 16
+    },
+    "flood": {
+     "long_gain_base": 0,
+     "long_gain_other": 3,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 16
+    },
+    "dagger": {
+     "long_gain_base": 0,
+     "long_gain_other": 2,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 16
+    }
+   }
+  },
+  "cand-generic vs cand-real": {
+   "totals": {
+    "pairs": 1008,
+    "both_complete": 1008,
+    "long_gain_base": 83,
+    "long_gain_other": 71,
+    "big_loss_base": 42,
+    "big_loss_other": 37,
+    "long_play_base": 6,
+    "long_play_other": 3,
+    "touchdown_base": 39,
+    "touchdown_other": 41,
+    "turnover_base": 103,
+    "turnover_other": 94,
+    "same_result": 0
+   },
+   "by_concept": {
+    "inside_zone": {
+     "long_gain_base": 4,
+     "long_gain_other": 2,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 1,
+     "pairs": 96
+    },
+    "power_o": {
+     "long_gain_base": 1,
+     "long_gain_other": 2,
+     "big_loss_base": 0,
+     "big_loss_other": 1,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 1,
+     "turnover_base": 3,
+     "turnover_other": 7,
+     "pairs": 96
+    },
+    "jet_sweep": {
+     "long_gain_base": 3,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 4,
+     "turnover_other": 1,
+     "pairs": 32
+    },
+    "pitch": {
+     "long_gain_base": 24,
+     "long_gain_other": 8,
+     "big_loss_base": 15,
+     "big_loss_other": 7,
+     "long_play_base": 4,
+     "long_play_other": 3,
+     "touchdown_base": 11,
+     "touchdown_other": 7,
+     "turnover_base": 38,
+     "turnover_other": 8,
+     "pairs": 96
+    },
+    "slant_flat": {
+     "long_gain_base": 2,
+     "long_gain_other": 4,
+     "big_loss_base": 2,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 2,
+     "turnover_base": 2,
+     "turnover_other": 2,
+     "pairs": 80
+    },
+    "flat_first": {
+     "long_gain_base": 4,
+     "long_gain_other": 5,
+     "big_loss_base": 2,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 3,
+     "turnover_base": 2,
+     "turnover_other": 4,
+     "pairs": 80
+    },
+    "curls": {
+     "long_gain_base": 2,
+     "long_gain_other": 6,
+     "big_loss_base": 4,
+     "big_loss_other": 5,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 5,
+     "turnover_base": 7,
+     "turnover_other": 8,
+     "pairs": 80
+    },
+    "four_verticals": {
+     "long_gain_base": 11,
+     "long_gain_other": 9,
+     "big_loss_base": 5,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 4,
+     "touchdown_other": 2,
+     "turnover_base": 18,
+     "turnover_other": 18,
+     "pairs": 80
+    },
+    "rb_screen": {
+     "long_gain_base": 20,
+     "long_gain_other": 14,
+     "big_loss_base": 6,
+     "big_loss_other": 5,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 12,
+     "touchdown_other": 9,
+     "turnover_base": 10,
+     "turnover_other": 14,
+     "pairs": 80
+    },
+    "flood": {
+     "long_gain_base": 0,
+     "long_gain_other": 1,
+     "big_loss_base": 0,
+     "big_loss_other": 1,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 1,
+     "turnover_base": 0,
+     "turnover_other": 2,
+     "pairs": 40
+    },
+    "smash": {
+     "long_gain_base": 1,
+     "long_gain_other": 8,
+     "big_loss_base": 0,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 4,
+     "turnover_base": 2,
+     "turnover_other": 6,
+     "pairs": 40
+    },
+    "mesh": {
+     "long_gain_base": 1,
+     "long_gain_other": 1,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 7,
+     "turnover_other": 11,
+     "pairs": 80
+    },
+    "stick": {
+     "long_gain_base": 6,
+     "long_gain_other": 4,
+     "big_loss_base": 3,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 3,
+     "touchdown_other": 3,
+     "turnover_base": 3,
+     "turnover_other": 4,
+     "pairs": 40
+    },
+    "dagger": {
+     "long_gain_base": 2,
+     "long_gain_other": 5,
+     "big_loss_base": 2,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 4,
+     "turnover_base": 3,
+     "turnover_other": 7,
+     "pairs": 40
+    },
+    "rpo": {
+     "long_gain_base": 1,
+     "long_gain_other": 2,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 1,
+     "pairs": 40
+    },
+    "play_action": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 0,
+     "pairs": 8
+    }
+   }
+  },
+  "cand-generic vs cand-slider_low": {
+   "totals": {
+    "pairs": 1008,
+    "both_complete": 1008,
+    "long_gain_base": 83,
+    "long_gain_other": 7,
+    "big_loss_base": 42,
+    "big_loss_other": 1,
+    "long_play_base": 6,
+    "long_play_other": 0,
+    "touchdown_base": 39,
+    "touchdown_other": 0,
+    "turnover_base": 103,
+    "turnover_other": 45,
+    "same_result": 0
+   },
+   "by_concept": {
+    "inside_zone": {
+     "long_gain_base": 4,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 9,
+     "pairs": 96
+    },
+    "power_o": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 1,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 3,
+     "turnover_other": 11,
+     "pairs": 96
+    },
+    "jet_sweep": {
+     "long_gain_base": 3,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 4,
+     "turnover_other": 3,
+     "pairs": 32
+    },
+    "pitch": {
+     "long_gain_base": 24,
+     "long_gain_other": 2,
+     "big_loss_base": 15,
+     "big_loss_other": 0,
+     "long_play_base": 4,
+     "long_play_other": 0,
+     "touchdown_base": 11,
+     "touchdown_other": 0,
+     "turnover_base": 38,
+     "turnover_other": 9,
+     "pairs": 96
+    },
+    "slant_flat": {
+     "long_gain_base": 2,
+     "long_gain_other": 0,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 80
+    },
+    "flat_first": {
+     "long_gain_base": 4,
+     "long_gain_other": 0,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 2,
+     "pairs": 80
+    },
+    "curls": {
+     "long_gain_base": 2,
+     "long_gain_other": 0,
+     "big_loss_base": 4,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 7,
+     "turnover_other": 1,
+     "pairs": 80
+    },
+    "four_verticals": {
+     "long_gain_base": 11,
+     "long_gain_other": 4,
+     "big_loss_base": 5,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 4,
+     "touchdown_other": 0,
+     "turnover_base": 18,
+     "turnover_other": 4,
+     "pairs": 80
+    },
+    "rb_screen": {
+     "long_gain_base": 20,
+     "long_gain_other": 0,
+     "big_loss_base": 6,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 12,
+     "touchdown_other": 0,
+     "turnover_base": 10,
+     "turnover_other": 0,
+     "pairs": 80
+    },
+    "flood": {
+     "long_gain_base": 0,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 0,
+     "turnover_other": 0,
+     "pairs": 40
+    },
+    "smash": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 2,
+     "turnover_other": 2,
+     "pairs": 40
+    },
+    "mesh": {
+     "long_gain_base": 1,
+     "long_gain_other": 1,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 7,
+     "turnover_other": 2,
+     "pairs": 80
+    },
+    "stick": {
+     "long_gain_base": 6,
+     "long_gain_other": 0,
+     "big_loss_base": 3,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 3,
+     "touchdown_other": 0,
+     "turnover_base": 3,
+     "turnover_other": 1,
+     "pairs": 40
+    },
+    "dagger": {
+     "long_gain_base": 2,
+     "long_gain_other": 0,
+     "big_loss_base": 2,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 3,
+     "turnover_other": 0,
+     "pairs": 40
+    },
+    "rpo": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 1,
+     "pairs": 40
+    },
+    "play_action": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 0,
+     "pairs": 8
+    }
+   }
+  },
+  "cand-generic vs cand-slider_high": {
+   "totals": {
+    "pairs": 1008,
+    "both_complete": 1008,
+    "long_gain_base": 83,
+    "long_gain_other": 145,
+    "big_loss_base": 42,
+    "big_loss_other": 44,
+    "long_play_base": 6,
+    "long_play_other": 3,
+    "touchdown_base": 39,
+    "touchdown_other": 62,
+    "turnover_base": 103,
+    "turnover_other": 83,
+    "same_result": 0
+   },
+   "by_concept": {
+    "inside_zone": {
+     "long_gain_base": 4,
+     "long_gain_other": 1,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 1,
+     "turnover_base": 2,
+     "turnover_other": 0,
+     "pairs": 96
+    },
+    "power_o": {
+     "long_gain_base": 1,
+     "long_gain_other": 1,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 3,
+     "turnover_other": 0,
+     "pairs": 96
+    },
+    "jet_sweep": {
+     "long_gain_base": 3,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 4,
+     "turnover_other": 0,
+     "pairs": 32
+    },
+    "pitch": {
+     "long_gain_base": 24,
+     "long_gain_other": 45,
+     "big_loss_base": 15,
+     "big_loss_other": 0,
+     "long_play_base": 4,
+     "long_play_other": 0,
+     "touchdown_base": 11,
+     "touchdown_other": 5,
+     "turnover_base": 38,
+     "turnover_other": 0,
+     "pairs": 96
+    },
+    "slant_flat": {
+     "long_gain_base": 2,
+     "long_gain_other": 11,
+     "big_loss_base": 2,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 6,
+     "turnover_base": 2,
+     "turnover_other": 4,
+     "pairs": 80
+    },
+    "flat_first": {
+     "long_gain_base": 4,
+     "long_gain_other": 12,
+     "big_loss_base": 2,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 2,
+     "touchdown_other": 5,
+     "turnover_base": 2,
+     "turnover_other": 4,
+     "pairs": 80
+    },
+    "curls": {
+     "long_gain_base": 2,
+     "long_gain_other": 8,
+     "big_loss_base": 4,
+     "big_loss_other": 8,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 8,
+     "turnover_base": 7,
+     "turnover_other": 12,
+     "pairs": 80
+    },
+    "four_verticals": {
+     "long_gain_base": 11,
+     "long_gain_other": 10,
+     "big_loss_base": 5,
+     "big_loss_other": 7,
+     "long_play_base": 0,
+     "long_play_other": 1,
+     "touchdown_base": 4,
+     "touchdown_other": 3,
+     "turnover_base": 18,
+     "turnover_other": 21,
+     "pairs": 80
+    },
+    "rb_screen": {
+     "long_gain_base": 20,
+     "long_gain_other": 21,
+     "big_loss_base": 6,
+     "big_loss_other": 8,
+     "long_play_base": 0,
+     "long_play_other": 1,
+     "touchdown_base": 12,
+     "touchdown_other": 12,
+     "turnover_base": 10,
+     "turnover_other": 10,
+     "pairs": 80
+    },
+    "flood": {
+     "long_gain_base": 0,
+     "long_gain_other": 4,
+     "big_loss_base": 0,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 2,
+     "turnover_base": 0,
+     "turnover_other": 8,
+     "pairs": 40
+    },
+    "smash": {
+     "long_gain_base": 1,
+     "long_gain_other": 7,
+     "big_loss_base": 0,
+     "big_loss_other": 5,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 7,
+     "turnover_base": 2,
+     "turnover_other": 7,
+     "pairs": 40
+    },
+    "mesh": {
+     "long_gain_base": 1,
+     "long_gain_other": 12,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 1,
+     "touchdown_base": 1,
+     "touchdown_other": 3,
+     "turnover_base": 7,
+     "turnover_other": 7,
+     "pairs": 80
+    },
+    "stick": {
+     "long_gain_base": 6,
+     "long_gain_other": 9,
+     "big_loss_base": 3,
+     "big_loss_other": 4,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 3,
+     "touchdown_other": 6,
+     "turnover_base": 3,
+     "turnover_other": 4,
+     "pairs": 40
+    },
+    "dagger": {
+     "long_gain_base": 2,
+     "long_gain_other": 4,
+     "big_loss_base": 2,
+     "big_loss_other": 2,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 4,
+     "turnover_base": 3,
+     "turnover_other": 6,
+     "pairs": 40
+    },
+    "rpo": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 0,
+     "big_loss_other": 0,
+     "long_play_base": 0,
+     "long_play_other": 0,
+     "touchdown_base": 0,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 0,
+     "pairs": 40
+    },
+    "play_action": {
+     "long_gain_base": 1,
+     "long_gain_other": 0,
+     "big_loss_base": 1,
+     "big_loss_other": 0,
+     "long_play_base": 1,
+     "long_play_other": 0,
+     "touchdown_base": 1,
+     "touchdown_other": 0,
+     "turnover_base": 1,
+     "turnover_other": 0,
+     "pairs": 8
+    }
+   }
+  }
+ },
+ "by_seed": {
+  "cand-generic 10000": {
+   "pass_plays": 320,
+   "incomplete": 240,
+   "interceptions": 0,
+   "negative_plays": 0,
+   "run_plays": 184,
+   "fumbles": 40,
+   "fumbles_lost": 29
+  },
+  "cand-generic 10001": {
+   "pass_plays": 320,
+   "incomplete": 64,
+   "interceptions": 54,
+   "negative_plays": 32,
+   "run_plays": 184,
+   "fumbles": 36,
+   "fumbles_lost": 20
+  },
+  "cand-generic 10002": {
+   "pass_plays": 320,
+   "incomplete": 152,
+   "interceptions": 13,
+   "negative_plays": 13,
+   "run_plays": 184,
+   "fumbles": 52,
+   "fumbles_lost": 37
+  },
+  "cand-generic 10003": {
+   "pass_plays": 320,
+   "incomplete": 88,
+   "interceptions": 0,
+   "negative_plays": 5,
+   "run_plays": 184,
+   "fumbles": 0,
+   "fumbles_lost": 0
+  },
+  "dev-generic 10000": {
+   "pass_plays": 320,
+   "incomplete": 255,
+   "interceptions": 2,
+   "negative_plays": 7,
+   "run_plays": 184,
+   "fumbles": 40,
+   "fumbles_lost": 29
+  },
+  "dev-generic 10001": {
+   "pass_plays": 320,
+   "incomplete": 166,
+   "interceptions": 68,
+   "negative_plays": 63,
+   "run_plays": 184,
+   "fumbles": 35,
+   "fumbles_lost": 19
+  },
+  "dev-generic 10002": {
+   "pass_plays": 320,
+   "incomplete": 179,
+   "interceptions": 17,
+   "negative_plays": 15,
+   "run_plays": 184,
+   "fumbles": 52,
+   "fumbles_lost": 38
+  },
+  "dev-generic 10003": {
+   "pass_plays": 320,
+   "incomplete": 145,
+   "interceptions": 16,
+   "negative_plays": 24,
+   "run_plays": 184,
+   "fumbles": 0,
+   "fumbles_lost": 0
+  }
+ },
+ "matched_seed_defects": {
+  "cand-generic": {
+   "plays": 1008,
+   "ball_flight_not_ballistic": 39,
+   "ball_jump": 395,
+   "displacement_without_velocity": 11,
+   "speed_over_vmax": 16,
+   "pitch_fumbles": "55/96"
+  },
+  "cand-mirror-generic": {
+   "plays": 504,
+   "ball_flight_not_ballistic": 14,
+   "ball_jump": 151,
+   "displacement_without_velocity": 13,
+   "speed_over_vmax": 3,
+   "pitch_fumbles": "20/48"
+  },
+  "cand-real": {
+   "plays": 1008,
+   "ball_flight_not_ballistic": 14,
+   "ball_jump": 368,
+   "displacement_without_velocity": 51,
+   "speed_over_vmax": 6,
+   "pitch_fumbles": "13/96"
+  },
+  "cand-slider_high": {
+   "plays": 1008,
+   "ball_flight_not_ballistic": 13,
+   "ball_jump": 357,
+   "displacement_without_velocity": 7,
+   "speed_over_vmax": 24,
+   "pitch_fumbles": "0/96"
+  },
+  "cand-slider_low": {
+   "plays": 1008,
+   "ball_away_from_carrier": 84,
+   "ball_flight_not_ballistic": 27,
+   "ball_jump": 331,
+   "displacement_without_velocity": 12,
+   "speed_over_vmax": 4,
+   "pitch_fumbles": "11/96"
+  },
+  "dev-generic": {
+   "plays": 1008,
+   "ball_flight_not_ballistic": 48,
+   "ball_jump": 279,
+   "displacement_without_velocity": 8,
+   "speed_over_vmax": 6,
+   "pitch_fumbles": "55/96"
+  },
+  "ordinary-generic": {
+   "plays": 1008,
+   "ball_away_from_carrier": 48,
+   "ball_jump": 20,
+   "body_clipping": 6,
+   "possession_change_at_distance": 48,
+   "speed_over_vmax": 2,
+   "pitch_fumbles": "0/0"
+  }
+ }
+}

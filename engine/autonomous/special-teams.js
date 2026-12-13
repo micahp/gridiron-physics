@@ -277,6 +277,8 @@ export function* specialTeamsTicks(input, control = null) {
   const launchFrom = { x: kickX * YD, y: ballY, z: 0.85 };
   const launchTo = { x: landingX * YD, y: (ballY / YD + lateralOffset) * YD, z: 0.12 };
   const flight = solveLaunch(launchFrom, launchTo, hang, AERO.wobble);
+  W.auditDecision?.('special_kick_aim',{player_id:specialist.id,kind:cfg.kind,from:launchFrom,to:launchTo,
+    intended_y_m:ballY,accuracy_rating:accuracy,power_rating:strength,lateral_sigma_m:lateralSigma*YD});
   Object.assign(W.ball, { state: 'air', holder: null, x: launchFrom.x, y: launchFrom.y,
     z: launchFrom.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k, tumble: true });
   W.event('kick', { by: specialist.id, kind: cfg.kind, distance_yards: Math.round(distanceYards), hang_seconds: hang });
@@ -475,9 +477,13 @@ export function* specialTeamsTicks(input, control = null) {
         if(threat&&dist(threat.estimate.position,p.p)<=5.5*YD){
           fairDecisionMade=true;
           const fairCatchSkill=clamp(0.35+((p.R.AWR??65)-65)*0.008,0.12,0.82);
-          if(rand()<fairCatchSkill){fairSignal=true;W.event('fair_catch_signal',{player_id:p.id});}
+          const signaled=rand()<fairCatchSkill;
+          W.auditDecision?.('special_fair_catch_choice',{player_id:p.id,kind:cfg.kind,signaled,
+            ball_estimate:estimate,landing,threat_id:threat.player.id,threat_estimate:threat.estimate});
+          if(signaled){fairSignal=true;W.event('fair_catch_signal',{player_id:p.id});}
         }
       }
+      W.auditDecision?.('special_track_kick',{player_id:p.id,estimate,landing});
       return seek(p, { x: landing.x, y: landing.y }, 0.9, 8);
     }
     if (b.state === 'loose') {steerKnown(p,roleMemory.ball(p,'loose-kick'),seek,0,.88);return p.dv;}
@@ -501,6 +507,7 @@ export function* specialTeamsTicks(input, control = null) {
     });
     candidates.sort((a, b) => a.score - b.score || a.y - b.y);
     selectedLaneY = candidates[0].y;
+    W.auditDecision?.('special_return_lane',{player_id:p.id,direction,selected_y_m:selectedLaneY,candidate_y_m:candidates.map(c=>c.y)});
   }
 
   function brain(p) {
@@ -1244,6 +1251,9 @@ function simulateAutonomousFieldGoal(cfg) {
         holder.hasBall = false;
         kicker.pose = POSE.KICK;
         kickPoseUntil = W.t + KICK_POSE_SECONDS;
+        W.auditDecision?.('special_kick_aim',{player_id:kicker.id,kind:cfg.kind,from,to:target,
+          intended_y_m:center,intended_z_m:3.75,accuracy_rating:kickAccuracy,power_rating:kickPower,
+          lateral_sigma_m:horizontalSigma,launch_angle_sigma_deg:launchAngleSigma});
         W.event('field_goal_kick', { kicker_id: kicker.id, distance_yards: distanceYards,
           kick_power: kickPower, kick_accuracy: kickAccuracy, launch_speed_mps: speed,
           power_limit_mps: powerLimit });

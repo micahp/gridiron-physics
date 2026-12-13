@@ -1,0 +1,12 @@
+{"revision":"R1 candidate: retained observed events in possession-recognition.js, rush gate in passing.js. Engine base aa344e2. Not promoted.",
+ "title":"Slant-flat vs zone blitz, seed 7: R1 candidate",
+ "subtitle":"Unified with R1. Split unchanged. Same play result (+17.2 yd). Screen results, not proven bugs.",
+ "svg_title":"Zone blitz whole play with R1","rows":["LT","LG","C","RG","RT","TE","RB","LEDGE","LDT","RDT","REDGE","MLB"],"svg_desc":"Phase timeline, unified line engagement timeline with catch knowledge and obstruction episodes under the R1 recognizer candidate, and findings.",
+ "items":[
+ {"title":"Seen events now outlive the ball track: WLB reversals 5 to 1, SS 3 to 1","detail":"A carrier stays current only while his body is delivered and nothing newer contradicts it. Then it decays."},
+ {"title":"Rushers who saw the forward pass stop rushing the QB","detail":"LEDGE QB-rush decisions 14 to 0, REDGE 12 to 0. They use the existing flight behavior: hold the gap."},
+ {"title":"Players who saw nothing are unchanged","detail":"LT, C, RG, RDT and MLB keep pass rules. MLB sheds C at 3.11 s and rushes through C."},
+ {"title":"Episodes 10 to 11: the same two mechanisms on changed paths","detail":"New: LT into TE and MLB (A), MLB into C (A), RB into LEDGE (A), LG into MLB (B)."},
+ {"title":"R1 exposes the support-target flaw; it does not cause it","detail":"RB keeps support longer and picks LEDGE, already held by the QB. The fix is target choice (A), not R1."},
+ {"title":"Native check: 5,466 identity rows, 5,463 match the real holder","detail":"3 rows keep one earlier misrecognition for 0.28 s; the old 0.5 s rule did the same. Frozen-control mismatch predates this work."}
+ ]}

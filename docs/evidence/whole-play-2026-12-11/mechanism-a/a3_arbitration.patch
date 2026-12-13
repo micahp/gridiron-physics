@@ -1,0 +1,15 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 019de83..311da1a 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -602,8 +602,9 @@ export function simulatePassPlay(options = {}) {
+   }
+ 
+   function engageBlocker(p, d, mode = 'pass_set',localRunPhase=null) {
+-    if (!d || p.engaged || d.engaged || p.down || d.down) return;
++    if (!d || p.engaged || p.down || d.down) return;
+     if (d2(p, d) > p.r + d.r + 0.15) return;
++    /* DIAGNOSTIC A3 */if (d.engaged && !sharedSnapshot) return;
+     if (!sharedSnapshot) {
+       W.engage(p, d);
+       return;

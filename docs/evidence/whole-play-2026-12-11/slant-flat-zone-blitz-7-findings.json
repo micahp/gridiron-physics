@@ -1,0 +1,9 @@
+{"revision":"Engine at 90b1619 plus label-only intent fixes (trajectory and behavior hashes unchanged on 6 panel plays). Diagnostic arms R1, R2 and lane anchor were not kept.",
+ "items":[
+ {"title":"Line players lose, or never get, knowledge of the catch (perception)","detail":"5 saw the flight, then lost it (LG, TE, LEDGE, LDT, REDGE). 6 saw no transition (LT, C, RG, RT, RDT, MLB). Pass rules run on."},
+ {"title":"Losing sight of the ball erases what a player saw; WLB reverts to zone 5 times","detail":"A hidden ball breaks the same-instant ball and body match; WR3's body stays in view. Test R1 keeps the seen change: WLB 5 to 1, SS 3 to 1."},
+ {"title":"A head turn helps only players who saw a transition","detail":"Test R2 (R1 + look toward the last ball): REDGE, LDT, RT confirm. LG loses it (look point frozen). C and RG have no sight line."},
+ {"title":"Engaged crowding (B): the pass-set anchor pulls engaged blockers to one pocket point","detail":"Own-lane test removed 3 OL-into-C episodes. Before the throw it changes little on 4 pass plays. No long-hold witness exists."},
+ {"title":"Free into held body (A): target choice does not consider that the body is already held","detail":"Protection target, support threat and rush path all pick held bodies. The rejected grip gives no feedback, so steering continues."},
+ {"title":"Intent labels corrected (label only); executors pair the line differently from the first tick","detail":"Labels now match the dispatched rule. Split: C-LDT, LT-REDGE, RG-RDT, RT-LEDGE. Unified: LG-LDT, RG-RDT, TE-REDGE. Not attributed."}
+ ]}

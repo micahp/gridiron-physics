@@ -164,6 +164,18 @@ for(const entry of selectedCalls){const {call,...keys}=entry;
  const replay={status:record?.status??null,result,events,failure:record?.failure??null};let deterministic=false;
  try{const second=keys.panel==='research'?native(structuredClone(call)):simulateAutonomousPlay(structuredClone(call));deterministic=sha(replay)===sha({status:second.status,result:second.result??null,events:second.events??[],failure:second.failure??null});}catch{}
  if(!deterministic)problems.push('replay_mismatch');
+ if(lpPanel&&keys.concept==='slant_flat'&&process.env.FOOTBALL_LP_REQUIRE_READ_REPAIR==='1'){
+   const options=decisions.filter(d=>d.type==='qb_options');
+   if(!options.length)problems.push('qb_option_evidence_missing');
+   for(const launch of events.filter(e=>e.type==='throw')){
+     const decision=options.filter(d=>d.t<=launch.t+1e-8).at(-1);
+     const eligible=decision?.data.candidates.filter(o=>o.ready).sort((a,b)=>b.utility-a.utility)??[];
+     if(!eligible.length||!eligible.some(o=>o.id===launch.target_id&&Math.abs(o.utility-eligible[0].utility)<1e-8))
+       problems.push('qb_release_did_not_use_best_eligible_observed_read');
+   }
+   if(options.some(d=>d.data.candidates.some(o=>o.readyAt!==0)))
+     problems.push('ordinal_release_embargo_present');
+ }
  if(lpPanel&&process.env.FOOTBALL_LP_REQUIRE_CONTACT_REPAIR==='1'&&contactRecovery.some(x=>
    !Number.isFinite(x.miss_until)||x.miss_until-x.observed_at>x.recovery_remaining+1/60))
     problems.push('tackle_ineligible_after_physical_recovery');

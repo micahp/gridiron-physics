@@ -1,0 +1,26 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 019de83..1920af8 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -572,7 +572,8 @@ export function simulatePassPlay(options = {}) {
+           (player.info.group==='DL' || (f<=1.5 && estimate.velocity.x*dir < -0.25));
+       });
+       const pocket=at(-5.2,0);
+-      return eligible.sort((a,b)=> (dist(a.estimate.position,pocket)*.55+dist(a.estimate.position,p.p)*.45)
++      /* DIAGNOSTIC A1 */const late=x=>(W.t-(p.ai.refusedGrip?.get(x.player.id)??-Infinity))<.7?1:0;
++      return eligible.sort((a,b)=> (late(a)-late(b))||(dist(a.estimate.position,pocket)*.55+dist(a.estimate.position,p.p)*.45)
+         -(dist(b.estimate.position,pocket)*.55+dist(b.estimate.position,p.p)*.45)
+         ||a.player.id.localeCompare(b.player.id)).map(x=>x.player);
+     }
+@@ -602,8 +603,10 @@ export function simulatePassPlay(options = {}) {
+   }
+ 
+   function engageBlocker(p, d, mode = 'pass_set',localRunPhase=null) {
+-    if (!d || p.engaged || d.engaged || p.down || d.down) return;
++    /* DIAGNOSTIC A1c */for (const id of p.ai.refusedGrip?.keys() ?? []) { const q = defense.find(z => z.id === id); if (q && !p.engaged && q.engaged && d2(p, q) <= p.r + q.r + 0.15) p.ai.refusedGrip.set(id, W.t); }
++    if (!d || p.engaged || p.down || d.down) return;
+     if (d2(p, d) > p.r + d.r + 0.15) return;
++    if (d.engaged) { (p.ai.refusedGrip ??= new Map()).set(d.id, W.t); return; }
+     if (!sharedSnapshot) {
+       W.engage(p, d);
+       return;
