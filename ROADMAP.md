@@ -1,8 +1,18 @@
 # Gridiron Physics — Roadmap
 
+## Three execution modes: owner architecture decision (2026-12-12)
+
+**Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.
+
+- **Outcome authority.** In Film Room the recorded result is authoritative, reached through the Film Room controller (`engine/play.js`): when contact becomes the tackle, how players approach. Never by positional warping of bodies or the ball. No historical outcome constraint may enter Autonomous or Playable.
+- **Architecture.** Shared football mechanics (`engine/world.js`, `ball.js`, `routes.js`, `rng.js`, `constants.js`), shared player models and animation infrastructure (`web/render.js`, pose and motion modules), and separate historical, autonomous and interactive controllers. No wholesale rewrite or consolidation now. Inventory and integration path: [execution modes architecture](docs/research/EXECUTION-MODES-ARCHITECTURE-2026-12-12.md).
+- **Tests.** Shared physics invariants (`npm run test:shared`) are separate from mode acceptance (`npm run test:mode:film-room`, `npm run test:mode:autonomous`; Playable when its controller lands). CI (`.github/workflows/execution-modes.yml`) runs every affected mode on pushes to `dev` and `main` and on pull requests into them; a shared change runs all modes.
+- **Product objective.** Ship the playable mobile football game. The smallest path: step the existing autonomous executor per tick and let touch input drive one player's desired velocity through the shared `World`; no second game loop.
+- **Supersedes** any earlier instruction in this file, the roadmap or dated reports that treats Film Room as historical context only, deprecated or outside acceptance; that applies historical outcomes to autonomous or interactive play; or that lets the Playable prototype keep its own physics and tackle roll as the product's football. Historical findings stay as evidence.
+
 ## Immediate priority — isolate full-game scoring regression (2026-12-01)
 
-The restored ordinary engine `2e8b5a5c` is the only active default; the newer engine and its configuration branch are quarantined. First run and inspect same-input LV–CLE 300025 and known TEN–JAX extreme seeds across frozen checkpoints, then narrow individual mechanism changes. [Exact commit sequence, required evidence and release gate](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). No further promotion on isolated play-panel results. Historical roadmap sections describe archived capabilities, not the restored runtime.
+*Runtime statement superseded on 2026-12-12: main runs the expanded engine after the dev merge (`402de95`); see AGENTS.md. The scoring quarantine's pin gates still apply.* The restored ordinary engine `2e8b5a5c` was the only active default; the newer engine and its configuration branch were quarantined. First run and inspect same-input LV–CLE 300025 and known TEN–JAX extreme seeds across frozen checkpoints, then narrow individual mechanism changes. [Exact commit sequence, required evidence and release gate](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). No further promotion on isolated play-panel results. Historical roadmap sections describe archived capabilities, not the restored runtime.
 
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
@@ -14,7 +24,28 @@ The restored ordinary engine `2e8b5a5c` is the only active default; the newer en
 
 > **North star:** Simulate a football game in which real, pregame-eligible players with estimated abilities make football decisions and physically interact in three dimensions. Those interactions should produce the individual play results, which change downs, drives, field position, clock, scoring, and ultimately game outcomes. Then demonstrate which parts look like real football and whether they improve held-out predictions.
 
-## At a glance — current status and next assignments (2026-11-30)
+## Current system assessment and next assignments — 2026-12-11
+
+**Visual player intelligence:** [Player AI — visual inventory](docs/research/PLAYER-AI-VISUAL-INVENTORY.md).
+
+The [system capability and integration audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) is the current source/evidence overlay for this roadmap's existing ten dimensions. It includes the all-position role audit, actual execution-path admission inventory, staged consolidation plan, and prioritized blocker register with server handoffs and stopping conditions. Read it together with the [QB research retrospective](docs/research/QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md). No new runtime qualification was performed; candidate findings do not apply automatically to the restored ordinary reference or LP production.
+
+| Dimension | Current assessment (candidate, not production) |
+| --- | --- |
+| Movement | Partial; scoped historical and role witnesses, prospective/visual coverage incomplete |
+| Spatial physics | Scoped collision repair demonstrated in reports; wider interaction coverage incomplete |
+| Ball physics | Partial; physical transfers and flight exist, early screen tip/recognition witness unresolved |
+| Player interactions | Partial; blocking/contact/recovery path differences need targeted verification |
+| Individual AI | Partial; existing role grader and QB anticipation improvement; defer further QB refinement |
+| Collective AI | Partial; all-22 panel exists, coordinated transitions beyond it not verified |
+| Football tactics | Partial; expanded split support, narrow unified admission |
+| Rules and lifecycle | Blocked by historical spot gate and unverified candidate LP integration |
+| Game balance | Blocked by full-game scoring quarantine; current candidate unqualified |
+| Playability | Partial viewer adapter; actual interactive controls and reference parity unverified |
+
+**Next work:** LP/fast host: recover original scoring-regression traces and verify input/bridge provenance (G0/G3). GP/slow host: one original ball-spot or cross-role ball-lifecycle witness (G1/G2), whichever is accessible and actionable. Desktop: representative viewer/control parity check (G6), optional reference research. Reviewer: verify evidence and update these statuses. The assignments are proposed, not a live host schedule. Do not start all tasks simultaneously or reopen QB research by default. Preserve existing gates, original failing witnesses and frozen controls. The current report supersedes the older provisional status/assignment figures below where they conflict; those figures are retained as historical checkpoints pending visual maintenance. No production repin.
+
+## Historical at-a-glance checkpoint (2026-11-30)
 
 ![Gridiron Physics capability map: scoped demonstrated, partial, known-defect and unverified capabilities grouped into physical engine, football intelligence, full-game simulation and video game quality.](docs/diagrams/roadmap-capability-map.svg)
 
@@ -123,6 +154,7 @@ The November 29 delivery direction, November 30 headless protocol and current ph
 
 | Historical direction | Current status |
 |---|---|
+| Film Room as historical context only; restored ordinary engine `2e8b5a5c` as main's only runtime; Playable prototype with its own physics and tackle roll | **Superseded 2026-12-12.** Three supported execution modes over shared mechanics, with separate controllers; Film Room keeps recorded outcomes without warping; main runs the expanded engine. See the top section and [execution modes architecture](docs/research/EXECUTION-MODES-ARCHITECTURE-2026-12-12.md). |
 | Mandatory genuine 3D rigid-body player contact, articulated joints, solver migration (M1/M2/M4b–d) | **Superseded as baseline requirements; deferred research.** Simple geometry- and rating-dependent contact is sufficient when coherent at Madden 64 fidelity. Preserve the original Rapier/Jolt results and no-adoption decision. |
 | NFL tracking-first task order, exact trajectory reconstruction and raw NFL statistical equivalence | **Superseded as gameplay gates.** Generated trajectories are evaluated for causal, plausible interactions, not exact historical paths; tracking is optional reference. Historical reconstruction is separate. |
 | New acceleration selection and mandatory Madden emulator measurements | **Superseded.** Understand existing abstractions and clock use; no new acceleration mechanism or emulator dependency. |

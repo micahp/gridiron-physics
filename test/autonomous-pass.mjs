@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { createPassRoster, firstUnattemptedContact, passInterferenceContactEligible,
-  pruneExitedContactAttempts, simulatePassPlay } from '../engine/autonomous/passing.js';
+  isIneligibleOffensivePassCatcher, pruneExitedContactAttempts, simulatePassPlay } from '../engine/autonomous/passing.js';
 import { exampleAssignments } from '../engine/autonomous/example-assignments.js';
 import { serializeReturnGeometry } from '../engine/autonomous/field-geometry.js';
 
 const base = { seed: 'slant-flat-1', front: 'nickel_over', coverage: 'cover_1', direction: 'right' };
+assert.equal(isIneligibleOffensivePassCatcher({team:'O',info:{group:'OL'}}),true);
+assert.equal(isIneligibleOffensivePassCatcher({team:'O',info:{group:'WR'}}),false);
+assert.equal(isIneligibleOffensivePassCatcher({team:'D',info:{group:'DL'}}),false);
 const a = simulatePassPlay(base);
 const b = simulatePassPlay(base);
 assert.deepEqual(a, b, 'a fixed seed reproduces the pass, its flight and every frame');

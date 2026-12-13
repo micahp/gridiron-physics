@@ -1,0 +1,375 @@
+{
+  "head": "dfb9f31ab3c403ea36221c7b488c98549d9a1caa",
+  "expected": 48,
+  "attempts": 48,
+  "groups": {
+    "inside_zone": {
+      "control": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 15.748187500000002,
+        "negative": 0,
+        "positive": 16,
+        "turnovers": 0,
+        "catches": 0,
+        "throws": 0
+      },
+      "candidate": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 6.8669375,
+        "negative": 8,
+        "positive": 8,
+        "turnovers": 0,
+        "catches": 0,
+        "throws": 0
+      },
+      "recognitions": 2569,
+      "sample_mismatches": 4,
+      "comparable": 2569
+    },
+    "slant_flat": {
+      "control": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 3.926375,
+        "negative": 0,
+        "positive": 6,
+        "turnovers": 0,
+        "catches": 6,
+        "throws": 16
+      },
+      "candidate": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 15.3369375,
+        "negative": 0,
+        "positive": 12,
+        "turnovers": 0,
+        "catches": 12,
+        "throws": 16
+      },
+      "recognitions": 3168,
+      "sample_mismatches": 0,
+      "comparable": 3168
+    },
+    "rpo": {
+      "control": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 2.287375,
+        "negative": 6,
+        "positive": 9,
+        "turnovers": 0,
+        "catches": 3,
+        "throws": 4
+      },
+      "candidate": {
+        "n": 16,
+        "complete": 16,
+        "mean_yards": 11.6234375,
+        "negative": 3,
+        "positive": 12,
+        "turnovers": 0,
+        "catches": 3,
+        "throws": 4
+      },
+      "recognitions": 5782,
+      "sample_mismatches": 146,
+      "comparable": 5782
+    }
+  },
+  "errors": [
+    {
+      "name": "inside_zone:man:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:man_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "inside_zone:zone_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:man_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "slant_flat:zone_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:man_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone_blitz:1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone_blitz:1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone_blitz:-1:left:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    },
+    {
+      "name": "rpo:zone_blitz:-1:right:10000",
+      "problems": [
+        "frozen_control_hash_mismatch"
+      ]
+    }
+  ],
+  "seconds": 44.561742382,
+  "causal_certified": false,
+  "full_game_valid": false
+}

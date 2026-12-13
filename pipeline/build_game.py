@@ -261,6 +261,10 @@ def build_play(i, dp, drive_idx, drive):
         return play
 
     los = x_from_ytg(off, q, ytg)
+    # ESPN's yardsToEndzone is mirrored on DEN punts ("DEN 12" comes as 12, not
+    # 88); the possession text is the announced spot, so it wins.
+    if re.fullmatch(r"(?:DEN|SEA) \d{1,2}|50", play["posText"]):
+        los = spot_x(play["posText"], q)
     play["los"] = los
     d = play["dir"]
     ny = lambda k, dflt=0.0: num((r or {}).get(k), dflt)
@@ -383,13 +387,15 @@ def build_play(i, dp, drive_idx, drive):
         if air is None:
             air = 22.0 if deep else 6.0
         base = dict(qb=passer, target=receiver, loc=loc, air=air)
-        if "INTERCEPTED" in text:
-            ix = find_spot(text, r"INTERCEPTED by [\w.'\- ]+? at", q)
+        # After a replay reversal the ruling is the text after "REVERSED."
+        ruled = text.rsplit("REVERSED.", 1)[-1]
+        if "INTERCEPTED" in ruled:
+            ix = find_spot(ruled, r"INTERCEPTED by [\w.'\- ]+? at", q)
             interceptor = (S("returner") or S("passDefender") or [None])[0]
-            m = re.search(r"(?:ob at|to) ((?:DEN|SEA) \d{1,2}|50) for", text)
+            m = re.search(r"(?:ob at|to) ((?:DEN|SEA) \d{1,2}|50) for", ruled)
             play.update(kind="int", **base, interceptor=interceptor, catchX=ix,
-                        end=spot_x(m.group(1), q) if m else ix, retOob="ob at" in text)
-        elif "incomplete" in text:
+                        end=spot_x(m.group(1), q) if m else ix, retOob="ob at" in ruled)
+        elif "incomplete" in ruled:
             play.update(kind="incomplete", **base, defender=(S("passDefender") or [None])[0],
                         thrownAway=receiver is None)
         else:

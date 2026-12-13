@@ -31,6 +31,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/frozen" "$BASE"
           git worktree add --detach "$RUNNER_TEMP/exact" "$EXACT"
           git worktree add --detach "$RUNNER_TEMP/research" "$RESEARCH"
+          git worktree add --detach "$RUNNER_TEMP/contact" 80f0f54551ff4ad3bd57c27bcdf0af038b868049
           mkdir -p "$RUNNER_TEMP/evidence"
           export FOOTBALL_REGRESSION_PANEL=lp_game_route
           run_arm() {
@@ -40,14 +41,15 @@ jobs:
           run_arm exact_unmarked "$RUNNER_TEMP/exact" 0 0
           run_arm exact_marked "$RUNNER_TEMP/exact" 1 0
           run_arm research_before "$RUNNER_TEMP/research" 1 0
-          run_arm research_candidate "$GITHUB_WORKSPACE" 1 1
+          run_arm contact_only "$RUNNER_TEMP/contact" 1 1
+          FOOTBALL_LP_REQUIRE_READ_REPAIR=1 run_arm research_candidate "$GITHUB_WORKSPACE" 1 1
       - name: Compare unchanged substantive calls and event metrics
         if: always()
         run: |
           python - <<'PY'
           import json, pathlib, os
           p=pathlib.Path(os.environ['RUNNER_TEMP'])/'evidence'
-          names=('frozen','exact_unmarked','exact_marked','research_before','research_candidate')
+          names=('frozen','exact_unmarked','exact_marked','research_before','contact_only','research_candidate')
           arms={n:{r['id']:r for r in map(json.loads,(p/n/'attempts.jsonl').read_text().splitlines())} for n in names}
           base=arms['frozen']
           assert len(base)==4

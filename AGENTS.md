@@ -1,11 +1,45 @@
 # AGENTS.md — Gridiron Physics
 
-## Current owner decision — scoring regression quarantine (2026-12-01)
+## Three execution modes: owner architecture decision (2026-12-12)
+
+**Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.
+
+- **Outcome authority.** In Film Room the recorded result is authoritative, reached through the Film Room controller (`engine/play.js`): when contact becomes the tackle, how players approach. Never by positional warping of bodies or the ball. No historical outcome constraint may enter Autonomous or Playable.
+- **Architecture.** Shared football mechanics (`engine/world.js`, `ball.js`, `routes.js`, `rng.js`, `constants.js`), shared player models and animation infrastructure (`web/render.js`, pose and motion modules), and separate historical, autonomous and interactive controllers. No wholesale rewrite or consolidation now. Inventory and integration path: [execution modes architecture](docs/research/EXECUTION-MODES-ARCHITECTURE-2026-12-12.md).
+- **Tests.** Shared physics invariants (`npm run test:shared`) are separate from mode acceptance (`npm run test:mode:film-room`, `npm run test:mode:autonomous`; Playable when its controller lands). CI (`.github/workflows/execution-modes.yml`) runs every affected mode on pushes to `dev` and `main` and on pull requests into them; a shared change runs all modes.
+- **Product objective.** Ship the playable mobile football game. The smallest path: step the existing autonomous executor per tick and let touch input drive one player's desired velocity through the shared `World`; no second game loop.
+- **Supersedes** any earlier instruction in this file, the roadmap or dated reports that treats Film Room as historical context only, deprecated or outside acceptance; that applies historical outcomes to autonomous or interactive play; or that lets the Playable prototype keep its own physics and tackle roll as the product's football. Historical findings stay as evidence.
+
+## Current main runtime: owner decision (2026-12-12)
+
+**Main runs the expanded engine, not the ordinary engine `2e8b5a5c`.** The owner merged `dev` into `main` on 2026-12-12 as a fast-forward (`1b77bb0` to `402de95`). Main's executable tree is the expanded engine restored from `80f0f545` at `8447d75`, plus the later role-grading, test and playbook viewer commits. `2e8b5a5c` stays the ordinary reference for matched comparisons; it is no longer main's runtime.
+
+The pin gates of the 2026-12-01 quarantine below still apply. This merge is not an LP or production repin and does not qualify any engine for LP. No LP or production repin and no configuration admission until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass ([scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md)). The [mobile release evaluation](https://github.com/micahp/gridiron-physics/blob/candidate/engine-changes/docs/research/MOBILE-RELEASE-EVALUATION-2026-12-12.md) recommends this engine (`402de95`) for the mobile playbook viewer; the candidate `candidate/engine-changes` is not on main.
+
+## Historical: scoring regression quarantine (2026-12-01)
+
+The runtime statements in this section (main restored to `2e8b5a5c`, no experimental runtime on main) are superseded by the 2026-12-12 decision above. Its pin and admission gates remain active.
 
 **Only `2e8b5a5c` is the active ordinary engine reference.** Main's executable tree was restored at `729c6f92`. No experimental runtime profile is admitted on main. `0fb22006` and `8e5e02b8` have disqualifying scoring tails; `80f0f545` is not yet qualified. The three proposed QB configurations are archived, not active. Preserve all historical checkpoints and traces for diagnosis; no config admission, new production pin or broad feature work until matched full-game scoring, team differentiation, prior compatibility and focused interaction gates pass. See the [scoring regression protocol](docs/research/FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). Earlier recommendations and configuration diagrams below are historical, not current approval.
 
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
 
+
+## SYSTEM-LEVEL PRIORITIZATION AND STOPPING RULE — owner direction (2026-12-11)
+
+Read the [QB research retrospective and engineering case study](docs/research/QB-RESEARCH-SYSTEM-PRIORITIZATION-2026-12-11.md) before expanding any feature or launching another research cycle. We are building a coherent all-22 football game, not optimizing one player or subsystem indefinitely. The QB investigation is the concrete example: preserve its verified findings and candidate anticipation implementation; defer additional QB cognition, memory and protection research unless a system-level assessment identifies a material blocker or higher-value need. Open research questions are not an automatic implementation queue. This pause does not waive mandatory correctness and integration gates.
+
+For substantial work, record the system objective and concrete blocker, simplest baseline and alternatives (including removing or reusing a mechanism), role-appropriate acceptance metrics, a bounded experiment and stopping condition, and the next-best task displaced. At each checkpoint reassess marginal system value; stop, defer or change direction when the evidence warrants it. Do not confuse commits, tests, more seeds, local improvements or added complexity with meaningful product progress. Use the existing roadmap's ten-dimension capability map, inventory split/unified and playable/headless/LP execution gaps, and prioritize all-position interaction defects and the existing full-game scoring quarantine. The current [system capability and integration audit](docs/research/SYSTEM-CAPABILITY-AND-INTEGRATION-AUDIT-2026-12-11.md) provides the source-indexed capability map, role audit, path inventory, blocker register and bounded server handoffs; use its G0–G7 identifiers when assigning or reviewing work. No new roadmap, broad experiment, engine repin or production promotion is authorized.
+
+All agents, including server agents, must report exact revisions, actual execution/evidence, unresolved blockers, resource usage where measured, and a stop/continue recommendation at handoff. Grade each player on controllable responsibilities, not eventual play success; spatial anticipation accuracy is not completion probability or game forecast skill. Preserve rejected experiments and original changed-behavior witnesses. Apply the existing focused test workflow and role-responsibility acceptance below.
+
+## Engineering turning points — owner direction (2026-12-11)
+
+Maintain the [linked engineering turning points](docs/research/turning-points/README.md) separately from context summaries, research reports and active rules. When evidence changes our understanding of the problem, forces a zoom-out, invalidates a metric or makes a prior direction unnecessary, add a short dated case using the index template and link the original evidence and related cases. Preserve the before/after reasoning, uncertainty, what stopped and why; distinguish documented decision date from retrospective recording. Do not create a case for every commit or invent elapsed effort. Link relevant cases from context summaries and when proposing work that risks repeating a known pattern. This history explains active rules but never supersedes them or authorizes deferred work. Keep the human-readable timeline current.
+
+## Human-readable engineering documentation — owner direction (2026-12-11)
+
+Detailed Markdown is for agents and source/evidence traceability; SVGs are the human-readable counterpart. For substantial capability inventories, architecture audits, and development status reports (particularly long reports around 800 words or more), include a concise light-background SVG near the relevant text or link prominently to a visual index. Prefer legible responsibility → current behavior → limitations matrices, not decorative illustrations or invented readiness percentages. Show actual capabilities rather than just test counts; distinguish unimplemented, partial, unverified and scoped evidence. Do not require separate executor columns unless the difference matters. Keep visuals and source/evidence text synchronized when behavior changes. For player intelligence use the [visual position inventory](docs/research/PLAYER-AI-VISUAL-INVENTORY.md); preserve technical detail in the existing audit. Do not create new tests, models or research solely to populate a diagram.
 
 ## Documentation diagram style — owner decision (2026-11-30)
 

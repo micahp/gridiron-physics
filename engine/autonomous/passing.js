@@ -13,7 +13,7 @@ import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {transferHeldBall,receiverRestrictionFact,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import {transferHeldBall,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
@@ -208,6 +208,10 @@ export function createPassRoster(options = {}) {
   });
 }
 
+export function isIneligibleOffensivePassCatcher(player) {
+  return player.team === 'O' && player.info.group === 'OL';
+}
+
 /**
  * Simulate one quick-pass snap. Returns the same prospective record shape as
  * the rushing executor so the Stage One result adapter treats both identically.
@@ -330,6 +334,14 @@ export function simulatePassPlay(options = {}) {
   const lastSeenMemory = new ObservationMemory({ reactionDelaySeconds: cfg.assignments ? ratedReactionDelay(footballAwareness(qb), QB_REACTION_DELAY_SECONDS) : QB_REACTION_DELAY_SECONDS });
   const routeReceivers = cfg.assignments ? offense.filter((p) => cfg.assignments.offense[p.slot].kind === 'route') : [z, slotRec, rb];
   const qbObservationTargets = [...new Set([...routeReceivers, ...defense].filter(Boolean))];
+  // The QB's own copy of the called routes, built once before the snap from
+  // the call and each route runner's alignment. He never reads a receiver's
+  // route progress or current target.
+  const calledRoutes = new Map(cfg.assignments ? routeReceivers.map((p) => {
+    const start = p.ai.routeStart;
+    return [p.id, [at(start.f, start.l), ...routeOffsets(cfg.assignments.offense[p.slot].route, start.l || side)
+      .map(([f, l]) => at(start.f + f, start.l + l))]];
+  }) : []);
   const defenderBallObservations = new Map();
   const receiverBallObservations = new Map();
   const roleMemory = new RoleMemory(W, { maxDistance: 55 * YD, independentClock:cfg.localPossessionDispatch });
@@ -813,6 +825,33 @@ export function simulatePassPlay(options = {}) {
     return {ready:controlled&&behindLine&&forward&&facing,controlled,behind_line:behindLine,forward,facing,heading_error_rad:headingError,speed_mps:Math.hypot(qb.v.x,qb.v.y),position_m:{...qb.p},heading:qb.h};
   }
 
+  // Route-aware lead from the QB's delivered estimate: start on the called
+  // route leg nearest the seen position, follow the route at the seen speed
+  // for the flight time and stop at the last route point. A leg that runs
+  // against the seen motion is skipped (a curl or hitch coming back down its
+  // stem). Null when there is no called route or no usable leg.
+  function routeLead(rec, estimate, seconds) {
+    const pts = calledRoutes.get(rec.id);
+    if (!pts) return null;
+    const pos = estimate.position, vel = estimate.velocity, speed = Math.hypot(vel.x, vel.y);
+    let seg = -1, near = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
+      if (speed > 1 && (vel.x * dx + vel.y * dy) < 0) continue;
+      const u = clamp(((pos.x - a.x) * dx + (pos.y - a.y) * dy) / len2, 0, 1);
+      const d = Math.hypot(a.x + dx * u - pos.x, a.y + dy * u - pos.y);
+      if (d <= near + 1e-9) { near = d; seg = i; }
+    }
+    if (seg < 0) return null;
+    let left = speed * seconds, from = pos;
+    for (let i = seg + 1; i < pts.length; i++) {
+      const to = pts[i], d = Math.hypot(to.x - from.x, to.y - from.y);
+      if (d >= left) return d ? { x: from.x + (to.x - from.x) * left / d, y: from.y + (to.y - from.y) * left / d } : { ...to };
+      left -= d; from = to;
+    }
+    return { ...from };
+  }
+
   function readOptions() {
     const throwers = routeReceivers.filter(Boolean);
     const gaze = qb.ai.gazeHeading;
@@ -827,8 +866,18 @@ export function simulatePassPlay(options = {}) {
       // protection pocket; actual eligibility remains the contest referee's job.
       if (cfg.assignments?.offense[rec.slot]?.check_release && observedForward < -1.5) return [];
       const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
-      const aim = { x: receiver.position.x + receiver.velocity.x * flight * 0.75,
-        y: receiver.position.y + receiver.velocity.y * flight * 0.75 };
+      // Lead the receiver by the full flight time on both pass paths. The
+      // older 3/4 lead trails a receiver still moving across the field. Calls
+      // without assignments keep the 3/4 lead. A route break or a stale
+      // observation can still make this prediction wrong. With a called route
+      // the QB follows the route instead of a straight line; a stale
+      // observation can still make that prediction wrong.
+      const fullLead = cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch;
+      const leadTime = fullLead ? flight : flight * .75;
+      const routed = fullLead ? routeLead(rec, receiver, flight) : null;
+      const anticipation = routed ? 'called_route' : 'straight_line';
+      const aim = routed ?? { x: receiver.position.x + receiver.velocity.x * leadTime,
+        y: receiver.position.y + receiver.velocity.y * leadTime };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
         .map((player) => ({ player, estimate: observe(player) }))
@@ -841,12 +890,12 @@ export function simulatePassPlay(options = {}) {
       const separation = nearest
         ? Math.max(0, nearest.distance - receiver.uncertaintyMeters - nearest.estimate.uncertaintyMeters) / YD
         : 1.2;
-      // Defenders sitting on the throwing line are the interception risk.
+      // Defenders sitting on the throwing line are the interception risk. The
+      // nearest defender counts too: separation and lane obstruction differ.
       let lane = nearest ? 0 : 0.45;
       const ux = aim.x - qb.p.x, uy = aim.y - qb.p.y;
       const len = Math.hypot(ux, uy) || 1;
       for (const item of defendersSeen) {
-        if (nearest && item.player === nearest.player) continue;
         const rx = item.estimate.position.x - qb.p.x, ry = item.estimate.position.y - qb.p.y;
         const along = (rx * ux + ry * uy) / len;
         if (along <= 0.4 || along >= len) continue;
@@ -863,13 +912,13 @@ export function simulatePassPlay(options = {}) {
       const order = cfg.assignments?.offense.QB.read_order;
       // The order describes priority, not an embargo on already-visible
       // routes. The shared drop/fake gate still applies to every throw.
-      const readiness = cfg.localPossessionDispatch ? 0
-        : order ? 0.75 + (cfg.assignments.offense.QB.decision_delay_seconds ?? 0) + order.indexOf(rec.slot) * 0.35
+      const observationBasedRead = cfg.localPossessionDispatch || !!order;
+      const readiness = observationBasedRead ? 0
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
-      return [{ receiver: rec, aim, flight, separation, lane, pressure, utility, readyAt: readiness,
+      return [{ receiver: rec, aim, anticipation, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
-        ...(cfg.localPossessionDispatch?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
+        ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
 
@@ -985,9 +1034,12 @@ export function simulatePassPlay(options = {}) {
     // retains its earlier readiness semantics for comparison.
     if (!cfg.qbPhysicalAction && elapsed < 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0)) { setIntent(qb, 'complete the drop', 'get to the top of the drop before reading'); return; }
     const allOptions = readOptions();
-    const availableOptions = allOptions.filter((o) => elapsed >= o.readyAt && (!cfg.localPossessionDispatch||o.routeDeveloped&&o.releaseGeometry.ready));
+    const progression = cfg.assignments?.offense.QB.read_order;
+    const observationBasedRead = cfg.localPossessionDispatch || !!progression;
+    const ready = o=>elapsed>=o.readyAt&&(!observationBasedRead||o.routeDeveloped&&o.releaseGeometry.ready);
+    const availableOptions = allOptions.filter(ready);
     W.auditDecision?.('qb_options',{player_id:qb.id,elapsed_s:elapsed,
-      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:elapsed>=rest.readyAt&&(!cfg.localPossessionDispatch||rest.routeDeveloped&&rest.releaseGeometry.ready),...rest}))});
+      candidates:allOptions.map(({receiver,...rest})=>({id:receiver.id,role:receiver.roleKey,ready:ready(rest),...rest}))});
     const pressureCue = sensedPressure();
     const pressure = pressureCue.distance;
     if(cfg.localPossessionDispatch)W.auditDecision?.('qb_pressure_cue',{player_id:qb.id,level:pressureCue.level,distance_yards:pressure,source:pressureCue.source,nearest:pressureCue.nearest,threats:pressureCue.threats});
@@ -998,12 +1050,11 @@ export function simulatePassPlay(options = {}) {
       qb.ai.quarterbackState = 'read';
       W.event('quarterback_state', { player_id: qb.id, state: 'read', reason: 'pressure_cleared' });
     }
-    const progression = cfg.assignments?.offense.QB.read_order;
     const developedOptions = cfg.assignments && !progression
       ? availableOptions.filter((option) => option.observedForward >= 5)
       : availableOptions;
     const options = developedOptions.length ? developedOptions : availableOptions;
-    if (progression&&!cfg.localPossessionDispatch) options.sort((a, b) => progression.indexOf(a.receiver.slot) - progression.indexOf(b.receiver.slot));
+    if (progression&&!cfg.localPossessionDispatch) options.sort((a,b)=>b.utility-a.utility||progression.indexOf(a.receiver.slot)-progression.indexOf(b.receiver.slot));
     const pressureThreshold=pressure<1.5?.34:.62;
     if(cfg.localPossessionDispatch&&progression){
       // Choose the best delivered, developed passing window. Called order
@@ -1032,8 +1083,7 @@ export function simulatePassPlay(options = {}) {
       return;
     }
     if (options.length) {
-      const best = progression&&!cfg.localPossessionDispatch ? options.find((option) => option.utility > 0.62
-        || (pressure < 1.5 && option.utility > 0.34)) ?? options[0] : options[0];
+      const best = options[0];
       if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
         // Draw the throw's error at the QB's decision point, but hold the ball
         // transition until every player has observed the same held-ball snapshot.
@@ -1173,6 +1223,7 @@ export function simulatePassPlay(options = {}) {
     const out = [];
     for (const p of W.players) {
       if (p.down) continue;
+      if (isIneligibleOffensivePassCatcher(p)) continue;
       if (cfg.assignments && p.team === 'O' && !receivingAssignmentActive(cfg.assignments.offense[p.slot],
         p.ai.protectionReleased, !!p.engaged)) continue;
       const geometry=ballCatchGeometry(p,b);
@@ -1570,7 +1621,12 @@ export function simulatePassPlay(options = {}) {
     const finishChance = tackleFinishChance({ tak, btk, strength, closing });
     d.ai.lastTackleAttempt = W.t;
     if (attemptForcedFumble(d, carrier, closing)) return;
-    if (rand() < finishChance) {
+    // Read-only diagnostic, same contract as the run loop's run_tackle_draw.
+    // One draw, as before; failed draws are logged too.
+    const draw = rand();
+    W.auditDecision?.('tackle_draw', { player_id: d.id, carrier_id: carrier.id,
+      closing_speed_yards_per_s: closing, chance: finishChance, draw, success: draw < finishChance });
+    if (draw < finishChance) {
       tackle = { tackler: d, carrier, t0: W.t };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
@@ -1648,7 +1704,10 @@ export function simulatePassPlay(options = {}) {
         return;
       }
     }
-    if (local?local.kind!=='flight':W.ball.holder === qb) {
+    // A rusher with his own evidence that a forward pass left (forward
+    // airborne ball, no loose ball before it) does not go back to rushing the
+    // passer when he loses the ball; he keeps the existing flight behavior.
+    if (local?local.kind!=='flight'&&!local.events?.passEvidence:W.ball.holder === qb) {
       const observed=cfg.assignments?roleMemory.read(d,qb,'rush',{maxDistance:20*YD}):null;
       W.auditDecision?.('pass_rush_read', { player_id:d.id, target_id:qb.id,
         source:cfg.assignments?'memory_or_landmark':'live_qb_truth', estimate:observed });
@@ -1658,7 +1717,7 @@ export function simulatePassPlay(options = {}) {
         const lateralSide = Math.sign(d.ai.routeStart.l) || 1;
         target.y += dir * lateralSide * 1.5 * YD;
         setIntent(d, 'contain the passer', 'rush while preserving outside leverage');
-      }
+      } else setIntent(d, 'rush the passer', 'win your gap and get to the quarterback');
       d.dv = seek(d, target, 1, 22);
       const faceTarget=cfg.assignments?target:qb.p;
       d.face = Math.atan2(faceTarget.y - d.p.y, faceTarget.x - d.p.x);
@@ -1682,6 +1741,7 @@ export function simulatePassPlay(options = {}) {
       }
     } else {
       d.dv = seek(d, at(0.8, d.ai.gapL ?? 0), 0.5, 8);
+      setIntent(d, 'hold the gap', 'the ball is no longer with the passer');
     }
   }
 
@@ -1914,7 +1974,8 @@ export function simulatePassPlay(options = {}) {
         p.dv = track!=null?seek(p,at(.35,track),.55,8):{ x: toward.x * 1.6, y: toward.y * 1.6 };
         p.face = Math.atan2(d.p.y - p.p.y, d.p.x - p.p.x);
         p.pose = POSE.BLOCK;
-        setIntent(p, p.ai.assignment, `anchor against ${d.slot} and keep the pocket`);
+        // Label only: an earlier local role may have left its own text.
+        setIntent(p, cfg.assignments?.offense[p.slot]?.kind === 'block' ? `pass set ${p.slot}` : p.ai.assignment, `anchor against ${d.slot} and keep the pocket`);
         return;
       }
       if (p.ai.nextTargetAt == null || W.t >= p.ai.nextTargetAt || !p.ai.blockOn || (!cfg.assignments && (p.ai.blockOn.down || p.ai.blockOn.engaged))) {
@@ -1924,6 +1985,7 @@ export function simulatePassPlay(options = {}) {
           area:cfg.assignments?.offense[p.slot]?.protection_area??null, source:cfg.assignments?'memory':'live_rusher_truth' });
       }
       const d = p.ai.blockOn;
+      if (cfg.assignments?.offense[p.slot]?.kind === 'block') setIntent(p, `pass set ${p.slot}`, d ? `pick up ${d.slot}` : 'hold the protection area');
       const observed = cfg.assignments && d ? roleMemory.read(p,d,'protection',{maxDistance:14*YD}) : null;
       if (d && (!cfg.assignments || observed)) {
         p.ai.blockOn = d;
@@ -2164,6 +2226,7 @@ export function simulatePassPlay(options = {}) {
       if(p.engaged){tryShed(p);if(p.engaged){p.dv={x:-dir*1.7,y:0};return;}}
       const target=at(-.8,RUN_GAP_LATERAL[initialTask.gap]*side);
       p.dv=seek(p,target,.88,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+      W.auditDecision?.('assigned_gap_fit',{player_id:p.id,gap:initialTask.gap,target_m:target,source:'assigned_landmark'});
       // Physical contact is resolved after the shared controller pass.
       if((local||received&&W.ball.holder===qb)&&d2(p,qb)<p.r+qb.r+.2)pendingSackCandidates.add(p);
       setIntent(p,'fit assigned gap','attack gap landmark without reading opponent play call');
@@ -2272,11 +2335,64 @@ export function simulatePassPlay(options = {}) {
     memory:roleMemory,players:W.players,now:()=>W.t,los:cfg.los,direction:dir,
     audit:data=>W.auditDecision?.('local_possession_recognition',data)
   }):null;
+  // Split openFieldSearch, same rule and constants: once the recognized
+  // runner was past the first level and moving downfield, and his estimate
+  // has aged, follow his last delivered direction and look for a new sample.
+  // The rule is for a chaser: a defender who was in front of the runner when
+  // last seen would run away from him with his back turned, so he keeps
+  // closing on the last estimate instead.
+  function runnerSearch(p,estimate){
+    if(!p.ai.carrierBehind)return null;
+    const f=(estimate.position.x/YD-cfg.los)*dir,v=estimate.velocity;
+    if(f<3||v.x*dir<=1)return null;
+    const age=W.t-estimate.observedAt;
+    if(age<=Math.max(.35,(p.ai.runReadDelay??.2)+.2))return null;
+    const heading=unit(v.x,v.y),dx=estimate.position.x-p.p.x,dy=estimate.position.y-p.p.y;
+    const u=dx*heading.x+dy*heading.y>0.6?unit(dx,dy):heading;
+    return {heading:Math.atan2(u.y,u.x),direction:u,age,observedAt:estimate.observedAt};
+  }
   function localDispatch(p,known){
+    // A defender's own confirmed hypothesis that an opponent carries the
+    // ball is kept while sight lapses, as the split executor latches
+    // runRecognized: an unknown or unconfirmed hypothesis keeps pursuit on
+    // the last fresh carrier estimate instead of the pre-snap pass shell.
+    // Confirmed contradictory evidence (a loose or airborne ball, a
+    // quarterback in the pocket, a carrier of his own team) clears it and a
+    // new opposing carrier replaces it; an unconfirmed candidate does not.
+    if(p.team==='D'){
+      if(known.kind==='carrier'&&known.team==='O'){
+        if(!known.retained){
+          const e=known.estimate;
+          p.ai.carrierKnown=known;
+          p.ai.carrierBehind=(p.p.x-e.position.x)*e.velocity.x+(p.p.y-e.position.y)*e.velocity.y<0;
+        }
+      }else if(known.kind!=='unknown'&&known.kind!=='candidate')p.ai.carrierKnown=null;
+      if(p.ai.carrierKnown&&(known.kind==='unknown'||known.kind==='candidate')){
+        const last=p.ai.carrierKnown;
+        W.auditDecision?.('local_carrier_retained',{player_id:p.id,carrier_id:last.candidateId,known_kind:known.kind,observed_at_s:last.observedAt});
+        const search=runnerSearch(p,last.estimate);
+        if(search&&!p.engaged){
+          p.dv={x:search.direction.x*p.vmax*.98,y:search.direction.y*p.vmax*.98};p.face=search.heading;
+          W.auditDecision?.('run_reacquire_direction',{player_id:p.id,source:'last_delivered_runner_velocity',observed_at_s:search.observedAt,observation_age_s:search.age,direction:search.direction});
+          setIntent(p,'reacquire open-field runner','continue along last observed travel direction and scan for a fresh read');return true;
+        }
+        known={...last,retained:true};
+      }
+    }
     const role=possessionRole(p,known);
     W.auditDecision?.('local_role_dispatch',{player_id:p.id,role,known_kind:known.kind,
       target_id:known.kind==='carrier'?known.candidateId:null,observed_at_s:known.observedAt,
       source:'delivered_visual_geometry'});
+    // Report a defender's own first recognition that the runner carries the
+    // ball on a designed give, as the split run executor does. It is his
+    // confirmed carrier hypothesis from delivered observations, reported
+    // whether or not he is blocked. Reporting only: no decision reads it.
+    // Never on a pass, play-action fake, interception or fumble.
+    if(role==='pursuit'&&designedGive&&!playAction&&!fumble&&p.team==='D'&&known.team==='O'&&known.slot==='RB'&&!p.ai.runReadReported){
+      p.ai.runReadReported=true;
+      W.event('defensive_run_read',{player_id:p.id,role:p.roleKey,observed_at:known.observedAt,
+        reaction_delay_seconds:W.t-known.observedAt});
+    }
     // A player directly feels an existing opposing block. Releasing from
     // that physical constraint cannot require prior visual ball recognition.
     // The contact initiator owns the block, not the current global carrier.
@@ -2313,7 +2429,7 @@ export function simulatePassPlay(options = {}) {
         const projected=leadEstimate(e,.32),pf=(projected.x/YD-cfg.los)*dir,pl=(projected.y/YD-cfg.ballY)*dir;
         // Reuse the split front-fit criterion: attack a locally observed
         // threatening path instead of freezing at a landmark until +3 yd.
-        const threatens=pf>=0||Math.abs(pl-gap)<=1.12;
+        const threatens=frontFitPursues({forward:pf,lateral:pl,gap,forwardSpeedYds:e.velocity.x*dir/YD});
         target=threatens?projected:at(p.info.group==='DL'?.45:.85,gap);
         fraction=threatens?.98:p.info.group==='DL'?.82:.60;
         W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target});
@@ -2344,6 +2460,8 @@ export function simulatePassPlay(options = {}) {
         {x:e.position.x-attack*2*YD,y:e.position.y+(((p.ai.index??0)%3)-1)*YD};
       p.dv=seek(p,target,.82,12);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       if(threat&&dist(threat.estimate.position,p.p)<4*YD)pendingFumbleEngagements.set(p.id,{blocker:p,defender:threat.player,returnEscort:p.team==='D'});
+      W.auditDecision?.('local_support_threat',{player_id:p.id,threat_id:threat?.player.id??null,distance_m:threat?dist(threat.estimate.position,p.p):null,
+        queued:!!threat&&dist(threat.estimate.position,p.p)<4*YD,threat_engaged_with:threat?.player.engaged?.id??null});
       setIntent(p,'support recognized teammate','screen observed pursuit or escort last seen carrier');return true;
     }
     return false;

@@ -1,0 +1,89 @@
+diff --git a/engine/autonomous/passing.js b/engine/autonomous/passing.js
+index 53d1bf8..05e0c40 100644
+--- a/engine/autonomous/passing.js
++++ b/engine/autonomous/passing.js
+@@ -746,7 +746,8 @@ export function simulatePassPlay(options = {}) {
+     const readStart = 0.75 + (cfg.assignments?.offense.QB.decision_delay_seconds ?? 0);
+     const readSlot = readOrder?.[Math.min(readOrder.length - 1, Math.max(0, Math.floor((elapsed - readStart) / 0.35)))];
+     const activeRead=cfg.localPossessionDispatch?(qb.ai.progressionLookSlot??readOrder?.[0]):null;
+-    const read = readOrder ? get(`O.${activeRead??readSlot}`)
++    const read = qb.ai.throwLook ? get(`O.${qb.ai.throwLook.slot}`)
++      : readOrder ? get(`O.${activeRead??readSlot}`)
+       : cfg.assignments && routeReceivers[Math.floor(elapsed / 0.5) % routeReceivers.length];
+     // Look toward the called route landmark or a previously delivered estimate,
+     // not a hidden receiver's current coordinates.
+@@ -813,6 +814,39 @@ export function simulatePassPlay(options = {}) {
+     return {ready:controlled&&behindLine&&forward&&facing,controlled,behind_line:behindLine,forward,facing,heading_error_rad:headingError,speed_mps:Math.hypot(qb.v.x,qb.v.y),position_m:{...qb.p},heading:qb.h};
+   }
+ 
++  // Where the called route takes a receiver in `seconds`, from the QB's view.
++  // The QB knows the route and the alignment from the play call, not the
++  // receiver's live state. Seen speed is held along the route; the receiver
++  // stops at the last point. Returns null when the view is more than 2.5 yd
++  // off the route (an untuned cutoff).
++  function routeLead(rec, estimate, seconds) {
++    const task = cfg.assignments?.offense[rec.slot];
++    const start = rec.ai.routeStart;
++    if (task?.kind !== 'route' || !start) return null;
++    const pts = [at(start.f, start.l), ...routeOffsets(task.route, start.l || side)
++      .map(([f, l]) => at(start.f + f, start.l + l))];
++    const pos = estimate.position, vel = estimate.velocity;
++    const speed = Math.hypot(vel.x, vel.y);
++    let seg = -1, near = Infinity;
++    for (let i = 0; i < pts.length - 1; i++) {
++      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
++      // A segment that runs against the seen motion is not the one he is on
++      // (a hitch comes back down its own stem).
++      if (speed > 1 && (vel.x * dx + vel.y * dy) < 0) continue;
++      const u = clamp(((pos.x - a.x) * dx + (pos.y - a.y) * dy) / len2, 0, 1);
++      const d = Math.hypot(a.x + dx * u - pos.x, a.y + dy * u - pos.y);
++      if (d <= near + 1e-9) { near = d; seg = i; }
++    }
++    if (seg < 0 || near > 2.5 * YD) return null;
++    let left = speed * seconds, from = pos;
++    for (let i = seg + 1; i < pts.length; i++) {
++      const to = pts[i], d = Math.hypot(to.x - from.x, to.y - from.y);
++      if (d >= left) return d ? { x: from.x + (to.x - from.x) * left / d, y: from.y + (to.y - from.y) * left / d } : { ...to };
++      left -= d; from = to;
++    }
++    return { ...from };
++  }
++
+   function readOptions() {
+     const throwers = routeReceivers.filter(Boolean);
+     const gaze = qb.ai.gazeHeading;
+@@ -833,8 +867,12 @@ export function simulatePassPlay(options = {}) {
+       // observation can still make this prediction wrong.
+       const leadTime = cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch
+         ? flight : flight * .75;
+-      const aim = { x: receiver.position.x + receiver.velocity.x * leadTime,
+-        y: receiver.position.y + receiver.velocity.y * leadTime };
++      // With a read order the QB knows the called route and leads the receiver
++      // along it. Off the route, he leads in a straight line.
++      const aim = (cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch
++        ? routeLead(rec, receiver, flight) : null)
++        ?? { x: receiver.position.x + receiver.velocity.x * leadTime,
++          y: receiver.position.y + receiver.velocity.y * leadTime };
+       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
+       const defendersSeen = defense
+         .map((player) => ({ player, estimate: observe(player) }))
+@@ -1041,7 +1079,18 @@ export function simulatePassPlay(options = {}) {
+     }
+     if (options.length) {
+       const best = options[0];
+-      if (best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34)) {
++      const throwable = best.utility > 0.62 || (pressure < 1.5 && best.utility > 0.34);
++      // He throws on a current view of the target. If his last view is older
++      // than his reaction delay plus one look, he turns to the receiver first.
++      // He does not lock on: the next tick picks the best option again.
++      if (observationBasedRead && throwable
++          && best.observationAge > lastSeenMemory.reactionDelaySeconds + 0.1) {
++        qb.ai.throwLook = { id: best.receiver.id, slot: best.receiver.slot };
++        setIntent(qb, 'look at the target', 'turn to the chosen receiver for a current view before throwing');
++        return;
++      }
++      qb.ai.throwLook = null;
++      if (throwable) {
+         // Draw the throw's error at the QB's decision point, but hold the ball
+         // transition until every player has observed the same held-ball snapshot.
+         // Freeze the selected observed target; do not draw throwing error

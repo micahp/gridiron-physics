@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { simulateGame } from '../engine/game.js';
 
-const game = JSON.parse(readFileSync(new URL('../web/data/game.json', import.meta.url)));
+// --game PATH replays another built game file (default: the Film Room game).
+const gameArg = process.argv.indexOf('--game');
+const game = JSON.parse(readFileSync(gameArg > 0 ? process.argv[gameArg + 1] : new URL('../web/data/game.json', import.meta.url)));
 const P_ = (id) => game.players[id].name;
 const t0 = performance.now();
 const res = simulateGame(game);
@@ -37,7 +39,7 @@ for (let i = 0; i < game.plays.length; i++) {
 }
 worst.sort((a, b) => b.err - a.err);
 console.log(`simulated ${res.filter(Boolean).length} plays, ${frames} frames in ${ms.toFixed(0)} ms`);
-console.log(`end-spot matches ESPN (±1 yd, ±1.5 yd at the sideline): ${ok}/${n}`);
+console.log(`end-spot matches the recorded spot (±1 yd, ±1.5 yd at the sideline): ${ok}/${n}`);
 console.log('whistle reasons:', reasons);
 console.log('players over 108% of their own v_max:', speedViolations);
 console.log('worst:', worst.slice(0, 15));
