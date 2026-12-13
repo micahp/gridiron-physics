@@ -6,6 +6,7 @@
 // with the spec's mobile deviations: short quarters, no replay, no penalties
 // beyond delay of game yet, ties allowed after overtime).
 import { requireSharedExecutor } from './executors.js';
+import { CPU_RANGE, kickDistance } from './cpu.js';
 
 const TWO_MINUTES = 120, LATE_SECOND_HALF = 300;
 export const CPU_TEAM = 1; // play.html: team 0 is the player, team 1 the CPU
@@ -83,7 +84,7 @@ function fgTimeoutArmed(m) {
   const t=m.cpu; if(t==null) return false;
   const diff=m.score[t]-m.score[1-t];
   return m.clockRunning&&!m.break&&!m.pending&&m.timeouts[t]>0&&[2,4,5].includes(m.q)
-    &&m.side===t&&m.x>=54&&(m.q===2||(diff<=0&&diff>=-3));
+    &&m.side===t&&kickDistance(m)<=CPU_RANGE&&(m.q===2||(diff<=0&&diff>=-3));
 }
 function cpuTimeout(m) {
   const t=m.cpu;

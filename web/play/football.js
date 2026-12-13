@@ -16,28 +16,25 @@ import {
   createPassRoster
 } from '../../engine/autonomous/passing.js';
 import { clubs } from './clubs.js';
+import { offenseCall, defenseCall, customCall } from './playbook.js';
 export { clubs } from './clubs.js';
 
 export { match, settle } from './rules.js';
 import { simulateKick, liveKick } from './special.js';
 
 // Input changes desired velocity only. Contact, traction and possession stay in World.
+// concept/shell are play.html playbook ids (web/play/playbook.js), or the older
+// example concept and shell names, which the earlier gate tests still use.
 export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
   const a = clubs[teams[m.side]],
     b = clubs[teams[1 - m.side]],
     dir = m.dir;
-  const request = buildViewerCall({
-    concept,
-    shell,
-    side,
-    seed,
-    direction: dir,
-    front: 'base_43_over',
-    rb: a[5],
-    tha: a[6],
-    ol: a[7],
-    dl: b[8]
-  });
+  const off = offenseCall(concept), def = defenseCall(shell);
+  if ((off || def) && !(off && def)) throw RangeError('a playbook call needs both an offensive and a defensive call');
+  const ratings = { seed, direction: dir, rb: a[5], tha: a[6], ol: a[7], dl: b[8] };
+  const request = off
+    ? buildViewerCall({ ...ratings, custom: customCall(off, def, side), personnel: off.personnel, front: def.front, side })
+    : buildViewerCall({ ...ratings, concept, shell, side, front: 'base_43_over' });
   Object.assign(request.situation, {
     // Yards to the opponent goal; m.x is yards from the offense own goal.
     yardline_100: 100 - m.x,

@@ -55,8 +55,15 @@ try{
     }
     const kick=m.pending&&m.pending!=='two',scrimmage=!m.pending||m.pending==='two';
     if(m.pending==='two')twoPoint++;
-    const name=kick?new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i')
-      :m.side&&m.down===4&&!m.pending?/Watch/i:m.side?/Man blitz/i:m.down===4&&scrimmage&&!m.pending?/^Punt$/:i%2?/Slants/i:/Power right/i;
+    // Scrimmage calls sit on the play sheet's tabs: open the tab, then tap the
+    // card. On 4th down the CPU may go for it, which shows the defense sheet.
+    const sheetTab=async tab=>{try{await page.getByRole('tab',{name:tab,exact:true}).first().tap({timeout:5000});}catch{}};
+    let name;
+    if(kick)name=new RegExp(({kickoff:'Kickoff',xp:'Extra point',safety_kick:'Safety free kick'})[m.pending],'i');
+    else if(m.side&&m.down===4&&!m.pending&&await page.getByRole('button',{name:/^Watch/}).count())name=/^Watch/i;
+    else if(m.side){await sheetTab('BLITZ');name=/Blitz/;}
+    else if(m.down===4&&scrimmage&&!m.pending)name=/^Punt$/;
+    else{await sheetTab(i%2?'PASS':'RUN');name=i%2?/^Slants/:/^Power R/;}
     if(kick)sawKick=true;
     if(!await tapIn(name,'playcall'))return;
     await wait('presnap','dead','break','final','error');

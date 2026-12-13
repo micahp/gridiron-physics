@@ -52,7 +52,7 @@ async function mutatedGame(kind) {
     await tap('Next play'); await wait('playcall');
     const s = await game();
     assert.equal(s.m.side, 0, 'human should have the ball after the opening kickoff');
-    await tap(/Slants/i); await wait('presnap');
+    await page.getByRole('tab', { name: 'PASS', exact: true }).first().tap({ timeout: 20000 }); await tap(/^Slants/); await wait('presnap');
     before = await game();
     await tap(/^SNAP$/);
     await page.keyboard.press('2');

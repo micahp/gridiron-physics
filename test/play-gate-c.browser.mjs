@@ -26,6 +26,8 @@ try {
     routes: __play.routes, result: __play.lastResult, returning: __play.returning, caught: __play.caught }));
   const wait = (...phases) => page.waitForFunction(p => p.includes(window.__play?.phase), phases);
   const tap = name => page.getByRole('button', { name }).first().tap({ timeout: 30000 });
+  // Scrimmage calls sit on the play sheet's tabs: open the tab, then tap the card.
+  const call = async (tab, name) => { await page.getByRole('tab', { name: tab, exact: true }).first().tap({ timeout: 30000 }); await tap(name); };
   // A real touch on the stick zone: down, drag by (dx, dy) CSS px, optional hold, release.
   const touch = async (dx, dy, hold = 600) => {
     const zone = await page.locator('.stick-zone').boundingBox();
@@ -111,7 +113,7 @@ try {
   for (let tries = 0; !done.qb && tries < 4; tries++) {
     await toCall();
     if ((await state()).m.side) break;
-    await tap(/Curls/i); await wait('presnap');
+    await call('PASS', /^Curls/); await wait('presnap');
     r = await play('QB move and receiver button', async () => {
       await touch(-40, 25, 350);
       const b = page.locator('#recv .rbtn');
@@ -126,7 +128,7 @@ try {
   // 3. Drifting carrier (PR #39): a thumb barely off centre must still end.
   await toCall();
   if (!(await state()).m.side) {
-    await tap(/Inside zone/i); await wait('presnap');
+    await call('RUN', /^Inside Zone/); await wait('presnap');
     await touch(9, 0, 0);
     r = await play('drifting carrier', async () => { await page.waitForTimeout(2500); });
     assert.ok(r.terminal, 'drifting carrier was not resolved');
@@ -137,7 +139,7 @@ try {
   // 4. Keyboard carrier: arrows and Shift through the window key handlers.
   await toCall();
   if (!(await state()).m.side) {
-    await tap(/Power right/i); await wait('presnap');
+    await call('RUN', /^Power R/); await wait('presnap');
     r = await play('keyboard carrier', async () => {
       await page.keyboard.down('Shift'); await page.keyboard.down('w'); await page.waitForTimeout(500);
       await page.keyboard.down('d'); await page.waitForTimeout(500);
@@ -162,7 +164,7 @@ try {
     await toCall();
     const s = await state();
     if (!s.m.side || s.m.pending || s.m.down === 4) { await tap(/Watch|Kickoff|Extra point|Next/i).catch(() => {}); if ((await state()).phase === 'presnap') await play('cpu kick', async () => {}); await next(); continue; }
-    await tap(/Man blitz/i); await wait('presnap');
+    await call('BLITZ', /Blitz/); await wait('presnap');
     r = await play('defense steer and switch', async () => {
       const sw = page.locator('#b-stiff');
       await sw.waitFor({ state: 'visible', timeout: 5000 });

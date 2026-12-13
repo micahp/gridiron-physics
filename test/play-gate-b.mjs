@@ -9,6 +9,10 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 
 const GAMES = Number(process.env.GATE_B_GAMES || 100), OT_GAMES = Number(process.env.GATE_B_OT_GAMES || 12);
+// GATE_B_CALLER=cpu: both teams call plays with the play.html CPU policy
+// (web/play/cpu.js) instead of random example concepts. Gate D uses this and
+// reads the per-call tally written to GATE_B_OUT.
+const CALLER = process.env.GATE_B_CALLER || 'random';
 
 if (isMainThread) {
   const jobs = [
@@ -26,14 +30,19 @@ if (isMainThread) {
   for (const f of failed) console.error(`seed ${f.seed}${f.forced ? ' (forced OT)' : ''}: ${f.error}`);
   assert.equal(failed.length, 0, failed.length + ' gate B games reached an invalid state');
   const regular = results.filter(r => !r.forced), forced = results.filter(r => r.forced);
+  if (process.env.GATE_B_OUT) {
+    const { writeFileSync } = await import('node:fs');
+    const merge = key => { const t = {}; for (const r of results) for (const [k, v] of Object.entries(r[key] || {})) t[k] = (t[k] || 0) + v; return t; };
+    writeFileSync(process.env.GATE_B_OUT, JSON.stringify({ caller: CALLER, games: regular.length, neutral: merge('neutral'), offense: merge('offenseCalls'), defense: merge('defenseCalls'), fourth: merge('fourth') }));
+  }
   const ot = results.filter(r => r.overtime);
   const sum = key => results.reduce((n, r) => n + r[key], 0);
   const tally = {};
   for (const r of results) for (const [k, v] of Object.entries(r.events)) tally[k] = (tally[k] || 0) + v;
   assert.equal(regular.length, GAMES);
-  assert.ok(ot.length >= 10, 'only ' + ot.length + ' games reached overtime');
+  if (OT_GAMES) assert.ok(ot.length >= 10, 'only ' + ot.length + ' games reached overtime');
   for (const k of ['two_minute_warning', 'cpu_timeout', 'two_point_try', 'delay_of_game', 'coin_toss_deferred', 'overtime_toss'])
-    assert.ok(tally[k] > 0, 'gate B never exercised ' + k);
+    if (OT_GAMES || k !== 'overtime_toss') assert.ok(tally[k] > 0, 'gate B never exercised ' + k);
   const endings = {}; for (const r of ot) endings[r.otEnding] = (endings[r.otEnding] || 0) + 1;
   console.log(`Gate B: ${regular.length} seeded games (seeds 9000-${9000 + GAMES - 1}) and ${forced.length} forced-tie games (${forced.filter(r => r.overtime).length} reached overtime) (seeds 7000-${7000 + OT_GAMES - 1}), kickoff to final, zero invalid states`);
   console.log(`  ${sum('plays')} settled plays, ${sum('snaps')} checked snaps, ${ot.length} overtime games (${regular.filter(r => r.overtime).length} natural), ${results.filter(r => r.tie).length} ties`);
@@ -42,6 +51,8 @@ if (isMainThread) {
   console.log(`  ${((Date.now() - started) / 1000).toFixed(1)} s on ${lanes} threads`);
 } else {
   const { scrimmage, kick } = await import('../web/play/football.js');
+  const CPU = await import('../web/play/cpu.js');
+  const { offenseCall } = await import('../web/play/playbook.js');
   const R = await import('../web/play/rules.js');
   const { executorOf } = await import('../web/play/executors.js');
   const CONCEPTS = ['inside_zone', 'power_o', 'slant_flat', 'mesh', 'four_verticals', 'curls'];
@@ -56,6 +67,10 @@ if (isMainThread) {
   function playOne({ seed, length, forced }) {
     const rand = rng(seed), pick = a => a[Math.floor(rand() * a.length)];
     const ev = {}, bump = k => ev[k] = (ev[k] || 0) + 1;
+    // CPU-policy calling: each team keeps its own call history; a defense
+    // remembers only what the other offense was seen to do (a throw or a run).
+    const recent = [[], []], recentDef = [[], []], observed = [[], []];
+    const neutral = {}, offenseCalls = {}, defenseCalls = {}, fourth = {}, tally = (t, k) => t[k] = (t[k] || 0) + 1;
     const m = R.match(length, 'toss');
     let setup = [0, 0], plays = 0, snaps = 0, overtime = false, otEnding = null, lastQ = 1;
     const kickoffs = {};
@@ -130,16 +145,32 @@ if (isMainThread) {
       check(!m.break && !m.tossPending && [0, 1].includes(m.side), 'live snap with no possessor or during a break');
       check(m.pending !== 'two' || (m.x === 98 && m.line === 100), 'two-point try not from the two');
       snaps++;
+      const fourthCall = CALLER === 'cpu' && m.down === 4 && !m.pending ? CPU.cpuFourthDown(m, m.side) : null;
+      if (fourthCall) tally(fourth, fourthCall);
       const kickType = m.pending && m.pending !== 'two' ? m.pending
+        : fourthCall ? (fourthCall === 'go' ? null : fourthCall)
         : m.down === 4 && !m.pending ? (m.x >= 62 ? 'fg' : (R.lateWindow(m) && m.score[m.side] < m.score[1 - m.side]) || m.line - m.x <= 1 ? null : 'punt') : null;
       if (kickType === 'kickoff' && m.clock === m.length && [1, 3].includes(m.q) && !kickoffs[m.q]) kickoffs[m.q] = m.side + 1;
       const id = seed * 1000 + plays;
       let r;
       if (kickType) r = kick(m, kickType, .9 + rand() * .1, [0, 1], id);
       else {
-        const { play } = scrimmage(m, [0, 1], pick(CONCEPTS), pick(SHELLS), rand() < .5 ? 'right' : 'left', String(id), false);
+        let concept, shell, side;
+        if (CALLER === 'cpu') {
+          const o = m.side, d = 1 - m.side;
+          concept = CPU.cpuOffense({ m, recent: recent[o] }, rand);
+          const off = offenseCall(concept);
+          shell = CPU.cpuDefense({ m, personnel: CPU.visibleOffense(off).personnel, observed: observed[d], recent: recentDef[d] }, rand);
+          side = off.side;
+          const lead = m.score[o] - m.score[d];
+          if (m.down === 1 && Math.round(m.line - m.x) === 10 && m.x >= 20 && m.x <= 80 && Math.abs(lead) <= 7 && !(R.lateWindow(m)) && !m.pending) tally(neutral, concept);
+          tally(offenseCalls, concept); tally(defenseCalls, shell);
+          recent[o].push(concept); recentDef[d].push(shell);
+        } else { concept = pick(CONCEPTS); shell = pick(SHELLS); side = rand() < .5 ? 'right' : 'left'; }
+        const { play } = scrimmage(m, [0, 1], concept, shell, side, String(id), false);
         while (play.step());
         const out = play.result(); r = { ...out, executorId: executorOf(out) };
+        if (CALLER === 'cpu') observed[1 - m.side].push(out.throw ? 'pass' : 'run');
       }
       const before = { score: [...m.score], logged: m.scoring.length, state: JSON.stringify(m) };
       const label = R.settle(m, r);
@@ -165,7 +196,7 @@ if (isMainThread) {
     check(m.clock === 0 || m.q === 5, 'regulation ended with time left');
     if (!forced) check(kickoffs[1] && kickoffs[3] && kickoffs[1] !== kickoffs[3], 'the same team kicked off both halves');
     if (m.q === 4) check(m.score[0] !== m.score[1], 'regulation ended tied without overtime');
-    return { seed, forced, plays, snaps, overtime, otEnding, tie: m.score[0] === m.score[1], events: ev, score: m.score };
+    return { seed, forced, plays, snaps, overtime, otEnding, tie: m.score[0] === m.score[1], events: ev, score: m.score, neutral, offenseCalls, defenseCalls, fourth };
   }
 
   parentPort.postMessage(workerData.map(job => { try { return playOne(job); } catch (e) { return { ...job, error: e.stack.split('\n').slice(0, 3).join(' | '), events: {} }; } }));
