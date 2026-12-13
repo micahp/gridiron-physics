@@ -20,14 +20,21 @@ try{
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.goto('http://127.0.0.1:'+port+'/play.html?seed=2026');
   const tap=async name=>page.getByRole('button',{name}).first().tap();
-  // The play clock runs during play selection and pre-snap, as in the game.
-  // At software-GL frame rates the test can be slower than the 25 s clock;
-  // a delay of game then legally replaces the panel. Accept that ruling and
-  // let the loop continue, as a slow player would; any other failure throws.
-  let delays=0;
+  // The game and play clocks run during play selection and pre-snap, as in
+  // the game. At software-GL frame rates the test can be slower than them, so
+  // a delay of game or the end of a period legally replaces the panel while
+  // the test taps it. Accept those rulings and let the loop continue, as a
+  // slow player would. A missing button with no new ruling, or an error, throws.
+  let delays=0,expiries=0;
   const tapIn=async(name,phase)=>{
     try{await page.getByRole('button',{name}).first().tap({timeout:20000});return true;}
-    catch(e){const s=await state();if(s.phase!==phase&&/Delay of game/.test(s.result?.label??await page.locator('#call').innerText())){delays++;return false;}throw e;}
+    catch(e){
+      const s=await state();
+      if(s.phase===phase||s.phase==='error')throw e;
+      if(/Delay of game/.test(await page.locator('#call').innerText())){delays++;return false;}
+      if(['break','final'].includes(s.phase)||s.m.break){expiries++;return false;}
+      throw e;
+    }
   };
   const wait=async(...phases)=>page.waitForFunction(p=>p.includes(window.__play?.phase),phases);
   const state=()=>page.evaluate(()=>({phase:__play.phase,m:__play.m,kick:__play.job?.kick,concept:__play.job?.concept,
@@ -142,5 +149,5 @@ try{
   }
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
   assert.deepEqual(errors,[]);
-  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays?` (${delays} delay-of-game rulings at this frame rate)`:''));
+  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays||expiries?` (${delays} delay-of-game rulings, ${expiries} periods ended mid-selection at this frame rate)`:''));
 }finally{await browser?.close();server.kill();}
