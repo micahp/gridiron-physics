@@ -5,6 +5,10 @@ import { clubs } from './clubs.js';
 import { match, settle, tickBetween, timeout, liveClock, resolveToss, chooseTry, cpuTry, cpuTimeout, CPU_TEAM } from './rules.js';
 const $=id=>document.getElementById(id);
 const ORD=['','1st','2nd','3rd','4th'];
+// Receiver buttons on the right edge, matched by floating labels on the field.
+const RECV=['A','B','X','Y','Z'];
+// Kicks the human receives: the returner takes the stick.
+const humanReturn=job=>!!job&&['kickoff','safety_kick','punt'].includes(job.kick)&&job.m.side===1;
 const OFF=[
  ['Inside zone','inside_zone','M36 33L36 20 13 4'],
  ['Power right','power_o','M34 33Q55 30 55 4 M15 20Q37 24 48 10'],
@@ -79,15 +83,23 @@ export class Game {
     $('game-tools').hidden=['title','final','paused'].includes(p);
     $('bug').hidden=p==='title';this.input.clear();
     if(!['presnap','live'].includes(p)){this.input.held.delete('sprint');$('bubs').replaceChildren();}
-    this.input.stickZone.hidden=!['presnap','live'].includes(p)||!!this.job?.kick;
+    this.returning=humanReturn(this.job);
+    this.input.stickZone.hidden=!['presnap','live'].includes(p)||!!this.job?.kick&&!this.returning;
     for(const b of Object.values(this.buttons))b.classList.add('hide');
     if(p==='presnap'){this.buttons.hike.textContent=this.job?.kick?'KICK':'SNAP';this.buttons.hike.classList.remove('hide');}
-    if(p==='live'&&!this.job?.kick)this.liveButtons();
+    if(p==='live'&&(!this.job?.kick||this.returning))this.liveButtons();
     this.board();
   }
+  // Only actions the shared engine consumes get a button. Juke, stiff arm,
+  // dive and tackle requests wait for engine intents (spec REQ: no button
+  // until integrated); sprint is also automatic near full stick.
   liveButtons(){
-    this.buttons.sprint.classList.remove('hide');this.buttons.juke.classList.remove('hide');
-    this.buttons.juke.textContent=this.defending?'TACKLE':'CUT';
+    this.buttons.sprint.classList.remove('hide');this.buttons.juke.classList.add('hide');
+    if(this.returning){
+      this.buttons.stiff.textContent='FAIR CATCH';
+      this.buttons.stiff.classList.toggle('hide',this.job.kick!=='punt'||this.caught);
+      return;
+    }
     this.buttons.stiff.textContent='SWITCH';this.buttons.stiff.classList.toggle('hide',!this.defending);
   }
   board(){
@@ -175,7 +187,7 @@ export class Game {
   prepare(concept,shell,side,kick){
     if(this.phase!=='playcall')return;
     this.advanceClock(performance.now());if(this.phase!=='playcall')return;
-    this.routes=[];this.liveTime=0;this.kickTiming=null;this.power=0;this.selected=null;
+    this.routes=[];this.liveTime=0;this.kickTiming=null;this.power=0;this.selected=null;this.caught=false;
     this.job={type:'prepare',m:{...this.m},teams:this.teams,concept,shell,side,kick,seed:Math.floor(this.random()*4294967296)};
     this.worker??=new Worker(new URL('./live.js',import.meta.url),{type:'module'});
     const job=this.job,worker=this.worker;
@@ -191,6 +203,8 @@ export class Game {
     if(d.type==='ready'){
       const kind=this.job.kick||(['inside_zone','power_o'].includes(this.job.concept)?'run':'pass');
       this.view.prepare(d.roster,d.info,d.frame,this.job.m,kind,d.hz||30);
+      // Face the return: the camera turns around so stick up is upfield.
+      if(humanReturn(this.job)){this.view.dir=-this.job.m.dir;this.view.draw(0,'presnap',true);}
       this.defending=!!this.job.m.side;this.routes=this.defending?[]:d.routes;this.selected=d.id;
       this.view.select(d.id);this.showReady();return;
     }
@@ -199,6 +213,7 @@ export class Game {
       this.liveTime=d.time;this.kickTiming=d.kickTiming??this.kickTiming;this.selected=d.id;this.view.select(d.id);
       if(d.air||d.carry)this.routes=[];
       if(d.owner&&!this.job.kick){this.defending=d.owner!==(this.job.m.side?'D':'O');if(this.phase==='live')this.liveButtons();}
+      if(this.returning&&!this.caught&&d.frames.some(f=>f.some((v,i)=>i%6===5&&i<f.length-6&&v))){this.caught=true;if(this.phase==='live')this.liveButtons();}
       this.board();return;
     }
     if(d.type==='end')this.end(d);
@@ -206,7 +221,7 @@ export class Game {
   showReady(){
     this.readyAt=performance.now();this.setPhase('presnap');
     const kick=this.job.kick;
-    const label=kick?(this.m.side?'CPU '+KICK[kick]:'Time the kick near full power'):this.m.side?'Switch defenders · steer to the carrier':this.routes.length?'Choose a receiver after the snap':'Automatic handoff · steer the runner';
+    const label=kick?(this.m.side?'CPU '+KICK[kick]+(humanReturn(this.job)?' · steer the returner'+(kick==='punt'?' · fair catch while the ball is up':''):''):'Time the kick near full power'):this.m.side?'Switch defenders · steer to the carrier':this.routes.length?'Choose a receiver after the snap':'Automatic handoff · steer the runner';
     this.callPanel([{label:'Change play',action:()=>{this.stopWorker();this.showCalls();}}],label,!!kick&&!this.m.side);
   }
   go(){
@@ -217,19 +232,32 @@ export class Game {
   }
   send(input){if(this.phase==='live'&&this.worker)this.worker.postMessage({type:'input',input,stamp:performance.now()});}
   liveInput(){
-    if(this.job.kick)return;
-    const s={...this.input.stick,sprint:this.input.held.has('sprint')},key=JSON.stringify(s);
+    if(this.job.kick&&!this.returning)return;
+    const st=this.input.stick,auto=Math.hypot(st.x,st.y)>.88;
+    const s={x:st.x,y:st.y,sprint:this.input.held.has('sprint')||auto},key=JSON.stringify(s);
     if(key!==this.lastKey){this.lastKey=key;this.send(s);}
-    if(this.input.take('juke'))this.send({action:true});
-    if(this.input.take('stiff'))this.send(this.defending?{change:true}:{action:true});
+    this.input.take('juke');
+    if(this.returning){
+      if(this.input.take('stiff')&&this.job.kick==='punt'&&!this.caught)this.send({fairCatch:true});
+      return;
+    }
+    if(this.input.take('stiff')&&this.defending)this.send({change:true});
     this.routes.forEach((id,i)=>{if(this.input.take('throw'+i))this.send({target:id});});
   }
   bubbles(){
     const root=$('bubs'),routes=this.phase==='live'&&!this.defending?this.routes:[];
+    const edge=$('recv');
+    if(edge&&edge.childElementCount!==routes.length){
+      edge.replaceChildren();routes.forEach((id,i)=>{
+        const b=document.createElement('button');b.className='rbtn';b.textContent=RECV[i]??String(i+1);
+        b.setAttribute('aria-label','Throw to '+id.split('.').at(-1));b.dataset.receiver=id;
+        b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();this.send({target:id});});edge.append(b);
+      });
+    }
     if(!routes.length){if(root.childElementCount)root.replaceChildren();return;}
     if(root.childElementCount!==routes.length){
       root.replaceChildren();routes.forEach((id,i)=>{
-        const b=document.createElement('button');b.className='bub';b.setAttribute('aria-label','Throw to '+id.split('.').at(-1));b.textContent=String(i+1);
+        const b=document.createElement('button');b.className='bub';b.setAttribute('aria-label','Throw to '+id.split('.').at(-1));b.textContent=RECV[i]??String(i+1);
         const small=document.createElement('small');small.textContent=id.split('.').at(-1);b.append(small);
         b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();this.send({target:id});});root.append(b);
       });

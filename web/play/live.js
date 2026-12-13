@@ -1,6 +1,7 @@
 import {
   scrimmage,
-  kick
+  kick,
+  returnKick
 } from './football.js';
 import { kickRunoff } from './rules.js';
 import { executorOf } from './executors.js';
@@ -10,7 +11,9 @@ self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
 Array.prototype.at ??= function(i) {
   return this[i < 0 ? this.length + i : i]
 };
-let stamp, log, snap, timer, origin, paused, seen, job, flight;
+let stamp, log, snap, timer, origin, paused, seen, job, flight, ret;
+// Kicks the human receives are stepped live so the returner takes the stick.
+const humanReturn = d => ['kickoff', 'safety_kick', 'punt'].includes(d.kick) && d.m.side === 1;
 onmessage = ({
   data: d
 }) => {
@@ -19,6 +22,7 @@ onmessage = ({
       clearTimeout(timer);
       job = d;
       flight = null;
+      ret = null;
       stamp = 0;
       log = [];
       if (d.kick) {
@@ -50,7 +54,11 @@ onmessage = ({
     } else if (d.type === 'go') {
       paused = false;
       const actualClock=d.clock??Math.ceil(job.m.clock);
-      if (job.kick && d.power !== 1) flight = kick(job.m, job.kick, d.power, job.teams, job.seed);
+      if (job.kick && humanReturn(job)) {
+        flight = null;
+        ret = returnKick(job.m, job.kick, d.power, job.teams, job.seed);
+        seen = 1;
+      } else if (job.kick && d.power !== 1) flight = kick(job.m, job.kick, d.power, job.teams, job.seed);
       if(!job.kick && Math.ceil(job.m.clock)!==actualClock){
         job.m.clock=actualClock;
         snap=scrimmage(job.m,job.teams,job.concept,job.shell,job.side,job.seed);
@@ -65,6 +73,10 @@ onmessage = ({
       origin += performance.now() - paused;
       paused = false;
       pump();
+    } else if (d.type === 'input' && ret) {
+      stamp = d.stamp;
+      log.push({ time: ret.time, input: d.input });
+      for (const k of ['x', 'y', 'sprint', 'fairCatch']) if (Object.hasOwn(d.input, k)) ret.control[k] = d.input[k];
     } else if (d.type === 'input' && snap) {
       stamp = d.stamp;
       log.push({
@@ -90,6 +102,23 @@ function pump() {
   try {
     const now = performance.now(),
       elapsed = (now - origin) / 1000;
+    if(ret){
+      let done=ret.done;
+      while(!done&&ret.time<elapsed&&performance.now()-now<10)done=!ret.step();
+      const frames=ret.frames(seen);
+      seen+=frames.length;
+      const start=ret.clockStart;
+      const out=done?ret.result():null;
+      const kickTiming=out?{start:out.special.result?.clock_started_at??0,runoff:kickRunoff(out.special.result)}:
+        {start:start??1e9,runoff:1e9};
+      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp,frames,id:ret.control.steered??'D.R',time:ret.time,kickTiming,cost:performance.now()-now});
+      if(frames.length)stamp=0;
+      if(done){
+        postMessage({seed:job.seed,type:'end',executorId:out.executorId,log,terminal:out.terminal,
+          failure:out.failure,special:out.special,carrier_id:out.carrier_id,human_control:ret.control.steered??null});
+      }else timer=setTimeout(pump,7);
+      return;
+    }
     if(flight){
       const index=Math.min(flight.frames.length-1,Math.floor(elapsed*flight.hz));
       const frames=flight.frames.slice(seen,index+1);

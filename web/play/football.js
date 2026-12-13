@@ -19,7 +19,7 @@ import { clubs } from './clubs.js';
 export { clubs } from './clubs.js';
 
 export { match, settle } from './rules.js';
-import { simulateKick } from './special.js';
+import { simulateKick, liveKick } from './special.js';
 
 // Input changes desired velocity only. Contact, traction and possession stay in World.
 export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
@@ -116,6 +116,11 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
 }
 
 // Existing contested special-teams executor, rendered through the same field.
+// A kickoff or punt the human receives: stepped live so the stick reaches the returner.
+export function returnKick(m, type, power, teams=[0,1], seed=42) {
+  return liveKick(m,clubs,teams,type,power,seed,-1);
+}
+
 export function kick(m, type, power, teams=[0,1], seed=42) {
   return simulateKick(m,clubs,teams,type,power,seed);
 }

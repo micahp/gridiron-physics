@@ -1,4 +1,4 @@
-import { simulateAutonomousSpecialTeams } from '../../engine/autonomous/special-teams.js';
+import { simulateAutonomousSpecialTeams, specialTeamsTicks } from '../../engine/autonomous/special-teams.js';
 
 // The existing engine owns snap, kick flight, coverage, return, contact and rulings.
 // The meter maps to effective kick execution ratings, not permanent player ratings.
@@ -25,19 +25,24 @@ export function specialCall(m, clubs, teams, type, power, seed) {
 
 export function simulateKick(m, clubs, teams, type, power, seed) {
   const call=specialCall(m,clubs,teams,type,power,seed);
-  const out=simulateAutonomousSpecialTeams(call);
+  return packKick(m,type,call,simulateAutonomousSpecialTeams(call));
+}
+
+const mirror=(m,n,frame)=>{
+  const f=Float32Array.from(frame);
+  if(m.dir<0){
+    for(let i=0;i<n;i++){f[6*i]=100-f[6*i];f[6*i+1]=53.333333-f[6*i+1];f[6*i+2]+=Math.PI;}
+    const i=n*6;f[i]=100-f[i];f[i+1]=53.333333-f[i+1];
+  }
+  return f;
+};
+
+function packKick(m,type,call,out){
   const t=out.trajectory;
   if(!t?.frames?.length) throw Error(out.failure?.reason??'Special teams produced no frames');
   const roster=t.roster.map(p=>({...p,team:p.team==='K'?'O':'D'}));
   const info=roster.map((p,i)=>({id:p.id,name:p.id,jersey:String(i+1),pos:p.id.split('.')[1],team:p.team}));
-  const frames=t.frames.map(frame=>{
-    const f=Float32Array.from(frame);
-    if(m.dir<0){
-      for(let i=0;i<roster.length;i++){f[6*i]=100-f[6*i];f[6*i+1]=53.333333-f[6*i+1];f[6*i+2]+=Math.PI;}
-      const i=roster.length*6;f[i]=100-f[i];f[i+1]=53.333333-f[i+1];
-    }
-    return f;
-  });
+  const frames=t.frames.map(frame=>mirror(m,roster.length,frame));
   const r=out.result, failure=out.status==='complete'?null:(out.failure??{reason:'special_teams_failed'});
   const terminal=out.status==='complete'?{
     reason:r.scoring==='touchdown'||r.scoring==='safety'?r.scoring:
@@ -48,4 +53,47 @@ export function simulateKick(m, clubs, teams, type, power, seed) {
   }:null;
   return {executorId:out.schema_version,roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,
     special:{kind:call.kind,status:out.status,result:r,failure},diagnostics:out.diagnostics};
+}
+
+// A kickoff or punt the human receives, stepped live by the same executor.
+// The stick only replaces the desired velocity of the receiving team's ball
+// player (the returner until someone catches it, then the carrier). Catching,
+// muffs, blocks, tackles, fair-catch rulings and the spot stay with the engine.
+// camDir is the camera's look direction relative to m.dir: -1 when the view
+// is turned around to face the return.
+export function liveKick(m, clubs, teams, type, power, seed, camDir=-1) {
+  const call=specialCall(m,clubs,teams,type,power,seed);
+  const control={x:0,y:0,sprint:false,fairCatch:false,steered:null,
+    drive(p,W,carrier,returner){
+      const own=carrier?carrier.team==='R'?carrier:null:returner;
+      if(p!==own||p.down)return false;
+      const n=Math.hypot(this.x,this.y);
+      if(n<.07)return false;
+      const speed=p.vmax*(this.sprint||n>.88?1:.81)/Math.max(1,n);
+      // Engine space always kicks toward +x; the view mirrors with m.dir, so
+      // only the camera turn changes the mapping.
+      p.dv={x:camDir*this.y*speed,y:camDir*this.x*speed};
+      p.face=Math.atan2(p.dv.y,p.dv.x);this.steered=p.id;
+      return true;
+    }};
+  const ticks=specialTeamsTicks(call,control);
+  let cursor=ticks.next(),packed=null,n=0;
+  const finish=()=>packed??=packKick(m,type,call,cursor.value);
+  if(cursor.done)finish();
+  const session={control,
+    get done(){return cursor.done;},
+    get world(){return cursor.done?null:cursor.value.world;},
+    // Kickoff clock starts on the receiving team's first legal touch.
+    get clockStart(){return cursor.done?finish().special.result?.clock_started_at??null:cursor.value.clockStartedAt;},
+    get time(){return cursor.done?finish().terminal?.time??0:cursor.value.time;},
+    get roster(){return cursor.done?finish().roster:cursor.value.world.players.map(p=>({id:p.id,team:p.team==='K'?'O':'D'}));},
+    step(){if(cursor.done)return false;cursor=ticks.next();if(cursor.done)finish();return !cursor.done;},
+    // Frames recorded since index `from`, in view coordinates.
+    frames(from){
+      if(cursor.done)return finish().frames.slice(from);
+      const raw=cursor.value.frames;n=n||cursor.value.world.players.length;
+      return raw.slice(from).map(f=>mirror(m,n,f));
+    },
+    result(){return cursor.done?finish():null;}};
+  return session;
 }

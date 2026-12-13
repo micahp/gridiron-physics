@@ -139,6 +139,18 @@ function skill(rating) { return 0.75 + 0.5 * ((rating ?? 60) - 50) / 50; }
 
 /** Simulate one punt or kickoff from the live kick through the return whistle. */
 export function simulateAutonomousSpecialTeams(input) {
+  // With no control the generator never yields: one pass, exactly as before.
+  return specialTeamsTicks(input, null).next().value;
+}
+
+// Live kickoff or punt with a human receiving team (play.html). control:
+//   drive(p, W, carrier, returner) may replace the desired velocity of the
+//     receiving team's ball player after its own brain ran; it returns true
+//     when it steered. It never moves the ball, awards possession or tackles.
+//   fairCatch: a request the engine accepts only while a punt is in the air,
+//     untouched and uncaught; the engine then rules the catch as usual.
+// The engine yields after each physics step so input arrives on its clock.
+export function* specialTeamsTicks(input, control = null) {
   const cfg = validateInput(input);
   if (cfg.kind === 'field_goal') return simulateAutonomousFieldGoal(cfg);
   const rand = rng(cfg.seed);
@@ -457,7 +469,7 @@ export function simulateAutonomousSpecialTeams(input) {
       // Make the fair-catch decision while tracking an airborne punt, before
       // contact. One decision per kick, based on delivered threat observations.
       const threat=!kickoff?nearestObserved(roleMemory,p,kickRoster.filter(q=>q!==specialist),'fair-catch-threat',12*YD):null;
-      if(!kickoff&&!fairDecisionMade&&landing.flightSeconds<=1&&dist(p.p,landing)<5*YD){
+      if(!control?.steered&&!kickoff&&!fairDecisionMade&&landing.flightSeconds<=1&&dist(p.p,landing)<5*YD){
         if(threat&&dist(threat.estimate.position,p.p)<=5.5*YD){
           fairDecisionMade=true;
           const fairCatchSkill=clamp(0.35+((p.R.AWR??65)-65)*0.008,0.12,0.82);
@@ -586,12 +598,23 @@ export function simulateAutonomousSpecialTeams(input) {
 
   for (let step = 0; step < Math.ceil(MAX_SECONDS / DT); step++) {
     if (terminal != null) break;
+    if (control) {
+      yield { world: W, frames, time: W.t, clockStartedAt: kickoff ? clockStartedAt : 0 };
+      if (control.fairCatch) {
+        control.fairCatch = false;
+        if (!kickoff && !fairSignal && !fairDecisionMade && !catchResolved && !carrier && !muffed && W.ball.state === 'air') {
+          fairSignal = true; fairDecisionMade = true;
+          W.event('fair_catch_signal', { player_id: returner.id, source: 'human' });
+        }
+      }
+    }
     const previousBall = { ...W.ball };
     // All currently modeled kick types use the same physical coordinates.
     // Track landing-zone ground contact separately from an airborne end-line crossing.
     W.step(DT, (player) => {
       collectingBrains = true;
       try { brain(player); } finally { collectingBrains = false; }
+      if (control && player.team === 'R' && !player.down && !player.engaged) control.drive?.(player, W, carrier, returner);
     }, sharedSnapshot ? () => {
       pendingEvents.sort((a, b) => JSON.stringify([a.type, a.data]).localeCompare(JSON.stringify([b.type, b.data])));
       for (const event of pendingEvents.splice(0)) originalEvent(event.type, event.data);

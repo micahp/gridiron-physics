@@ -80,6 +80,8 @@ canvas#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: b
 .screen .go[disabled] { opacity: .5; }
 .screen .tiny { font-size: 11px; color: rgba(255,255,255,.45); }
 .screen.off { display: none; }
+.recv { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 64px; display: flex; flex-direction: column; gap: 10px; z-index: 6; }
+.rbtn { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(10,14,20,.8); color: var(--gold); font: 800 20px var(--f-display); touch-action: none; }
 .call, .btns { z-index: 5; } #bubs { position: absolute; inset: 0; pointer-events: none; z-index: 6; } #bubs .bub { pointer-events: auto; }
 .screen { z-index: 10; } .banner, .flash, .toast { z-index: 8; }
 .bug .mid span { white-space: nowrap; }
@@ -137,6 +139,7 @@ canvas#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: b
     <button class="btn hide" id="b-stiff">STIFF</button>
   </div>
   <div id="bubs"></div>
+  <div class="recv" id="recv"></div>
   <div class="banner" id="banner"></div>
   <div class="flash" id="flash"></div>
   <div class="toast" id="toast"></div>
