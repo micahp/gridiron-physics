@@ -45,6 +45,8 @@ const sticks = {
   sideline: () => ({ forward: 0.2, left: 1 }),
   retreat: () => ({ forward: -1, left: 0 }),
   stop: () => ({ forward: 0, left: 0 }),
+  // A thumb barely off centre: a slow sideways drift that never attacks the line.
+  creep: () => ({ forward: 0, left: 0.15 }),
 };
 const reasons = {};
 for (const setup of SETUPS.slice(0, 3)) {
@@ -54,10 +56,10 @@ for (const setup of SETUPS.slice(0, 3)) {
     const rec = recordingInput(() => sticks[name](clock));
     const snap = runPlayableSnap(setup, (t) => { clock = t; return rec.input(t); });
     const r = snap.result, label = `${name} ${JSON.stringify(setup)}`;
-    // Known gap (2026-12-12): gap-fit defenders do not pursue a carrier who
-    // stands still, so the engine's no-progress watchdog ends the play as an
-    // explicit failure. It must stay explicit, never a fabricated result.
-    if (!r.resolved) assert.ok(name === 'stop' && r.failure.reason === 'live_play_no_progress' && r.terminal === null, `${label}: unresolved ${r.failure?.reason}`);
+    // A carrier who stands still or drifts behind the line is attacked by
+    // unblocked gap fits (2026-12-12); before, one stop snap stalled into the
+    // no-progress watchdog. Every scripted snap must now resolve.
+    assert.ok(r.resolved, `${label}: unresolved ${r.failure?.reason}`);
     const end = r.terminal?.reason ?? 'failure:' + r.failure.reason;
     reasons[end] = (reasons[end] ?? 0) + 1;
     assert.equal(r.provenance.outcome_inputs.length, 0, 'outcome input in Playable');

@@ -89,6 +89,27 @@ try {
   assert.deepEqual(idle.end.input_log, [], 'no touch, but input was logged');
   assert.deepEqual(idle.end.terminal, engine.terminal, 'no-touch snap differs from the engine run');
   console.log(`snap 3 (no touch): ${idle.end.terminal?.reason} ${idle.end.terminal?.yards_gained?.toFixed(1)} yd, same as the engine`);
+  // A thumb barely off centre: the RB drifts sideways behind the line and
+  // never attacks it. The defense must resolve the play (before 2026-12-12 a
+  // stalled carrier could end in the no-progress watchdog).
+  await page.locator('#front').selectOption('base_43_under');
+  await page.locator('#shell').selectOption('zone');
+  {
+    const zone = await page.locator('.stick-zone').boundingBox();
+    const x0 = zone.x + 90, y0 = zone.y + zone.height - 140;
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await touch('touchStart', x0, y0);
+    await touch('touchMove', x0 + 9, y0);
+    await page.waitForFunction(() => Math.hypot(window.__playable.stick?.x ?? 0, window.__playable.stick?.y ?? 0) > 0.1);
+    await page.locator('#snap').dispatchEvent('pointerdown');
+    await page.locator('#snap').dispatchEvent('pointerup');
+    await page.waitForFunction(() => window.__playable.end && window.__playable.end.n === 4, null, { timeout: 60000 });
+    await touch('touchEnd');
+  }
+  const creep = await page.evaluate(() => window.__playable);
+  assert.ok(creep.end.human_control, 'snap 4: the drifting stick never drove the carrier');
+  assert.ok(creep.end.terminal, `snap 4: a drifting carrier was not resolved (${creep.end.failure?.reason})`);
+  console.log(`snap 4 (drifting carrier): ${creep.end.terminal.reason} ${creep.end.terminal.yards_gained.toFixed(1)} yd`);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

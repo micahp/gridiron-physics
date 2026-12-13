@@ -65,7 +65,7 @@ Goal: a human controls one player while the engine's own football runs the other
 
 Findings from the slice (not fixed; no new player intelligence):
 
-- A carrier who stands still is not always tackled: in one of 5 setups two unblocked gap-fit defenders 3.4 and 3.8 yd away hold their fits, and the engine's 3.5 s no-progress watchdog ends the play as an explicit failure (`live_play_no_progress`). The page shows "Play stopped: engine limit".
+- Fixed 2026-12-12: a carrier who stood still was not always tackled (unblocked gap fits 3.4 and 3.8 yd away held their landmarks until the 3.5 s no-progress watchdog ended the play). Both executors now share `frontFitPursues`: a runner behind the line who is not advancing toward it is attacked. All 21 scripted Playable snaps resolve; detail in [local possession dispatch](LOCAL-POSSESSION-DISPATCH-2026-11-28.md#run-recognition-audit-2026-12-12).
 - A fumble ends human control; the engine runs the loose ball and any return (one scripted run: the running back recovered his own fumble and the fumble-return brain scored).
 - The shared pose sampler (`web/replay-pose.js`) caches per record object and assumes a complete record; the page hands the renderer a new record object per frame chunk.
 
