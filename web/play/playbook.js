@@ -3,7 +3,8 @@
 // outcome. A concept the executor cannot run has no entry, so it has no button.
 import {
   exampleAssignments, exampleRunAssignments, examplePowerAssignments,
-  exampleJetAssignments, examplePitchAssignments
+  exampleJetAssignments, examplePitchAssignments, exampleOutsideZoneAssignments,
+  exampleDuoAssignments, exampleCounterAssignments, exampleTrapAssignments, exampleIsoAssignments
 } from '../../engine/autonomous/example-assignments.js';
 
 const clone = v => structuredClone(v);
@@ -12,8 +13,11 @@ const route = (r, extra = {}) => ({ kind: 'route', route: r, ...extra });
 // Offense: assignments for the offense only. The defense half comes from the
 // defensive call (pass) or the run diagram's gap fits plus the call (run).
 function passOffense(concept, side) { return clone(exampleAssignments(concept, 'man', side).offense); }
-function runDiagram(fn, side, fullback = false) {
+function runDiagram(fn, side, fullback = false, hinge = false) {
   const a = clone(fn(side));
+  // With both tackles' side pulling, the backside tight end (WR3 in 12
+  // personnel) hinges on the backside edge so he is not left free.
+  if (hinge) a.offense.WR3 = { kind: 'block', target_slot: side === 'left' ? 'REDGE' : 'LEDGE' };
   // A fullback (WR3 in 21/22) leads on the Mike, as the viewer's 21 runs do.
   if (fullback) {
     a.offense.WR3 = { kind: 'block', target_slot: 'MLB' };
@@ -48,6 +52,16 @@ export const OFFENSE = [
     desc: 'Fullback leads on the Mike; the guard pulls for the right B gap.', run: s => runDiagram(examplePowerAssignments, s, true) },
   { id: 'goal_power', name: 'Power', formation: 'goal', personnel: '22', family: 'run', concept: 'power_o', side: 'right', tag: 'run',
     desc: 'Two tight ends and a fullback; the guard pulls and leads right.', run: s => runDiagram(examplePowerAssignments, s, true) },
+  { id: 'ace_oz', name: 'Outside Zone', formation: 'ace', personnel: '12', family: 'run', concept: 'outside_zone', side: 'right', tag: 'run',
+    desc: 'Line reaches right together; the back presses wide and cuts upfield.', run: s => runDiagram(exampleOutsideZoneAssignments, s) },
+  { id: 'ace_duo', name: 'Duo', formation: 'ace', personnel: '12', family: 'run', concept: 'duo', side: 'right', tag: 'run',
+    desc: 'Two double teams up front; the back runs downhill behind them.', run: s => runDiagram(exampleDuoAssignments, s) },
+  { id: 'ace_counter_l', name: 'Counter L', formation: 'ace', personnel: '12', family: 'run', concept: 'counter', side: 'left', tag: 'run',
+    desc: 'Back jabs right; the right guard kicks out and the tackle wraps to the left.', run: s => runDiagram(exampleCounterAssignments, s, false, true) },
+  { id: 'single_trap', name: 'Trap', formation: 'single', personnel: '11', family: 'run', concept: 'trap', side: 'right', tag: 'run',
+    desc: 'The tackle is let through; the backside guard pulls and traps him.', run: s => runDiagram(exampleTrapAssignments, s) },
+  { id: 'i_iso', name: 'Iso', formation: 'iform', personnel: '21', family: 'run', concept: 'iso', side: 'right', tag: 'run',
+    desc: 'Fullback leads straight up on the Mike; the back follows him.', run: s => runDiagram(exampleIsoAssignments, s) },
   { id: 'dbl_option', name: 'Read Option', formation: 'doubles', personnel: '11', family: 'pass', concept: 'rpo', side: 'right', tag: 'option',
     desc: 'QB reads the Mike: hand it off, or pull it and throw the slant.', offense: s => passOffense('rpo', s) },
 

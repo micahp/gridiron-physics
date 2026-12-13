@@ -177,6 +177,6 @@ export function createRunnerPolicy({ cfg, W, rb, qb, offense, defense, roleMemor
       selected_lane: p.ai.lane ?? null, selected_gap: auditGap(p.ai.lane ?? lane, side),
       applied_lane: lane, observed_center_yards:gapCenter, applied_gap: auditGap(lane, side), target_m: { ...target },
       desired_velocity_mps: { ...dv }, forward_yards: forward, near_defender_id: threat?.id ?? null });
-    setIntent(p, cfg.runConcept === 'power_o' ? 'run through power gap' : 'run through selected inside-zone lane', `press ${cfg.assignments ? auditGap(lane,side).replaceAll('_',' ') : laneLabel(p.ai.lane ?? lane,side)} and react to the nearest fit`);
+    setIntent(p, cfg.runConcept === 'power_o' ? 'run through power gap' : ({ outside_zone: 'run through selected outside-zone lane', duo: 'run through duo double teams', counter: 'run through counter gap', trap: 'run through trap gap', iso: 'run behind iso lead' })[cfg.runConcept] ?? 'run through selected inside-zone lane', `press ${cfg.assignments ? auditGap(lane,side).replaceAll('_',' ') : laneLabel(p.ai.lane ?? lane,side)} and react to the nearest fit`);
   };
 }

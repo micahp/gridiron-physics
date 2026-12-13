@@ -11,6 +11,7 @@ import { YD } from '../../engine/constants.js';
 // passes; 'shot' is a deep call. The read option is called as a run.
 export const OFFENSE_ROLE = {
   ace_iz: 'run', ace_power_l: 'run', single_toss: 'run', single_jet: 'run', i_power_r: 'run', goal_power: 'run', dbl_option: 'run',
+  ace_oz: 'run', ace_duo: 'run', ace_counter_l: 'run', single_trap: 'run', i_iso: 'run',
   ace_slants: 'quick', trips_stick: 'quick', dbl_spacing: 'quick',
   ace_curls: 'normal', trips_mesh: 'normal', trips_flood: 'normal', dbl_dagger: 'normal', dbl_drive: 'normal', dbl_smash: 'normal',
   ace_verts: 'shot', trips_verts: 'shot', i_te_corner: 'shot', goal_fade: 'shot'

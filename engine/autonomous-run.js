@@ -31,6 +31,10 @@ const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation', 'legalAlignment',
   'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
 ]);
+// Run concepts the split executor runs, with the words used in decisions.
+const RUN_CONCEPT_LABELS = { inside_zone: 'inside-zone', power_o: 'power', jet_sweep: 'jet sweep', pitch: 'pitch',
+  outside_zone: 'outside-zone', duo: 'duo', counter: 'counter', trap: 'trap', iso: 'iso' };
+const GAP_SCHEME = new Set(['counter', 'trap', 'iso']);
 export { RUN_GAP_LATERAL };
 const RATING_NAMES = new Set([
   'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'THA',
@@ -140,7 +144,7 @@ function validateConfig(input) {
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
   if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported run formation');
   if (cfg.formation!=='singleback_11'&&cfg.runConcept==='jet_sweep') throw new RangeError('jet requires third WR');
-  if (!['inside_zone','power_o','jet_sweep','pitch'].includes(cfg.runConcept)) throw new RangeError('unsupported run concept');
+  if (!RUN_CONCEPT_LABELS[cfg.runConcept]) throw new RangeError('unsupported run concept');
   if (cfg.runConcept !== 'inside_zone' && !cfg.assignments) throw new RangeError('research run requires assignments');
   if (!['left', 'right'].includes(cfg.runSide)) throw new RangeError('runSide must be left or right');
   if (!Object.hasOwn(DEFENSE, cfg.front)) throw new RangeError(`unsupported defensive front: ${cfg.front}`);
@@ -214,6 +218,8 @@ function makeSpecs(cfg) {
     if (role === 'WR3') { f = -0.65; l = side * 22; }
     if (cfg.runConcept === 'jet_sweep' && role === 'WR3') { f = -2.72; l = -side * 8; }
     if (cfg.runConcept === 'pitch' && role === 'RB') { f = -5.2; l = side * 2.6; }
+    // Outside zone: the back sits deeper so he can gain width before the mesh.
+    if (cfg.runConcept === 'outside_zone' && role === 'RB') f = -4.9;
     // Contract role is an alignment slot, not the player's position. The
     // explicitly declared extra TE/FB occupies the third skill slot.
     const actual=personnelPosition(cfg.formation,role);
@@ -461,7 +467,7 @@ export function startInsideZone(options = {}, control = null) {
       p.ai.blockTargetRole = task.target_slot;
       p.ai.zoneL = task.waypoints.at(-1)[1];
       p.ai.pullIndex = 0;
-      setIntent(p,'pull backside guard','cross behind line before engaging assigned edge');
+      setIntent(p,p.slot.endsWith('T')?'pull backside tackle':'pull backside guard','cross behind line before engaging assigned edge');
     } else if (task?.kind === 'block') {
       p.ai.blockTargetRole = task.target_slot;
       p.ai.zoneL = lOf(p); // hold the assigned local area if named target is unavailable
@@ -492,8 +498,20 @@ export function startInsideZone(options = {}, control = null) {
     }
   }
 
-  const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5) : at(-3.05, side * 0.18);
-  const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8) : at(-2.72, -side * 0.12);
+  // Exchange landmarks per concept. Outside zone meshes wide to the play side;
+  // counter, trap, duo and iso hand off on a downhill track. Where the back
+  // runs after the exchange is his own daylight read (runner policy).
+  const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5)
+    : cfg.runConcept === 'outside_zone' ? at(-3.0, side * 0.9)
+    : cfg.runConcept === 'counter' ? at(-3.0, side * 0.1)
+    : ['trap', 'duo', 'iso'].includes(cfg.runConcept) ? at(-3.0, side * 0.25) : at(-3.05, side * 0.18);
+  const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8)
+    : cfg.runConcept === 'outside_zone' ? at(-3.3, side * 1.5)
+    : cfg.runConcept === 'counter' ? at(-3.3, side * 0.3)
+    : ['trap', 'duo', 'iso'].includes(cfg.runConcept) ? at(-2.8, side * 0.1) : at(-2.72, -side * 0.12);
+  // Counter: the back first jabs away from the play, which holds the
+  // linebackers and gives the pullers time to cross.
+  const counterJab = cfg.runConcept === 'counter' ? at(-4.45, -side * 1.8) : null;
   let snapTime = 0, pitchFlight = null, pitchLoose = false, pitchRecovery = null, pitchBoundary = null;
   const pitchContacts = new Set(),pitchCatchAttempts=new Set();
   // A short toss or ground pickup is caught at its physical contact point.
@@ -933,9 +951,20 @@ export function startInsideZone(options = {}, control = null) {
           }
         }
       }
+      if (counterJab && !p.ai.counterStepped) {
+        if (d2(p, { p: counterJab }) <= 0.3 * YD || W.t - snapTime >= 0.3) {
+          p.ai.counterStepped = true;
+          W.event('counter_step', { player_id: p.id, position: { x: p.p.x / YD, y: p.p.y / YD } });
+        } else {
+          p.dv = seek(p, counterJab, 0.7, 9);
+          p.face = Math.atan2(counterJab.y - p.p.y, counterJab.x - p.p.x);
+          setIntent(p, 'counter jab step', 'step away from the play before crossing to the mesh');
+          return;
+        }
+      }
       p.dv = seek(p, rbMesh, 0.82, 8);
       p.face = Math.atan2(rbMesh.y - p.p.y, rbMesh.x - p.p.x);
-      setIntent(p, jet?'continue jet motion':pitch?'run pitch relationship':'press inside-zone aiming point',
+      setIntent(p, jet?'continue jet motion':pitch?'run pitch relationship':`press ${GAP_SCHEME.has(cfg.runConcept)||cfg.runConcept.endsWith('zone')||cfg.runConcept==='duo'?RUN_CONCEPT_LABELS[cfg.runConcept]:'inside-zone'} aiming point`,
         jet?'cross the mesh without stopping':pitch?'maintain backward toss relationship':'cross to the mesh point and secure the handoff');
       return;
     }
@@ -996,7 +1025,7 @@ export function startInsideZone(options = {}, control = null) {
           const next=at(...task.waypoints[p.ai.pullIndex]);
           p.dv=seek(p,next,0.9,10);
           p.face=Math.atan2(next.y-p.p.y,next.x-p.p.x);
-          setIntent(p,'pull backside guard','cross behind line before engaging assigned edge');
+          setIntent(p,p.slot.endsWith('T')?'pull backside tackle':'pull backside guard','cross behind line before engaging assigned edge');
           return;
         }
         W.event('pull_complete',{player_id:p.id,target_slot:task.target_slot});
@@ -1050,7 +1079,7 @@ export function startInsideZone(options = {}, control = null) {
         setIntent(p, p.ai.assignment, p.ai.playAssignment ? 'hold assigned track until a local threat appears' : 'climb to the nearest unblocked level defender');
         return;
       }
-      p.ai.assignment = task?.kind === 'pull_block' ? 'kick out assigned edge' : cfg.runConcept === 'power_o' && task?.kind === 'block' ? 'power down block' : p.slot === 'TE' ? 'seal the play-side edge' : p.info.group === 'WR' ? 'stalk perimeter support' : `zone step ${p.slot}`;
+      p.ai.assignment = task?.kind === 'pull_block' ? (GAP_SCHEME.has(cfg.runConcept) && !/EDGE$|DE$/.test(task.target_slot) ? `pull to ${task.target_slot}` : 'kick out assigned edge') : cfg.runConcept === 'power_o' && task?.kind === 'block' ? 'power down block' : GAP_SCHEME.has(cfg.runConcept) && task?.kind === 'block' ? `${cfg.runConcept} assigned block` : p.slot === 'TE' ? 'seal the play-side edge' : p.info.group === 'WR' ? 'stalk perimeter support' : `zone step ${p.slot}`;
       p.ai.blockOn = d;
       const target=seen?leadEstimate(seen,.32):lead(p,d);
       p.dv = seek(p, target, p.info.group === 'WR' ? 0.92 : 0.82, 10);
@@ -1445,7 +1474,7 @@ export function startInsideZone(options = {}, control = null) {
       handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
       lastInBounds = { x: W.ball.x, y: W.ball.y };
       W.event('handoff', { from: qb.id, to: rb.id });
-      setIntent(rb, jet?'press jet sweep perimeter':cfg.runConcept==='power_o'?'press power aiming gap':'press inside-zone aiming point', 'secure handoff and read the first-level front');
+      setIntent(rb, jet?'press jet sweep perimeter':cfg.runConcept==='power_o'?'press power aiming gap':`press ${RUN_CONCEPT_LABELS[cfg.runConcept]} aiming point`, 'secure handoff and read the first-level front');
     }
     if (pitch && !pitchFlight && !handed && W.ball.holder===qb && W.t-snapTime>=.3) {
       // The QB may only use a delivered estimate and his own release point.

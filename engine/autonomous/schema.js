@@ -36,7 +36,10 @@ export const FRONT_MAP = {
   ...Object.fromEntries(Object.keys(LAB_DEFENSIVE_FRONTS).map(k=>[k,k])),
 };
 
-export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch']);
+export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch', 'outside_zone', 'duo', 'counter', 'trap', 'iso']);
+// Every run concept except the original inside zone is an assigned research
+// diagram: it needs explicit assignments and an under-center exchange.
+const ASSIGNED_RUN_CONCEPTS = ['power_o', 'jet_sweep', 'pitch', 'outside_zone', 'duo', 'counter', 'trap', 'iso'];
 export const PASS_CONCEPTS = new Set(['slant_flat', 'assigned']);
 export const COVERAGES = new Set(['cover_1', 'cover_3']);
 export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
@@ -158,17 +161,17 @@ export function validatePlayInput(input) {
   if (input.assignments && call.family === 'pass' && call.concept !== 'assigned') {
     throw new RangeError('custom passing assignments require the assigned concept');
   }
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
-  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front });
+  if (ASSIGNED_RUN_CONCEPTS.includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
+  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front,direction:call.direction });
   const tasks=Object.values(input.assignments?.offense??{});
   const defenseTasks=Object.values(input.assignments?.defense??{});
-  const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
+  const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||ASSIGNED_RUN_CONCEPTS.includes(call.concept)
     ||tasks.some(t=>t.rpo_read||t.play_action||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
       ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
     ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
   if(research&&input.research_playbook_version!=='playbook-lab-v1')
     throw new RangeError('research capability not admitted to gameplay: explicit playbook-lab-v1 required');
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
+  if (ASSIGNED_RUN_CONCEPTS.includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');
   }

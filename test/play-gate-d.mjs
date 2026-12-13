@@ -32,6 +32,11 @@ const OFFENSE_SHEET = {
   single_jet: {QB:'handoff WR3', RB:'block NB', LT:'zone backside_c', LG:'zone backside_a', C:'zone play_side_a', RG:'zone play_side_b', RT:'zone play_side_c', TE:'block REDGE', WR1:'block LCB', WR2:'block RCB', WR3:'run play_side_c'},
   i_power_r: {QB:'handoff RB', RB:'run play_side_b', LT:'block LEDGE', LG:'pull REDGE', C:'block LDT', RG:'block RDT', RT:'block RDT', TE:'block WLB', WR1:'block LCB', WR2:'block RCB', WR3:'block MLB'},
   goal_power: {QB:'handoff RB', RB:'run play_side_b', LT:'block LEDGE', LG:'pull REDGE', C:'block LDT', RG:'block RDT', RT:'block RDT', TE:'block WLB', WR1:'block LCB', WR2:'block RCB', WR3:'block MLB'},
+  ace_oz: {QB:'handoff RB', RB:'run play_side_c', LT:'zone backside_b', LG:'zone backside_a', C:'zone play_side_a', RG:'zone play_side_b with RT', RT:'zone play_side_c with RG', TE:'block REDGE', WR1:'block LCB', WR2:'block RCB', WR3:'block NB'},
+  ace_duo: {QB:'handoff RB', RB:'run play_side_a', LT:'zone backside_b', LG:'zone backside_a with C', C:'zone backside_a with LG', RG:'zone play_side_a with RT', RT:'zone play_side_b with RG', TE:'block REDGE', WR1:'block LCB', WR2:'block RCB', WR3:'block NB'},
+  ace_counter_l: {QB:'handoff RB', RB:'run play_side_b', LT:'block WLB', LG:'block LDT', C:'block RDT', RG:'pull LEDGE', RT:'pull MLB', TE:'block NB', WR1:'block LCB', WR2:'block RCB', WR3:'block REDGE'},
+  single_trap: {QB:'handoff RB', RB:'run play_side_a', LT:'block LEDGE', LG:'pull RDT', C:'block LDT', RG:'block MLB', RT:'block WLB', TE:'block REDGE', WR1:'block LCB', WR2:'block RCB', WR3:'block NB'},
+  i_iso: {QB:'handoff RB', RB:'run play_side_a', LT:'block LEDGE', LG:'block LDT', C:'block WLB', RG:'block RDT', RT:'block REDGE', TE:'block NB', WR1:'block LCB', WR2:'block RCB', WR3:'block MLB'},
   dbl_option: {QB:'rpo MLB read WR2,WR3,WR1', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'mesh_runner', TE:'block', WR1:'go', WR2:'slant', WR3:'flat'},
   ace_slants: {QB:'read WR2,WR3,WR1,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'block', WR1:'go', WR2:'slant', WR3:'flat'},
   ace_curls: {QB:'read WR2,WR1,WR3,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'block', WR1:'curl', WR2:'curl', WR3:'out'},
@@ -64,7 +69,7 @@ const DEFENSE_SHEET = {
 
 const describeOffense = t => t.kind === 'route' ? t.route
   : t.kind === 'block' ? (t.target_slot ? 'block ' + t.target_slot : 'block')
-  : t.kind === 'zone_block' ? 'zone ' + t.track_gap
+  : t.kind === 'zone_block' ? 'zone ' + t.track_gap + (t.combination_with ? ' with ' + t.combination_with : '')
   : t.kind === 'runner' ? 'run ' + t.aiming_gap
   : t.kind === 'pull_block' ? 'pull ' + t.target_slot
   : t.kind === 'quarterback' ? (t.action ? t.action + ' ' + (t.target_slot ?? '') : (t.rpo_read ? 'rpo ' + t.rpo_read.defender_slot + ' ' : '') + 'read ' + t.read_order.join(',')).trim()

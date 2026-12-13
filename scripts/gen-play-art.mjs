@@ -52,11 +52,14 @@ function offenseArt(off) {
       routes.push(poly([[p.f, p.l], ...routeOffsets(t.route, p.l || 1).map(([df, dl]) => [p.f + df, p.l + dl])]));
     } else if (t.kind === 'runner') {
       const l = gapLateral(t.aiming_gap, off.side);
-      runs.push(slot === 'RB' ? poly([[p.f, p.l], [.6, l], [7, l * 1.15]]) : poly([[p.f, p.l], [-1.4, 0], [1, l], [7, l * 1.3]]));
+      // Counter: the back's jab step away from the play (the executor's own landmark).
+      const jab = off.concept === 'counter' ? [[-4.55, (off.side === 'left' ? -1 : 1) * 2.3]] : [];
+      runs.push(slot === 'RB' ? poly([[p.f, p.l], ...jab, [.6, l], [7, l * 1.15]]) : poly([[p.f, p.l], [-1.4, 0], [1, l], [7, l * 1.3]]));
     } else if (t.kind === 'mesh_runner') {
       runs.push(poly([[p.f, p.l], [.6, (off.side === 'left' ? 1 : -1) * GAP.a]]));
     } else if (t.kind === 'pull_block') {
-      blocks.push(poly([[p.f, p.l], ...t.waypoints.map(([df, dl]) => [p.f + df, p.l + dl])]));
+      // Pull landmarks are yards from the ball, as the executor steers to them.
+      blocks.push(poly([[p.f, p.l], ...t.waypoints]));
     } else if (t.kind === 'zone_block') {
       const s = off.side === 'left' ? 1 : -1;
       blocks.push(poly([[p.f, p.l], [p.f + 1.2, p.l + s * .9]]));

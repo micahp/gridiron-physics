@@ -7,8 +7,12 @@ export const ASSIGNMENT_SCHEMA = 'gridiron.assignments.v1';
 const DEFENSE_KINDS = new Set(['man', 'zone', 'rush', 'read']);
 const RUN_GAPS = new Set(['backside_c', 'backside_b', 'backside_a', 'play_side_a', 'play_side_b', 'play_side_c']);
 const RUN_SUPPORT = new Set(['force', 'alley', 'deep', 'corner']);
+// Run concepts whose linemen block named defenders (some pull) rather than
+// zone tracks, and which linemen each may pull.
+const GAP_RUN_CONCEPTS = new Set(['power_o', 'counter', 'trap', 'iso']);
+const PULLERS = { power_o: ['LG', 'RG'], counter: ['LT', 'LG', 'RG', 'RT'], trap: ['LG', 'RG'], iso: [] };
 
-export function validateAssignments(input, { executable = false, family = 'pass', concept = 'inside_zone',front=null } = {}) {
+export function validateAssignments(input, { executable = false, family = 'pass', concept = 'inside_zone',front=null,direction=null } = {}) {
   assertNoOutcomeFields(input);
   if (!input || input.schema_version !== ASSIGNMENT_SCHEMA) throw new TypeError('unsupported assignment schema');
   if (!input.offense || !input.defense) throw new TypeError('both assignment sides are required');
@@ -37,17 +41,19 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       const rbKeys = ['kind', 'aiming_gap', 'read'];
       if (Object.keys(input.offense.QB).some((key) => !qbKeys.includes(key))) throw new TypeError('unsupported run QB assignment field');
       if (Object.keys(runner).some((key) => !rbKeys.includes(key))) throw new TypeError('unsupported run RB assignment field');
+      // Gap schemes name every lineman's target; zone schemes give tracks.
+      const gapScheme = GAP_RUN_CONCEPTS.has(concept);
       for (const slot of ['LT', 'LG', 'C', 'RG', 'RT']) {
         const task = input.offense[slot];
-        if (concept === 'power_o') {
+        if (gapScheme) {
           if (!['block', 'pull_block'].includes(task.kind) || !DEFENSE_ROLES.includes(task.target_slot))
-            throw new TypeError(`${slot} needs a named power blocking target`);
+            throw new TypeError(`${slot} needs a named ${concept === 'power_o' ? 'power' : concept} blocking target`);
           const allowed = task.kind === 'pull_block' ? ['kind', 'target_slot', 'waypoints'] : ['kind', 'target_slot'];
-          if (Object.keys(task).some(key => !allowed.includes(key))) throw new TypeError('unsupported power blocking field');
-          if (task.kind === 'pull_block' && (!['LG','RG'].includes(slot) || !Array.isArray(task.waypoints)
+          if (Object.keys(task).some(key => !allowed.includes(key))) throw new TypeError(`unsupported ${concept === 'power_o' ? 'power' : concept} blocking field`);
+          if (task.kind === 'pull_block' && (!PULLERS[concept].includes(slot) || !Array.isArray(task.waypoints)
             || task.waypoints.length !== 3 || task.waypoints.some(p => !Array.isArray(p) || p.length !== 2
               || !p.every(Number.isFinite) || p[0] > 0 || p[0] < -5 || Math.abs(p[1]) > 8))) {
-            throw new TypeError('pulling guard needs three bounded backfield landmarks');
+            throw new TypeError(slot.endsWith('G') ? 'pulling guard needs three bounded backfield landmarks' : 'pulling tackle needs three bounded backfield landmarks');
           }
         } else {
           if (task.kind !== 'zone_block' || !RUN_GAPS.has(task.track_gap)) throw new TypeError(`${slot} needs a zone-block track gap`);
@@ -61,8 +67,30 @@ export function validateAssignments(input, { executable = false, family = 'pass'
           }
         }
       }
+      const pulls = ['LT','LG','C','RG','RT'].filter(slot => input.offense[slot].kind === 'pull_block');
       if (concept === 'power_o' && ['LG','RG'].filter(slot => input.offense[slot].kind === 'pull_block').length !== 1)
         throw new TypeError('power O requires exactly one pulling guard');
+      // Counter: the backside guard kicks out and the backside tackle wraps.
+      // Both run from the backside, away from the called direction.
+      const backside = direction === 'left' ? ['RG', 'RT'] : direction === 'right' ? ['LT', 'LG'] : null;
+      if (concept === 'counter' && !(pulls.join() === 'LT,LG' || pulls.join() === 'RG,RT'))
+        throw new TypeError('counter requires the guard and tackle on one side to pull');
+      if (concept === 'counter' && backside && pulls.join() !== backside.join())
+        throw new TypeError('counter pulls the backside guard and tackle');
+      // Trap: one guard pulls to block a defensive tackle the line let through.
+      if (concept === 'trap' && (pulls.length !== 1 || !['LG','RG'].includes(pulls[0])
+          || !['LDT','RDT'].includes(input.offense[pulls[0]].target_slot)))
+        throw new TypeError('trap requires one pulling guard on a defensive tackle');
+      if (concept === 'trap' && backside && (!backside.includes(pulls[0])
+          || input.offense[pulls[0]].target_slot !== (direction === 'left' ? 'LDT' : 'RDT')))
+        throw new TypeError('trap pulls the backside guard onto the play-side tackle');
+      if (concept === 'iso' && pulls.length) throw new TypeError('iso has no pulling linemen');
+      if (concept === 'iso' && !['TE','WR3'].some(slot => slot !== runnerSlot && ['MLB','WLB'].includes(input.offense[slot].target_slot)))
+        throw new TypeError('iso requires a lead blocker on a linebacker');
+      if (concept === 'duo' && ['LT','LG','C','RG','RT'].filter(slot => input.offense[slot].combination_with).length < 4)
+        throw new TypeError('duo requires two double-team pairs');
+      if (concept === 'outside_zone' && !['play_side_b','play_side_c'].includes(input.offense[runnerSlot].aiming_gap))
+        throw new TypeError('outside zone aims outside the guard');
       for (const slot of ['RB','TE', 'WR1', 'WR2', 'WR3'].filter(s => s !== runnerSlot)) {
         const task = input.offense[slot];
         if (task.kind !== 'block' || !DEFENSE_ROLES.includes(task.target_slot)) throw new TypeError(`${slot} needs a named run-block target`);
@@ -83,7 +111,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
       for (const [slot, task] of Object.entries(input.offense)) {
         if (slot !== 'QB' && slot !== 'RB' && slot !== 'LT' && slot !== 'LG' && slot !== 'C' && slot !== 'RG' && slot !== 'RT'
             && slot !== 'TE' && slot !== 'WR1' && slot !== 'WR2' && slot !== 'WR3') throw new TypeError(`unsupported run assignment: ${slot}`);
-        if (task.kind === 'pull_block' && (concept !== 'power_o' || !['LG','RG'].includes(slot))) throw new TypeError('unexpected pull assignment');
+        if (task.kind === 'pull_block' && !PULLERS[concept]?.includes(slot)) throw new TypeError('unexpected pull assignment');
         if (task.kind === 'mesh_runner' || task.kind === 'route' || task.kind === 'runner' && slot !== runnerSlot || task.kind === 'zone_block' && !['LT', 'LG', 'C', 'RG', 'RT'].includes(slot)) {
           throw new TypeError(`assignment kind does not fit run role: ${slot}`);
         }
