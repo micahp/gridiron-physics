@@ -4,10 +4,11 @@
 // the flight, not about any make rate. Make rates are printed as data only.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { simulateAutonomousSpecialTeams, FG_LAUNCH, FG_BAR_CLEAR, fieldGoalLaunch, fieldGoalHeightAtPosts }
+import { simulateAutonomousSpecialTeams, KICK_POSE_SECONDS, FG_LAUNCH, FG_BAR_CLEAR, fieldGoalLaunch, fieldGoalHeightAtPosts }
   from '../engine/autonomous/special-teams.js';
 import { flyStep } from '../engine/ball.js';
 import { DT, YD } from '../engine/constants.js';
+import { POSE } from '../engine/world.js';
 import { specialCall as call } from './autonomous-special-fixtures.mjs';
 
 const fg = (seed, yardline, kpw, kac) => simulateAutonomousSpecialTeams({ ...call({ kind: 'field_goal', seed, kpw, kac }), yardline_100: yardline });
@@ -71,8 +72,20 @@ const loose = spread(30), tight = spread(99);
 assert.ok(tight < loose, `Kick Accuracy 99 spread ${tight.toFixed(2)} deg is not tighter than 30 (${loose.toFixed(2)})`);
 
 // 6. Kickoffs and punts with no input are unchanged by the field-goal model.
+// The hash was taken before the kick pose was shortened, so the kicker's pose
+// channel is read with KICK and RUN as one; positions, ball, events and result
+// must be identical. Then the kicker must leave KICK after the follow-through.
 const h = createHash('sha256');
-for (let seed = 0; seed < 12; seed++) for (const kind of ['kickoff', 'punt']) h.update(JSON.stringify(simulateAutonomousSpecialTeams(call({ kind, seed }))));
+for (let seed = 0; seed < 12; seed++) for (const kind of ['kickoff', 'punt']) {
+  const r = simulateAutonomousSpecialTeams(call({ kind, seed })), tr = r.trajectory, n = tr.roster.length;
+  const kickIdx = new Set();
+  for (const f of tr.frames) for (let i = 0; i < n; i++) if (f[i * 6 + 4] === POSE.KICK) kickIdx.add(i);
+  assert.equal(kickIdx.size, 1, `${kind} seed ${seed}: one kicker`);
+  const [k] = kickIdx, kickFrames = tr.frames.filter(f => f[k * 6 + 4] === POSE.KICK).length / tr.hz;
+  assert.ok(kickFrames <= KICK_POSE_SECONDS + 1.5 / tr.hz, `${kind} seed ${seed}: kick pose held ${kickFrames.toFixed(2)} s`);
+  const frames = tr.frames.map(f => { const g = Array.from(f); if (g[k * 6 + 4] === POSE.RUN) g[k * 6 + 4] = POSE.KICK; return Array.isArray(f) ? g : Object.fromEntries(g.map((v, j) => [j, v])); });
+  h.update(JSON.stringify({ ...r, trajectory: { ...tr, frames } }));
+}
 assert.equal(h.digest('hex').slice(0, 16), '7c74c7929028dc53', 'kickoff or punt output changed');
 
 // Data only: how often kicks are good, by distance and Kick Power (KAC 70).

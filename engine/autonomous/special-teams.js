@@ -281,6 +281,8 @@ export function* specialTeamsTicks(input, control = null) {
     z: launchFrom.z, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k, tumble: true });
   W.event('kick', { by: specialist.id, kind: cfg.kind, distance_yards: Math.round(distanceYards), hang_seconds: hang });
   specialist.pose = POSE.KICK;
+  // The kick pose covers the follow-through only, then the kicker runs to cover.
+  const kickPoseUntil = W.t + KICK_POSE_SECONDS;
 
   let carrier = null;
   let receivingPossessionInField = false;
@@ -598,6 +600,7 @@ export function* specialTeamsTicks(input, control = null) {
 
   for (let step = 0; step < Math.ceil(MAX_SECONDS / DT); step++) {
     if (terminal != null) break;
+    if (specialist.pose === POSE.KICK && W.t >= kickPoseUntil) specialist.pose = POSE.RUN;
     if (control) {
       yield { world: W, frames, time: W.t, clockStartedAt: kickoff ? clockStartedAt : 0 };
       if (control.fairCatch) {
@@ -933,6 +936,8 @@ export function* specialTeamsTicks(input, control = null) {
 }
 
 // Field-goal launch model (see the comment where it is used).
+/** Seconds a kicker holds the KICK pose after foot contact (the follow-through). */
+export const KICK_POSE_SECONDS = 0.5;
 export const FG_LAUNCH = Object.freeze({ speedAt25: 24.6, speedPerPoint: 0.166, angleMeanDeg: 35,
   angleSigmaAt99: 1.5, angleSigmaPerPoint: 0.05, speedSigma: 0.6 });
 export const FG_BAR_CLEAR = 3.05 + 0.11; // crossbar height plus the ball's radius
@@ -1061,6 +1066,7 @@ function simulateAutonomousFieldGoal(cfg) {
   let snapCaught = false;
   let snapStarted = false;
   let kickLaunched = false;
+  let kickPoseUntil = Infinity;
   let blocked = false;
   let resultName = null;
   let terminal = null;
@@ -1179,6 +1185,7 @@ function simulateAutonomousFieldGoal(cfg) {
   // kick can be recovered and returned well beyond that point.
   for (let step = 0; step < Math.ceil(MAX_SECONDS / DT); step++) {
     if (terminal != null) break;
+    if (kicker.pose === POSE.KICK && W.t >= kickPoseUntil) kicker.pose = POSE.RUN;
     if (!blocked && W.t >= 7) break;
     if (!snapStarted && W.t >= snapAt) {
       snapStarted = true;
@@ -1236,6 +1243,7 @@ function simulateAutonomousFieldGoal(cfg) {
           vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k, tumble: true });
         holder.hasBall = false;
         kicker.pose = POSE.KICK;
+        kickPoseUntil = W.t + KICK_POSE_SECONDS;
         W.event('field_goal_kick', { kicker_id: kicker.id, distance_yards: distanceYards,
           kick_power: kickPower, kick_accuracy: kickAccuracy, launch_speed_mps: speed,
           power_limit_mps: powerLimit });

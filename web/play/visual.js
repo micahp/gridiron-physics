@@ -8,6 +8,8 @@ import { GameMeshes } from '../mesh/game-meshes.js';
 import { makeBall, playerMaterial } from '../mesh/body-mesh.js';
 import { KITS } from './visual-kits.js';
 import { POSE } from '../pose-codes.js';
+import { ACTIONS, KICK_CONTACT } from '../stack/actions.js';
+const KICK_LEAD=KICK_CONTACT*ACTIONS.kick.dur;
 import { clubs } from './football.js';
 
 const YD=.9144;
@@ -120,6 +122,8 @@ export class MeshScene {
         if(pose===POSE.CATCH)p.cues.push({kind:'catch',at:this.t});
         if(pose===POSE.DOWN)p.cues.push({kind:'fall_variant',at:this.t});
       }
+      // KICK starts at foot contact; start the one-shot early so its contact frame lands there.
+      if(pose===POSE.KICK&&previous!==POSE.KICK)p.cues.push({kind:'kick',at:this.t-KICK_LEAD});
     }
     const old=this.ballState.holder;
     if(this.phase==='live'&&old&&holder&&old!==holder&&old===this.qb&&this.play.kind==='run'){

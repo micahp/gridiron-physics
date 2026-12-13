@@ -177,6 +177,8 @@ const SUPINE = {
   shR: deg([20, 60, 0]), elR: 30 * D, shL: deg([20, 60, 0]), elL: 30 * D,
 };
 
+/** Fraction of the kick one-shot at which the foot meets the ball. */
+export const KICK_CONTACT = 0.42;
 const keys = (list, base = {}) => (t) => sampleKeys(list, t, { base });
 
 export const ACTIONS = {
@@ -313,6 +315,28 @@ export const ACTIONS = {
   },
   jukeR: { dur: 0.45, frames: 10, fn: juke(1) },
   jukeL: { dur: 0.45, frames: 10, fn: juke(-1) },
+  // Right-footed place kick: last stride, plant the left foot beside the ball,
+  // swing the cocked right leg through contact at t = KICK_CONTACT, a short
+  // follow-through that crosses the body (hip ~75 deg, not straight up), a hop
+  // off the plant foot, then back down into a jog to cover.
+  kick: {
+    dur: 0.9, frames: 18, fn: keys([
+      { t: 0, ...run(0.5, { amp: 0.9, lean: 8 }) },
+      { t: 0.22, root: { pitch: -4 * D, roll: -8 * D, yaw: 12 * D }, spine: [-2 * D, 0, 0], chest: [0, 0, -10 * D], neck: [10 * D, 0, 0],
+        hipL: deg([26, 6, 0]), knL: 28 * D, flatL: true, hipR: deg([-42, 8, 0]), knR: 104 * D, anR: -30 * D,
+        shL: deg([30, 70, 0]), elL: 24 * D, shR: deg([-34, 22, 0]), elR: 40 * D },
+      { t: KICK_CONTACT, root: { pitch: -10 * D, roll: -14 * D, yaw: 2 * D }, spine: [-4 * D, 0, 0], chest: [0, 0, 0], neck: [16 * D, 0, 0],
+        hipL: deg([10, 0, 0]), knL: 20 * D, flatL: true, hipR: deg([30, -2, 0]), knR: 70 * D, anR: -35 * D,
+        shL: deg([64, 82, 0]), elL: 16 * D, shR: deg([8, 30, 0]), elR: 36 * D },
+      { t: 0.56, root: { pitch: -8 * D, roll: -10 * D, yaw: -18 * D, lift: 0.12 }, spine: [-4 * D, 0, 0], chest: [0, 0, 8 * D], neck: [14 * D, 0, 0],
+        hipL: deg([10, 6, 0]), knL: 16 * D, anL: -26 * D, hipR: deg([74, -14, 0]), knR: 22 * D, anR: -30 * D,
+        shL: deg([40, 52, 0]), elL: 30 * D, shR: deg([52, 18, 30]), elR: 44 * D },
+      { t: 0.74, root: { pitch: 4 * D, roll: -2 * D, yaw: -8 * D, lift: 0.02 }, neck: [0, 0, 0],
+        hipL: deg([26, 6, 0]), knL: 42 * D, flatL: true, hipR: deg([30, 4, 0]), knR: 62 * D, anR: -10 * D,
+        shL: deg([20, 24, 0]), elL: 50 * D, shR: deg([24, 16, 10]), elR: 60 * D },
+      { t: 1, ...run(0.0, { amp: 0.7, lean: 6 }) },
+    ]),
+  },
 };
 
 function juke(dir) {

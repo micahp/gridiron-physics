@@ -39,6 +39,7 @@ function cueAction(c) {
     case 'handoff_give': return 'handoffGive';
     case 'handoff_take': return 'handoffTake';
     case 'throw': return 'throw';
+    case 'kick': return 'kick';
     case 'catch': return c.clip === FB.CATCH_HIGH ? 'catchHigh' : 'catch';
     case 'fall_variant': return c.clip === FB.FALL_BACK ? 'fallBack' : 'fallFwd';
     case 'oneshot':
