@@ -160,9 +160,15 @@ try {
   }
 
   // 6. Defense: steer the selected defender and switch with the button.
-  for (let tries = 0; !done.defense && tries < 6; tries++) {
+  // The CPU needs the ball: when the player has it on a scrimmage down, punt it away.
+  const puntAway = async s => {
+    if (s.m.side || s.m.pending || s.m.tossPending) return false;
+    await tap(/^Punt$/); await wait('presnap'); await play('punt to the cpu', async () => {}); await next(); return true;
+  };
+  for (let tries = 0; !done.defense && tries < 10; tries++) {
     await toCall();
     const s = await state();
+    if (await puntAway(s)) continue;
     if (!s.m.side || s.m.pending || s.m.down === 4) { await tap(/Watch|Kickoff|Extra point|Next/i).catch(() => {}); if ((await state()).phase === 'presnap') await play('cpu kick', async () => {}); await next(); continue; }
     await call('BLITZ', /Blitz/); await wait('presnap');
     r = await play('defense steer and switch', async () => {
@@ -175,12 +181,13 @@ try {
     if (r.log.some(x => x.input.change) && moved(r)) done.defense = r.terminal.reason;
     await next();
   }
-  assert.ok(done.defense, 'no defensive snap took a switch and a stick');
+  assert.ok(done.defense, 'no defensive snap took a switch and a stick: ' + snaps.join(', '));
 
   // 7. Punt return with a fair catch from the on-screen button.
-  for (let tries = 0; !done.fairCatch && tries < 4; tries++) {
+  for (let tries = 0; !done.fairCatch && tries < 6; tries++) {
     await toCall();
     let s = await state();
+    if (await puntAway(s)) continue;
     if (!s.m.side || s.m.pending) { snaps.push('skipped'); break; }
     // Test setup: CPU faces 4th down short of field-goal range.
     await page.evaluate(() => { __play.m.down = 4; __play.m.x = Math.min(__play.m.x, 45); __play.m.line = __play.m.x + 8; __play.showCalls(); });
