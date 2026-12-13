@@ -1,3 +1,4 @@
+import {buildBowl,spectatorBox} from './stadium.js';
 import {
   Renderer
 } from '../render.js';
@@ -78,9 +79,12 @@ function colors() {
   }
 }
 colors();
-const view = new Renderer($('#field'), field, {
+class SaturdayRenderer extends Renderer {
+  buildStadium() {} // The exhibition adds its own bowl after the field is ready.
+}
+const view = new SaturdayRenderer($('#field'), field, {
   displayFont: 'Arial',
-  antialias: false
+  antialias: true
 });
 view.r3.shadowMap.enabled = false;
 view.field.material = new T.MeshBasicMaterial({
@@ -97,33 +101,72 @@ onresize = () => {
   view.resize();
   dirty = true
 };
-// Bake the crowd once. Four sloped stands cost eight triangles.
-const crowd = document.createElement('canvas');
-crowd.width = 1200;
-crowd.height = 96;
-const paint = crowd.getContext('2d');
-paint.fillStyle = '#15203c';
-paint.fillRect(0, 0, 1200, 96);
-for (let y = 0; y < 96; y += 8)
-  for (let x = 0; x < 1200; x += 6) {
-    paint.fillStyle = ['#fcdfad', '#142a59', '#e94c22', '#efefdc', '#2c4572'][Math.floor(Math.random() * 5)];
-    paint.fillRect(x, y, 4, 5);
-  }
-const fabric = new T.CanvasTexture(crowd);
-fabric.colorSpace = T.SRGBColorSpace;
-for (const sign of [-1, 1]) {
-  for (const end of [false, true]) {
-    const tier = new T.Mesh(new T.PlaneGeometry(end ? 95 : 139, 20), new T.MeshBasicMaterial({
-      map: fabric,
-      side: T.DoubleSide
-    }));
-    tier.position.set(end ? 50 + sign * 76 : 50, 7, end ? 26.67 : 26.67 + sign * 44);
-    tier.rotation.order = 'YXZ';
-    tier.rotation.y = end ? Math.PI / 2 : 0;
-    tier.rotation.x = sign * .9;
-    view.scene.add(tier);
+const scoreboard=buildBowl(view);
+const box=spectatorBox(view.scene);
+let touring=false,angle=.72,elevation=39,zoom=58;
+const tour=document.querySelector('#tour');
+const cameras=[[.72,39,67],[Math.PI/2,26,70],[0,19,70],[2.7,41,67]];
+function viewpoint(i){
+  [angle,elevation,zoom]=cameras[i];
+  dirty=true;
+}
+function explore(on){
+  touring=on;
+  $('#visit').hidden=on;
+  main.hidden=on;
+  tour.hidden=!on;
+  viewpoint(0);
+}
+let drag;
+tour.onpointerdown=e=>{
+  if(e.target!==tour)return;
+  drag=[e.clientX,e.clientY,angle,elevation];
+  tour.setPointerCapture(e.pointerId);
+};
+tour.onpointermove=e=>{
+  if(!drag)return;
+  angle=drag[2]-(e.clientX-drag[0])*.006;
+  elevation=Math.min(44,Math.max(6,drag[3]+(e.clientY-drag[1])*.14));
+  dirty=true;
+};
+tour.onpointerup=tour.onpointercancel=()=>drag=null;
+addEventListener('keydown', e=>{
+  if(!touring)return;
+  if(e.key==='Escape')explore(false);
+  if(e.key==='ArrowLeft')angle+=.09;
+  if(e.key==='ArrowRight')angle-=.09;
+  if(e.key==='ArrowUp')elevation=Math.min(44,elevation+2);
+  if(e.key==='ArrowDown')elevation=Math.max(6,elevation-2);
+  dirty=true;
+});
+tour.onwheel=e=>{zoom=Math.min(90,Math.max(26,zoom+e.deltaY*.04));dirty=true};
+tour.onclick=e=>{
+  if(e.target.dataset.view)viewpoint(+e.target.dataset.view);
+  if(e.target.id==='exitTour')explore(false);
+};
+document.querySelector('#visit').onclick=()=>explore(true);
+const turf=view.field.material.map;
+const grass=turf.image.getContext('2d');
+const pixels=grass.getImageData(0,0,2880,1280);
+for(let i=0;i<pixels.data.length;i+=4){
+  const p=pixels.data;
+  const stripe=p[i+1]>140;
+  if(p[i+1]>p[i]*1.7&&p[i+1]>p[i+2]*1.6){
+    const y=(i/4/2880)/1280;
+    const l=(.71+.29*Math.sin(Math.PI*y))*(stripe?1:.9);
+    const f=Math.random()*24-12;
+    p[i]=45*l+f;p[i+1]=129*l+f;p[i+2]=73*l+f;
   }
 }
+grass.putImageData(pixels,0,0);
+grass.save();
+grass.translate(1440,640);
+grass.rotate(-Math.PI/2);
+for(const [r,c] of [[188,'#f9f5dc'],[174,'#13243b'],[149,'#da5423'],[137,'#13243b']]){
+  grass.beginPath();grass.arc(0,0,r,0,2*Math.PI);grass.fillStyle=c;grass.fill();
+}
+grass.fillStyle='#fff7db';grass.font='italic 1000 177px Arial';grass.textAlign='center';
+grass.fillText('S',-6,62);grass.restore();
 // Preserve the original joint hierarchy and numbers with cheaper mobile lighting.
 function lightKit(root) {
   const materials = new Map();
@@ -214,6 +257,7 @@ $('#sound').onclick = e => {
 };
 
 function board() {
+  scoreboard(club(0),club(1),m);
   const score=$('#score'), timeoutButton=$('#timeout');
   const active=!['menu','setup','tutorial'].includes(phase);
   score.hidden=!active;
@@ -262,6 +306,8 @@ $('#timeout').onclick=()=>{
 function panel(state, html, buttons = [], dock = false) {
   input.held.delete('sprint');
   phase = state;
+  document.body.dataset.screen=state;
+  $('#visit').hidden=state!=='menu';
   clockAt=performance.now();
   main.className = dock ? 'dock' : 'cover';
   hud.hidden = true;
@@ -288,7 +334,7 @@ function menu() {
   m = match(length);
   $('#score').dataset.last = '';
   practice = false;
-  panel('menu', '<small>★ &nbsp; Saturday Football League &nbsp; / &nbsp; 01</small><h1>Gridiron<br><em>Saturday</em></h1><p>' + club(0)[0] + ' ' + club(0)[1] + ' &nbsp; / &nbsp; ' + club(1)[0] + ' ' + club(1)[1] + '</p>', [
+  panel('menu', '<small>★ &nbsp; AUSTIN, TX &nbsp; / &nbsp; HILL COUNTRY FIELD</small><h1>Gridiron<br><em>Saturday</em></h1><p>' + club(0)[0] + ' ' + club(0)[1] + ' &nbsp; / &nbsp; ' + club(1)[0] + ' ' + club(1)[1] + '</p>', [
     ['Quick play →', () => start(false), 'primary'],
     ['Matchup', setup],
     ['Practice', () => start(true)],
@@ -682,16 +728,33 @@ function frame(now) {
   dirty = false;
   view.draw(rec, (rec.frames.length - 1) / rec.hz, dt);
   const ball = view.ballPos,
-    dir = job.m.dir,
+    dir = job?.m.dir ?? m.dir,
     cam = view.camera;
   const title = ['menu', 'setup', 'tutorial'].includes(phase);
   const wide = routes.length > 0 || job.kick || ball.z > 2;
   const dist = wide ? Math.max(14, Math.min(27, 22 / cam.aspect)) : 12;
   const blend = phase === 'live' ? 1 - Math.exp(-dt * 9) : 1;
   cam.fov += ((wide ? 64 : 53) - cam.fov) * blend;
+  box.visible=touring;
+  cam.clearViewOffset();
   if (title) {
-    cam.position.set(18, 2.7, 33);
-    cam.lookAt(32, 1, 16);
+    const a=touring?angle:.69;
+    const height=touring?elevation:40;
+    const sweep=15+height*.74;
+    let lo=0,hi=135;
+    for(let i=0;i<14;i++){
+      const r=(lo+hi)/2;
+      if(Math.hypot(Math.max(0,Math.abs(r*Math.cos(a))-52),Math.max(0,Math.abs(r*Math.sin(a))-20))>sweep)hi=r;
+      else lo=r;
+    }
+    const radius=lo;
+    cam.fov=touring?zoom:(cam.aspect<1?76:63);
+    cam.position.set(50-radius*Math.cos(a),touring?elevation:40,26.67-radius*Math.sin(a));
+    cam.lookAt(50,touring?12:9,26.67);
+    box.position.copy(cam.position);
+    box.position.y-=1.38;
+    box.rotation.y=-Math.PI/2-a;
+    if(!touring&&cam.aspect>1)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.125,0,innerWidth,innerHeight);
   } else {
     const x = ball.x,
       z = ball.y;

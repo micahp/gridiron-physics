@@ -2,7 +2,17 @@
 
 From the repository root run `npm run serve` and open [Gridiron Saturday](http://localhost:8080/saturday.html). No build or asset downloads are needed. On a phone on the same trusted network, replace localhost with the computer's LAN address. Use landscape for play.
 
-![Title screen](menu.jpg)
+## Hill Country Field
+
+Open **360° Stadium view** from the title screen. Drag to orbit and change height, use the mouse wheel to zoom, or select Corner, Midfield, End zone or Upper deck. Arrow keys move the view. Press Escape or Menu to return. This is a fictional Austin venue with a continuous camera path. There is no numbered seat map.
+
+![Corner view](hill-country/bowl.jpg)
+
+[Title screen](hill-country/title.jpg) · [Midfield](hill-country/mid.jpg) · [End zone](hill-country/end.jpg) · [Behind the quarterback](hill-country/line.jpg) · [Live play](hill-country/play.jpg) · [Portrait](hill-country/mobile.jpg)
+
+[Stadium construction](../../web/saturday/stadium.js) uses curved grandstands, textured crowds, roof trusses, a procedural sky and scoreboards. The same scene renders in the tour and in play. Opening Practice and selecting Slants, snapping and throwing to receiver 2 completed through a tackle in Chromium with software WebGL. A standalone build also finished a 15-second-per-quarter exhibition, Austin 7–0 Houston, with simulated touch input. [Touchdown](hill-country/touchdown.jpg) · [Halftime](hill-country/halftime.jpg) · [Final](hill-country/final0.jpg). Phone hardware performance has not been measured.
+
+### Captures from the previous stadium
 
 [Watch a practice run and pass](practice.mp4) · [Matchup](teams.jpg) · [Play call](calls.jpg) · [Pre-snap](ready.jpg) · [Run](rush.jpg) · [Pass](pass.jpg) · [Defense](defense.jpg) · [Tackle](tackle.jpg) · [Touchdown](touchdown.jpg) · [Half](halftime.jpg) · [Final](final0.jpg)
 
@@ -58,6 +68,6 @@ The frozen test compares all frames, terminal and events on twelve calls, then c
 
 All four repository commands above passed. The original 18-snap Playable suite still reports a no-progress failure among its accepted cases. The new frozen checks passed 12/12. Six headless exhibitions produced 136 terminals, including ten touchdowns, eight punts and four field goals. Scores were 7–10, 7–3, 21–0, 14–0, 10–7 and 3–0.
 
-In the final software-rendered Chromium run, two 15-second-quarter browser games finished 0–0 across 18 snaps with no reported page errors. The script exercised portrait menus, landscape play, simultaneous stick and sprint, receiver selection, defensive switching, halftime, rematch, a made [field goal](field_goal.jpg), and a paused and resumed punt. An earlier unseeded browser game finished 7–0. The short games highlight scoring risk. The two scripted calls on offense and immediate throws are a narrow test of balance.
+Before the stadium change, in a software-rendered Chromium run, two 15-second-quarter browser games finished 0–0 across 18 snaps with no reported page errors. The script exercised portrait menus, landscape play, simultaneous stick and sprint, receiver selection, defensive switching, halftime, rematch, a made [field goal](field_goal.jpg), and a paused and resumed punt. An earlier unseeded browser game finished 7–0. The short games highlight scoring risk. The two scripted calls on offense and immediate throws are a narrow test of balance.
 
-The final run had a 33.3 ms median interval between live draws, versus 66.7 ms on another run. These are software-rendered desktop samples, with variable concurrent test load. The median of the last reported input-to-worker-frame samples per snap was about 74 ms, excluding display latency. Worker pump durations cover chunks of ticks. The renderer's resource counters are partial diagnostics. Sustained mobile frame rate, full memory use, heat, battery, sound quality and real-device touch latency remain unverified.
+That earlier run had a 33.3 ms median interval between live draws, versus 66.7 ms on another run. These are software-rendered desktop samples, with variable concurrent test load. The median of the last reported input-to-worker-frame samples per snap was about 74 ms, excluding display latency. Worker pump durations cover chunks of ticks. The renderer's resource counters are partial diagnostics. Sustained mobile frame rate, full memory use, heat, battery, sound quality and real-device touch latency remain unverified.

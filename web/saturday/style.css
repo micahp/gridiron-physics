@@ -384,3 +384,21 @@ td {
  #score .down-info{font-size:11px;padding:5px 8px}
  main{padding-top:104px}
 }
+#tour{position:fixed;inset:0;touch-action:none;cursor:grab;background:linear-gradient(#060c2066,transparent 15% 80%,#060c2088)}
+#tour:active{cursor:grabbing}
+#tour nav,#visit{position:fixed;bottom:var(--bottom);right:var(--edge);display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#tour nav{left:var(--edge);justify-content:center}
+#tour button,#visit,#sound{background:#09182be0;color:#fffcf2;border:1px solid #ffffff46;border-radius:30px;backdrop-filter:blur(10px)}
+#tour button:hover,#visit:hover{background:#d04a18}
+.location{position:absolute;left:var(--edge);top:20px;letter-spacing:.1em;font-size:13px;text-shadow:0 2px 6px #081228}
+.location span{display:block;font-size:11px;margin-top:4px}
+body[data-screen=menu] .cover{background:linear-gradient(80deg,#071225ed,#08132688 31%,transparent 62%),linear-gradient(0deg,#07142488,transparent 25%)}
+body[data-screen=menu] main{padding-left:5vw}
+body[data-screen=menu] h1{font-size:clamp(56px,min(9vw,16vh),146px);letter-spacing:-.069em;text-shadow:0 4px 20px #050c1b44}
+body[data-screen=menu] small{font-size:11px;letter-spacing:2px;margin-bottom:16px}
+body[data-screen=menu] em{color:#ff8c42}
+body[data-screen=menu] .primary{background:#ff792f;color:#101621}
+body[data-screen=menu] .row{max-width:420px}
+body[data-screen=menu] .row button{width:46%;padding:15px 12px}
+@media(max-height:500px){body[data-screen=menu] .row button{padding:10px}body[data-screen=menu] .row{max-width:320px}}
+@media(orientation:portrait){body[data-screen=menu] main{align-items:end;padding-bottom:95px}body[data-screen=menu] .cover{background:linear-gradient(0deg,#020b1ff5 5%,transparent 80%)}body[data-screen=menu] h1{font-size:16vw}.location{font-size:10px}}
