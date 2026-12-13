@@ -1,4 +1,5 @@
 import {match,settle,tickBetween,timeout,liveClock} from '../web/play/rules.js';
+import {scrimmage} from '../web/play/football.js';
 function checkRules() {
   let count=0;
   function eq(a,b,msg){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;}
@@ -62,4 +63,22 @@ function checkRules() {
   eq(liveClock(m,6,'kickoff',{start:3,runoff:5}),42,"kickoff return clock");
   return count;
 }
-console.log(checkRules()+' exhibition state assertions passed');
+// The game's own scrimmage request, both field directions: m.x is yards from
+// the offense's own goal, the engine places the ball, and a no-gain result
+// settles back to the same m.x. Before 2026-12-12 a drive attacking +x started
+// from the mirrored spot (own 25 placed at the opponent 25).
+function checkPlacement() {
+  let count = 0;
+  for (const dir of [1, -1]) {
+    const m = match(900); m.pending = null; m.side = 0; m.x = 25; m.line = 35; m.down = 1; m.dir = dir;
+    const { play } = scrimmage(m, [0, 1], 'inside_zone', 'man', 'right', '1', false);
+    const ballX = play.frames[0][play.roster.length * 6];
+    const fromOwnGoal = dir > 0 ? ballX : 100 - ballX;
+    if (Math.abs(fromOwnGoal - 25) > 0.01) throw Error(`direction ${dir}: own 25 placed ${fromOwnGoal.toFixed(1)} yd from own goal`);
+    settle(m, { terminal: { reason: 'tackle', spot: { x: ballX }, time: 3 }, possession_team: 'O' });
+    if (Math.abs(m.x - 25) > 0.01 || m.down !== 2) throw Error(`direction ${dir}: a no-gain tackle settled at ${m.x}, down ${m.down}`);
+    count += 2;
+  }
+  return count;
+}
+console.log(checkRules()+checkPlacement()+' exhibition state assertions passed');
