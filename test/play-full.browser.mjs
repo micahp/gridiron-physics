@@ -73,10 +73,20 @@ try{
     if(s.kick)assert.equal(r.result.special.status,'complete');
     if(!s.kick&&r.result.log?.some(x=>Math.abs(x.input.x||0)>.01||Math.abs(x.input.y||0)>.01||x.input.target||x.input.change))sawInput=true;
   }
+  // Between plays the clocks keep running, so the game may legally replace the
+  // panel while the test is tapping it: the period can end (break overlay) or a
+  // delay of game can redraw the dead-ball panel. Re-read the ruling and tap the
+  // button the game shows now, instead of waiting on a button it has removed.
   async function next(){
-    const s=await state();
-    if(s.phase==='dead')await tap(s.m.break||'Next play');
-    else if(s.phase==='break')await tap('CONTINUE');
+    let last;
+    for(let attempt=0;attempt<6;attempt++){
+      const s=await state();
+      const name=s.phase==='dead'?(s.m.break||'Next play'):s.phase==='break'?'CONTINUE':null;
+      if(!name)return;
+      try{await page.getByRole('button',{name}).first().tap({timeout:15000});return;}
+      catch(e){last=e;}
+    }
+    throw last;
   }
   await wait('title');
   assert.ok(await page.locator('#go').isEnabled(),'could not load skinned players');
