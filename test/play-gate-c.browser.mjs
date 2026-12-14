@@ -169,7 +169,10 @@ try {
     await toCall();
     const s = await state();
     if (await puntAway(s)) continue;
-    if (!s.m.side || s.m.pending || s.m.down === 4) { await tap(/Watch|Kickoff|Extra point|Next/i).catch(() => {}); if ((await state()).phase === 'presnap') await play('cpu kick', async () => {}); await next(); continue; }
+    // On 4th down the CPU may go for it: then there is no Watch button and the
+    // player calls defense as on any other down.
+    const cpuKicks = s.m.down === 4 && await page.getByRole('button', { name: /^Watch/ }).count();
+    if (!s.m.side || s.m.pending || cpuKicks) { await tap(/Watch|Kickoff|Extra point|Next/i).catch(() => {}); if ((await state()).phase === 'presnap') await play('cpu kick', async () => {}); await next(); continue; }
     await call('BLITZ', /Blitz/); await wait('presnap');
     r = await play('defense steer and switch', async () => {
       const sw = page.locator('#b-stiff');
