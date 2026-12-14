@@ -43,10 +43,13 @@ function target(pose, speed, phase, carrying) {
 const phaseCache = new WeakMap();
 function phases(rec) {
   let cached = phaseCache.get(rec);
-  if (cached) return cached;
+  if (cached?.length === rec.frames.length) return cached;
   const n=rec.roster.length;
-  cached=rec.frames.map(()=>new Float64Array(n));
-  for(let k=1;k<rec.frames.length;k++) for(let i=0;i<n;i++) {
+  // A live recording grows between draws. Extend its integrals in place.
+  cached ??= [];
+  const start=Math.max(1,cached.length);
+  while(cached.length<rec.frames.length) cached.push(new Float64Array(n));
+  for(let k=start;k<rec.frames.length;k++) for(let i=0;i<n;i++) {
     const b=i*6;
     cached[k][i]=cached[k-1][i]+(2.2+0.9*(rec.frames[k-1][b+3]+rec.frames[k][b+3])/2)/rec.hz;
   }

@@ -182,10 +182,10 @@ export function buildPlayer(info, kit) {
 
 // -------------------------------------------------------------- scene
 export class Renderer {
-  constructor(canvas, game, { displayFont }) {
+  constructor(canvas, game, { displayFont, antialias = true }) {
     this.game = game;
     this.canvas = canvas;
-    const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -365,7 +365,7 @@ export class Renderer {
     this.roster = roster;
     roster.forEach((r, i) => {
       const info = this.game.players[r.id];
-      const o = buildPlayer(info, this.kits[r.team]);
+      const o = (this.playerFactory || buildPlayer)(info, this.kits[r.team]);
       o.userData.index = i;
       this.players.set(r.id, o);
       this.scene.add(o);
@@ -432,6 +432,7 @@ export class Renderer {
       while (dh > Math.PI) dh -= 2 * Math.PI;
       while (dh < -Math.PI) dh += 2 * Math.PI;
       o.rotation.y = -(h0 + dh * a);
+      if(this.playerAnimator){this.playerAnimator(o,rec,i,t);continue;}
       applyReplayPose(o,sampleReplayPose(rec,i,t));
       if(qbTrack?.index===i){
         const sample=sampleLiveQb(rec,qbTrack,this.qbCmuClip,t);

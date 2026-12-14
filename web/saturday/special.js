@@ -1,0 +1,51 @@
+import { simulateAutonomousSpecialTeams } from '../../engine/autonomous/special-teams.js';
+
+// The existing engine owns snap, kick flight, coverage, return, contact and rulings.
+// The meter maps to effective kick execution ratings, not permanent player ratings.
+export function specialCall(m, clubs, teams, type, power, seed) {
+  const kind = type === 'xp' || type === 'fg' ? 'field_goal' : type === 'punt' ? 'punt' : 'kickoff';
+  const a=clubs[teams[m.side]], b=clubs[teams[1-m.side]];
+  const K='O.K', R='D.R', coverage=Array.from({length:10},(_,i)=>'O.C'+i),
+    blockers=Array.from({length:10},(_,i)=>'D.B'+i);
+  const profiles={};
+  const p=Math.max(0,Math.min(1,Number.isFinite(power)?power:0));
+  for(const id of [K,...coverage,R,...blockers]){
+    const kicking=id.startsWith('O.'), club=kicking?a:b, specialist=id===K;
+    profiles[id]={ratings:{SPD:club[5],ACC:75,AGI:75,STR:club[7],AWR:70,PUR:75,TAK:club[8],
+      BSH:club[8],RBK:club[7],IBL:club[7],CTH:78,CAR:78,BCV:75,ELU:75,TRK:65,PRC:70,
+      KPW:specialist?Math.max(1,Math.round(99*(.25+.75*p))):70,
+      KAC:specialist?Math.max(1,Math.round(85*(.35+.65*p))):70},physics:{}};
+  }
+  return {schema_version:'gridiron.autonomous-special-teams.v1',kind,seed,
+    kicking_team:a[2],receiving_team:b[2],yardline_100:100-m.x,ball_lateral_yards:26.67,
+    legal_placement_version:'exact-legal-placement-v1',
+    lineups:{kicking:{[kind==='punt'?'punter':'kicker']:K,coverage},receiving:{returner:R,blockers}},
+    player_profiles:profiles};
+}
+
+export function simulateKick(m, clubs, teams, type, power, seed) {
+  const call=specialCall(m,clubs,teams,type,power,seed);
+  const out=simulateAutonomousSpecialTeams(call);
+  const t=out.trajectory;
+  if(!t?.frames?.length) throw Error(out.failure?.reason??'Special teams produced no frames');
+  const roster=t.roster.map(p=>({...p,team:p.team==='K'?'O':'D'}));
+  const info=roster.map((p,i)=>({id:p.id,name:p.id,jersey:String(i+1),pos:p.id.split('.')[1],team:p.team}));
+  const frames=t.frames.map(frame=>{
+    const f=Float32Array.from(frame);
+    if(m.dir<0){
+      for(let i=0;i<roster.length;i++){f[6*i]=100-f[6*i];f[6*i+1]=53.333333-f[6*i+1];f[6*i+2]+=Math.PI;}
+      const i=roster.length*6;f[i]=100-f[i];f[i+1]=53.333333-f[i+1];
+    }
+    return f;
+  });
+  const r=out.result, failure=out.status==='complete'?null:(out.failure??{reason:'special_teams_failed'});
+  const terminal=out.status==='complete'?{
+    reason:r.scoring==='touchdown'||r.scoring==='safety'?r.scoring:
+      r.result==='made'?(type==='xp'?'extra_point':'field_goal'):
+      r.result==='missed'?'miss':call.kind==='punt'?'punt':r.result,
+    time:r.elapsed_seconds,
+    spot:{x:frames.at(-1)[132],y:frames.at(-1)[133]}
+  }:null;
+  return {roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,
+    special:{kind:call.kind,status:out.status,result:r,failure},diagnostics:out.diagnostics};
+}
