@@ -1,0 +1,148 @@
+import {
+  scrimmage,
+  kick
+} from './football.js';
+import { kickRunoff } from './rules.js';
+// Older mobile worker runtimes only clone plain assignment data.
+Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
+Array.prototype.at ??= function(i) {
+  return this[i < 0 ? this.length + i : i]
+};
+let stamp, log, snap, timer, origin, paused, seen, job, flight;
+onmessage = ({
+  data: d
+}) => {
+  try {
+    if (d.type === 'prepare') {
+      clearTimeout(timer);
+      job = d;
+      flight = null;
+      stamp = 0;
+      log = [];
+      if (d.kick) {
+        snap = null;
+        // Preview the actual special-teams lineup. The chosen power is applied at go.
+        flight = kick(d.m, d.kick, 1, d.teams, d.seed);
+        seen = 1;
+        postMessage({seed:job.seed,type:'ready',info:flight.info,routes:[],
+          roster:flight.roster,frame:flight.frames[0],id:null,hz:flight.hz});
+        return;
+      }
+      snap = scrimmage(d.m, d.teams, d.concept, d.shell, d.side, d.seed);
+      const {
+        info,
+        routes,
+        play,
+        control
+      } = snap;
+      seen = 1;
+      postMessage({
+        seed: job.seed,
+        type: 'ready',
+        info,
+        routes,
+        roster: play.roster,
+        frame: play.frames[0],
+        id: control.id
+      });
+    } else if (d.type === 'go') {
+      paused = false;
+      const actualClock=d.clock??job.m.clock;
+      if (job.kick && d.power !== 1) flight = kick(job.m, job.kick, d.power, job.teams, job.seed);
+      if(!job.kick && Math.ceil(job.m.clock)!==actualClock){
+        job.m.clock=actualClock;
+        snap=scrimmage(job.m,job.teams,job.concept,job.shell,job.side,job.seed);
+        seen=1;
+      }
+      origin = performance.now();
+      pump();
+    } else if (d.type === 'pause') {
+      paused = performance.now();
+      clearTimeout(timer);
+    } else if (d.type === 'resume' && paused) {
+      origin += performance.now() - paused;
+      paused = false;
+      pump();
+    } else if (d.type === 'input' && snap) {
+      stamp = d.stamp;
+      log.push({
+        time: snap.play.time,
+        input: d.input
+      });
+      Object.assign(snap.control, d.input);
+    }
+  } catch (e) {
+    fail(e)
+  }
+};
+
+function fail(e) {
+  postMessage({
+    seed: job.seed,
+    type: 'error',
+    message: String(e.stack)
+  })
+}
+
+function pump() {
+  try {
+    const now = performance.now(),
+      elapsed = (now - origin) / 1000;
+    if(flight){
+      const index=Math.min(flight.frames.length-1,Math.floor(elapsed*flight.hz));
+      const frames=flight.frames.slice(seen,index+1);
+      seen=Math.max(seen,index+1);
+      const result=flight.special.result;
+      const kickTiming=result?{start:result.clock_started_at??0,runoff:kickRunoff(result)}:{start:0,runoff:0};
+      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:index/flight.hz,kickTiming,cost:performance.now()-now});
+      if(index===flight.frames.length-1){
+        postMessage({seed:job.seed,type:'end',log,terminal:flight.terminal,
+          failure:flight.failure,special:flight.special,carrier_id:flight.carrier_id});
+      }else timer=setTimeout(pump,7);
+      return;
+    }
+    const {play:p,control:c}=snap;
+    let done=false;
+    while(p.time<elapsed && performance.now()-now<10){
+      if(!p.step()){done=true;break;}
+    }
+    if(done)p.result();
+    const frames=p.frames.slice(seen);
+    seen=p.frames.length;
+    if (frames.length) postMessage({
+      seed: job.seed,
+      type: 'motion',
+      stamp,
+      owner: p.world.ball.holder?.team,
+      frames,
+      id: c.id,
+      air: c.air,
+      carry: c.carry,
+      time: p.time,
+      cost: performance.now() - now
+    });
+    if (frames.length) stamp = 0;
+    if (done) {
+      const {
+        terminal,
+        possession_team,
+        throw: pass,
+        failure,
+        carrier_id
+      } = p.result();
+      postMessage({
+        seed: job.seed,
+        type: 'end',
+        log,
+        terminal,
+        possession_team,
+        pass,
+        failure,
+        carrier_id
+      });
+    } else timer = setTimeout(pump, 7);
+  } catch (e) {
+    fail(e)
+  }
+}

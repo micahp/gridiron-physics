@@ -1406,7 +1406,7 @@ export function startInsideZone(options = {}, control = null) {
   // tackles, the whistle and the result as for every other player.
   function humanDrive(p) {
     if (!control || p !== rb || carrier !== rb || !handed || !snapped || tackle || fumble || pitchLoose || p.down) return false;
-    const stick = control.input(W.t);
+    const stick = control.input?.(W.t);
     if (!stick) return false;
     const m = Math.min(1, Math.hypot(stick.forward, stick.left));
     const k = m > 0 ? m / Math.hypot(stick.forward, stick.left) : 0;
@@ -1478,12 +1478,15 @@ export function startInsideZone(options = {}, control = null) {
     tickRunnerLane = rb.ai.lane ?? null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     const beforeSnap=cfg.legalAlignment?snapStepBefore(W,qb):null;
+    control?.before?.(W, carrier, tackle);
     W.step(DT, (p) => {
       collectingBrains = true;
       try {
         if(repairedContact&&tackle&&(p===tackle.tackler||tackle.assists.includes(p)||p===tackle.carrier)){
           p.dv={...p.v};p.pose=POSE.WRAP;return;
         }
+        if (control?.drive && !tackle && snapped && (handed || p.team === 'D') &&
+            control.drive(p, W, carrier)) return;
         if (humanDrive(p)) return;
         if (cfg.assignments) {
           if (p.down) { p.dv = { x: 0, y: 0 }; return; }

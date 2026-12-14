@@ -1,73 +1,35 @@
-<title>Mile High Film Room</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="web/style.css">
-
-<div class="app" id="app">
-  <header class="bug" aria-label="Scoreboard">
-    <div class="bug-team" id="bug-away"></div>
-    <div class="bug-mid">
-      <div class="bug-clock"><span id="bug-q">Q1</span><span id="bug-clock">15:00</span></div>
-      <div class="bug-down" id="bug-down">KICKOFF</div>
-    </div>
-    <div class="bug-team" id="bug-home"></div>
-    <div class="bug-meta" id="bug-meta"></div>
-  </header>
-
-  <main class="stage">
-    <canvas id="view" aria-label="3D reconstruction of the current play"></canvas>
-    <div class="tags" id="tags" aria-hidden="true"></div>
-    <div class="ticker" id="ticker" aria-live="polite"></div>
-    <div class="cams" role="group" aria-label="Camera">
-      <button data-cam="broadcast" class="on">Broadcast</button>
-      <button data-cam="all22">All-22</button>
-      <button data-cam="sky">Skycam</button>
-      <button data-cam="top">Chalkboard</button>
-      <button data-cam="follow">Follow</button>
-      <button data-cam="free">Free</button>
-    </div>
-    <div class="loader" id="loader">
-      <div class="loader-k">Simulating 22 bodies per snap</div>
-      <div class="loader-bar"><i id="loader-bar"></i></div>
-      <div class="loader-n" id="loader-n">0 / 0 plays</div>
-    </div>
-  </main>
-
-  <section class="transport" aria-label="Playback">
-    <div class="tp-row">
-      <button id="prev" title="Previous play (←)" aria-label="Previous play">‹</button>
-      <button id="play" title="Play / pause (space)" aria-label="Play or pause">▶</button>
-      <button id="next" title="Next play (→)" aria-label="Next play">›</button>
-      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub within play">
-      <select id="speed" aria-label="Playback speed">
-        <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
-      </select>
-      <label class="auto"><input type="checkbox" id="auto" checked> Auto-advance</label>
-      <a class="autonomous-entry" href="research-lab.html">Action Lab ↗</a> <a class="autonomous-entry" href="research-lab.html#play">Play Lab ↗</a> <a class="autonomous-entry" href="autonomous.html">Legacy Lab ↗</a>
-    </div>
-    <p class="playtext" id="playtext"></p>
-    <canvas id="wp" height="46" aria-label="Win probability by play"></canvas>
-  </section>
-
-  <aside class="panel" aria-label="Details">
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="drives" class="on">Drives</button>
-      <button role="tab" data-tab="physics">Physics</button>
-      <button role="tab" data-tab="roster">Ratings</button>
-      <button role="tab" data-tab="player">Player</button>
-    </nav>
-    <div class="tab" id="tab-drives">
-      <div class="filterbar" id="filterbar" role="group" aria-label="Filter plays"></div>
-      <div id="drivelist"></div>
-    </div>
-    <div class="tab" id="tab-physics" hidden></div>
-    <div class="tab" id="tab-roster" hidden></div>
-    <div class="tab" id="tab-player" hidden><p class="hint">Click any player on the field, or pick one from Ratings.</p></div>
-  </aside>
-</div>
-
-<script type="module" src="web/app.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridiron Physics</title>
+<script>
+  if (/^#p\d+$/.test(location.hash)) location.replace('film-room.html' + location.search + location.hash);
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091723;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 36px,960px);margin:8vh auto}
+header,small{font:bold 13px monospace;letter-spacing:.15em;text-transform:uppercase}
+header{border-top:4px solid #ff793e;padding-top:16px;color:#ff9961}
+h1{font:italic 900 clamp(36px,7vw,74px)/1 system-ui;letter-spacing:-.05em;text-transform:uppercase;margin:28px 0 36px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+a{position:relative;padding:28px;border:1px solid #ffffff26;border-radius:12px;background:linear-gradient(120deg,#112639 55%,color-mix(in srgb,var(--ink) 16%,#112639));color:white;text-decoration:none}
+a:hover,a:focus-visible{outline:2px solid var(--ink)}
+small,a:after{color:var(--ink)}
+a:after{content:'↗';position:absolute;right:24px;top:16px;font-size:26px}
+h2{margin:36px 0 6px;letter-spacing:-.035em;font-size:clamp(23px,3vw,32px)}
+p{margin:0;color:#c0cedb}
+@media(max-width:720px){main{margin:24px auto}nav{grid-template-columns:1fr;gap:10px}a{padding:16px}h1{margin:18px 0}h2{margin:10px 0 2px}p{font-size:14px}}
+</style>
+<main>
+<header>Gridiron Physics</header>
+<h1>Choose your mode</h1>
+<nav aria-label="Football modes">
+<a href="film-room.html" style="--ink:#ff9457"><small>01 / Replay</small><h2>Mile High Film Room</h2><p>Revisit recorded plays from multiple angles.</p></a>
+<a href="autonomous.html" style="--ink:#70d3ff"><small>02 / Simulate</small><h2>Gridiron Autonomous</h2><p>Pick a matchup and watch the players react.</p></a>
+<a href="playable.html" style="--ink:#8ee4b0"><small>03 / Play</small><h2>Gridiron Playable</h2><p>Take the handoff and find a running lane.</p></a>
+<a href="saturday.html" style="--ink:#ffd364"><small>04 / GPT 6.3 edition</small><h2>Gridiron Saturday</h2><p>Choose a team and play both sides of the ball.</p></a>
+</nav>
+</main>
+</html>
