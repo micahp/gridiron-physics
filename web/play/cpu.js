@@ -14,21 +14,23 @@ export const OFFENSE_ROLE = {
   ace_oz: 'run', ace_duo: 'run', ace_counter_l: 'run', single_trap: 'run', i_iso: 'run',
   ace_slants: 'quick', trips_stick: 'quick', dbl_spacing: 'quick',
   ace_curls: 'normal', trips_mesh: 'normal', trips_flood: 'normal', dbl_dagger: 'normal', dbl_drive: 'normal', dbl_smash: 'normal',
-  ace_verts: 'shot', trips_verts: 'shot', i_te_corner: 'shot', goal_fade: 'shot'
+  ace_verts: 'shot', trips_verts: 'shot', i_te_corner: 'shot', goal_fade: 'shot',
+  dbl_hoss: 'quick', dbl_mills: 'normal', ace_outs: 'normal', trips_shallow: 'normal',
+  trips_screen: 'screen'
 };
 
-// Spec weights by down and distance: [run, pass, shot]. Where the spec splits
-// a share for screens, draws or play-action, this playbook has none of those
-// calls yet, so that share goes to the other buckets in proportion rather
-// than to a call that does not exist.
+// Spec weights by down and distance: [run, pass, shot, screen]. Where the
+// spec splits a share for draws or play-action, this playbook has none of
+// those calls yet, so that share goes to the other buckets in proportion
+// rather than to a call that does not exist.
 const POLICY = [
   { when: (d, y) => d === 1, w: { run: 45, pass: 50, shot: 5 } },
   { when: (d, y) => d === 2 && y <= 3, w: { run: 45, pass: 30, shot: 25 } }, // shot/PA: no PA yet, all shot
-  { when: (d, y) => d === 2 && y >= 7, w: { run: 25, pass: 65 } },           // 10 screen/draw: none yet
+  { when: (d, y) => d === 2 && y >= 7, w: { run: 25, pass: 65, screen: 10 } }, // 10 screen/draw: screen only, no draw yet
   { when: (d, y) => d === 2, w: { run: 45, pass: 50, shot: 5 } },
   { when: (d, y) => d >= 3 && y <= 2, w: { run: 55, quick: 40, shot: 5 } },
   { when: (d, y) => d >= 3 && y <= 6, w: { run: 15, pass: 70, quick: 15 } },  // 15 pressure-beater: quick game
-  { when: (d, y) => d >= 3, w: { run: 5, pass: 85 } }                         // 10 screen: none yet
+  { when: (d, y) => d >= 3, w: { run: 5, pass: 85, screen: 10 } }
 ];
 export function offenseWeights(down, toGo) {
   return POLICY.find(p => p.when(down, toGo)).w;
@@ -60,7 +62,7 @@ function weighted(items, rand) {
 }
 
 // A bucket in the policy and the calls that fill it.
-const IN_BUCKET = { run: ['run'], pass: ['quick', 'normal'], quick: ['quick'], shot: ['shot'] };
+const IN_BUCKET = { run: ['run'], pass: ['quick', 'normal'], quick: ['quick'], shot: ['shot'], screen: ['screen'] };
 
 // state: {m, recent} where recent lists the CPU's own earlier offensive calls.
 // Each policy bucket's share is split evenly over its eligible calls.

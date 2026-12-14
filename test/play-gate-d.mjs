@@ -51,6 +51,11 @@ const OFFENSE_SHEET = {
   dbl_smash: {QB:'read WR3,WR2,WR1,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'block', WR1:'go', WR2:'hitch', WR3:'corner'},
   i_te_corner: {QB:'read TE,WR3,WR1,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'corner', WR1:'post', WR2:'hitch', WR3:'flat'},
   goal_fade: {QB:'read WR1,TE,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'flat', WR1:'go', WR2:'block', WR3:'block'},
+  dbl_mills: {QB:'read WR1,WR3,TE,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'hitch', WR1:'post', WR2:'go', WR3:'dig'},
+  dbl_hoss: {QB:'read WR3,TE,WR1,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'seam', WR1:'hitch', WR2:'hitch', WR3:'seam'},
+  ace_outs: {QB:'read WR1,WR2,WR3,TE,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'seam', WR1:'out', WR2:'out', WR3:'flat'},
+  trips_shallow: {QB:'read TE,WR3,WR1,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'drag_low', WR1:'curl', WR2:'go', WR3:'dig'},
+  trips_screen: {QB:'read RB,WR1,WR2,WR3', LT:'block then screen', LG:'block then screen', C:'block', RG:'block', RT:'block', RB:'rb_screen', TE:'block', WR1:'go', WR2:'go', WR3:'seam'},
 };
 const DEFENSE_SHEET = {
   base_c1: {MLB:'man RB', WLB:'man TE', NB:'man WR3', SS:'zone 3,12,-8,2', LCB:'man WR1', RCB:'man WR2', FS:'zone 12,30,-8,8'},
@@ -68,7 +73,7 @@ const DEFENSE_SHEET = {
 };
 
 const describeOffense = t => t.kind === 'route' ? t.route
-  : t.kind === 'block' ? (t.target_slot ? 'block ' + t.target_slot : 'block')
+  : t.kind === 'block' ? (t.target_slot ? 'block ' + t.target_slot : 'block') + (t.screen_release ? ' then screen' : '')
   : t.kind === 'zone_block' ? 'zone ' + t.track_gap + (t.combination_with ? ' with ' + t.combination_with : '')
   : t.kind === 'runner' ? 'run ' + t.aiming_gap
   : t.kind === 'pull_block' ? 'pull ' + t.target_slot

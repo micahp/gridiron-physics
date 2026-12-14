@@ -94,7 +94,21 @@ export const OFFENSE = [
     offense: s => custom('curls', s, { TE: route('corner'), WR3: route('flat'), WR1: route('post'), WR2: route('hitch') }, ['TE', 'WR3', 'WR1', 'WR2', 'RB']) },
   { id: 'goal_fade', name: 'Fade', formation: 'goal', personnel: '22', family: 'pass', concept: 'fade', side: 'right', tag: 'pass',
     desc: 'Lone receiver runs a fade; the tight end slips to the flat.',
-    offense: s => custom('curls', s, { WR1: route('go'), TE: route('flat'), WR2: { kind: 'block' }, WR3: { kind: 'block' } }, ['WR1', 'TE', 'RB']) }
+    offense: s => custom('curls', s, { WR1: route('go'), TE: route('flat'), WR2: { kind: 'block' }, WR3: { kind: 'block' } }, ['WR1', 'TE', 'RB']) },
+  { id: 'dbl_mills', name: 'Post-Dig', formation: 'doubles', personnel: '10', family: 'pass', concept: 'mills', side: 'right', tag: 'pass',
+    desc: 'Outside post over a slot dig on the same side; a hitch away.',
+    offense: s => custom('curls', s, { WR1: route('post'), WR3: route('dig'), TE: route('hitch'), WR2: route('go') }, ['WR1', 'WR3', 'TE', 'WR2', 'RB']) },
+  { id: 'dbl_hoss', name: 'Hitch-Seam', formation: 'doubles', personnel: '10', family: 'pass', concept: 'hoss', side: 'right', tag: 'pass',
+    desc: 'Both slots run seams; the outside receivers sit on hitches.',
+    offense: s => custom('curls', s, { WR1: route('hitch'), WR2: route('hitch'), WR3: route('seam'), TE: route('seam') }, ['WR3', 'TE', 'WR1', 'WR2', 'RB']) },
+  { id: 'ace_outs', name: 'Outs', formation: 'ace', personnel: '12', family: 'pass', concept: 'outs', side: 'right', tag: 'pass',
+    desc: 'Both outside receivers run 10-yard outs; a tight end seams, the other to the flat.',
+    offense: s => custom('curls', s, { WR1: route('out'), WR2: route('out'), TE: route('seam'), WR3: route('flat') }, ['WR1', 'WR2', 'WR3', 'TE', 'RB']) },
+  { id: 'trips_shallow', name: 'Shallow', formation: 'trips', personnel: '11', family: 'pass', concept: 'shallow', side: 'right', tag: 'pass',
+    desc: 'Inside man drags across shallow under a dig; a curl on the single side.',
+    offense: s => custom('curls', s, { TE: route('drag_low'), WR3: route('dig'), WR2: route('go'), WR1: route('curl') }, ['TE', 'WR3', 'WR1', 'WR2', 'RB']) },
+  { id: 'trips_screen', name: 'RB Screen', formation: 'trips', personnel: '11', family: 'pass', concept: 'rb_screen', side: 'right', tag: 'pass',
+    desc: 'Two linemen release late in front of the back; receivers clear deep.', offense: s => passOffense('rb_screen', s) }
 ];
 
 // Defense. Zones are [forward0, forward1, lateral0, lateral1] yards from the

@@ -63,6 +63,9 @@ function offenseArt(off) {
     } else if (t.kind === 'zone_block') {
       const s = off.side === 'left' ? 1 : -1;
       blocks.push(poly([[p.f, p.l], [p.f + 1.2, p.l + s * .9]]));
+    } else if (t.kind === 'block' && t.screen_release) {
+      // Screen release landmark: yards from the ball, as the executor steers to it.
+      blocks.push(poly([[p.f, p.l], [p.f - .4, p.l], [t.screen_release.forward, t.screen_release.lateral]]));
     } else if (t.kind === 'block') {
       blocks.push(poly([[p.f, p.l], [p.f + 1, p.l]]) + 'M' + X(p.l - .6) + ' ' + Y(p.f + 1) + 'H' + X(p.l + .6));
     }
