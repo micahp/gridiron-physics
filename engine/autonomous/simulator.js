@@ -4,7 +4,6 @@
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay, startLivePass } from './passing.js';
 import { validatePlayInput } from './schema.js';
-import {exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
 import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
@@ -180,12 +179,13 @@ function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false
 
 function unifiedConfig(call,localPossessionDispatch=true,qbPhysicalAction=false) {
   if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
-      (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
+      (call.offense.family==='run'&&!['inside_zone','power_o','jet_sweep','pitch'].includes(call.offense.concept))||
       (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
-    throw new RangeError('unified experiment accepts assigned inside zone or assigned quick pass/RPO only');
+    throw new RangeError('unified experiment accepts implemented assigned run or pass concepts only');
   // Reuse the contract-slot scenario conversion, never dispatch to run loop.
   const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
-  return {...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
+  return {...scenario.config,runConcept:call.offense.family==='run'?call.offense.concept:null,
+    unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
 }
 
 function unifiedRecord(call,execution,localPossessionDispatch=true,qbPhysicalAction=false) {
@@ -225,10 +225,6 @@ function unifiedPassAssignmentsSupported(assignments) {
     task.screen_release == null && task.combination_with == null);
 }
 
-const stableAssignment=value=>Array.isArray(value)?value.map(stableAssignment):
-  value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableAssignment(value[k])])):value;
-const equalAssignment=(a,b)=>JSON.stringify(stableAssignment(a))===JSON.stringify(stableAssignment(b));
-
 export function unifiedResearchAdmission(call) {
   if(call.research_playbook_version!=='playbook-lab-v1')return 'legacy_nonresearch_contract';
   if(!call.assignments||call.offense.formation!=='singleback_11'||
@@ -237,12 +233,8 @@ export function unifiedResearchAdmission(call) {
       call.situation.legal_placement_version!=='exact-legal-placement-v1'||
       call.behavior_mode!=='retro')return 'outside_tested_formation_front_or_execution_mode';
   const {family,concept,direction,snap_type}=call.offense;
-  if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'){
-    for(const shell of ['man','zone','man_blitz','zone_blitz']){
-      if(call.defense.coverage!==(shell.startsWith('man')?'cover_1':'cover_3'))continue;
-      if(equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
-    }
-  }
+  if(family==='run'&&['inside_zone','power_o','jet_sweep','pitch'].includes(concept)&&snap_type==='under_center'&&
+      ['cover_1','cover_3'].includes(call.defense.coverage))return null;
   if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
       ['cover_1','cover_3'].includes(call.defense.coverage)&&
       unifiedPassAssignmentsSupported(call.assignments))return null;
