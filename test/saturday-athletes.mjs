@@ -20,13 +20,24 @@ const wrist=ORDER.indexOf('wrR');
 const vertex=mesh.geometry.attributes.skinIndex.array.findIndex((x,i)=>i%4===0&&x===wrist)/4;
 assert.ok(vertex>=0);
 const action=(i,k)=>sampleAthlete(rec,i,k/30).name;
+// Frames re-pinned when the snap started coming from the center's hands
+// (the release moved from frame 24 to 26 and the catch from 60 to 61); on
+// this trace the receiver now runs to the end, so the wrap is checked on the
+// same call with the throw sent 0.86 s in (frame 346).
 assert.equal(action(0,0),'shotgun');
-assert.equal(action(4,0),'stance3');
+assert.equal(action(4,0),'snapStance');
+assert.equal(action(2,0),'stance3');
 assert.equal(action(receiver,0),'stance2');
-assert.equal(action(0,24),'throw');
-assert.equal(action(receiver,60),'catch');
+assert.equal(action(0,26),'throw');
+assert.equal(action(receiver,61),'catch');
 assert.equal(action(receiver,93),'carry');
-assert.equal(action(receiver,120),'protect');
+{
+  const late=scrimmage(match(),[0,1],'slant_flat','man','right',29,true);
+  while(late.play.step())if(late.play.time>.86)late.control.target='O.WR1';
+  late.play.result();
+  const r2={frames:late.play.frames,roster:late.play.roster,t0:0,hz:30,concept:'slant_flat'};
+  assert.equal(sampleAthlete(r2,r2.roster.findIndex(p=>p.id==='O.WR1'),346/30).name,'protect');
+}
 assert.equal(sampleReplayPose(rec,receiver,93/30).armF[0],2.8);
 
 for(const k of [0,28,56,60,72,93,120,135]){

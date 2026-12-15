@@ -96,9 +96,9 @@ const fumbleDefense = Object.fromEntries(['LDE', 'LDT', 'RDT', 'RDE', 'WILL', 'M
   .map((role) => [`D.${role}`, { TAK: 99, STR: 99, PRC: 99 }]));
 const secureSecurity = simulateInsideZone({ seed: 21, front: 'even', resultOnly: true,
   ratingOverrides: { 'O.RB': { CAR: 99 }, ...fumbleDefense } });
-// Seeds 19 (offense recovers) and 6 (defense recovers) both fumble under these
+// Seeds 20 (offense recovers) and 7 (defense recovers) both fumble under these
 // ratings. Which side recovers is an outcome, so only the rules are asserted.
-for (const seed of [19, 6]) {
+for (const seed of [20, 7]) {
   const loose = simulateInsideZone({ seed, front: 'even', resultOnly: true,
     ratingOverrides: { 'O.RB': { CAR: 1 }, ...fumbleDefense } });
   assert.equal(loose.resolved, true, `seed ${seed}: a fumble and return resolve through the live whistle`);

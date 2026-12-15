@@ -124,6 +124,25 @@ const SHOTGUN = {
   hipR: deg([30, 10, 0]), knR: 40 * D, flatR: true, hipL: deg([30, 10, 0]), knL: 40 * D, flatL: true,
   shR: deg([44, 8, 30]), elR: 96 * D, shL: deg([44, 8, 30]), elL: 96 * D,
 };
+// Center over the ball: lower and squarer than the three-point stance, feet
+// even, hips at knee height, back flat, head up. The snapping (right) arm hangs
+// to the ball and the left forearm rests on the left thigh. The hand is placed
+// on the ball by motion/playback.js (bounded reach correction).
+const SNAP_STANCE = {
+  root: { pitch: 72 * D }, spine: [4 * D, 0, 0], chest: [2 * D, 0, 0], neck: [-66 * D, 0, 0],
+  hipR: deg([128, 18, 0]), knR: 122 * D, flatR: true, hipL: deg([128, 18, 0]), knL: 122 * D, flatL: true,
+  shR: deg([70, 6, 0]), elR: 8 * D, wrR: deg([-30, 0]), gripR: 0.55,
+  shL: deg([40, 10, 10]), elL: 70 * D, gripL: 0.3,
+};
+// Quarterback under the center: knees bent, chest over the center's hips,
+// both hands forward and down. The hands are placed on the exchange point by
+// motion/playback.js (bounded reach correction), not by these angles.
+const UNDER_CENTER = {
+  root: { pitch: 30 * D }, spine: [12 * D, 0, 0], neck: [-30 * D, 0, 0],
+  hipR: deg([62, 12, 0]), knR: 74 * D, flatR: true, hipL: deg([62, 12, 0]), knL: 74 * D, flatL: true,
+  shR: deg([58, 4, 0]), elR: 30 * D, wrR: deg([-20, 0]), gripR: 0.25,
+  shL: deg([58, 4, 0]), elL: 30 * D, wrL: deg([-20, 0]), gripL: 0.25,
+};
 const READY = {
   root: { pitch: 24 * D }, spine: [10 * D, 0, 0], neck: [-22 * D, 0, 0],
   hipR: deg([48, 15, 0]), knR: 62 * D, flatR: true, hipL: deg([48, 15, 0]), knL: 62 * D, flatL: true,
@@ -200,6 +219,8 @@ export const ACTIONS = {
   stance2: { loop: true, dur: 2.4, frames: 4, fn: breathe(STANCE2) },
   stance3: { loop: true, dur: 2.4, frames: 4, fn: breathe(STANCE3) },
   shotgun: { loop: true, dur: 2.4, frames: 4, fn: breathe(SHOTGUN) },
+  underCenter: { loop: true, dur: 2.4, frames: 4, fn: breathe(UNDER_CENTER) },
+  snapStance: { loop: true, dur: 2.4, frames: 4, fn: breathe(SNAP_STANCE) },
   ready: { loop: true, dur: 2.4, frames: 4, fn: breathe(READY) },
   prone: { loop: true, dur: 2, frames: 1, fn: () => PRONE },
   supine: { loop: true, dur: 2, frames: 1, fn: () => SUPINE },

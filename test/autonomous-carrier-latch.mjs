@@ -37,14 +37,18 @@ function noFallBack(label, log) {
   return { confirmed: confirmed.size, retained };
 }
 
-// 1. An actual RPO give (no designed give, no run-read report).
-const rpo = audit({ concept: 'rpo', seed: '30000', shell: 'man', side: 'right' });
+// 1. An actual RPO give (no designed give, no run-read report). Seed 30001:
+// with the snap taken from the center's hands, seed 30000's give no longer
+// has a defender lose sight of the runner; 30001 does.
+const rpo = audit({ concept: 'rpo', seed: '30001', shell: 'man', side: 'right' });
 assert.ok(rpo.run.events.some((e) => e.type === 'handoff'), 'the RPO call must give');
 assert.ok(!rpo.run.events.some((e) => e.type === 'defensive_run_read'), 'this case must not rely on the designed-give report');
 const rpoStats = noFallBack('RPO give', rpo.log);
 
 // 2. Inside zone: two of the traced plays (touchdowns before the repair).
-for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20036', 'man', 'right']])
+// 20036 became 20038 when the snap started coming from the center's hands:
+// 20036's runner is no longer lost from sight, 20038's is.
+for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20038', 'man', 'right']])
   noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log);
 
 // 3. Possession transition, then loss of sight: carrier, loose ball, unknown.

@@ -3,6 +3,7 @@
 export { meet } from './contact.js';
 import { ACTIONS } from './actions.js';
 import { fill, fk, ORDER, lerpVal, sampleKeys, D } from './skeleton.js';
+import { CENTER_EXCHANGE } from '../../../engine/autonomous/scrimmage-mechanics.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
@@ -43,8 +44,19 @@ function overlay(base,action,weight=1){
   return p;
 }
 const line=/\.(LT|LG|C|RG|RT|LDT|RDT|LEDGE|REDGE)$/;
-function startPose(id){
-  return id==='O.QB'?'shotgun':line.test(id)?'stance3':/\.(WR|TE|RB|LCB|RCB)/.test(id)?'stance2':'ready';
+const YD=.9144;
+// The quarterback is under the center when the recording lines him up within
+// arm's reach of the center's hips at the snap (the engine's under-center
+// alignment is 1.1 yd; its shotgun depth is 4 yd and more).
+function underCenter(rec){
+  if(rec._underCenter!==undefined)return rec._underCenter;
+  const f=rec.frames[0],q=rec.roster.findIndex(p=>p.id==='O.QB'),c=rec.roster.findIndex(p=>p.id==='O.C');
+  const yes=q>=0&&c>=0&&Math.hypot(f[q*6]-f[c*6],f[q*6+1]-f[c*6+1])<1.6;
+  Object.defineProperty(rec,'_underCenter',{value:yes,enumerable:false});
+  return yes;
+}
+function startPose(id,rec){
+  return id==='O.QB'?(underCenter(rec)?'underCenter':'shotgun'):id==='O.C'?'snapStance':line.test(id)?'stance3':/\.(WR|TE|RB|LCB|RCB)/.test(id)?'stance2':'ready';
 }
 function track(rec,i,frame){
   let all=history.get(rec);
@@ -71,7 +83,7 @@ function track(rec,i,frame){
     if(has&&!qb&&gait==='sprint')gait='carry';
     const ph=(old?.ph??(i*.387)%1)+dist/(stride[gait]||1);
     let name=gait;
-    if((code===0&&speed<.3)||!k)name=startPose(id);
+    if((code===0&&speed<.3)||!k)name=startPose(id,rec);
     else if(code===3)name='fallFwd';
     else if(code===8)name='celebrate';
     else if(code===10)name=has?'protect':'wrap';
@@ -81,6 +93,7 @@ function track(rec,i,frame){
     // Fire out low. A few frames of shuffle before engagement used to
     // stand a guard up completely and immediately squat him again.
     else if(rec.concept&&line.test(id)&&k/rec.hz<.30)name=run||!id.startsWith('O.')?'drive':'set';
+    else if(qb&&!has&&release<0&&underCenter(rec)&&k/rec.hz<.4)name='underCenter';
     else if(qb&&transfer<.36)name=run?'handoffGive':'throw';
     else if(qb&&has)name=run?'give':'drop';
     else if(id==='O.RB'&&run&&has&&(k-got)/rec.hz<.27)name='handoffTake';
@@ -96,7 +109,7 @@ function pose(state,k,hz,idle){
   const {name,ph,gait}=state,age=(k-state.start)/hz;
   const t=k/hz+idle;
   switch(name){
-    case 'stance2':case 'stance3':case 'shotgun':case 'ready':return clip(name,t/2.4+ph);
+    case 'stance2':case 'stance3':case 'snapStance':case 'shotgun':case 'underCenter':case 'ready':return clip(name,t/2.4+ph);
     case 'drive':case 'set':return clip(name==='drive'?'block':'passPro',t/.56+ph);
     case 'passPro':case 'block':return clip(name,t/.56+ph);
     case 'wrap':return clip(name,.32+age*1.5);
@@ -125,18 +138,85 @@ export function sampleAthlete(rec,i,t){
 // The engine anchor is inside the player's footprint. In a three-point
 // stance the hips sit behind that anchor and the helmet is over it.
 // Keep the authored joint curves, including the stagger of the cleats.
-const depth={drive:.32,set:.16,stance3:.67,stance2:.22,ready:.24,block:.32,passPro:.16,wrap:.26,protect:.27};
+const depth={drive:.32,set:.16,stance3:.67,snapStance:.44,stance2:.22,ready:.24,block:.32,passPro:.16,wrap:.26,protect:.27};
 function transition(state,k,hz,raw=pose(state,k,hz,0)){
   const x=depth[state.name]||0;
   const target=x?{...raw,root:{...raw.root,x:raw.root.x-x}}:raw;
-  const duration=state.prior?.name==='stance3'?.23:state.name==='throw'||state.name==='catch'?.05:.125;
+  const duration=['stance3','snapStance'].includes(state.prior?.name)?.23:state.name==='throw'||state.name==='catch'?.05:.125;
   const w=smooth(((k-state.start)+.45)/(duration*hz));
   // Start from the pose actually reached. A one-tick ready or walk
   // between stance and block must not finish the previous fade early.
   return w<1&&state.prior?blend(transition(state.prior,state.start-1,hz),target,w):target;
 }
+// Bounded reach correction at the snap exchange. The engine ball is
+// authoritative: while the center holds it, his snapping hand is placed on it,
+// and an under-center quarterback's hands wait at the exchange point under the
+// center's hips (CENTER_EXCHANGE in the engine). Only the shoulder (flex,
+// abduction, twist) and elbow of that arm change; the clip keeps the body.
+// Damped least squares on the knuckle point, within the joint limits below.
+const REACH=[[-70*D,175*D],[-45*D,95*D],[-60*D,80*D],[0,150*D]];
+function armPose(pose,side,q){
+  return {...pose,['sh'+side]:[q[0],q[1],q[2]],['el'+side]:q[3]};
+}
+function solveReach(pose,side,target){
+  const tip='fi'+side,q=[...pose['sh'+side],pose['el'+side]];
+  const at=v=>fk(armPose(pose,side,v))[tip].p;
+  for(let n=0;n<40;n++){
+    const p0=at(q),e=[0,1,2].map(r=>target[r]-p0[r]);
+    if(Math.hypot(...e)<.003)break;
+    const J=q.map((_,c)=>{const v=q.slice();v[c]+=1e-4;const p=at(v);return [0,1,2].map(r=>(p[r]-p0[r])/1e-4);});
+    const A=[0,1,2].map(r=>[0,1,2].map(k=>J.reduce((sum,col)=>sum+col[r]*col[k],0)+(r===k?.001:0)));
+    const y=solve3(A,e);
+    for(let c=0;c<q.length;c++)q[c]=Math.max(REACH[c][0],Math.min(REACH[c][1],q[c]+J[c][0]*y[0]+J[c][1]*y[1]+J[c][2]*y[2]));
+  }
+  return q;
+}
+function solve3(A,b){
+  const D3=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const det=D3(A);
+  return [0,1,2].map(k=>D3(A.map((row,r)=>row.map((x,c)=>c===k?b[r]:x)))/det);
+}
+// Interpolated recording value, the way Renderer.draw places the ball.
+function sample(rec,t,index){
+  const u=Math.max(0,Math.min(rec.frames.length-1.001,(t-(rec.t0||0))*rec.hz)),k=Math.floor(u),a=u-k;
+  const f0=rec.frames[k],f1=rec.frames[Math.min(rec.frames.length-1,k+1)];
+  return f0[index]+(f1[index]-f0[index])*a;
+}
+// World point (yards, three.js x/y/z) into this athlete's skeleton space (metres).
+function toSkeleton(root,w){
+  const {mesh}=root.userData,h=-root.rotation.y,dx=w[0]-root.position.x,dz=w[2]-root.position.z;
+  const local=[dx*Math.cos(h)+dz*Math.sin(h),w[1]-root.position.y,-dx*Math.sin(h)+dz*Math.cos(h)];
+  return [(local[0]-mesh.position.x)/mesh.scale.x,(local[1]-mesh.position.y)/mesh.scale.y,(local[2]-mesh.position.z)/mesh.scale.z];
+}
+const CENTER_LET_GO=.12;
+function exchangeReach(root,rec,i,t,state){
+  const id=rec.roster[i].id,B=rec.roster.length*6;
+  if(id==='O.C'){
+    const frame=Math.min(rec.frames.length-1,Math.max(0,Math.round(t*rec.hz)));
+    const has=rec.frames[frame][i*6+5]>.5;
+    let at=t,w=1;
+    if(!has){
+      if(state.release<0)return null;
+      const age=(frame-state.release)/rec.hz;
+      if(age>=CENTER_LET_GO)return null;
+      at=(state.release-1)/rec.hz;w=1-age/CENTER_LET_GO;
+    }
+    const h=sample(rec,at,i*6+2),up=.06/YD,back=-.05/YD;
+    const ball=[sample(rec,at,B)+Math.cos(h)*back,Math.max(.12,sample(rec,at,B+2)/YD)+up,sample(rec,at,B+1)+Math.sin(h)*back];
+    return [{side:'R',target:ball,w}];
+  }
+  if(id==='O.QB'&&state.name==='underCenter'){
+    const c=rec.roster.findIndex(p=>p.id==='O.C');
+    if(c<0)return null;
+    const {f,z}=CENTER_EXCHANGE.under_center.end,cx=sample(rec,t,c*6),cy=sample(rec,t,c*6+1),h=sample(rec,t,c*6+2);
+    const point=(lat,dz)=>[cx+(Math.cos(h)*f-Math.sin(h)*lat)/YD,(z+dz)/YD,cy+(Math.sin(h)*f+Math.cos(h)*lat)/YD];
+    // Right hand on top (palm up to the center's crotch), left hand under it.
+    return [{side:'R',target:point(0,.03),w:1},{side:'L',target:point(0,-.03),w:1}];
+  }
+  return null;
+}
 export function animateAthlete(root,rec,i,t){
-  const {name,result}=sampleAthlete(rec,i,t),j=fk(result);
+  let {name,result}=sampleAthlete(rec,i,t),j=fk(result);
   const {bones,mesh}=root.userData;
   root.userData.action=name;
   let bottom=Infinity;
@@ -148,6 +228,18 @@ export function animateAthlete(root,rec,i,t){
     bottom=Math.min(bottom,j[key].p[1]-r);
   }
   mesh.position.y=(Math.max(0,result.root.lift)-bottom)*mesh.scale.y;
+  const frame=Math.min(rec.frames.length-1,Math.max(0,Math.round(t*rec.hz)));
+  const reach=exchangeReach(root,rec,i,t,track(rec,i,frame));
+  root.userData.exchange=null;
+  if(reach){
+    const base=result;
+    for(const {side,target,w} of reach){
+      const q=solveReach(result,side,toSkeleton(root,target)),from=[...result['sh'+side],result['el'+side]];
+      result=armPose(result,side,from.map((x,k)=>x+(q[k]-x)*w));
+    }
+    j=fk(result);
+    root.userData.exchange={base,reach};
+  }
   for(let n=0;n<ORDER.length;n++){
     const {R,p}=j[ORDER[n]];
     bones[n].matrix.set(R[0],R[1],R[2],p[0],R[3],R[4],R[5],p[1],R[6],R[7],R[8],p[2],0,0,0,1);
@@ -175,4 +267,27 @@ export function heldProp(view,rec,t){
   v.applyQuaternion(root.quaternion).add(root.position);
   view.ball.rotation.copy(root.rotation);
   view.ballMesh.rotation.set(0,two?Math.PI*.5:0,carry?.44:0);
+}
+
+// Equipment contact (motion/contact.js meet) may shift an upper body rigidly.
+// Re-place an exchange hand after it, so the shift never takes the center's
+// hand off the ball or the quarterback's hands off the exchange point.
+const ARM=side=>['sh','el','wr','fi','fi2','th'].map(n=>n+side);
+export function settleExchange(view,rec){
+  for(const id of ['O.C','O.QB']){
+    const root=view.players.get(id),ex=root?.userData.exchange,d=root?.userData.contactShift;
+    if(!ex||!d||!(d.x||d.y||d.z))continue;
+    let pose=ex.base;
+    for(const {side,target,w} of ex.reach){
+      const goal=toSkeleton(root,target);
+      const q=solveReach(pose,side,[goal[0]-d.x,goal[1]-d.y,goal[2]-d.z]),from=[...pose['sh'+side],pose['el'+side]];
+      pose=armPose(pose,side,from.map((x,k)=>x+(q[k]-x)*w));
+    }
+    const j=fk(pose),{bones}=root.userData;
+    for(const {side} of ex.reach)for(const name of ARM(side)){
+      const {R,p}=j[name],bone=bones[ORDER.indexOf(name)];
+      bone.matrix.set(R[0],R[1],R[2],p[0]+d.x,R[3],R[4],R[5],p[1]+d.y,R[6],R[7],R[8],p[2]+d.z,0,0,0,1);
+      bone.matrixWorldNeedsUpdate=true;
+    }
+  }
 }

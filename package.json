@@ -16,7 +16,7 @@
     "test:physics:strict": "npm run test:physics",
     "test:shared": "node test/film-room-physics-invariants.mjs && node test/film-room-visual-geometry.mjs && node test/routes.mjs",
     "test:mode:film-room": "node test/validate.mjs --strict && node test/historical-tackle-continuity.mjs && node test/film-room-acceptance.mjs && node --test test/what-if.mjs && node test/prototype.mjs",
-    "test:mode:playable": "node test/playable-acceptance.mjs && node test/playable-effective-configuration.mjs && node test/unified-live.mjs && node test/zone-blocking-playable.mjs && npm run test:saturday",
+    "test:mode:playable": "node test/playable-acceptance.mjs && node test/playable-effective-configuration.mjs && node test/unified-live.mjs && node test/zone-blocking-playable.mjs && node test/possession-chain.mjs && npm run test:saturday",
     "test:playable:browser": "node test/playable.browser.mjs && node test/saturday-clock.browser.mjs",
     "test:autonomous:browser": "node test/autonomous.browser.mjs",
     "test:recovered": "node test/effective-configuration.mjs && node test/qb-throw-power.mjs && node test/catch-continuity.mjs && node test/catch-recognition.mjs && node test/catch-recognition-timing.mjs && node test/goal-line-momentum-execution.mjs && node test/run-contact-regression.mjs && node test/local-possession-recognition.mjs && node test/autonomous-play-action.mjs && node test/autonomous-run-possession-transition.mjs && node test/autonomous-cognition-clock.mjs && node test/autonomous-runner-state.mjs && node test/autonomous-order.mjs && node test/assignments.mjs && node test/power-o-viewer-regression.mjs && node test/role-special-rating-regression.mjs",
@@ -30,7 +30,7 @@
     "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs",
     "test:run-contact": "node test/run-contact-regression.mjs",
     "test:pitch": "node test/autonomous-pitch-regression.mjs",
-    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday.mjs"
+    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday-snap-hands.mjs && node test/saturday.mjs"
   },
   "license": "MIT",
   "devDependencies": {

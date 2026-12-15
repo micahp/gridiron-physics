@@ -3,15 +3,20 @@
 import {G,YD} from '../constants.js';
 import {AERO,dragK,flyStep} from '../ball.js';
 import {carriedBallObservation} from './scrimmage-mechanics.js';
-export function inferPossession({ball,candidates,prior=null,now,los,direction,rawBall=ball}){
+export function inferPossession({ball,candidates,prior=null,now,los,direction,rawBall=ball,self=null}){
  const unknown={kind:'unknown',observedAt:ball?.observedAt??null};
  if(!ball||!Number.isFinite(ball.observedAt)||now-ball.observedAt>.5)return unknown;
  // A carried ball must share a coherent, delivered body observation.
  // Compare co-temporal capture-time evidence. Extrapolation is useful
  // for steering, but cannot establish who held the ball at capture.
  const separation=c=>Math.hypot((c.raw??c.estimate).position.x-rawBall.position.x,(c.raw??c.estimate).position.y-rawBall.position.y);
+ // The center's hands are on the ball at the spot and through the snap
+ // exchange, below carrying height and moving with his hands: seen at the
+ // same instant within his reach, it is his ball, not a loose one.
+ const centerHands=c=>c.team==='O'&&c.slot==='C'&&rawBall.z<.25&&!(c.raw??c.estimate).down
+   &&separation(c)<=.8;
  const matches=candidates.filter(c=>Math.abs((c.raw??c.estimate).observedAt-rawBall.observedAt)<=1e-8
-   &&Math.abs(rawBall.vz)<=.2&&carriedBallObservation(c.raw??c.estimate,rawBall))
+   &&(centerHands(c)||Math.abs(rawBall.vz)<=.2&&carriedBallObservation(c.raw??c.estimate,rawBall)))
   .sort((a,b)=>separation(a)-separation(b)||a.id.localeCompare(b.id));
  const best=matches[0];
  // Two distinct ball samples with the same candidate are needed; repeated
@@ -28,6 +33,9 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction,ra
  }
  // Ground proximity is observable; do not infer a fumble from a hidden
  // event. A grounded snap/pass may look loose before the whistle.
+ // The center feels the ball in his own hands (self state): to him it is
+ // held, as a carried ball is to its carrier, not loose.
+ if(rawBall.z<=.24&&self?.team==='O'&&self.slot==='C'&&rawBall.observedAt<=self.heldUntil+1e-9)return unknown;
  if(rawBall.z<=.24)return {kind:'loose',observedAt:ball.observedAt,ball};
  // Ball away from coherent body motion. Distinguish ambiguous low slow
  // ball from a clearly moving airborne trajectory.
@@ -123,7 +131,8 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
   const rawBall=ball?memory.deliveredSample(p,'possession-cue-ball','role-ball',ball):null;
   const candidates=rawBall?memory.players(p,players.filter(q=>q!==p),'possession-cue-body',options)
    .map(({player,estimate})=>({id:player.id,team:player.team,slot:player.slot,estimate,raw:memory.deliveredSample(p,'possession-cue-body',player.id,estimate)})).filter(c=>c.raw):[];
-  let known=inferPossession({ball:rawBall?ball:null,rawBall,candidates,prior,now:now(),los,direction});
+  let known=inferPossession({ball:rawBall?ball:null,rawBall,candidates,prior,now:now(),los,direction,
+   self:{team:p.team,slot:p.slot,heldUntil:p.hasBall?Infinity:p.ai?.snapExchangeEndedAt??-Infinity}});
   const acquisition=observeAcquisition({rawBall,candidates,prior:prior?.acquisition});
   const catcher=acquisition?.inHands&&now()-acquisition.ball.observedAt<=.5?candidates.find(c=>c.id===acquisition.inHands):null;
   // Same two-look rule as a carried ball, with the look at the hands counted.

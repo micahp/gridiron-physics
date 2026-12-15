@@ -118,7 +118,9 @@ function inspect(concept,shell,dir){
         joints[b.name]=v;
         const shift=v.distanceTo(before[i][index]);
         if(b.name==='pelvis')travel=Math.max(travel,shift);
-        if(b.name.startsWith('an')){
+        // A falling player's feet are off the ground; contact may move his
+        // whole body (motion/contact.js). Planted feet must stay put.
+        if(b.name.startsWith('an')&&!['fallFwd','fallBack','dive'].includes(o.userData.action)){
           feet=Math.max(feet,shift);
           if(k===0)readyFeet=Math.max(readyFeet,shift);
         }
@@ -127,7 +129,7 @@ function inspect(concept,shell,dir){
         assert.ok(Math.abs(joints['hip'+side].distanceTo(joints['kn'+side])-.45)<1e-6);
         assert.ok(Math.abs(joints['kn'+side].distanceTo(joints['an'+side])-.43)<1e-6);
       }
-      if(!k&&o.userData.action==='stance3'){
+      if(!k&&['stance3','snapStance'].includes(o.userData.action)){
         const sign=dir*(id.startsWith('O.')?1:-1);
         const x=o.localToWorld(joints.head.multiply(o.userData.mesh.scale)).x;
         front=Math.max(front,sign*(x-ready[132]));
