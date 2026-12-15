@@ -80,3 +80,7 @@ All four repository commands above passed. The original 18-snap Playable suite s
 Before the stadium change, in a software-rendered Chromium run, two 15-second-quarter browser games finished 0–0 across 18 snaps with no reported page errors. The script exercised portrait menus, landscape play, simultaneous stick and sprint, receiver selection, defensive switching, halftime, rematch, a made [field goal](field_goal.jpg), and a paused and resumed punt. An earlier unseeded browser game finished 7–0. The short games highlight scoring risk. The two scripted calls on offense and immediate throws are a narrow test of balance.
 
 That earlier run had a 33.3 ms median interval between live draws, versus 66.7 ms on another run. These are software-rendered desktop samples, with variable concurrent test load. The median of the last reported input-to-worker-frame samples per snap was about 74 ms, excluding display latency. Worker pump durations cover chunks of ticks. The renderer's resource counters are partial diagnostics. Sustained mobile frame rate, full memory use, heat, battery, sound quality and real-device touch latency remain unverified.
+
+### Snap exchange case study
+
+The 3D browser comparison is archived in [`docs/evidence/saturday-snap-2026-12-15`](../evidence/saturday-snap-2026-12-15/). It contains the same-seed under-center snap, shotgun snap, and Full Game opening captures. The paired gameplay captures use the same 3D camera framing before and after the center handoff animation update. The opening capture documents the added intro.
