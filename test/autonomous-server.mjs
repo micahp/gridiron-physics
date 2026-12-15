@@ -44,6 +44,7 @@ try {
   // call as the old lab alias, without falling back to the split kernel.
   const expanded = buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun',coverage:'cover_3'});
   expanded.situation = {...expanded.situation,legal_placement_version:'exact-legal-placement-v1',yardline_100:45};
+  expanded.seed = '10000';
   expanded.research_playbook_version = 'playbook-lab-v1';
   expanded.player_evaluation_mode = 'shared_snapshot';
   expanded.assignments = exampleAssignments('slant_flat','zone','right');
@@ -56,6 +57,10 @@ try {
   assert.equal(game.value.status,'complete');
   assert.equal(game.value.diagnostics.reconciliation.ok,true);
   assert.deepEqual(game.value,lab.value);
+  const canonical = {...expanded}; delete canonical.research_playbook_version;
+  const withoutMarker = await request({id:18,op:'play',call:canonical});
+  assert.equal(withoutMarker.ok,true,JSON.stringify(withoutMarker.error));
+  assert.deepEqual(withoutMarker.value,game.value);
   const invalid = await request({id:14,op:'play',call:{...expanded,outcome:'touchdown'}});
   assert.equal(invalid.ok,false);
   const screen = await request({id:15,op:'example_assignments',concept:'rb_screen',coverage:'man'});
