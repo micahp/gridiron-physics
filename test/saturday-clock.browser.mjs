@@ -47,7 +47,7 @@ try{
   await wait('menu');
   await tap('Matchup');
   await tap(/Quarter/); // 45 -> 90
-  await tap(/Kick off/);
+  await tap(/Kick off/);await wait('intro');await tap(/Skip intro/);
   await wait('call');
   assert.equal(await page.locator('#game-clock').innerText(),'1:30');
   assert.equal(await page.locator('#play-clock').innerText(),'—');
@@ -93,7 +93,7 @@ try{
   assert.ok(sawRunning,'no verified in-bounds clock sequence');
   // Full game from the actual UI, with short quarters.
   await tap('Menu');await wait('menu');await tap('Matchup');await tap(/Quarter/); // 90 -> 15
-  await tap(/Kick off/);await wait('call');
+  await tap(/Kick off/);await wait('intro');await tap(/Skip intro/);await wait('call');
   assert.equal(await page.locator('#game-clock').innerText(),'0:15');
   const periods=new Set();
   for(let i=0;i<160;i++){

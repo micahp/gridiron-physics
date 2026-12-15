@@ -30,7 +30,7 @@
     "test:viewer-playbook": "node test/autonomous-viewer-playbook.mjs",
     "test:run-contact": "node test/run-contact-regression.mjs",
     "test:pitch": "node test/autonomous-pitch-regression.mjs",
-    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday-snap-hands.mjs && node test/saturday.mjs"
+    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday-snap-hands.mjs && node test/saturday-intro.mjs && node test/saturday.mjs"
   },
   "license": "MIT",
   "devDependencies": {

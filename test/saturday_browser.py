@@ -34,7 +34,9 @@ tap('Back')
 a.wait_for_timeout(700)
 shot('menu')
 for game in range(2):
- tap('Quick play')
+ tap('Full game')
+ wait('intro')
+ tap('Skip intro')
  saw_input=False
  saw_kickoff=False
  for idx in range(100):

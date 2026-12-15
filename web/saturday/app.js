@@ -13,7 +13,8 @@ import {
   match,
   settle
 } from './football.js';
-import { tickBetween, timeout, liveClock } from './rules.js';
+import { tickBetween, timeout, liveClock, overtime } from './rules.js';
+import { introShot, INTRO_SECONDS } from './intro.js';
 
 const $ = s => document.querySelector(s),
   main = $('main'),
@@ -27,6 +28,8 @@ let defending = false;
 let length = 45,
   m = match(),
   practice = false,
+  mode = 'full',
+  intro = null,
   phase = '',
   paused = '',
   job, worker, rec, routes = [],
@@ -255,7 +258,7 @@ $('#sound').onclick = e => {
 function board() {
   scoreboard(club(0),club(1),m);
   const score=$('#score'), timeoutButton=$('#timeout');
-  const active=!['menu','setup','tutorial'].includes(phase);
+  const active=!['menu','setup','tutorial','intro'].includes(phase);
   score.hidden=!active||phase==='film';
   timeoutButton.hidden=!active||practice||!!m.break||!!m.pending||!['call','ready','dead'].includes(phase);
   timeoutButton.disabled=!m.timeouts[0];
@@ -266,7 +269,7 @@ function board() {
   const time=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   const playClock=!isLive&&!m.break&&m.playClock!==null&&!practice?String(Math.ceil(m.playClock)).padStart(2,'0'):'—';
   const html=teams.map((_,i)=>'<b class="team-score" style="background:'+club(i)[3]+'">'+(m.side===i?'● ':'')+club(i)[2]+' '+m.score[i]+'<small>TO '+m.timeouts[i]+'</small></b>').join('')+
-    '<b class="game-time"><small>'+(practice?'PRACTICE':m.q===5?'OT':'Q'+m.q)+'</small><strong id="game-clock">'+(practice?'DRILL':time)+'</strong></b>'+
+    '<b class="game-time"><small>'+(practice?'PRACTICE':overtime(m)?'OT':'Q'+m.q)+'</small><strong id="game-clock">'+(practice?'DRILL':time)+'</strong></b>'+
     '<b class="play-time"><small>PLAY</small><strong id="play-clock" class="'+(Number(playClock)<=5?'urgent':'')+'">'+playClock+'</strong></b>'+
     '<span class="down-info">'+(m.pending?kickLabel(m.pending):['','1st','2nd','3rd','4th'][m.down]+' & '+(m.line===100?'G':Math.ceil(m.line-m.x)))+'</span>';
   if(score.dataset.last!==html){score.innerHTML=html;score.dataset.last=html;}
@@ -275,7 +278,7 @@ function stopWorker(){
   worker?.terminate();worker=null;job=null;
 }
 function showBreak(){
-  if(m.break==='Final')panel('final',summary(),[['Rematch',()=>start(false),'primary'],['Menu',menu]]);
+  if(m.break==='Final')panel('final',summary(),[['Rematch',()=>start(mode),'primary'],['Menu',menu]]);
   else panel('break',summary(),[['Continue',calls,'primary']]);
 }
 function advanceClock(now){
@@ -331,9 +334,10 @@ function menu() {
   $('#score').dataset.last = '';
   practice = false;
   panel('menu', '<small>★ &nbsp; AUSTIN, TX &nbsp; / &nbsp; HILL COUNTRY FIELD</small><h1>Gridiron<br><em>Saturday</em></h1><p>' + club(0)[0] + ' ' + club(0)[1] + ' &nbsp; / &nbsp; ' + club(1)[0] + ' ' + club(1)[1] + '</p>', [
-    ['Quick play →', () => start(false), 'primary'],
+    ['Full game →', playIntro, 'primary'],
+    ['Quick play', () => start('quick')],
     ['Matchup', setup],
-    ['Practice', () => start(true)],
+    ['Practice', () => start('practice')],
     ['How to play', tutorial]
   ]);
   prepare('inside_zone', 'man', 'right', null, true);
@@ -355,7 +359,8 @@ function setup() {
       })[length];
       setup()
     }],
-    ['Kick off →', () => start(false), 'primary'],
+    ['Kick off →', playIntro, 'primary'],
+    ['Quick play', () => start('quick')],
     ['Back', menu]
   ]);
   document.querySelectorAll('.club').forEach((b, i) => b.style.background = club(i)[3]);
@@ -364,19 +369,64 @@ function setup() {
 function tutorial() {
   panel('tutorial', '<small>Controls &nbsp; / &nbsp; Learn by playing</small><h2>Read the field</h2><p>Snap with Enter. Drag on the left or use WASD to steer. Up always follows the offense. Hold Shift to sprint. Space cuts sideways.</p><p>Runs hand off automatically. On passes, tap a number or press 1–5. Take over after the catch. On defense use Q to switch and Space to close for contact.</p><p>Try a slant. Snap, wait for the receivers to break, then pick a number.</p>', [
     ['Try slant →', () => {
-      start(true);
+      start('practice');
       prepare('slant_flat', 'man', 'right')
     }, 'primary'],
     ['Menu', menu]
   ]);
 }
 
-function start(drill) {
+// full: opening kickoff, four quarters, overtime if tied.
+// quick: one quarter from your own 25 with no kickoff, overtime if tied.
+// practice: untimed drill.
+function start(kind) {
   worker?.terminate();worker=null;
-  practice = drill;
-  m = match(length, !drill);
+  mode = kind;
+  practice = kind === 'practice';
+  m = kind === 'full' ? match(length, true) : match(length, false, kind === 'quick' ? 1 : 4);
   kit();
   calls();
+}
+
+// Full-game opening. It only moves the camera over the menu's preview lineup;
+// the game starts from the opening kickoff when it ends or is skipped.
+const introBox = document.createElement('div');
+introBox.id = 'intro';
+introBox.hidden = true;
+introBox.innerHTML = '<i class="bar"></i><i class="bar low"></i><div class="caption"><h2></h2><p></p></div><b class="fade"></b><button id="skipIntro">Skip intro ›</button>';
+document.body.append(introBox);
+introBox.querySelector('#skipIntro').onclick = e => {e.currentTarget.blur();finishIntro()};
+function playIntro() {
+  practice = false;
+  kit();
+  m = match(length, true);
+  panel('intro', '', []);
+  main.hidden = true;
+  $('#visit').hidden = true;
+  introBox.hidden = false;
+  intro = {start: performance.now(), shot: null, index: -1};
+  board();
+}
+function finishIntro() {
+  if (!intro) return;
+  intro = null;
+  introBox.hidden = true;
+  main.hidden = false;
+  start('full');
+}
+function showIntro(now) {
+  const s = introShot((now - intro.start) / 1000, club(0), club(1), view.ballPos, job?.m.dir ?? m.dir);
+  if (s.done) {finishIntro();return;}
+  intro.shot = s;
+  if (s.index !== intro.index) {
+    intro.index = s.index;
+    introBox.querySelector('h2').textContent = s.title;
+    introBox.querySelector('p').textContent = s.sub;
+    tone(s.index === 4 ? 140 : 90, .5, 45);
+  }
+  introBox.querySelector('.fade').style.opacity = s.fade;
+  introBox.querySelector('.caption').style.opacity = s.caption;
+  dirty = true;
 }
 const plays = [
   ['Zone L', 'inside_zone', 'M36 33L36 20 13 4'],
@@ -715,6 +765,7 @@ function pause() {
 }
 $('#pause').onclick = pause;
 addEventListener('keydown', e => {
+  if (intro && ['Escape', 'Enter', ' '].includes(e.key)) {e.preventDefault();finishIntro();return;}
   if(e.key==='Escape'&&film)film.stop();
   else if (e.key === 'Escape') pause()
 });
@@ -726,6 +777,7 @@ document.addEventListener('visibilitychange', () => {
 function frame(now) {
   requestAnimationFrame(frame);
   if(film){showFilm(now);return;}
+  if(intro)showIntro(now);
   advanceClock(now);
   input.update();
   if (input.take('hike') && phase === 'ready') go();
@@ -784,7 +836,12 @@ function frame(now) {
   cam.fov += ((wide ? 64 : 53) - cam.fov) * blend;
   box.visible=touring;
   cam.clearViewOffset();
-  if (title) {
+  if (phase === 'intro' && intro?.shot) {
+    const s = intro.shot;
+    cam.fov = s.fov;
+    cam.position.set(...s.position);
+    cam.lookAt(...s.look);
+  } else if (title) {
     const a=touring?angle:.69;
     const height=touring?elevation:40;
     const sweep=15+height*.74;

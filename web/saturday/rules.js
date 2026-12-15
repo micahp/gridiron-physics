@@ -11,8 +11,12 @@ function setKick(m, kind, team) {
   m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null;
 }
 
-function match(length=45, openingKick=false) {
-  const m={length,clock:length,q:1,side:0,x:25,line:35,down:1,score:[0,0],
+// A full game is four quarters from the opening kickoff. Quick play is one
+// quarter that starts with the user's first down at their 25. Both go to
+// overtime when tied at the end of regulation.
+function match(length=45, openingKick=false, quarters=4) {
+  if(![1,4].includes(quarters))throw Error('Unsupported game length');
+  const m={length,clock:length,q:1,last:quarters,side:0,x:25,line:35,down:1,score:[0,0],
     stats:[0,1].map(()=>({snaps:0,yards:0,takeaways:0,firsts:0,sacks:0})),dir:1,pending:null,break:'',clockRunning:false,playClock:25,timeouts:[3,3]};
   if(openingKick) setKick(m,'kickoff',1);
   return m;
@@ -21,13 +25,15 @@ function match(length=45, openingKick=false) {
 function period(m) {
   if(m.clock>0 || m.pending==='xp') return;
   m.clockRunning=false;
-  if(m.q===5 || (m.q===4 && m.score[0]!==m.score[1])){
+  const last=m.last??4,overtime=last+1;
+  if(m.q===overtime || (m.q===last && m.score[0]!==m.score[1])){
     m.break='Final';m.pending=null;m.playClock=null;return;
   }
   m.q++;m.clock=m.length;
-  m.break=m.q===3?'Halftime':m.q===5?'Overtime':'Quarter '+m.q;
-  if(m.q===3){m.timeouts=[3,3];setKick(m,'kickoff',0);}
-  else if(m.q===5){m.timeouts=[2,2];setKick(m,'kickoff',1);}
+  const half=last===4&&m.q===3;
+  m.break=half?'Halftime':m.q===overtime?'Overtime':'Quarter '+m.q;
+  if(half){m.timeouts=[3,3];setKick(m,'kickoff',0);}
+  else if(m.q===overtime){m.timeouts=[2,2];setKick(m,'kickoff',1);}
   else m.playClock=m.pending?(m.pending==='xp'?25:null):25;
   m.dir=direction(m);
 }
@@ -139,4 +145,8 @@ function settle(m,r) {
   period(m);return label;
 }
 
-export { match, settle, tickBetween, timeout, liveClock, kickRunoff };
+// Overtime is reported as quarter 5 to the engine whatever the game length.
+const overtime=m=>m.q>(m.last??4);
+const engineQuarter=m=>overtime(m)?5:m.q;
+
+export { match, settle, tickBetween, timeout, liveClock, kickRunoff, overtime, engineQuarter };
