@@ -22,7 +22,8 @@ import {createQbThrowAction,advanceQbThrowAction} from './qb-action.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling,
+  advanceMomentum, establishPossession, adjudicateOwnEndZone } from './carrier-rulings.js';
 import { makeLiveProgressTracker } from './live-progress.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './contact-attempts.js';
 
@@ -505,6 +506,8 @@ function* passTicks(options, control) {
   const contestDiagnostics = cfg.contestDiagnostics ? { throws: [], by_player: {} } : null;
   let sack = null, tackle = null, terminal = null, fumble = null, fumbleRecovery = null;
   let pitchFlight=null,pitchRecovery=null,pitchBoundary=null;
+  // Where and how a defender or a recoverer gained possession (own-end-zone rulings).
+  let acquisition = null;
   const fumbleRecoveryAttempts = new Set();
   let looseBallRuling = null;
   let pendingPass = null, pendingThrowaway = false;
@@ -1533,6 +1536,8 @@ function* passTicks(options, control) {
       const ownGoal = dir === 1 ? 100 : 0;
       interceptionPossession = { ownGoal, acquiredInEndZone: dir === 1 ? catchX >= 100 : catchX <= 0,
         establishedInField: catchX > 0 && catchX < 100 };
+      // An airborne pitch acquired by the defense is the same possession change.
+      if (cfg.exactLegalPlacement) acquisition = establishPossession({ player, ball: b, direction: -dir, fromOpponent: true });
     }
     const carrierDir = player.team === 'O' ? dir : -dir;
     maxForward = { f: (catchX - cfg.los) * carrierDir, x: b.x, y: b.y, direction: carrierDir };
@@ -1583,7 +1588,7 @@ function* passTicks(options, control) {
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
     W.ball.vy = victim.v.y * 0.34 + away.y * 1.6;
     W.ball.vz = 1.4; W.ball.k = 0.28; W.ball.tumble = true;
-    carrier = null; tackle = null; maxForward = null; lastCarrierX = null;
+    carrier = null; tackle = null; maxForward = null; lastCarrierX = null; acquisition = null;
     W.event('fumble', { fumbler_id: victim.id, forced_by_id: d.id,
       ball_spot: { x: spot.x / YD, y: spot.y / YD }, chance: Number(chance.toFixed(4)) });
     return true;
@@ -1655,6 +1660,8 @@ function* passTicks(options, control) {
     fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y };
     interceptionPossession = null; // a new recovery needs its own possession/impetus ruling
     carrier = p; carrierSince = W.t; possession = p.team;
+    if (cfg.exactLegalPlacement) acquisition = establishPossession({ player: p, ball: W.ball,
+      direction: p.team === 'O' ? dir : -dir, fromOpponent: p.team !== fumble.fumbler.team });
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
@@ -1684,7 +1691,7 @@ function* passTicks(options, control) {
     W.auditDecision?.('tackle_draw', { player_id: d.id, carrier_id: carrier.id,
       closing_speed_yards_per_s: closing, chance: finishChance, draw, success: draw < finishChance });
     if (draw < finishChance) {
-      tackle = { tackler: d, carrier, t0: W.t };
+      tackle = { tackler: d, carrier, t0: W.t, wrapSpot: { x: W.ball.x, y: W.ball.y } };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
       W.wrap(d, carrier, { fall: 0.48, keepCarrier: 0.25 });
@@ -2654,7 +2661,16 @@ function* passTicks(options, control) {
     if (terminal) return;
     const physicalReason = reason;
     if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
-    if (carrier?.team === 'D' && interceptionPossession && !fumble) {
+    else if (acquisition && carrier) {
+      const ruling = adjudicateOwnEndZone({ carrier, reason, spot, wrapSpot: tackle?.wrapSpot,
+        direction: carrier.team === 'O' ? dir : -dir, acquisition });
+      if (ruling) {
+        W.event('own_end_zone_ruling', ruling.event);
+        if (ruling.reason === 'touchback') W.event('touchback', { player_id: carrier.id, team: carrier.team,
+          spot: ruling.event.spot, basis: ruling.event.basis });
+        ({ reason, spot } = ruling);
+      }
+    } else if (carrier?.team === 'D' && interceptionPossession && !fumble) {
       const ownGoal = interceptionPossession.ownGoal;
       const inOwnEndZone = ownGoal === 100 ? spot.x / YD >= 100 : spot.x / YD <= 0;
       if (inOwnEndZone && interceptionPossession.acquiredInEndZone
@@ -2743,16 +2759,18 @@ function* passTicks(options, control) {
         return;
       }
       lastInBounds = { x: W.ball.x, y: W.ball.y };
+      if (acquisition) acquisition = advanceMomentum(acquisition, { x: W.ball.x, vx: carrier.v.x, direction: carrierDir });
+      // Crossing the own goal line is not a dead ball; the end line is.
+      if (cfg.exactLegalPlacement && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+        finish('out_of_bounds', W.ball);
+        return;
+      }
       if (interceptionPossession && carrier.team === 'D'
           && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
         finish('out_of_bounds', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;
       }
-      if (cfg.exactLegalPlacement && carrier.team === 'O' && !fumble && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
-        finish('out_of_bounds', W.ball);
-        return;
-      }
-      if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
+      if (!cfg.exactLegalPlacement && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
           || (carrierDir < 0 && previousX <= 100 && x > 100))) {
         finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
         return;

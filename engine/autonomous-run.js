@@ -6,7 +6,8 @@ import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World, syncHeldBall } from './world.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
-import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling } from './autonomous/carrier-rulings.js';
+import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling,
+  advanceMomentum, establishPossession, adjudicateOwnEndZone } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
 import {transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
@@ -520,6 +521,8 @@ export function startInsideZone(options = {}, control = null) {
   let snapped = false, snapArrive = null, handed = false, carrier = null, carrierSince = null;
   let possession = 'O';
   let tackle = null, terminal = null, fumble = null, fumbleRecovery = null, fumbleRecoverySpot = null;
+  // Where and how a recoverer gained possession (own-end-zone rulings).
+  let acquisition = null;
   const fumbleRecoveryAttempts = new Set();
   let looseBallRuling = null;
   let lastInBounds = { x: ballAtSnap.x, y: ballAtSnap.y };
@@ -785,7 +788,7 @@ export function startInsideZone(options = {}, control = null) {
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
     W.ball.vy = victim.v.y * 0.34 + away.y * 1.6;
     W.ball.vz = 1.4; W.ball.k = 0.28; W.ball.tumble = true;
-    carrier = null; tackle = null; maxForward = null; lastCarrierX = null;
+    carrier = null; tackle = null; maxForward = null; lastCarrierX = null; acquisition = null;
     W.event('fumble', { fumbler_id: victim.id, forced_by_id: d.id,
       ball_spot: { x: spot.x / YD, y: spot.y / YD }, chance: Number(chance.toFixed(4)) });
     return true;
@@ -851,6 +854,10 @@ export function startInsideZone(options = {}, control = null) {
       handed=true; pitchLoose=false;
     } else { fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y }; }
     carrier = p; carrierSince = W.t;
+    if (cfg.exactLegalPlacement) {
+      acquisition = establishPossession({ player: p, ball: W.ball, direction: p.team === 'O' ? dir : -dir,
+        fromOpponent: p.team !== (backward ? qb.team : fumble.fumbler.team) });
+    }
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     beginPitchGather(p);
@@ -889,7 +896,7 @@ export function startInsideZone(options = {}, control = null) {
     const draw=rand();
     W.auditDecision?.('run_tackle_draw',{player_id:d.id,carrier_id:carrier.id,source:contactSource,...kinematics,chance:finish,draw,success:draw<finish});
     if (draw < finish) {
-      tackle = { tackler: d, carrier, t0: W.t, assists:[] };
+      tackle = { tackler: d, carrier, t0: W.t, assists:[], wrapSpot: { x: W.ball.x, y: W.ball.y } };
       d.mode = 'tackling'; carrier.mode = 'tackled';
       d.pose = POSE.WRAP; carrier.pose = POSE.WRAP;
       W.wrap(d, carrier, { fall: 0.48, keepCarrier: 0.22 });
@@ -1308,6 +1315,14 @@ export function startInsideZone(options = {}, control = null) {
     if (terminal) return;
     const physicalReason = reason;
     if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
+    else if (cfg.exactLegalPlacement && carrier) {
+      const ruling = adjudicateOwnEndZone({ carrier, reason, spot, wrapSpot: tackle?.wrapSpot,
+        direction: carrier.team === 'O' ? dir : -dir, acquisition });
+      if (ruling) {
+        W.event('own_end_zone_ruling', ruling.event);
+        ({ reason, spot } = ruling);
+      }
+    }
     terminal = { reason, spot: { x: spot.x / YD, y: clamp(spot.y / YD, 0, FIELD_W_YD) }, time: W.t };
     if (reason === 'safety') {
       W.event('safety', { carrier_id: carrier?.id ?? null, team: (carrier?.team??possession) === 'O' ? 'D' : 'O',
@@ -1347,11 +1362,13 @@ export function startInsideZone(options = {}, control = null) {
       return;
     }
     lastInBounds = { x: W.ball.x, y: W.ball.y };
-    if (cfg.exactLegalPlacement && carrier.team === 'O' && !fumble && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+    if (acquisition) acquisition = advanceMomentum(acquisition, { x: W.ball.x, vx: carrier.v.x, direction: carrierDir });
+    // Crossing the own goal line is not a dead ball; the end line is.
+    if (cfg.exactLegalPlacement && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
       finish('out_of_bounds', W.ball);
       return;
     }
-    if (!(cfg.exactLegalPlacement && carrier.team === 'O' && !fumble) && ((carrierDir > 0 && previousX >= 0 && x < 0)
+    if (!cfg.exactLegalPlacement && ((carrierDir > 0 && previousX >= 0 && x < 0)
         || (carrierDir < 0 && previousX <= 100 && x > 100))) {
       finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
       return;
@@ -1551,6 +1568,8 @@ export function startInsideZone(options = {}, control = null) {
             reach_yards:g.reach,height_m:g.ball_z,chance,draw,observation_age_s:seen.ageSeconds});
           if(draw<chance){
             handed=true;carrier=p;carrierSince=W.t;possession=p.team;
+            if(cfg.exactLegalPlacement&&p.team==='D')
+              acquisition=establishPossession({player:p,ball:W.ball,direction:-dir,fromOpponent:true});
             Object.assign(W.ball,{state:'held',holder:p,hand:'carry'});
             lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
             p.hasBall=true;p.mode='carry';
