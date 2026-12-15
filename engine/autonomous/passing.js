@@ -2686,10 +2686,12 @@ function* passTicks(options, control) {
     }
     for (const engagement of [...W.engagements]) W.disengage(engagement);
     if (W.ball.holder) W.ball.holder = null;
-    if (reason !== 'incomplete') {
+    // Keep the last physical pitch pose separate from the adjudicated spot.
+    if (pitch) W.ball.state = 'dead';
+    else if (reason !== 'incomplete') {
       W.ball.state = 'held'; W.ball.x = spot.x; W.ball.y = spot.y; W.ball.z = 0.15;
     }
-    W.event('whistle', { reason, ball_spot: { x: W.ball.x / YD, y: W.ball.y / YD }, time: W.t });
+    W.event('whistle', { reason, ball_spot: pitch ? terminal.spot : { x: W.ball.x / YD, y: W.ball.y / YD }, time: W.t });
     if (cfg.assignments) W.livePlayEnded = true;
   }
 
