@@ -27,6 +27,9 @@ for(const [concept,makeAssignments] of cases){
   if(concept==='pitch'){
     const release=execution.events.find(e=>e.type==='pitch_release');
     assert.ok((release.aim.x-release.release.x)*call.situation.offense_direction<0,'pitch travels backward');
+    const contact=execution.events.find(e=>e.type==='pitch_acquisition');
+    assert.ok(contact.contact_distance_m>0 && contact.contact_distance_m<=contact.reach_m);
+    assert.ok(contact.height_m>=.35 && contact.height_m<=2.75);
     assert.ok(result.result.backward_pass,'backward pitch has live recovery adjudication');
     assert.ok(execution.events.some(e=>e.type==='pitch_acquisition'&&e.player_id===call.offense.lineup[call.assignments.offense.QB.target_slot]),
       'designated pitch recipient pursues and acquires the live ball');

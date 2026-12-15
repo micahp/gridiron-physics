@@ -1509,9 +1509,10 @@ function* passTicks(options, control) {
     possession = player.team;
     const interception = player.team !== 'O';
     if(pitchFlight&&player.team==='O'){
+      const {planar,reach,ball_z}=ballCatchGeometry(player,b);
       pitchRecovery={player_id:player.id,team:player.team,spot:{x:b.x/YD,y:b.y/YD},kind:'air_acquisition'};
-      W.event('pitch_acquisition',{player_id:player.id,from:qb.id,team:player.team,height_m:b.z,
-        contact_distance_m:0,reach_m:0,spot:pitchRecovery.spot,source:'unified-ball-contest'});
+      W.event('pitch_acquisition',{player_id:player.id,from:qb.id,team:player.team,height_m:ball_z,
+        contact_distance_m:planar*YD,reach_m:reach*YD,spot:pitchRecovery.spot,source:'unified-ball-contest'});
     }else if(pitchFlight){
       pitchRecovery={player_id:player.id,team:player.team,spot:{x:b.x/YD,y:b.y/YD},kind:'air_acquisition'};
       W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:player.id,team:player.team,

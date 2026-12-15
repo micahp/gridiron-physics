@@ -221,7 +221,7 @@ export function reconcileAndFailClosed(record, call = null) {
 // kernel still rejects (screens and combination blocks).
 function unifiedPassAssignmentsSupported(assignments) {
   return Object.values(assignments.offense).every(task =>
-    ['route','block','quarterback'].includes(task.kind) &&
+    ['route','block','quarterback','mesh_runner'].includes(task.kind) &&
     task.screen_release == null && task.combination_with == null);
 }
 
