@@ -100,9 +100,17 @@ try{
     await wait('call','ready','dead','break','final');
     const s=await state();periods.add(s.game.q);
     if(s.phase==='final')break;
-    if(s.phase==='call')await choose();
-    else if(s.phase==='ready')await snap();
-    else await next();
+    // A running game clock can remove the call, Snap or Next play
+    // button between observing it and Playwright delivering the tap.
+    try{
+      if(s.phase==='call')await choose();
+      else if(s.phase==='ready')await snap();
+      else await next();
+    }catch(error){
+      const now=await state();
+      if(error.name!=='TimeoutError'||!['break','final'].includes(now.phase)
+        ||now.phase===s.phase||now.game.clock>0&&now.game.q===s.game.q)throw error;
+    }
   }
   await wait('final');
   assert.ok([1,2,3,4].every(q=>periods.has(q)),'not all regulation quarters played');
