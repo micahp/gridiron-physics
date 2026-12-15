@@ -42,7 +42,9 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
     dl: b[8]
   });
   Object.assign(request.situation, {
-    yardline_100: dir > 0 ? m.x : 100 - m.x,
+    // Yards to the opponent goal in either direction; m.x is yards from the
+    // offense own goal (special.js and play.html use the same mapping).
+    yardline_100: 100 - m.x,
     quarter: m.q,
     period_type: m.q===5?'overtime':'regulation',
     clock_seconds: Math.ceil(m.clock),
