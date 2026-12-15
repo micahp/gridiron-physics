@@ -14,22 +14,39 @@ header,small{font:bold 13px monospace;letter-spacing:.15em;text-transform:upperc
 header{border-top:4px solid #ff793e;padding-top:16px;color:#ff9961}
 h1{font:italic 900 clamp(36px,7vw,74px)/1 system-ui;letter-spacing:-.05em;text-transform:uppercase;margin:28px 0 36px}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-a{position:relative;padding:28px;border:1px solid #ffffff26;border-radius:12px;background:linear-gradient(120deg,#112639 55%,color-mix(in srgb,var(--ink) 16%,#112639));color:white;text-decoration:none}
+nav>div{position:relative}
+a{display:block;height:100%;position:relative;padding:28px 28px 72px;border:1px solid #ffffff26;border-radius:12px;background:linear-gradient(120deg,#112639 55%,color-mix(in srgb,var(--ink) 16%,#112639));color:white;text-decoration:none}
 a:hover,a:focus-visible{outline:2px solid var(--ink)}
 small,a:after{color:var(--ink)}
 a:after{content:'↗';position:absolute;right:24px;top:16px;font-size:26px}
 h2{margin:36px 0 6px;letter-spacing:-.035em;font-size:clamp(23px,3vw,32px)}
 p{margin:0;color:#c0cedb}
-@media(max-width:720px){main{margin:24px auto}nav{grid-template-columns:1fr;gap:10px}a{padding:16px}h1{margin:18px 0}h2{margin:10px 0 2px}p{font-size:14px}}
+/* Which executor a mode runs. The label is a button so it works with a tap,
+   a key or a hover; its tip says what runs where. */
+.exec{position:absolute;left:28px;bottom:24px;z-index:1;padding:4px 10px;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:99px;background:#0b1b2a;color:var(--ink);font:bold 12px monospace;letter-spacing:.05em;cursor:help}
+.exec:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tip{display:none;position:absolute;left:16px;right:16px;bottom:64px;z-index:2;padding:12px 14px;border:1px solid #ffffff33;border-radius:10px;background:#0b1b2a;color:#e6eef5;font-size:14px;line-height:1.45;box-shadow:0 8px 24px #0009}
+.exec:hover+.tip,.exec:focus-visible+.tip,.exec[aria-expanded=true]+.tip{display:block}
+@media(max-width:720px){main{margin:24px auto}nav{grid-template-columns:1fr;gap:10px}a{padding:16px 16px 56px}.exec{left:16px;bottom:14px}.tip{bottom:52px;left:8px;right:8px}h1{margin:18px 0}h2{margin:10px 0 2px}p{font-size:14px}}
 </style>
 <main>
 <header>Gridiron Physics</header>
 <h1>Choose your mode</h1>
 <nav aria-label="Football modes">
-<a href="film-room.html" style="--ink:#ff9457"><small>01 / Replay</small><h2>Mile High Film Room</h2><p>Revisit recorded plays from multiple angles.</p></a>
-<a href="autonomous.html" style="--ink:#70d3ff"><small>02 / Simulate</small><h2>Gridiron Autonomous</h2><p>Pick a matchup and watch the players react.</p></a>
-<a href="playable.html" style="--ink:#8ee4b0"><small>03 / Play</small><h2>Gridiron Playable</h2><p>Take the handoff and find a running lane.</p></a>
-<a href="saturday.html" style="--ink:#ffd364"><small>04 / GPT 6.3 edition</small><h2>Gridiron Saturday</h2><p>Choose a team and play both sides of the ball.</p></a>
+<div style="--ink:#ff9457"><a href="film-room.html"><small>01 / Replay</small><h2>Mile High Film Room</h2><p>Revisit recorded plays from multiple angles.</p></a><button class="exec" type="button" aria-expanded="false" aria-describedby="tip1" title="Not a simulator. It replays recorded plays, so neither the split nor the unified executor runs here.">(recorded replay)</button><span class="tip" id="tip1" role="tooltip">Not a simulator. It replays recorded plays, so neither the split nor the unified executor runs here.</span></div>
+<div style="--ink:#70d3ff"><a href="autonomous.html"><small>02 / Simulate</small><h2>Gridiron Autonomous</h2><p>Pick a matchup and watch the players react.</p></a><button class="exec" type="button" aria-expanded="false" aria-describedby="tip2" title="Unified runs only Inside zone, Slant–flat, RPO and Play action from 11 personnel against the Nickel 4–2–5, in any coverage. Every other play, personnel group and front runs on the split executor. The page names the executor after each snap.">(split and unified)</button><span class="tip" id="tip2" role="tooltip">Unified runs only Inside zone, Slant–flat, RPO and Play action from 11 personnel against the Nickel 4–2–5, in any coverage. Every other play, personnel group and front runs on the split executor. The page names the executor after each snap.</span></div>
+<div style="--ink:#8ee4b0"><a href="playable.html"><small>03 / Play</small><h2>Gridiron Playable</h2><p>Take the handoff and find a running lane.</p></a><button class="exec" type="button" aria-expanded="false" aria-describedby="tip3" title="Inside zone stepped live on the split run executor. Its fronts are all base 4–3 or 3–4, and it refuses any call that would run unified.">(split executor only)</button><span class="tip" id="tip3" role="tooltip">Inside zone stepped live on the split run executor. Its fronts are all base 4–3 or 3–4, and it refuses any call that would run unified.</span></div>
+<div style="--ink:#ffd364"><a href="saturday.html"><small>04 / GPT 6.3 edition</small><h2>Gridiron Saturday</h2><p>Choose a team and play both sides of the ball.</p></a><button class="exec" type="button" aria-expanded="false" aria-describedby="tip4" title="Every run and pass runs on the split executor against a base 4–3 over front. Unified is never used.">(split executor only)</button><span class="tip" id="tip4" role="tooltip">Every run and pass runs on the split executor against a base 4–3 over front. Unified is never used.</span></div>
+<div style="--ink:#c7a2ff"><a href="play.html"><small>05 / Full game</small><h2>Gridiron Full Game</h2><p>Play a full game against the CPU, both sides of the ball.</p></a><button class="exec" type="button" aria-expanded="false" aria-describedby="tip5" title="Every snap, run or pass, yours or the CPU's, runs on the split executor, nickel defenses included. Unified is never used.">(split executor only)</button><span class="tip" id="tip5" role="tooltip">Every snap, run or pass, yours or the CPU's, runs on the split executor, nickel defenses included. Unified is never used.</span></div>
 </nav>
 </main>
+<script>
+  // A tap or Enter on an executor label opens its tip; another tap, a tap
+  // elsewhere or Escape closes it.
+  const labels=[...document.querySelectorAll('.exec')];
+  const close=except=>labels.forEach(b=>b!==except&&b.setAttribute('aria-expanded','false'));
+  labels.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();close(b);b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));}));
+  document.addEventListener('click',()=>close());
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+</script>
 </html>
