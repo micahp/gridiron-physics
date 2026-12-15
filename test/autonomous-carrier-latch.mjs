@@ -49,18 +49,26 @@ for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20036', 'm
 
 // 3. Possession transition, then loss of sight: carrier, loose ball, unknown.
 // After a confirmed contradiction, no retained carrier older than it.
-const fumble = audit({ concept: 'inside_zone', seed: '30030', shell: 'man_blitz', side: 'right' });
-assert.ok(fumble.run.events.some((e) => e.type === 'fumble'), 'the transition case must fumble');
-const contradicted = new Map();
+// Seed 30030 is the original witness (390e615). Under the shared contact
+// repair its tackle contest no longer ends in a fumble, so it keeps the
+// invariant only. Seed 30049 is an added case that still fumbles live.
 let transitions = 0;
-for (const x of fumble.log) {
-  if (x.type === 'local_possession_recognition') {
-    const opposing = x.kind === 'carrier' && x.team === 'O';
-    if (!opposing && !['unknown', 'candidate'].includes(x.kind)) contradicted.set(x.player_id, x.observed_at_s);
-    if (x.kind === 'unknown' && contradicted.has(x.player_id)) transitions++;
+for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30049', 'left', true]]) {
+  const play = audit({ concept: 'inside_zone', seed, shell: 'man_blitz', side });
+  const fumbled = play.run.events.some((e) => e.type === 'fumble');
+  if (mustFumble) assert.ok(fumbled, 'the transition case must fumble');
+  const contradicted = new Map();
+  let lapses = 0;
+  for (const x of play.log) {
+    if (x.type === 'local_possession_recognition') {
+      const opposing = x.kind === 'carrier' && x.team === 'O';
+      if (!opposing && !['unknown', 'candidate'].includes(x.kind)) contradicted.set(x.player_id, x.observed_at_s);
+      if (x.kind === 'unknown' && contradicted.has(x.player_id)) lapses++;
+    }
+    if (x.type === 'local_carrier_retained' && contradicted.has(x.player_id))
+      assert.ok(x.observed_at_s > contradicted.get(x.player_id), `${seed}: ${x.player_id} restored a carrier seen at ${x.observed_at_s?.toFixed(2)} s after a contradiction at ${contradicted.get(x.player_id).toFixed(2)} s`);
   }
-  if (x.type === 'local_carrier_retained' && contradicted.has(x.player_id))
-    assert.ok(x.observed_at_s > contradicted.get(x.player_id), `${x.player_id} restored a carrier seen at ${x.observed_at_s?.toFixed(2)} s after a contradiction at ${contradicted.get(x.player_id).toFixed(2)} s`);
+  if (mustFumble) { assert.ok(lapses > 0, 'no lapse in sight after a contradiction exercised'); transitions = lapses; }
+  console.log(`latch transition seed ${seed}: fumble ${fumbled}, lapses ${lapses}`);
 }
-assert.ok(transitions > 0, 'no lapse in sight after a contradiction exercised');
 console.log('CARRIER_LATCH ' + JSON.stringify({ rpo_give: rpoStats, fumble_transitions: transitions }));

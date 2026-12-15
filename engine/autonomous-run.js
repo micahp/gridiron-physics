@@ -10,7 +10,7 @@ import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBo
   advanceMomentum, establishPossession, adjudicateOwnEndZone } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
+import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -656,17 +656,8 @@ export function startInsideZone(options = {}, control = null) {
     return scored[0][1];
   }
 
-  const lineOrder=['LT','LG','C','RG','RT'];
-  function canCombine(p,d){
-    const partner=d?.engaged;
-    return cfg.legalAlignment&&p.info.group==='OL'&&p.ai.playAssignment?.kind==='zone_block'&&
-      d?.info.group==='DL'&&partner?.team==='O'&&partner.info.group==='OL'&&
-      partner.ai.playAssignment?.kind==='zone_block'&&
-      p.ai.playAssignment.combination_with===partner.slot&&partner.ai.playAssignment.combination_with===p.slot&&
-      Math.abs(lineOrder.indexOf(p.slot)-lineOrder.indexOf(partner.slot))===1&&
-      Math.abs(p.ai.zoneL-partner.ai.zoneL)<=2.3&&
-      W.engagements.filter(e=>e.b===d).length===1;
-  }
+  const canCombine=(p,d)=>!!cfg.legalAlignment&&canCombineBlock(W,p,d,
+    {task:(q)=>q.ai.playAssignment,track:(q)=>q.ai.zoneL});
   function engageBlocker(p, d) {
     if (!d || p.engaged || p.down || d.down) return;
     // Allow the second adjacent zone blocker to join only a local first-level
@@ -1017,26 +1008,17 @@ export function startInsideZone(options = {}, control = null) {
       }
       if (p.engaged) {
         const d = p.engaged;
-        if(cfg.legalAlignment&&task?.kind==='zone_block'&&d.info.group==='DL'){
-          const links=W.engagements.filter(e=>e.b===d);
-          const own=links.find(e=>e.a===p);
-          const partner=links.find(e=>e.a!==p)?.a;
-          // Adjacent blocker on backside may climb once teammate has a
-          // physically established grip and a LB enters his observed track.
-          if(own&&partner&&side*(p.ai.zoneL-partner.ai.zoneL)<0&&W.t-own.t0>=.18){
-            const second=roleMemory.players(p,defense.filter(q=>q.info.group==='LB'),'combo-second-level',{maxDistance:8*YD})
-              .filter(({estimate})=>{
-                const f=(estimate.position.x/YD-cfg.los)*dir,l=(estimate.position.y/YD-cfg.ballY)*dir;
-                return f>=.5&&f<=6&&Math.abs(l-p.ai.zoneL)<=2.3;
-              }).sort((a,b)=>dist(a.estimate.position,p.p)-dist(b.estimate.position,p.p)||a.player.id.localeCompare(b.player.id))[0];
-            if(second){
-              p.ai.comboClimb=second.player;
-              p.ai.blockOn=second.player;
-              pendingComboReleases.set(p.id,{engagement:own,blocker:p,partner,target:second.player});
-              p.dv=seek(p,leadEstimate(second.estimate,.18),.85,10);
-              setIntent(p,'combination climb','release to the observed second-level threat');
-              return;
-            }
+        if(cfg.legalAlignment&&task?.kind==='zone_block'){
+          const climb=combinationClimb(W,p,{side,track:(q)=>q.ai.zoneL,
+            observed:()=>roleMemory.players(p,defense.filter(q=>q.info.group==='LB'),'combo-second-level',{maxDistance:8*YD}),
+            local:(at)=>({f:(at.x/YD-cfg.los)*dir,l:(at.y/YD-cfg.ballY)*dir}),distance:(at)=>dist(at,p.p)});
+          if(climb){
+            p.ai.comboClimb=climb.target;
+            p.ai.blockOn=climb.target;
+            pendingComboReleases.set(p.id,{engagement:climb.engagement,blocker:p,partner:climb.partner,target:climb.target});
+            p.dv=seek(p,leadEstimate(climb.estimate,.18),.85,10);
+            setIntent(p,'combination climb','release to the observed second-level threat');
+            return;
           }
         }
         // Assigned blockers execute their own track, not the RB's private lane choice.
@@ -1320,6 +1302,8 @@ export function startInsideZone(options = {}, control = null) {
         direction: carrier.team === 'O' ? dir : -dir, acquisition });
       if (ruling) {
         W.event('own_end_zone_ruling', ruling.event);
+        if (ruling.reason === 'touchback') W.event('touchback', { player_id: carrier.id, team: carrier.team,
+          spot: ruling.event.spot, basis: ruling.event.basis });
         ({ reason, spot } = ruling);
       }
     }

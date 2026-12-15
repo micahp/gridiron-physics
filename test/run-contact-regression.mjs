@@ -30,14 +30,16 @@ const body=(id,team,x,y,vx,vy)=>({id,team,p:{x,y},v:{x:vx,y:vy},r:.35,m:100,h:0,
   const facts=[];W.onTouch=(a,b,f)=>facts.push(f);W.collide();
   check(facts.filter(f=>f.a==='O'&&f.closing_mps>0).length===2,'two-defender contact did not transfer both impulses');
 }
-function execute(concept,side='right'){
-  const label=concept+':'+side, carrierId=concept==='jet_sweep'?'O.WR3':'O.RB';
+// `expected` names the executor that must run the play, so a change of route
+// cannot quietly move a case away from the mechanics it protects.
+function execute(concept,side='right',setup={},expected='unified-local-possession-v1'){
+  const label=[concept,side,...Object.values(setup)].join(':'), carrierId=concept==='jet_sweep'?'O.WR3':'O.RB';
   const original=World.prototype.step, prior=World.prototype.auditDecision;
   const draws=[],pursuit=[],blocked=new Set(),eligibleAfterBlock=new Set(),cooldownGap=new Set();
   let pending=[],opportunities=0,assists=0,contacts=0,world=null;
-  const split=concept!=='inside_zone';
   World.prototype.auditDecision=function(type,data){
-    if(type==='run_tackle_draw')draws.push({...data,t:this.t});
+    // Same contest record: split run executor, unified executor.
+    if(type==='run_tackle_draw'||type==='tackle_draw')draws.push({...data,t:this.t});
     if(type==='run_pursuit_geometry')pursuit.push({...data,t:this.t});
     return prior?.call(this,type,data);
   };
@@ -52,7 +54,7 @@ function execute(concept,side='right'){
     pending=[];
     const result=original.call(this,dt,...args);world=this;
     const c=this.ball.holder;
-    if(!split||c?.id!==carrierId||c.down||this.livePlayEnded||this.wraps.length)return result;
+    if(c?.id!==carrierId||c.down||this.livePlayEnded||this.wraps.length)return result;
     for(const d of this.players.filter(p=>p.team!==c.team&&!p.down)){
       if(dist(c,d)>c.r+d.r+.12+1e-8)continue;
       if(d.engaged){blocked.add(d.id);continue;}
@@ -64,11 +66,12 @@ function execute(concept,side='right'){
     }
     return result;
   };
-  let execution;try{execution=runViewerPlay({concept,side});}finally{
+  let execution;try{execution=runViewerPlay({concept,side,...setup});}finally{
     World.prototype.step=original;
     if(prior===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=prior;
   }
   const {record,run}=execution;
+  check(record.diagnostics.scrimmage_kernel===expected,label+' ran on '+record.diagnostics.scrimmage_kernel);
   check(record.status==='complete'&&record.diagnostics.reconciliation.ok,label+' did not reconcile');
   check(!cooldownGap.size,label+' recovered defender still tackle-ineligible at contact: '+[...cooldownGap]);
   const events=run.events, tcs=events.filter(e=>e.type==='tackle_contact'), misses=events.filter(e=>e.type==='broken_tackle');
@@ -82,7 +85,7 @@ function execute(concept,side='right'){
   for(const d of draws){
     check(d.relative_mps+1e-8>=d.closing_mps&&d.closing_mps>=0&&d.draw>=0&&d.draw<1&&d.chance>0&&d.chance<1&&d.success===(d.draw<d.chance),label+' invalid tackle contest evidence');
   }
-  if(split){
+  {
     const forced=events.filter(e=>e.type==='fumble');
     check(draws.length+forced.length===contacts,label+' missing contact contest evidence');
     for(const e of misses){
@@ -108,25 +111,38 @@ function execute(concept,side='right'){
       }
     }
   }
-  if(split&&misses.length)check(recoveryFrames>0,label+' broken tackle invisible in replay pose');
+  if(misses.length)check(recoveryFrames>0,label+' broken tackle invisible in replay pose');
   // Renderer consumes packed position frames; verify they match the actual recorded roots.
-  if(split)for(let i=0;i<run.roster.length;i++){
+  for(let i=0;i<run.roster.length;i++){
     const path=run.trajectories[run.roster[i].id];
     for(let k=0;k<run.frames.length;k++){
       check(near(run.frames[k][i*6],path[k].x,1e-4)&&near(run.frames[k][i*6+1],path[k].y,1e-4),label+' replay root diverges from physics');
     }
   }
-  const replay=runViewerPlay({concept,side});
+  const replay=runViewerPlay({concept,side,...setup});
   check(JSON.stringify(replay.record.result)===JSON.stringify(record.result)&&JSON.stringify(replay.run.events)===JSON.stringify(events),label+' nondeterministic replay');
-  if(concept==='jet_sweep'&&side==='right'){
+  if(concept==='jet_sweep'&&side==='right'&&!setup.seed){
     const nb=pursuit.filter(x=>x.player_id==='D.NB');
     check(nb.length>0&&nb.every(x=>x.phase==='open_field_intercept'),label+' recognized perimeter support still uses fixed gap/leverage');
   }
   summaries.push({label,result:record.result.event,yards:record.result.yards_gained,contacts,misses:misses.length,assists,draws:draws.length,opportunities,blocked:[...blocked],releasedAtContact:[...eligibleAfterBlock],recoveryFrames});
 }
 execute('power_o');execute('jet_sweep');execute('power_o','left');execute('jet_sweep','left');execute('inside_zone');
-check(summaries.some(s=>s.label==='power_o:right'&&s.misses>0&&s.releasedAtContact.length>0),'default Power O missing observed miss and block-release witness');
-check(summaries.some(s=>s.assists>0),'no positive physical assist witness in fixed calls');
+// The five original calls above are unchanged. The original Power O call
+// (seed 10000) stopped showing a miss and a block release at b448489, the
+// stationary-runner repair: it is now tackled at the line on first contact.
+// The requirement stays; this added unified call demonstrates it.
+execute('jet_sweep','right',{seed:'30000'});
+// The split executor still runs the fronts unified does not admit.
+for(const [concept,seed] of [['power_o','10000'],['jet_sweep','10000'],['jet_sweep','10002']])
+  execute(concept,'right',{front:'base_43_over',seed},'split-compatibility');
+const unified=summaries.filter(s=>!s.label.includes('base_43')),splitRuns=summaries.filter(s=>s.label.includes('base_43'));
+for(const [name,set] of [['unified',unified],['split',splitRuns]]){
+  check(set.some(s=>s.misses>0&&s.recoveryFrames>0),name+' missing observed miss and recovery witness');
+  check(set.some(s=>s.contacts>0),name+' missing tackle contact witness');
+}
+check(unified.some(s=>s.misses>0&&s.releasedAtContact.length>0),'unified missing observed miss and block-release witness');
+check(unified.some(s=>s.assists>0),'no positive physical assist witness in fixed calls');
 // Disjoint control seed and opposite field directions. Do not grade yardage
 // or force a tackle; defensive return touchdowns are valid scoring plays.
 const controls=[];

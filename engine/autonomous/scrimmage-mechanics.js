@@ -146,3 +146,32 @@ export function tackleContactKinematics(defender,carrier,fact=null){
  const rx=dv.x-cv.x,ry=dv.y-cv.y;
  return {relative_mps:Math.hypot(rx,ry),closing_mps:fact?.closing_mps??Math.max(0,d>1e-9?(rx*dx+ry*dy)/d:0),preimpact:!!(before(defender)&&before(carrier))};
 }
+
+// Combination (double-team) blocking, shared by both executors. Two adjacent
+// zone blockers must be declared partners in the call; neither the second
+// contact nor the climb to the next level is ever prescribed.
+const LINE_ORDER=['LT','LG','C','RG','RT'];
+export function canCombineBlock(world,blocker,defender,{task,track}){
+  const partner=defender?.engaged;
+  const own=task(blocker),other=partner?.team==='O'?task(partner):null;
+  return blocker.info.group==='OL'&&own?.kind==='zone_block'&&defender?.info.group==='DL'&&
+    partner?.info.group==='OL'&&other?.kind==='zone_block'&&
+    own.combination_with===partner.slot&&other.combination_with===blocker.slot&&
+    Math.abs(LINE_ORDER.indexOf(blocker.slot)-LINE_ORDER.indexOf(partner.slot))===1&&
+    Math.abs(track(blocker)-track(partner))<=2.3&&
+    world.engagements.filter(e=>e.b===defender).length===1;
+}
+// The backside partner may climb once the teammate has an established grip and
+// a linebacker he has observed enters his track.
+export function combinationClimb(world,blocker,{track,side,observed,local,distance}){
+  const defender=blocker.engaged;
+  if(defender?.info.group!=='DL')return null;
+  const links=world.engagements.filter(e=>e.b===defender);
+  const engagement=links.find(e=>e.a===blocker),partner=links.find(e=>e.a!==blocker)?.a;
+  if(!engagement||!partner||side*(track(blocker)-track(partner))>=0||world.t-engagement.t0<.18)return null;
+  const second=observed().filter(({estimate})=>{
+    const {f,l}=local(estimate.position);
+    return f>=.5&&f<=6&&Math.abs(l-track(blocker))<=2.3;
+  }).sort((a,b)=>distance(a.estimate.position)-distance(b.estimate.position)||a.player.id.localeCompare(b.player.id))[0];
+  return second?{engagement,partner,target:second.player,estimate:second.estimate}:null;
+}
