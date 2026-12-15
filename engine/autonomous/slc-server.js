@@ -1,7 +1,7 @@
 // Long-lived newline-delimited JSON boundary. One response per request.
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { simulateAutonomousPlay, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
+import { simulateAutonomousPlay, simulateLocalPossessionScrimmage, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
 import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
@@ -14,7 +14,11 @@ for await (const line of input) {
     let value;
     // One play entry point; lab_play remains an alias for existing clients.
     // The engine validates capabilities and reconciles results, not the transport.
-    if (request.op === 'play' || request.op === 'lab_play') value = simulateAutonomousPlay(request.call);
+    if (request.op === 'play' || request.op === 'lab_play') {
+      if (request.executor == null || request.executor === 'auto') value = simulateAutonomousPlay(request.call);
+      else if (request.executor === 'unified') value = simulateLocalPossessionScrimmage(request.call);
+      else throw new RangeError('unsupported scrimmage executor');
+    }
     else if(request.op==='lab_play_physical_qb'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulatePhysicalActionScrimmage(request.call);
     else if(request.op==='lab_play_unified_v0'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateFrozenUnifiedScrimmage(request.call);
     else if(request.op==='lab_play_split'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateSplitScrimmage(request.call);

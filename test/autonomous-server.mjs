@@ -57,6 +57,16 @@ try {
   assert.equal(game.value.status,'complete');
   assert.equal(game.value.diagnostics.reconciliation.ok,true);
   assert.deepEqual(game.value,lab.value);
+  const strict = await request({id:21,op:'play',executor:'unified',call:expanded});
+  assert.equal(strict.ok,true,JSON.stringify(strict.error));
+  assert.deepEqual(strict.value,game.value);
+  const unsupported = structuredClone(expanded);
+  unsupported.assignments = exampleAssignments('curls','zone','right');
+  const refused = await request({id:22,op:'play',executor:'unified',call:unsupported});
+  assert.equal(refused.ok,false);
+  assert.match(refused.error.message,/admission/);
+  const badExecutor = await request({id:23,op:'play',executor:'split',call:expanded});
+  assert.equal(badExecutor.ok,false);
   const canonical = {...expanded}; delete canonical.research_playbook_version;
   const withoutMarker = await request({id:18,op:'play',call:canonical});
   assert.equal(withoutMarker.ok,true,JSON.stringify(withoutMarker.error));
