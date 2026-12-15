@@ -158,7 +158,6 @@ function validateConfig(input) {
   if(cfg.unifiedScrimmage&&Object.values(cfg.assignments.offense).some(t=>t.screen_release))
     throw new RangeError('unified screen release not yet supported');
   if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported pass formation');
-  if(cfg.assignments?.offense.QB.play_action&&!cfg.localPossessionDispatch)throw new RangeError('play-action requires unified local cognition');
   if (cfg.assignments?.offense.QB.rpo_read && (cfg.formation!=='singleback_11'||cfg.playerEvaluationMode!=='shared_snapshot'))
     throw new RangeError('RPO requires assigned 11 shared snapshot');
   if (!['retro', 'detailed'].includes(cfg.behaviorMode)) throw new RangeError('unsupported behavior mode');
@@ -2356,10 +2355,13 @@ function* passTicks(options, control) {
   // Candidate uses an independent per-player visual hypothesis. Physical
   // possession remains authoritative only for the actor holding the ball
   // and for the arbiter. Non-carriers never branch on the carrier pointer.
-  const recognizePossession=cfg.localPossessionDispatch?createPossessionRecognizer({
+  // The split executor uses the same recognizer for its defenders (see
+  // splitPossessionRead); only unified routes every player through it.
+  const possessionRecognizer=cfg.assignments?createPossessionRecognizer({
     memory:roleMemory,players:W.players,now:()=>W.t,los:cfg.los,direction:dir,
     audit:data=>W.auditDecision?.('local_possession_recognition',data)
   }):null;
+  const recognizePossession=cfg.localPossessionDispatch?possessionRecognizer:null;
   // Split openFieldSearch, same rule and constants: once the recognized
   // runner was past the first level and moving downfield, and his estimate
   // has aged, follow his last delivered direction and look for a new sample.
@@ -2491,6 +2493,24 @@ function* passTicks(options, control) {
     }
     return false;
   }
+  // Split defenders, before any catch, handoff or quarterback run: read
+  // possession with unified's recognizer from their own delayed, rated
+  // observations of the ball and the bodies near it, never the play call or
+  // the ball holder. A confirmed opposing carrier (a back seen with the ball
+  // on a fake, say) goes through unified's own dispatch, including its latch
+  // and its release when the ball is next seen elsewhere. Anything else
+  // leaves the split assignment as it was. After a real catch, handoff or
+  // quarterback run, split's own carrier pursuit takes over unchanged.
+  function splitPossessionRead(p){
+    const known=possessionRecognizer(p,p.h);
+    const opposing=known.kind==='carrier'&&known.team==='O';
+    const latched=p.ai.carrierKnown&&(known.kind==='unknown'||known.kind==='candidate');
+    if(!opposing&&!latched){
+      if(known.kind!=='unknown'&&known.kind!=='candidate')p.ai.carrierKnown=null;
+      return false;
+    }
+    return localDispatch(p,known);
+  }
 
   // ---------------------------------------------------------------- schedule
   const assignedInterval = p => ratedDecisionInterval(p, p.team === 'D', cfg.behaviorMode === 'detailed' ? 1 / DECISION_HZ : null);
@@ -2518,7 +2538,7 @@ function* passTicks(options, control) {
       if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
       if (p === qb && received) qbDecision();
       if (p.team === 'O') offenseBrain(p);
-      else defenseBrain(p);
+      else if (!(snapped && !carrier && splitPossessionRead(p))) defenseBrain(p);
       return;
     }
     if (fumble) {
