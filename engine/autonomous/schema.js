@@ -43,7 +43,7 @@ export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
 
 const RATING_NAMES = new Set([
   'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'FMV',
-  'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT', 'THA',
+  'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT', 'THA', 'THP',
 ]);
 
 /** Throw if any key anywhere in the payload names a realized outcome. */
@@ -214,6 +214,9 @@ export function validatePlayInput(input) {
   for (const [id, profile] of profiles) {
     if ('THA' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
       throw new TypeError('THA is supported only for the assigned quarterback');
+    }
+    if ('THP' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
+      throw new TypeError('THP is supported only for the assigned quarterback');
     }
     if (call.concept === 'assigned') {
       for (const name of ['IBL', 'BCV', 'TRK', 'CIT']) {

@@ -8,6 +8,7 @@
 import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
+import { planRatedPass, ratedRelease } from './qb-throw-power.js';
 import { Player, POSE, World } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
@@ -890,6 +891,11 @@ function* passTicks(options, control) {
     return { ...from };
   }
 
+  // Arm capacity limits the real release speed. Only a quarterback with a
+  // declared THP rating has one; without it the fixed-speed flight stays.
+  const armRating=cfg.assignments?cfg.ratingOverrides['O.QB']?.THP??null:null;
+  const restingAt=(target)=>()=>({x:target.x,y:target.y});
+
   function readOptions() {
     const throwers = routeReceivers.filter(Boolean);
     const gaze = qb.ai.gazeHeading;
@@ -905,7 +911,6 @@ function* passTicks(options, control) {
       // Check-release availability is inferred from observed movement out of the
       // protection pocket; actual eligibility remains the contest referee's job.
       if (cfg.assignments?.offense[rec.slot]?.check_release && observedForward < -1.5) return [];
-      const flight = clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
       // Lead the receiver by the full flight time on both pass paths. The
       // older 3/4 lead trails a receiver still moving across the field. Calls
       // without assignments keep the 3/4 lead. A route break or a stale
@@ -913,11 +918,21 @@ function* passTicks(options, control) {
       // the QB follows the route instead of a straight line; a stale
       // observation can still make that prediction wrong.
       const fullLead = cfg.assignments?.offense.QB.read_order || cfg.localPossessionDispatch;
-      const leadTime = fullLead ? flight : flight * .75;
-      const routed = fullLead ? routeLead(rec, receiver, flight) : null;
+      const predict = (seconds) => {
+        const leadTime = fullLead ? seconds : seconds * .75;
+        const routed = fullLead ? routeLead(rec, receiver, seconds) : null;
+        return { routed, aim: routed ?? { x: receiver.position.x + receiver.velocity.x * leadTime,
+          y: receiver.position.y + receiver.velocity.y * leadTime } };
+      };
+      const plan = armRating == null ? null : planRatedPass({ from: { x: W.ball.x, y: W.ball.y, z: 1.45 },
+        predict: (seconds) => { const { aim } = predict(seconds); return { x: aim.x, y: aim.y }; }, rating: armRating });
+      if (armRating != null && !plan) {
+        W.auditDecision?.('qb_arm_window_unreachable', { player_id: qb.id, receiver_id: rec.id, throw_power_rating: armRating });
+        return [];
+      }
+      const flight = plan?.flight ?? clamp(Math.hypot(receiver.position.x - qb.p.x, receiver.position.y - qb.p.y) / (16 * YD), 0.32, 1.25);
+      const { routed, aim } = predict(flight);
       const anticipation = routed ? 'called_route' : 'straight_line';
-      const aim = routed ?? { x: receiver.position.x + receiver.velocity.x * leadTime,
-        y: receiver.position.y + receiver.velocity.y * leadTime };
       if(cfg.assignments?.offense.RB?.route==='rb_screen'&&(aim.x-qb.p.x)*dir<=0)return [];
       const defendersSeen = defense
         .map((player) => ({ player, estimate: observe(player) }))
@@ -1021,22 +1036,25 @@ function* passTicks(options, control) {
     // A screen must not turn a backward throw into a fictional incompletion.
     if ((cfg.localPossessionDispatch||cfg.assignments?.offense.RB?.route === 'rb_screen') && (to.x-from.x)*dir <= 0)
       return null;
-    const flight = solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
+    const rated = armRating == null ? null : ratedRelease(from, to, Math.max(0.32, best.flight), armRating);
+    if (armRating != null && !rated) return null;
+    const flight = rated?.launch ?? solveLaunch(from, to, Math.max(0.32, best.flight), AERO.spiral);
     W.auditDecision?.('qb_launch',{player_id:qb.id,target_id:best.receiver.id,from,to,
       aim:best.aim,flight_s:best.flight,target_position_m:{...best.receiver.p},
       target_velocity_mps:{...best.receiver.v},accuracy,sigma,utility:best.utility});
-    return { best, from, to, flight, accuracy, sigma };
+    return { best, from, to, flight, accuracy, sigma, rated };
   }
 
   function launchPass(prepared) {
-    const { best, from, to, flight, accuracy, sigma } = prepared;
+    const { best, from, to, flight, accuracy, sigma, rated } = prepared;
+    const arrival = rated?.arrival ?? to;
     Object.assign(W.ball, {
       state: 'air', holder: null, x: from.x, y: from.y, z: from.z,
       vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
     });
     beginAirborneThrow({ type: 'pass', targetId: best.receiver.id,
       targetSeparation: best.separation, laneRisk: best.lane, pressure: best.pressure,
-      accuracy, sigma, flightSeconds: best.flight, landing: { x: to.x / YD, y: to.y / YD } });
+      accuracy, sigma, flightSeconds: best.flight, landing: { x: arrival.x / YD, y: arrival.y / YD } });
     if (currentThrowDiagnostics) {
       currentThrowDiagnostics.accuracy_offset_yards = Math.hypot(to.x - best.aim.x, to.y - best.aim.y) / YD;
     }
@@ -1048,13 +1066,15 @@ function* passTicks(options, control) {
     }
     W.ball.thrower = qb;
     W.ball.target = best.receiver;
-    W.ball.landing = { x: to.x, y: to.y };
+    W.ball.landing = { x: arrival.x, y: arrival.y };
     W.ball.thrownAt = W.t;
     W.event('throw', {
       quarterback_id: qb.id, target_id: best.receiver.id,
       ...(cfg.assignments ? { accuracy_rating: accuracy, accuracy_sigma_yards: sigma } : {}),
       separation_yards: best.separation, lane_risk: best.lane,
       pressure_yards: best.pressure, flight_seconds: best.flight,
+      ...(rated ? { throw_power_rating: armRating, release_speed_mps: rated.speed, release_speed_limit_mps: rated.limit,
+        requested_speed_mps: rated.requestedSpeed, arm_limited: rated.limited } : {}),
       target_observation_age_seconds: best.observationAge,
       target_observation_confidence: best.observationConfidence,
       target_observation_uncertainty_meters: best.observationUncertainty,
@@ -1210,23 +1230,27 @@ function* passTicks(options, control) {
     const target = at(1.0, (Math.sign(lOf(qb)) || side) * 22);
     const forwardYards = (target.x / YD - cfg.los) * dir;
     if (forwardYards < 0 || target.y < YD || target.y > (FIELD_W_YD - 1) * YD) return null;
+    if (armRating != null && !planRatedPass({ from: { x: W.ball.x, y: W.ball.y, z: 1.4 }, predict: restingAt(target),
+      rating: armRating, height: .2 })) return null;
     return target;
   }
 
   function launchThrowaway(target = legalThrowawayTarget(), releasePoint=null) {
     if (!target) return false;
     const from=releasePoint??{ x: W.ball.x, y: W.ball.y, z: 1.4 };
-    const flight = solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
+    const plan = armRating == null ? null : planRatedPass({ from, predict: restingAt(target), rating: armRating, height: .2 });
+    if (armRating != null && !plan) return false;
+    const flight = plan?.launch ?? solveLaunch(from, { x: target.x, y: target.y, z: 0.2 }, 0.9, AERO.spiral);
     Object.assign(W.ball, { ...(releasePoint??{}), state: 'air', holder: null, vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k });
     W.ball.intentionalGround = true;
     W.ball.thrower = qb;
     W.ball.target = null;
     W.ball.landing = { x: target.x, y: target.y };
     W.ball.thrownAt = W.t;
-    beginAirborneThrow({ type: 'throwaway', flightSeconds: 0.9,
+    beginAirborneThrow({ type: 'throwaway', flightSeconds: plan?.flight ?? 0.9,
       landing: { x: target.x / YD, y: target.y / YD } });
     qb.hasBall = false;
-    W.event('throw_away', { quarterback_id: qb.id });
+    W.event('throw_away', { quarterback_id: qb.id, ...(plan ? { throw_power_rating: armRating, release_speed_mps: plan.speed, release_speed_limit_mps: plan.limit } : {}) });
     return true;
   }
 
