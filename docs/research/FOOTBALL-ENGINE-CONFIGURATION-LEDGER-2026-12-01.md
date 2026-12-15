@@ -1,5 +1,114 @@
 # Football engine configuration and comparison ledger — 2026-12-01
 
+## Approval and recovery ledger (2026-12-15)
+
+This section is the one record of what the owner approved, what runs today and what the recovery did. It covers Gridiron Physics and Legendary Picks (LP), December 1 to 15, plus older decisions that still bind. Update it when a decision or a mechanism changes. Do not start a second ledger.
+
+Rules for reading it:
+
+- An agent report is never approval. A commit on `dev` is never approval by itself.
+- "Pasted" means the owner sent the text as a direction, but someone else may have written it.
+- A quote marked "not in server logs" comes from the owner's December 15 review. The original was not found on the server.
+
+| Label | Meaning |
+|---|---|
+| Research | The owner allowed an investigation or experiment |
+| Build | The owner asked for a mechanism or a repair |
+| Result | The owner accepted the result |
+| Integrate | The owner allowed the merge into the named place |
+| Rejected, Deferred | As the words say |
+| Unconfirmed | No decision was found. This is not a rejection |
+
+### Engine adoption
+
+| Change | Owner's words | Labels | Where it runs |
+|---|---|---|---|
+| Unified engine as the default | 11-28 22:33: "Yes, we should make the unified scrimmage runtime the default for the research engine." 12-15 11:53: "Goal: the unified executor becomes the one engine for Autonomous and Playable" | Build, Integrate (dev) | Autonomous, Playable inside zone and LP. Saturday still uses the split engine (see open items) |
+| Expanded engine `402de95` | 12-12 15:42: "merge dev into main" | Integrate (dev, main) | dev, main |
+| Candidate engine `9eb885f`, PR #40 | 12-13 06:47: "merge it in". 12-13 06:50: "merge dev to main" | Integrate (dev, main). Not an LP repin | dev, main |
+| Three permanent modes | 12-12 decision in `AGENTS.md` | Build, Integrate | dev, main |
+| Unified part 2, existing mechanisms | 12-15 14:11: "can we so part 2 now". 12-15 14:14 (pasted): resume Part 2 from existing shared parts | Build (dev). Suspended by the recovery order | dev |
+| Remove research-only gates | 12-15 12:49 (pasted): "Football capabilities are artificially classified as research-only." 12-15 12:50: "fix each and push a report when done" | Build, Integrate (dev) | dev |
+
+### Mechanisms
+
+| Mechanism | Commits | Owner's words | Labels | Found | Recovery action | Guard in CI |
+|---|---|---|---|---|---|---|
+| Tackle contact repair: short stumble, one assist, real contact speed | `0548deb` | Part of the adopted expanded engine | Integrate (dev, main) | **Regressed on dev.** Power O, jet sweep and pitch moved to the unified engine in `0b6e4ea`, which never had it | Restored on the unified engine. Tackle odds not changed | `run-contact-regression`, `effective-configuration` |
+| Momentum exception | `cbb2108`, PR #44 (closed, not merged) | 12-13 07:18: "Fix zone blocking first, then the momentum exception. Both need fixing". 12-13 08:00 (pasted): "Correct #44 against the actual NFL rulebook." | Build. The PR itself was not accepted | Not on dev | Finished: no 5 yard limit, 1 yard placement, pitches, interceptions, fumbles, both engines, both directions, next possession, LP | `momentum-exception`, `goal-line-momentum-execution`, LP `test_goal_line_rulings` |
+| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Plays without the call are byte-identical | `zone-blocking-regression` |
+| Run recognition is kept | `59439db`, corrected by `390e615` | 12-12 22:47: "yes push, and build the repair". 12-12 23:08: "Rerun the affected suites and merge once verified." | Build, Integrate once verified. No separate result approval | On dev, works | Kept | `autonomous-carrier-latch`, `local-possession-recognition` |
+| Attack a stalled runner | `b448489` | 12-12 23:08: "proceed immediately with the separately authorized stationary-carrier repair in both executors" | Build. No separate result approval | On dev, works | Kept | `front-fit-rule` |
+| Zone blockers skip a held defender, PR #43 | `7730b11` | 12-13 07:18, as above. 12-13 08:00 (pasted): "Merge #43." | Build, Integrate (dev) | On dev, works | Kept | `zone-blocking-regression` |
+| QB: route-aware anticipation | `1e97b97` | 12-11 07:20 (pasted): "Implement route-aware receiver anticipation." Then PR #40 | Build, Integrate (dev, main) | On dev, works | Kept | `autonomous-route-anticipation` |
+| QB: full flight-time lead | `943a7d4` | 12-11 02:26: "Retain the full-flight lead improvement." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `autonomous-pass`, `unified-pass-admission` |
+| QB: reads by observation, not a fixed timer | `6c4d54f` | 12-10 23:13, then PR #40 | Build, Integrate (dev, main) | On dev. A fixed minimum delay before the throw remains. It is a separate mechanism | Kept. See open items | `autonomous-qb-progression` |
+| QB: nearest defender in the lane | `732d89e` | 12-11 18:09: "G2: Accept the scoped lane-estimation repair on the candidate branch." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `autonomous-lane-risk` |
+| Observed carrier and pass events are kept | `968679b`, `5e73339` | 12-11 22:25: "Retain R1 on the candidate branch. No promotion yet." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `local-possession-recognition` |
+| Physical QB release | `0fb2200`, turned off by `88a635d` | 12-15 20:12: "Recover and evaluate the work we already completed against the current engine." | Build, Research. Result not approved | In the code, off | Evaluated. Stays off (see below) | `effective-configuration` fails if the mode changes |
+| Physical snap | `a0abda7` | Part of the adopted expanded engine | Integrate (dev, main) | On in both engines | Kept | `autonomous-playbook-capabilities`, `effective-configuration` |
+| Pitch, PR #41, and measured contact | `ba27e3f`, `7850703`, `cb6b400` | 12-15 18:51 (pasted): "Replace fabricated pitch acquisition geometry with actual measured contact evidence." | Build, Integrate (dev) | On dev, works | Kept | `autonomous-pitch-regression`, `effective-configuration` |
+| Player identity | `275f61d` | 12-15 12:50, as above | Build, Integrate (dev) | On dev, works | Kept | `autonomous-results`, LP bridge checks |
+| Forward progress | `55ed321`, `fd9d9de` | 12-12 18:01 (pasted): "Adopt forward progress as a legitimate football rule." | Build | On dev, main | Kept | `film-room-acceptance` |
+| Saturday, PR #37 | `9372442` | 12-15 13:17: "merge gridiron ohysics pr 37 into dev in the emantime" | Integrate (dev) | On dev | Kept | `test:saturday` |
+| Throw power in ball flight | `829e405`, `028be57` | 12-01: "focus on integrating the throwing whatever you said attribute into the actual physics" (not in server logs). 12-15: "yes", same question | Build, Integrate (dev, main). The speed scale is not accepted | Not on dev. The old version refused the unified engine | Rebuilt for both engines with the current route anticipation. It acts only when the quarterback has a `THP` rating. None of the 626 checked Week 13 profiles with `THA` has one, so LP games do not change yet. The 18 to 27 m/s scale is a placeholder | `qb-throw-power` |
+| CMU throwing animation | `eab6b18`, original version | 12-03: original accepted for merge. The version with the larger correction is excluded (not in server logs) | Result, Integrate (main) | On dev, main | Kept | `qb-cmu-motion-library` |
+
+### Not activated
+
+| Change | Commits | Labels | Reason |
+|---|---|---|---|
+| Smooth catch: the ball is drawn in from the real contact point | catch part of `75d7fe5`, `83b357c` | Build. Merge approved on 12-15 ("yes"), then held before the push because of a fault found after that answer | Rebuilt and it works: largest ball step, median of 60 catches, 1.33 m before and 0.14 m after. Catches are identical on 160 plays. But a player recognizes a carrier only when the ball is at the body and almost still in height, so for up to 0.2 s nobody can see the catch. On 23 ordinary pass catches, 93 of 112 defenders recognized it later, 0.18 s on average, and fewer players recognized it at all. In the goal-line test a blocker never saw the interception. It needs recognition of a ball in the hands first |
+| Deflection timing | deflection part of `83b357c` | Build and evaluate. Adoption unconfirmed | Kept out. The hand was still 93 cm from the ball |
+| QB decision attributes | `8b60808` | Build (12-01, not in server logs). Exact version not accepted | Not merged |
+| Playable full game, PR #38 | `feat/playable-full-game` | Excluded by the owner on 12-15: "Do not touch feat/playable-full-game (PR #38) and do not merge it anywhere." | Not touched |
+| Line to gain guard | `009dff5` | Superseded | `934b1a7` returned the wire to absolute coordinates, so the older guard is correct |
+| Outside zone and other new runs | research branches | Deferred | Part 2 is suspended |
+| Whole engines `8e5e02b8`, `0fb22006` | archive | Rejected as complete configurations on 12-01 | Their single mechanisms are judged one by one above |
+
+### Physical QB release, evaluated on 2026-12-15
+
+Same plays, same seeds, current engine, 48 plays for each concept (man and zone, both directions). Catches and yards are not used for acceptance.
+
+| | Timed (on) | Physical (off) |
+|---|---|---|
+| Snap to release | 0.84 s on nearly every play, 1.33 s on play action | 0.66 s on every play, 0.91 s on play action |
+| Receiver choice | One receiver on 44 to 48 of 48 plays in each concept | The same receiver on 48 of 48 plays in each concept |
+| Failed plays | 0 | 0 |
+
+The physical arm motion runs, but the decision is fixed before the motion starts. Receiver, aim and pressure do not change during it. It does not meet the decision part of its own acceptance, so it stays off. The timed mode has the same weakness in a smaller form. Reproduce the physical arm with `simulatePhysicalActionScrimmage`.
+
+### Legendary Picks
+
+| Change | Commits | Labels | Found | Recovery action |
+|---|---|---|---|---|
+| December 9 and 10 `v1-complete` repairs: legal placement, roster replay, groupings a roster can fill, possession checks | `7d7da7a`, `ae68ac7`, `c7f5b10`, `183fb87` | Integrate (`v1-complete`, owner message 12-09 18:49). 12-14: restore the whole model family on dev | **Missing on dev.** The 12-14 restore copied an older folder | Merged into the integrated copy with their tests |
+| Unified bridge, identity, roles and stats | `50988bdd` to `6547425a` | Build, Integrate (dev), 12-15 | On dev | Kept |
+| Goal-line rulings on fumbles and pitches | new | Part of the momentum order | LP refused these touchbacks | Added, tested with real engine records |
+| Engine settings check | new | Recovery order: "Do not accept executor identity alone as proof of behavioral configuration." | Only the engine name was checked | LP now checks the QB release mode too |
+| Frozen `v1-complete` pin `bd13a9ac` and engine pin `2e8b5a5c` | | No repin was approved | Not changed | Not changed |
+
+### Tests that changed during the recovery
+
+| Test | Change | Reason |
+|---|---|---|
+| `autonomous-carrier-latch` | Seed `30030` kept for the rule. Seed `30049` added for the fumble | With the tackle repair, `30030` no longer fumbles. The owner allowed seed changes on 12-15 when the needed event is gone |
+| `run-contact-regression` | Unified jet sweep seed `30000` added. Original calls kept | After `b448489`, Power O seed `10000` is tackled on first contact, so it has no missed tackle |
+| `local-possession-recognition`, `autonomous-play-action` | The check "a call without a research label must fail" now expects the same result as the labelled call. An unknown label still fails | The owner ordered the label gate removed on 12-15 12:49 |
+| `local-possession-recognition` verifier | Accepts a kept run read only when that defender saw the carrier first and nothing has contradicted it | The kept run read is an authorized repair |
+
+### Open items
+
+1. `PUR` (pursuit) has no effect on any live play. `2128a6f` (11-28) replaced the pursuit code that used it. Test `autonomous-retro-ratings` fails for this reason. The new behavior needs an owner decision.
+2. Both QB release modes choose almost the same receiver at almost the same time. Test `autonomous-qb-pocket` fails because no throw is earlier than 0.75 s.
+3. Throw power needs a `THP` source and a checked speed scale.
+4. Saturday uses the split engine, because it plays a 4-3 front that the unified engine does not admit yet. That is Part 2.
+5. Screens, and double teams on pass plays, are not on the unified engine.
+6. LP scoring is not realistic yet. Seed 300002 gave 71 to 10 on `cb6b400`, with no sacks, no throws to running backs, and too many stuffed runs. No number was tuned.
+7. In mesh, four verticals and stick, 16 of 24 passes per concept hit a body within 0.35 s of release, and none of those was caught (nickel, side right, seeds 1 to 6, both directions, man and zone). The body was the right edge rusher 12 times and an offensive lineman 4 times. Slant flat, curls and dagger had none in the same panel. Cause not yet proven.
+8. `autonomous-assignments` compares a hash from before the November engine work. It fails at every checked engine, including the adopted ones, so it is a stale baseline and not a new regression.
+9. `saturday-clock.browser` can fail on a busy machine. It allows 1.25 s for the clock to move 0.8 s, and software drawing took up to 2 s for one frame. The clock itself agrees with real time on `cb6b400` and on the recovery. The test is not changed.
+
 **Current configuration admission:** ordinary `2e8b5a5c` only. Exact and rejected main have disqualifying full-game scoring evidence; contact is unqualified. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). All prior positive candidate interpretations are historical.
 
 > **2026-12-01 rollback:** Main executable tree is restored to ordinary engine `2e8b5a5c`. The complete rejected candidate is preserved at `archive/rejected-main-2026-12-01` (`8e5e02b8`). Later capability claims, test commands, and proposed configuration changes below refer to archived research, not the restored runtime. No promotion until matched full games and compatibility gates pass; LV 97–CLE 6 (seed 300025) is a reported rejection witness, not a verified trace diagnosis.
