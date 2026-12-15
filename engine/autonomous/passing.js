@@ -8,7 +8,7 @@
 import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
-import { Player, POSE, World } from '../world.js';
+import { Player, POSE, World, syncHeldBall } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
@@ -18,7 +18,7 @@ import { createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
 import {perceivedPressure,pocketLandmark,escapeLandmark} from './qb-pocket.js';
-import {createQbThrowAction,advanceQbThrowAction} from './qb-action.js';
+import {createQbThrowAction,advanceQbThrowAction,QB_ACTION_PROXY} from './qb-action.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
 import { serializeReturnGeometry } from './field-geometry.js';
@@ -501,7 +501,10 @@ function* passTicks(options, control) {
   // Candidate only: admitted local unified scrimmage. The ordinary and
   // frozen v0 executors retain their original release path.
   let qbAction=null, qbActionIntent=null, qbActionContact=false;
-  if(cfg.qbPhysicalAction)W.deferHeldBallPose=b=>!!qbAction&&b.holder===qb&&!qb.down&&!terminal&&!carrier;
+  // Play-action ball ride, set at the fake (see paRidePose below).
+  let paRide=null;
+  if(cfg.qbPhysicalAction||cfg.assignments?.offense.QB.play_action)W.deferHeldBallPose=b=>
+    cfg.qbPhysicalAction&&!!qbAction&&b.holder===qb&&!qb.down&&!terminal&&!carrier||paRidePose(b);
   const pendingSackCandidates = new Set();
   const pendingBlockRequests = new Map();
   const pendingShedRequests = new Map();
@@ -522,6 +525,35 @@ function* passTicks(options, control) {
   const rpoQbMesh=cfg.snapType==='under_center'?at(-3.05,side*.18):at(-5.1,side*.15);
   const rpoRbMesh=cfg.snapType==='under_center'?at(-2.72,-side*.12):at(-5.1,-side*.25);
   const meshPending=()=>!!mesh&&rpoChoice===null;
+  // Play-action ball ride, play-action snaps only. At the fake the
+  // quarterback's hand takes the ball to the back's chest point, rides it
+  // there while the two are within the 1.28 m exchange reach that the mesh
+  // and transferHeldBall use, until the existing earliest-throw time (fake
+  // + .35 s), then brings it back to his own chest. The quarterback holds
+  // the ball the whole time: no transfer and no possession event, so
+  // defenders get only what they see. The one new event marks the ride end.
+  // The hand point is kept relative to the quarterback's position and moves
+  // at the existing QB action proxy speeds (extension 6 m/s, recovery
+  // 3.5 m/s). Posed after locomotion, from World.ballStep. Any loss of
+  // control (sack, contact, release) ends the ride at the ordinary pose.
+  function paRidePose(b){
+    if(!paRide||paRide.phase==='done')return false;
+    if(b.holder!==qb||!qb.hasBall||qb.down||terminal||carrier){paRide.phase='done';return false;}
+    const ride=W.t<paRide.until&&!rb.down&&d2(qb,rb)<1.28;
+    if(paRide.phase!=='recover'&&!ride){paRide.phase='recover';W.event('play_action_ride_end',{player_id:qb.id,runner_id:rb.id,mesh_distance_m:d2(qb,rb)});}
+    const target=paRide.phase==='recover'
+      ?{x:Math.cos(qb.h)*qb.r*.6,y:Math.sin(qb.h)*qb.r*.6,z:1.05}
+      :{x:rb.p.x+Math.cos(rb.h)*rb.r*.6-qb.p.x,y:rb.p.y+Math.sin(rb.h)*rb.r*.6-qb.p.y,z:1.05};
+    const h=paRide.hand,speed=paRide.phase==='recover'?QB_ACTION_PROXY.recovery_mps:QB_ACTION_PROXY.extension_mps;
+    const dx=target.x-h.x,dy=target.y-h.y,dz=target.z-h.z,n=Math.hypot(dx,dy,dz),step=Math.min(n,speed*physicsDt);
+    if(n>1e-9){h.x+=dx*step/n;h.y+=dy*step/n;h.z+=dz*step/n;}
+    if(paRide.phase==='recover'&&n<=speed*physicsDt+1e-9){paRide.phase='done';syncHeldBall(b);return true;}
+    if(paRide.phase==='extend'&&n<=speed*physicsDt+1e-9)paRide.phase='ride';
+    const px=b.x,py=b.y,pz=b.z;
+    b.x=qb.p.x+h.x;b.y=qb.p.y+h.y;b.z=h.z;
+    b.vx=(b.x-px)/physicsDt;b.vy=(b.y-py)/physicsDt;b.vz=(b.z-pz)/physicsDt;b.rot=qb.h;
+    return true;
+  }
   const zoneTrack=p=>{
     const task=cfg.assignments?.offense[p.slot];
     if(task?.kind==='zone_block')return RUN_GAP_LATERAL[task.track_gap]*side;
@@ -1043,6 +1075,7 @@ function* passTicks(options, control) {
     const elapsed = W.t - (W.ball.receivedAt ?? 0);
     if(qbAction)return;
     if(!cfg.qbPhysicalAction&&playAction&&elapsed<((qb.ai.playActionFakeAt??W.t)-(W.ball.receivedAt??0)+.35))return;
+    if(paRide&&paRide.phase!=='done')return;
     if(!cfg.localPossessionDispatch)updateQbPerception(elapsed);
     if (control?.quarterback) {
       if (!control.target || elapsed < .22 || carrier || fOf(qb) >= 0) return;
@@ -2788,6 +2821,7 @@ function* passTicks(options, control) {
           // Both participants know their own called fake and mesh contact.
           // Never transfer possession, emit an outcome, or alert defenders.
           qb.ai.playActionFakeAt=rb.ai.playActionFakeAt=W.t;rpoChoice='pass';
+          if(!cfg.qbPhysicalAction)paRide={phase:'extend',until:W.t+.35,hand:{x:W.ball.x-qb.p.x,y:W.ball.y-qb.p.y,z:W.ball.z}};
           W.event('play_action_fake',{quarterback_id:qb.id,runner_id:rb.id,mesh_distance_m:d2(qb,rb),ball_holder_id:W.ball.holder.id,ball_m:{x:W.ball.x,y:W.ball.y,z:W.ball.z},qb_m:{...qb.p},rb_m:{...rb.p}});
         }else{
         const f=estimate?(estimate.position.x/YD-cfg.los)*dir:null;
