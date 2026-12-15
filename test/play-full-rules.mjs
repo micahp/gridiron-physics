@@ -64,6 +64,21 @@ function checkRules() {
   eq(liveClock(m,3,'xp'),45,"untimed extra point");
   eq(liveClock(m,2,'kickoff',{start:3,runoff:5}),45,"kickoff flight before legal touch");
   eq(liveClock(m,6,'kickoff',{start:3,runoff:5}),42,"kickoff return clock");
+  // A score is logged at the clock after the play that earned it.
+  m=match(45);m.x=80;m.line=90;settle(m,snap('touchdown',100,'O',4));
+  eq([m.clock,m.scoring.at(-1).clock],[41,41],"touchdown logged after its live play");
+  // A malformed result throws and leaves the match exactly as it was.
+  const malformed=[
+    ['scrimmage without a duration',{executorId:RUN,terminal:{reason:'touchdown',spot:{x:100}},possession_team:'O'}],
+    ['turnover without a restart spot',{executorId:RUN,terminal:{reason:'interception',spot:{x:NaN},time:3},possession_team:'D'}],
+    ['punt without a clock',{executorId:ST,special:{kind:'punt',status:'complete',result:{result:'return',possession_after:'receiving_team',dead_ball_at:{x:70}}}}]
+  ];
+  for(const [name,result] of malformed){
+    m=match(45);m.x=80;m.line=90;m.q=5;m.ot={stage:'first',first:null};
+    const prior=JSON.stringify(m);
+    let threw=false;try{settle(m,result);}catch{threw=true;}
+    eq([threw,JSON.stringify(m)],[true,prior],name+" settles nothing");
+  }
   count+=checkLifecycle(eq,sr,snap);
   return count;
 }

@@ -238,7 +238,15 @@ function settleTwo(m,r) {
   setKick(m,'kickoff',a);overtime(m,scored);period(m);return label;
 }
 
+// A result settles whole or not at all: a throw anywhere restores the match
+// as it stood, so a malformed result never leaves half a down awarded.
 function settle(m,r) {
+  const before=structuredClone(m);
+  try{return settleScrimmage(m,r);}
+  catch(error){for(const k of Object.keys(m))delete m[k];Object.assign(m,before);throw error;}
+}
+
+function settleScrimmage(m,r) {
   requireSharedExecutor(r);
   if(r.special) return settleSpecial(m,r.special);
   const t=r.terminal;
@@ -256,14 +264,15 @@ function settle(m,r) {
     const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
     if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
   }else label='Turnover · '+label;
+  if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
+  // The clock runs before scoring so a score is logged at the time it happened.
+  const before=m.clock;
+  m.clock=Math.max(0,m.clock-t.time);
   if(t.reason==='touchdown')scored=score(m,owner,6,ret?'defensive_touchdown':'touchdown');
   else if(t.reason==='safety')scored=score(m,1-owner,2,'safety');
   else if(t.reason==='touchback')series(m,b,20);
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
-  if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
-  const before=m.clock;
-  m.clock=Math.max(0,m.clock-t.time);
   const inBounds=['tackle','sack','down','slide','kneel'].includes(t.reason)||(t.reason==='out_of_bounds'&&!lateWindow(m));
   m.clockRunning=!m.pending&&m.side===a&&!ret&&inBounds;
   m.playClock=m.pending?(m.pending==='xp'?25:null):(m.clockRunning?40:25);
