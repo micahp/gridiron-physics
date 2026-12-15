@@ -1,0 +1,189 @@
+{
+  "schema": "gridiron.zone-blocking-witnesses.v1",
+  "source": "Traces on main 7029f21 (2026-12-13). 'before' is each zone blocker's held-target seconds at that revision: unengaged while selecting a defender another, non-partner blocker held.",
+  "failing": [
+    {
+      "name": "inside zone 4-3 over man right (original trace)",
+      "kernel": "split-compatibility",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000"
+      },
+      "before": "RG and RT block nobody; RG keeps the RDT the center holds; WLB unblocked"
+    },
+    {
+      "name": "inside zone 4-3 under zone left",
+      "kernel": "split-compatibility",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_under",
+        "shell": "zone",
+        "side": "left",
+        "seed": "10000"
+      },
+      "before": {
+        "O.LT": 7.583,
+        "O.RG": 2.2
+      }
+    },
+    {
+      "name": "inside zone 4-3 over zone right",
+      "kernel": "split-compatibility",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "zone",
+        "side": "right",
+        "seed": "10001"
+      },
+      "before": {
+        "O.LT": 1.575,
+        "O.C": 3.125,
+        "O.RG": 1.7,
+        "O.RT": 4.325
+      }
+    },
+    {
+      "name": "inside zone 3-4 odd man blitz right",
+      "kernel": "split-compatibility",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_34_odd",
+        "shell": "man_blitz",
+        "side": "right",
+        "seed": "10000"
+      },
+      "before": {
+        "O.LG": 3.417,
+        "O.RT": 0.875
+      }
+    },
+    {
+      "name": "inside zone nickel man right (unified guard, clean before)",
+      "kernel": "unified-local-possession-v1",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "nickel_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000"
+      },
+      "before": "clean: unified skips a held defender; RT loses the scraping WLB (separate pursuit issue)"
+    }
+  ],
+  "combination": [
+    {
+      "name": "declared C-RG combination, 4-3 over man right",
+      "combination": true,
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000"
+      }
+    }
+  ],
+  "panel": {
+    "note": "The 64 inside-zone plays scanned on 7029f21: 48 split plays had a blocker stuck over 0.43 s on a held defender, up to 7.6 s.",
+    "concept": "inside_zone",
+    "fronts": [
+      "base_43_over",
+      "base_43_under",
+      "base_34_odd",
+      "nickel_over"
+    ],
+    "shells": [
+      "man",
+      "zone",
+      "man_blitz",
+      "zone_blitz"
+    ],
+    "sides": [
+      "right",
+      "left"
+    ],
+    "seeds": [
+      "10000",
+      "10001"
+    ]
+  },
+  "variants": [
+    {
+      "name": "mirrored field direction",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000",
+        "direction": -1
+      }
+    },
+    {
+      "name": "mirrored field direction, left",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_under",
+        "shell": "zone",
+        "side": "left",
+        "seed": "10000",
+        "direction": -1
+      }
+    },
+    {
+      "name": "weak line, strong front",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000",
+        "ol": 40,
+        "dl": 99,
+        "rb": 40,
+        "tha": 1
+      }
+    },
+    {
+      "name": "strong line, weak front",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_34_odd",
+        "shell": "zone",
+        "side": "left",
+        "seed": "10001",
+        "ol": 99,
+        "dl": 40,
+        "rb": 99,
+        "tha": 99
+      }
+    }
+  ],
+  "shed": [
+    {
+      "name": "LT shed by LEDGE at 1.19 s, blocks again at 2.32 s (on 7029f21)",
+      "setup": {
+        "concept": "inside_zone",
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10001"
+      }
+    }
+  ],
+  "playable": [
+    {
+      "name": "human stick on the original trace",
+      "setup": {
+        "front": "base_43_over",
+        "shell": "man",
+        "side": "right",
+        "seed": "10000"
+      }
+    }
+  ]
+}

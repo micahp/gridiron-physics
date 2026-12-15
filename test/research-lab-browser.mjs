@@ -20,7 +20,7 @@ try{
  browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(root+'/index.html');assert.equal(await page.locator('a[href="research-lab.html"]').count(),1);
+ await page.goto(root+'/film-room.html');assert.equal(await page.locator('a[href="research-lab.html"]').count(),1);
  await page.locator('a[href="research-lab.html"]').click();
  async function run(concept){
   await page.selectOption('#concept',concept);

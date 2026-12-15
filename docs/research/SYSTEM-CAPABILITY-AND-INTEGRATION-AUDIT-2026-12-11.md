@@ -253,7 +253,12 @@ counts are repeated events in 10 executions, not frequencies.
   (`runner-policy.js:126-133`); an emergency lane switch when a defender is within 1.1 m ahead
   (`runner-policy.js:159-166`); lane scores from observed threats and support (`:64-87`).
 - Blockers: an explicit combination request lets a second blocker grip an engaged defender
-  (`withCombinationBlocking`, `World.engage` with `combination`).
+  (`withCombinationBlocking`, `World.engage` with `combination`). Since 2026-12-13 a split
+  zone blocker skips a defender another, non-partner teammate has held for at least his own
+  reaction delay, and takes the next level instead (`chooseBlockTarget`, `autonomous-run.js`).
+  Before, 48 of 64 split inside-zone plays had a blocker stuck on such a defender for over
+  0.43 s (up to 7.6 s); after, none. The unified executor already skipped held defenders.
+  Regression: `test/zone-blocking-regression.mjs`.
 - None of these applies to non-carriers or to teammates, and pursuit (`seek`) has none. All of
   them use delivered views, so a pursuer version could use the same information boundary.
 
