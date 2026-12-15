@@ -16,7 +16,7 @@ const replay=r=>hash({result:r.result,events:r.events,status:r.status,failure:r.
 import {build} from '../engine/autonomous/research-call.js';
 export function inspectCandidate(call){
  const prior=World.prototype.auditDecision,step=World.prototype.step;
- const rows=[],dispatch=[],truth=new Map(),roles={},violations=[];
+ const rows=[],dispatch=[],truth=new Map(),roles={},violations=[],latch={};let latched=0;
  const timeKey=t=>Number(t).toFixed(8);
  let callbacks=0;
  World.prototype.step=function(dt,brain,after){
@@ -41,18 +41,34 @@ export function inspectCandidate(call){
      violations.push({kind:'unsupported_retained_carrier',row});
    }else if(data.kind==='carrier'&&(!data.estimate||!data.ball||!Number.isFinite(data.observed_at_s)||data.observed_at_s>this.t+1e-8||this.t-data.observed_at_s>.50000001))violations.push({kind:'missing_or_stale_carrier_evidence',row});
   }
+  // The approved carrier latch (59439db, 390e615): a defender keeps his own
+  // confirmed opposing carrier while his hypothesis is unknown or unconfirmed.
+  // It is legitimate only with that earlier read on record, at that evidence
+  // time, and with no contradiction read since.
+  if(type==='local_role_dispatch'||type==='local_possession_recognition'){
+   const own=latch[data.player_id]??={carrier:null};
+   if(type==='local_possession_recognition'){
+    const team=this.players.find(p=>p.id===data.player_id)?.team;
+    if(data.kind==='carrier'&&data.team!==team){if(!data.retained||own.carrier?.id!==data.carrier_id)own.carrier={id:data.carrier_id,seen:new Set()};own.carrier.seen.add(data.observed_at_s);}
+    else if(!['unknown','candidate'].includes(data.kind))own.carrier=null;
+   }
+  }
   if(type==='local_role_dispatch'){
    const row={...data,time:this.t};dispatch.push(row);
    const last=rows.at(-1),team=this.players.find(p=>p.id===data.player_id)?.team;
    const expected=last?.kind==='carrier'?(last.team===team?'support':'pursuit'):last?.kind==='loose'?'recover':'assignment';
-   if(last?.player_id!==data.player_id||last?.time!==this.t||expected!==data.role)violations.push({kind:'dispatch_without_local_evidence',row,last});
+   const held=latch[data.player_id]?.carrier;
+   const retained=team==='D'&&data.role==='pursuit'&&data.known_kind==='carrier'&&['unknown','candidate'].includes(last?.kind)&&
+     last?.player_id===data.player_id&&last?.time===this.t&&held?.id===data.target_id&&held.seen.has(data.observed_at_s);
+   if(retained)latched++;
+   else if(last?.player_id!==data.player_id||last?.time!==this.t||expected!==data.role)violations.push({kind:'dispatch_without_local_evidence',row,last});
    const role=roles[data.player_id]??={assignment:0,pursuit:0,support:0,recover:0};
    role[data.role]++;
   }
  };
  try{
   const r=simulateLocalPossessionScrimmage(call);
-  return {r,rows,dispatch,roles,callbacks,violations};
+  return {r,rows,dispatch,roles,callbacks,violations,latched};
  }finally{World.prototype.step=step;if(prior===undefined)delete World.prototype.auditDecision;else World.prototype.auditDecision=prior;}
 }
 export {build};
