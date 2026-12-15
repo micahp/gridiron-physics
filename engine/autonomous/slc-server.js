@@ -24,10 +24,13 @@ for await (const line of input) {
     else if(request.op==='lab_play_split'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateSplitScrimmage(request.call);
     else if (request.op === 'special_teams') value = simulateAutonomousSpecialTeams(request.call);
     else if (request.op === 'example_assignments' || request.op === 'lab_example_assignments') value = exampleAssignments(request.concept,request.coverage,request.direction);
-    else if (request.op === 'example_run_assignments' || request.op === 'lab_example_run_assignments') value = request.coverage ? withRunCoverage(exampleRunAssignments(request.direction),request.coverage,request.direction) : exampleRunAssignments(request.direction);
-    else if ((request.op === 'example_power_assignments' || request.op === 'lab_example_power_assignments')) value = examplePowerAssignments(request.direction);
-    else if ((request.op === 'example_jet_assignments' || request.op === 'lab_example_jet_assignments')) value = exampleJetAssignments(request.direction);
-    else if ((request.op === 'example_pitch_assignments' || request.op === 'lab_example_pitch_assignments')) value = examplePitchAssignments(request.direction);
+    else if (/^(lab_)?example_(run|power|jet|pitch)_assignments$/.test(request.op)) {
+      const concept=request.op.replace(/^lab_/,'').split('_')[1];
+      const make={run:exampleRunAssignments,power:examplePowerAssignments,
+        jet:exampleJetAssignments,pitch:examplePitchAssignments}[concept];
+      const assignments=make(request.direction);
+      value=request.coverage ? withRunCoverage(assignments,request.coverage,request.direction) : assignments;
+    }
     else throw new RangeError('unsupported operation');
     const response = { id: request.id ?? null, ok: true, value, engine_ms: performance.now() - start };
     process.stdout.write(JSON.stringify(response, (_key, v) => ArrayBuffer.isView(v) ? Array.from(v) : v) + '\n');

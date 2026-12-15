@@ -1913,13 +1913,22 @@ function* passTicks(options, control) {
     const track=zoneTrack(p);
     const task=cfg.assignments.offense[p.slot];
     const targetSlot=task.target_slot;
-    if(task.kind==='pull_block'&&task.waypoints?.length){
-      const waypoint=task.waypoints.find(([f,l])=>dist(p.p,at(f,l))>.48*YD);
-      if(waypoint){const target=at(waypoint[0],waypoint[1]);p.dv=seek(p,target,.9,12);
-        p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
-        W.auditDecision?.('pull_waypoint',{player_id:p.id,waypoint_index:task.waypoints.indexOf(waypoint),target_m:target,source:'declared_assignment'});
-        W.event('pull_waypoint',{player_id:p.id,waypoint_index:task.waypoints.indexOf(waypoint),target_m:target,source:'declared_assignment'});
-        setIntent(p,'execute pull path','follow declared pull landmarks before engaging the named edge defender');return;}
+    p.ai.pullIndex ??= 0;
+    if (task?.kind === 'pull_block' && p.ai.pullIndex < task.waypoints.length) {
+      const index = p.ai.pullIndex;
+      const target = at(...task.waypoints[index]);
+      if (d2(p,{p:target}) <= 0.45*YD) {
+        p.ai.pullIndex++;
+        W.event('pull_waypoint',{player_id:p.id,waypoint:index,position:{x:p.p.x/YD,y:p.p.y/YD}});
+      }
+      if (p.ai.pullIndex < task.waypoints.length) {
+        const next=at(...task.waypoints[p.ai.pullIndex]);
+        p.dv=seek(p,next,0.9,10);
+        p.face=Math.atan2(next.y-p.p.y,next.x-p.p.x);
+        setIntent(p,'pull backside guard','cross behind line before engaging assigned edge');
+        return;
+      }
+      W.event('pull_complete',{player_id:p.id,target_slot:task.target_slot});
     }
     if(p.engaged){
       p.dv=seek(p,at(give?2:.35,track??p.ai.routeStart.l),.65,8);
@@ -2217,7 +2226,7 @@ function* passTicks(options, control) {
     return landing;
   }
 
-  const runCarrier = createRunnerPolicy({ cfg, W, rb, qb, offense, defense, roleMemory, get,
+  const runCarrier = createRunnerPolicy({ cfg, W, rb:runRunner, qb, offense, defense, roleMemory, get,
     fOf, lOf, d2, seek, setIntent, side, dir });
 
   function carrierBrain(p) {
@@ -2811,7 +2820,7 @@ function* passTicks(options, control) {
       const estimate=rpoKeyEstimate;
       const elapsed=W.t-W.ball.receivedAt;
       const exchangeReady=pitch?elapsed>=.3:
-        elapsed>=(playAction?playAction.mesh_seconds:rpo?rpo.mesh_seconds:0)&&d2(qb,runRunner)<1.28*YD;
+        elapsed>=(playAction?playAction.mesh_seconds:rpo?rpo.mesh_seconds:0)&&d2(qb,runRunner)<1.28;
       if(exchangeReady) {
         if(playAction){
           // Both participants know their own called fake and mesh contact.
