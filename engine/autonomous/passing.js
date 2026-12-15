@@ -526,24 +526,32 @@ function* passTicks(options, control) {
   const rpoRbMesh=cfg.snapType==='under_center'?at(-2.72,-side*.12):at(-5.1,-side*.25);
   const meshPending=()=>!!mesh&&rpoChoice===null;
   // Play-action ball ride, play-action snaps only. At the fake the
-  // quarterback's hand takes the ball to the back's chest point, rides it
-  // there while the two are within the 1.28 m exchange reach that the mesh
-  // and transferHeldBall use, until the existing earliest-throw time (fake
-  // + .35 s), then brings it back to his own chest. The quarterback holds
-  // the ball the whole time: no transfer and no possession event, so
-  // defenders get only what they see. The one new event marks the ride end.
-  // The hand point is kept relative to the quarterback's position and moves
-  // at the existing QB action proxy speeds (extension 6 m/s, recovery
-  // 3.5 m/s). Posed after locomotion, from World.ballStep. Any loss of
-  // control (sack, contact, release) ends the ride at the ordinary pose.
+  // quarterback reaches the ball toward the back's chest point, but never
+  // past his own arm reach: the horizontal length of
+  // QB_ACTION_PROXY.extension, the repo's hand-extension point (about
+  // .45 m). The ball stays in his hands the whole time. It rides in the
+  // back's belly while the reached point is inside the back's body and the
+  // existing earliest-throw time (fake + .35 s) has not come, then he pulls
+  // it back to his chest from within that reach. No transfer and no
+  // possession event, so defenders get only what they see. The one new
+  // event marks the ride end. The hand point is kept relative to the
+  // quarterback's position and moves at the existing QB action proxy
+  // speeds (extension 6 m/s, recovery 3.5 m/s). Posed after locomotion,
+  // from World.ballStep. Any loss of control (sack, contact, release) ends
+  // the ride at the ordinary pose.
+  const paReach=Math.hypot(QB_ACTION_PROXY.extension.x,QB_ACTION_PROXY.extension.y);
   function paRidePose(b){
     if(!paRide||paRide.phase==='done')return false;
     if(b.holder!==qb||!qb.hasBall||qb.down||terminal||carrier){paRide.phase='done';return false;}
-    const ride=W.t<paRide.until&&!rb.down&&d2(qb,rb)<1.28;
+    // The back's chest point, relative to the quarterback, cut to his reach.
+    let rx=rb.p.x+Math.cos(rb.h)*rb.r*.6-qb.p.x,ry=rb.p.y+Math.sin(rb.h)*rb.r*.6-qb.p.y;
+    const rn=Math.hypot(rx,ry);if(rn>paReach){rx*=paReach/rn;ry*=paReach/rn;}
+    const inBelly=Math.hypot(qb.p.x+rx-rb.p.x,qb.p.y+ry-rb.p.y)<=rb.r;
+    const ride=W.t<paRide.until&&!rb.down&&inBelly;
     if(paRide.phase!=='recover'&&!ride){paRide.phase='recover';W.event('play_action_ride_end',{player_id:qb.id,runner_id:rb.id,mesh_distance_m:d2(qb,rb)});}
     const target=paRide.phase==='recover'
       ?{x:Math.cos(qb.h)*qb.r*.6,y:Math.sin(qb.h)*qb.r*.6,z:1.05}
-      :{x:rb.p.x+Math.cos(rb.h)*rb.r*.6-qb.p.x,y:rb.p.y+Math.sin(rb.h)*rb.r*.6-qb.p.y,z:1.05};
+      :{x:rx,y:ry,z:1.05};
     const h=paRide.hand,speed=paRide.phase==='recover'?QB_ACTION_PROXY.recovery_mps:QB_ACTION_PROXY.extension_mps;
     const dx=target.x-h.x,dy=target.y-h.y,dz=target.z-h.z,n=Math.hypot(dx,dy,dz),step=Math.min(n,speed*physicsDt);
     if(n>1e-9){h.x+=dx*step/n;h.y+=dy*step/n;h.z+=dz*step/n;}
