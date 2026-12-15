@@ -135,6 +135,8 @@ export class MeshScene {
     this.ball.rotation.set(frame[b+3]*.3,-frame[b+4],frame[b+5]);
     this.lastFrame=frame;
   }
+  // ball centre in world metres, for the hands that hold it (game-meshes.js)
+  ballWorldM(){const b=this.ball.position;return [b.x*YD,b.y*YD,b.z*YD];}
   select(id){this.selected=id;}
   draw(dt,phase,immediate=false){
     this.phase=phase;this.t+=dt;

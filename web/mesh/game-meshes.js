@@ -16,6 +16,7 @@ import { tacklePose } from './tackles.js';
 import { lerpPose } from './pose-blend.js';
 import { solveTackler, solveCarrierArm } from './pair.js';
 import { strideOf } from './stride.js';
+import { qbRideArms, backPocketArms } from './ride-arms.js';
 
 const YD = 0.9144;
 const ROLE_ENGAGED = 1;
@@ -161,10 +162,19 @@ export class GameMeshes {
       poses[i] = pose;
     });
     // paired tackles: the carrier first, then the tackler's palms onto him and his body out of him
+    const rideBall = live && holder && game.ballWorldM ? game.ballWorldM() : null;
     const order = game.players.map((p, i) => i).sort((a, b) => (game.players[a].tackle?.role === 'tackler') - (game.players[b].tackle?.role === 'tackler'));
     for (const i of order) {
       const p = game.players[i], mp = this.mp[i];
       let pose = poses[i], x = p.x * YD, z = p.z * YD;
+      // the quarterback's hands stay on the ball wherever the engine holds it
+      // (chest hold, play-action ride), unless an action is moving it (handoff,
+      // throw: ball not at 'chest'); the back's arms close over it in his belly
+      if (rideBall && !p.tackle && !(p.down > 0) && holder === game.qb) {
+        const place = { x, z, yaw: p.yaw, scale: mp.root.scale.x, ground: mp.inner.position.y };
+        if (p === game.qb) { if (pose.ball === 'chest') pose = poses[i] = qbRideArms(pose, place, rideBall).pose; }
+        else if (p.off && p.slot === 'RB') pose = poses[i] = backPocketArms(pose, place, rideBall).pose;
+      }
       if (p.tackle?.role === 'tackler') {
         const ci = game.players.findIndex((q) => q.tackle?.w === p.tackle.w && q.tackle.role === 'carrier');
         if (ci >= 0) {
