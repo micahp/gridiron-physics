@@ -76,7 +76,7 @@ function summarize(response,call,concept,unified){
 const rows=[];const started=performance.now();
 try{
   // Explicit checks on the real server boundary: unadmitted call is visibly
-  // compatibility-only, and the game operation still refuses research.
+  // compatibility-only; the normal play operation uses the current default.
   const warm=build('slant_flat','zone',1,'right',seeds[0]);
   const first=await request('lab_play',warm),again=await request('lab_play',warm);
   assert.equal(first.ok,true);assert.equal(first.value.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
@@ -85,7 +85,9 @@ try{
   const legacy=await request('lab_play',outside);
   assert.equal(legacy.ok,true);assert.equal(legacy.value.diagnostics.scrimmage_kernel,'split-compatibility');
   assert.ok(legacy.value.diagnostics.scrimmage_admission_reason);
-  assert.equal((await request('play',warm)).ok,false,'production gate');
+  const normal=await request('play',warm), current=await request('lab_play',warm);
+  assert.equal(normal.ok,true);assert.equal(normal.value.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
+  assert.deepEqual(normal.value,current.value,'same call through both server aliases');
   for(const concept of concepts)for(const shell of shells)for(const dir of [1,-1])for(const side of ['left','right'])for(const seed of seeds){
     const call=build(concept,shell,dir,side,seed);
     const candidateResponse=await request('lab_play',call),controlResponse=await request('lab_play_split',call);

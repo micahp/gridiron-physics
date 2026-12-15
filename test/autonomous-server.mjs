@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { buildSampleCall } from './autonomous-fixtures.mjs';
+import { personnelPosition } from '../engine/autonomous/formation-alignment.js';
 import { exampleAssignments, exampleRunAssignments } from '../engine/autonomous/example-assignments.js';
 const child = spawn(process.execPath, ['engine/autonomous/slc-server.js'], { stdio: ['pipe', 'pipe', 'inherit'] });
 const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -39,6 +40,36 @@ try {
   assert.deepEqual(examples.value, exampleAssignments('four_verticals', 'man'));
   const leftExample = await request({id: 11, op: 'example_assignments', concept:'curls', coverage:'zone', direction:'left'});
   assert.deepEqual(leftExample.value, exampleAssignments('curls', 'zone', 'left'));
+  // Regression: the regular server operation must execute the same expanded
+  // call as the old lab alias, without falling back to the split kernel.
+  const expanded = buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun',coverage:'cover_3'});
+  expanded.situation = {...expanded.situation,legal_placement_version:'exact-legal-placement-v1',yardline_100:45};
+  expanded.seed = '10000';
+  expanded.research_playbook_version = 'playbook-lab-v1';
+  expanded.player_evaluation_mode = 'shared_snapshot';
+  expanded.assignments = exampleAssignments('slant_flat','zone','right');
+  expanded.offense.call.direction = 'right';
+  for (const [slot, id] of Object.entries(expanded.offense.lineup)) expanded.player_profiles[id].personnel_position = personnelPosition(expanded.offense.formation, slot);
+  const game = await request({id:12,op:'play',call:expanded});
+  const lab = await request({id:13,op:'lab_play',call:expanded});
+  assert.equal(game.ok,true,JSON.stringify(game.error));
+  assert.equal(game.value.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
+  assert.equal(game.value.status,'complete');
+  assert.equal(game.value.diagnostics.reconciliation.ok,true);
+  assert.deepEqual(game.value,lab.value);
+  const canonical = {...expanded}; delete canonical.research_playbook_version;
+  const withoutMarker = await request({id:18,op:'play',call:canonical});
+  assert.equal(withoutMarker.ok,true,JSON.stringify(withoutMarker.error));
+  assert.deepEqual(withoutMarker.value,game.value);
+  const invalid = await request({id:14,op:'play',call:{...expanded,outcome:'touchdown'}});
+  assert.equal(invalid.ok,false);
+  const screen = await request({id:15,op:'example_assignments',concept:'rb_screen',coverage:'man'});
+  assert.equal(screen.ok,true);
+  assert.deepEqual(screen.value,exampleAssignments('rb_screen','man'));
+  const shell = await request({id:16,op:'example_run_assignments',coverage:'zone',direction:'right'});
+  const labShell = await request({id:17,op:'lab_example_run_assignments',coverage:'zone',direction:'right'});
+  assert.equal(shell.ok,true);
+  assert.deepEqual(shell.value,labShell.value);
   const ids = ['K', ...Array.from({length: 10}, (_, i) => `C${i}`), 'R',
     ...Array.from({length: 10}, (_, i) => `B${i}`)];
   const specialTeams = {

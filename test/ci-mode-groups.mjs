@@ -6,7 +6,7 @@ import { classify, CLOSURES } from '../scripts/ci/mode-groups.mjs';
 const on = (p) => Object.entries(classify([p]).groups).filter(([, v]) => v).map(([k]) => k).sort();
 const ALL = ['autonomous', 'film_room', 'playable', 'shared'];
 // Shared mechanics and presentation run every mode.
-for (const p of ['engine/world.js', 'engine/ball.js', 'engine/routes.js', 'web/render.js', 'web/replay-pose.js', 'package.json']) assert.deepEqual(on(p), ALL, p);
+for (const p of ['engine/world.js', 'engine/ball.js', 'engine/routes.js', 'web/render.js', 'web/replay-pose.js', 'package.json', 'index.html']) assert.deepEqual(on(p), ALL, p);
 // The autonomous suite imports the historical director (kneel, spike, rules hashes), so play.js is shared today.
 assert.deepEqual(on('engine/play.js'), ALL);
 // Playable steps the autonomous run executor, so autonomous engine files run both.
@@ -21,6 +21,8 @@ assert.deepEqual(on('web/play/input.js'), ['playable', 'shared']);
 assert.deepEqual(on('test/playable.browser.mjs'), ['playable', 'shared']);
 assert.deepEqual(on('test/autonomous.browser.mjs'), ['autonomous', 'shared']);
 assert.deepEqual(on('web/app.js'), ['film_room', 'shared']);
+assert.ok(CLOSURES.film_room.has('film-room.html'));
+assert.ok(CLOSURES.film_room.has('web/app.js'));
 assert.deepEqual(on('test/validate.mjs'), ['film_room', 'shared']);
 assert.deepEqual(on('test/film-room-physics-invariants.mjs'), ['shared']);
 // A file no closure reaches under engine/, web/, data/ or assets/ runs every mode.
