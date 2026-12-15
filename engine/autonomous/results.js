@@ -138,7 +138,7 @@ function ballSpots(run) {
 }
 
 /** Reconcile a result record against its own frames and events. */
-export function reconcileResult(record) {
+export function reconcileResult(record, call = null) {
   const problems = [];
   const { result, events, trajectory } = record;
   if (record.status !== 'complete') return { ok: false, problems: ['play did not complete'],
@@ -172,6 +172,12 @@ export function reconcileResult(record) {
   const last = trajectory.roster.map((p) => ({ id: p.id }));
   if (last.length !== 22) problems.push(`expected 22 recorded players, found ${last.length}`);
   if(new Set(last.map(p=>p.id)).size!==last.length)problems.push('duplicate roster identities');
+  if(call){
+    const expected = new Map([...Object.values(call.offense.lineup).map(id=>[id,'O']),
+      ...Object.values(call.defense.lineup).map(id=>[id,'D'])]);
+    if(trajectory.roster.some(p=>expected.get(p.id)!==p.team) || trajectory.roster.length!==expected.size)
+      problems.push('recorded roster disagrees with declared player identities or teams');
+  }
   if(result?.carrier_id&&!last.some(p=>p.id===result.carrier_id))problems.push('unknown carrier identity');
   for (const frame of trajectory.frames ?? []) {
     if (frame.length !== trajectory.stride) { problems.push(`frame stride ${frame.length} != ${trajectory.stride}`); break; }

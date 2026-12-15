@@ -144,7 +144,7 @@ function executeSplit(call, inspect = null) {
   const scenario = scenarioFromCall(call);
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
-  reconcileAndFailClosed(record);
+  reconcileAndFailClosed(record, call);
   if (inspect) inspect(run, scenario);
   return record;
 }
@@ -192,7 +192,7 @@ function unifiedRecord(call,execution,localPossessionDispatch=true,qbPhysicalAct
   const record=toResultRecord(call,execution);
   record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
   if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
-  reconcileAndFailClosed(record);
+  reconcileAndFailClosed(record, call);
   return record;
 }
 
@@ -206,8 +206,8 @@ export function startUnifiedSnap(input, control = null) {
     record() { const execution=play.result(); if (!execution) return; return record ??= unifiedRecord(call,execution); }};
 }
 
-export function reconcileAndFailClosed(record) {
-  record.diagnostics.reconciliation = reconcileResult(record);
+export function reconcileAndFailClosed(record, call = null) {
+  record.diagnostics.reconciliation = reconcileResult(record, call);
   if (record.status === 'complete' && !record.diagnostics.reconciliation.ok) {
     record.status = 'failed';
     record.result = null;
