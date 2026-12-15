@@ -7,9 +7,8 @@
 //  4. A 200-game seeded batch, both teams on the CPU policy: no offensive
 //     call is more than 35% of neutral 1st-and-10 choices.
 //  5. The play-card art is current (scripts/gen-play-art.mjs).
-// Also reported, not gated: the spec asks for two play-action calls. The
-// executor runs play-action only in the four nickel shells its unified path
-// admits, so no play-action card is exposed yet.
+// The two play-action calls are checked like every other call: the sheet
+// names the mesh runner and the quarterback's play-action read.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, mkdtempSync } from 'node:fs';
@@ -55,6 +54,8 @@ const OFFENSE_SHEET = {
   dbl_hoss: {QB:'read WR3,TE,WR1,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'seam', WR1:'hitch', WR2:'hitch', WR3:'seam'},
   ace_outs: {QB:'read WR1,WR2,WR3,TE,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'seam', WR1:'out', WR2:'out', WR3:'flat'},
   trips_shallow: {QB:'read TE,WR3,WR1,WR2,RB', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'check', TE:'drag_low', WR1:'curl', WR2:'go', WR3:'dig'},
+  ace_pa_cross: {QB:'play-action read TE,WR1,WR3,WR2', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'mesh_runner', TE:'dig', WR1:'post', WR2:'curl', WR3:'flat'},
+  goal_pa_flat: {QB:'play-action read TE,WR3,WR1', LT:'block', LG:'block', C:'block', RG:'block', RT:'block', RB:'mesh_runner', TE:'flat', WR1:'go', WR2:'block', WR3:'drag_low'},
   trips_screen: {QB:'read RB,WR1,WR2,WR3', LT:'block then screen', LG:'block then screen', C:'block', RG:'block', RT:'block', RB:'rb_screen', TE:'block', WR1:'go', WR2:'go', WR3:'seam'},
 };
 const DEFENSE_SHEET = {
@@ -77,7 +78,7 @@ const describeOffense = t => t.kind === 'route' ? t.route
   : t.kind === 'zone_block' ? 'zone ' + t.track_gap + (t.combination_with ? ' with ' + t.combination_with : '')
   : t.kind === 'runner' ? 'run ' + t.aiming_gap
   : t.kind === 'pull_block' ? 'pull ' + t.target_slot
-  : t.kind === 'quarterback' ? (t.action ? t.action + ' ' + (t.target_slot ?? '') : (t.rpo_read ? 'rpo ' + t.rpo_read.defender_slot + ' ' : '') + 'read ' + t.read_order.join(',')).trim()
+  : t.kind === 'quarterback' ? (t.action ? t.action + ' ' + (t.target_slot ?? '') : (t.rpo_read ? 'rpo ' + t.rpo_read.defender_slot + ' ' : '') + (t.play_action ? 'play-action ' : '') + 'read ' + t.read_order.join(',')).trim()
   : t.kind;
 const describeDefense = t => t.kind === 'zone' ? 'zone ' + t.bounds.join(',') : t.kind === 'man' ? 'man ' + t.target_slot
   : t.kind === 'rush' ? ('rush ' + (t.rush_lane ?? '')).trim() : t.kind;
@@ -211,9 +212,11 @@ for (const o of OFFENSE) assert.ok(called.has(o.id), o.id + ' never called in 20
 // 5. The card art in play.html matches the calls.
 assert.equal(readFileSync(new URL('../web/play/play-art.js', import.meta.url), 'utf8'), playArt(), 'play art is stale: run node scripts/gen-play-art.mjs');
 
-const runs = OFFENSE.filter(o => o.family === 'run').length, passes = OFFENSE.filter(o => o.family === 'pass' && o.tag === 'pass').length;
-console.log(`Gate D: ${OFFENSE.length} offensive calls (${runs} runs, ${passes} passes, ${OFFENSE.length - runs - passes} read option, 0 play-action) and ${DEFENSE.length} defensive calls`);
+const isPA = o => !!o.offense?.(o.side ?? 'right').QB?.play_action;
+const runs = OFFENSE.filter(o => o.family === 'run').length, pa = OFFENSE.filter(isPA).length;
+const passes = OFFENSE.filter(o => o.family === 'pass' && o.tag === 'pass').length - pa;
+assert.equal(pa, 2, 'the spec asks for two play-action calls');
+console.log(`Gate D: ${OFFENSE.length} offensive calls (${runs} runs, ${passes} passes, ${pa} play-action, ${OFFENSE.length - runs - passes - pa} read option) and ${DEFENSE.length} defensive calls`);
 console.log(`  ${snaps} executor snaps took every call sheet as written; ${OFFENSE.length + DEFENSE.length} one-assignment mutations each failed their check`);
 console.log(`  CPU blind to the opponent's call across ${blindPairs} same-personnel pairs; field goal range ${range} yd from the launch model`);
 console.log(`  200 games: top neutral 1st-and-10 call ${topId} at ${(100 * topCount / neutral).toFixed(1)}% of ${neutral}; 4th downs ${JSON.stringify(batch.fourth)}`);
-console.log('  not met: the spec wants 2 play-action calls; the executor runs play-action only in its 4 admitted nickel shells');

@@ -8,7 +8,9 @@ import { FG_LAUNCH, FG_BAR_CLEAR, fieldGoalHeightAtPosts } from '../../engine/au
 import { YD } from '../../engine/constants.js';
 
 // What each offensive call is for. 'quick' and 'normal' are both ordinary
-// passes; 'shot' is a deep call. The read option is called as a run.
+// passes; 'shot' is a deep call; 'pa' is play-action, which shares the shot
+// bucket as the spec's shot/play-action share. The read option is called as
+// a run.
 export const OFFENSE_ROLE = {
   ace_iz: 'run', ace_power_l: 'run', single_toss: 'run', single_jet: 'run', i_power_r: 'run', goal_power: 'run', dbl_option: 'run',
   ace_oz: 'run', ace_duo: 'run', ace_counter_l: 'run', single_trap: 'run', i_iso: 'run',
@@ -16,16 +18,17 @@ export const OFFENSE_ROLE = {
   ace_curls: 'normal', trips_mesh: 'normal', trips_flood: 'normal', dbl_dagger: 'normal', dbl_drive: 'normal', dbl_smash: 'normal',
   ace_verts: 'shot', trips_verts: 'shot', i_te_corner: 'shot', goal_fade: 'shot',
   dbl_hoss: 'quick', dbl_mills: 'normal', ace_outs: 'normal', trips_shallow: 'normal',
-  trips_screen: 'screen'
+  trips_screen: 'screen', ace_pa_cross: 'pa', goal_pa_flat: 'pa'
 };
 
-// Spec weights by down and distance: [run, pass, shot, screen]. Where the
-// spec splits a share for draws or play-action, this playbook has none of
-// those calls yet, so that share goes to the other buckets in proportion
-// rather than to a call that does not exist.
+// Spec weights by down and distance: [run, pass, shot, screen]. The spec's
+// shot/play-action share is the shot bucket, which holds both. Where it
+// splits a share for draws, this playbook has no draw yet, so that share
+// goes to the other buckets in proportion rather than to a call that does
+// not exist.
 const POLICY = [
   { when: (d, y) => d === 1, w: { run: 45, pass: 50, shot: 5 } },
-  { when: (d, y) => d === 2 && y <= 3, w: { run: 45, pass: 30, shot: 25 } }, // shot/PA: no PA yet, all shot
+  { when: (d, y) => d === 2 && y <= 3, w: { run: 45, pass: 30, shot: 25 } }, // shot/PA
   { when: (d, y) => d === 2 && y >= 7, w: { run: 25, pass: 65, screen: 10 } }, // 10 screen/draw: screen only, no draw yet
   { when: (d, y) => d === 2, w: { run: 45, pass: 50, shot: 5 } },
   { when: (d, y) => d >= 3 && y <= 2, w: { run: 55, quick: 40, shot: 5 } },
@@ -62,7 +65,7 @@ function weighted(items, rand) {
 }
 
 // A bucket in the policy and the calls that fill it.
-const IN_BUCKET = { run: ['run'], pass: ['quick', 'normal'], quick: ['quick'], shot: ['shot'], screen: ['screen'] };
+const IN_BUCKET = { run: ['run'], pass: ['quick', 'normal'], quick: ['quick'], shot: ['shot', 'pa'], screen: ['screen'] };
 
 // state: {m, recent} where recent lists the CPU's own earlier offensive calls.
 // Each policy bucket's share is split evenly over its eligible calls.

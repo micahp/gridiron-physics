@@ -33,6 +33,16 @@ function custom(base, side, routes, readOrder) {
   return o;
 }
 
+// Play-action: the back carries out a run fake at the mesh and the quarterback
+// keeps the ball, using the executor's own play-action contract.
+function playAction(side, routes, readOrder) {
+  const o = custom('curls', side, routes, readOrder);
+  const example = exampleAssignments('play_action', 'man', side).offense;
+  o.RB = clone(example.RB);
+  o.QB = { ...o.QB, decision_delay_seconds: example.QB.decision_delay_seconds, play_action: clone(example.QB.play_action) };
+  return o;
+}
+
 export const FORMATIONS = {
   ace: 'Singleback Ace', single: 'Singleback', trips: 'Shotgun Trips',
   doubles: 'Shotgun Doubles', iform: 'I-Form', goal: 'Goal Line'
@@ -108,7 +118,13 @@ export const OFFENSE = [
     desc: 'Inside man drags across shallow under a dig; a curl on the single side.',
     offense: s => custom('curls', s, { TE: route('drag_low'), WR3: route('dig'), WR2: route('go'), WR1: route('curl') }, ['TE', 'WR3', 'WR1', 'WR2', 'RB']) },
   { id: 'trips_screen', name: 'RB Screen', formation: 'trips', personnel: '11', family: 'pass', concept: 'rb_screen', side: 'right', tag: 'pass',
-    desc: 'Two linemen release late in front of the back; receivers clear deep.', offense: s => passOffense('rb_screen', s) }
+    desc: 'Two linemen release late in front of the back; receivers clear deep.', offense: s => passOffense('rb_screen', s) },
+  { id: 'ace_pa_cross', name: 'PA Cross', formation: 'ace', personnel: '12', family: 'pass', concept: 'pa_cross', side: 'right', tag: 'pass',
+    desc: 'Run fake to the back; the tight end crosses deep under a post, with a curl away and the flat.',
+    offense: s => playAction(s, { TE: route('dig'), WR1: route('post'), WR2: route('curl'), WR3: route('flat') }, ['TE', 'WR1', 'WR3', 'WR2']) },
+  { id: 'goal_pa_flat', name: 'PA Flat', formation: 'goal', personnel: '22', family: 'pass', concept: 'pa_flat', side: 'right', tag: 'pass',
+    desc: 'Run fake to the back; the tight end slips to the flat with a drag under him and a fade outside.',
+    offense: s => playAction(s, { TE: route('flat'), WR3: route('drag_low'), WR1: route('go'), WR2: { kind: 'block' } }, ['TE', 'WR3', 'WR1']) }
 ];
 
 // Defense. Zones are [forward0, forward1, lateral0, lateral1] yards from the
