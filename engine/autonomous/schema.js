@@ -108,6 +108,7 @@ export function validatePlayInput(input) {
   }
   const exactPlacement = placement === 'exact-legal-placement-v1';
   const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
+  // Autonomous-play v1 uses absolute field x for this historical field name.
   const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
   if (exactPlacement) {
     const relative = situation.offense_direction === 1 ? 100-yardline : yardline;

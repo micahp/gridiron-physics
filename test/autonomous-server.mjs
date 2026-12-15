@@ -70,6 +70,24 @@ try {
   const labShell = await request({id:17,op:'lab_example_run_assignments',coverage:'zone',direction:'right'});
   assert.equal(shell.ok,true);
   assert.deepEqual(shell.value,labShell.value);
+  // Same physical coordinate contract for split and unified, in both directions.
+  // Asymmetric fractional spots expose an accidental second conversion.
+  for (const direction of [1,-1]) {
+    const snapX = direction === 1 ? 55.25 : 44.75;
+    const input = structuredClone(expanded);
+    input.situation = {...input.situation,offense_direction:direction,yardline_100:snapX};
+    for (const [op,kernel] of [['play','unified-local-possession-v1'],['lab_play_split',null]]) {
+      const response = await request({id:20,op,call:input});
+      assert.equal(response.ok,true,JSON.stringify(response.error));
+      const record = response.value;
+      assert.equal(record.status,'complete',JSON.stringify(record.failure));
+      assert.equal(record.diagnostics.reconciliation.ok,true);
+      if(kernel) assert.equal(record.diagnostics.scrimmage_kernel,kernel);
+      assert.equal(record.situation.yardline_100,snapX);
+      assert.ok(Math.abs(record.result.final_ball_spot.x_yards - (snapX + direction * record.result.yards_gained)) < .01,
+        'final spot must be measured from the absolute wire coordinate: '+direction+' '+op);
+    }
+  }
   const ids = ['K', ...Array.from({length: 10}, (_, i) => `C${i}`), 'R',
     ...Array.from({length: 10}, (_, i) => `B${i}`)];
   const specialTeams = {

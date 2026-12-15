@@ -235,8 +235,7 @@ for (const initialLateral of [0, 6]) {
     if (!injected && this.t >= 0.4) {
       const qb = this.players.find((p) => p.roleKey === 'O.QB');
       for (const defender of this.players.filter((p) => p.team === 'D')) defender.down = true;
-      const lineX = call.situation.offense_direction === 1
-        ? 100 - call.situation.yardline_100 : call.situation.yardline_100;
+      const lineX = call.situation.yardline_100;
       qb.p.x = (lineX + call.situation.offense_direction * 0.25) * YD;
       qb.p.y = (FIELD_W_YD - 0.05) * YD;
       qb.v = { x: 2, y: 7 };

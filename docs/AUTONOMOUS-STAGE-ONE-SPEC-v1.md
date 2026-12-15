@@ -1,5 +1,7 @@
 # Gridiron Physics: Stage One Autonomous Football AI
 
+**Autonomous scrimmage wire coordinate:** `situation.yardline_100` in `gridiron.autonomous-play.v1` is absolute field x in yards (0 to 100), including exact-placement calls. Direction +1 attacks x=100; -1 attacks x=0. The engine does not convert this value again. LP's offense-relative game state and historical replay records are different representations: convert at the caller boundary only. `yards_to_go` cannot exceed `100 - x` for +1 or `x` for -1. This clarification does not change the separate special-teams wire.
+
 > **2026-11-29 owner clarification (takes precedence):** Read [binding Madden-style product direction](research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md). NFL tracking and statistical realism guide gameplay design; raw NFL timing/distribution equivalence is not required. No new acceleration mechanism; understand existing abstractions and fix obvious interactions first. Madden 64 is the immediate interaction reference; Madden 06-like fidelity is later work. Emulator research is optional. See the [current roadmap](../ROADMAP.md#current-simulation-delivery-roadmap--owner-decision-2026-11-29). Retain causal rules, balance and accounting. Earlier realism requirements are subordinate to this direction. Existing research and controls remain evidence, not mandatory numerical targets.
 
 Technical implementation specification v1.1 (Phase 1 MVP clarification, 2026-10-25)
