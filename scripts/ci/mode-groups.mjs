@@ -13,7 +13,7 @@ import { resolve, dirname, relative, join } from 'node:path';
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '../..');
 export const MODES = {
   shared: { suite: 'test:shared', pages: [] },
-  film_room: { suite: 'test:mode:film-room', pages: ['index.html', 'what-if.html', 'prototype.html'] },
+  film_room: { suite: 'test:mode:film-room', pages: ['index.html', 'film-room.html', 'what-if.html', 'prototype.html'] },
   autonomous: { suite: 'test:mode:autonomous', browser: 'test:autonomous:browser', pages: ['autonomous.html'] },
   playable: { suite: 'test:mode:playable', browser: 'test:playable:browser', pages: ['playable.html','play.html'] },
 };
