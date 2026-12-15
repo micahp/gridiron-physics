@@ -53,7 +53,7 @@ worker.onmessage = ({ data }) => {
     state.snaps++;
     state.frames = 0;
     state.start = data;
-    el.status.textContent = 'Handoff coming: you are the running back.';
+    el.status.textContent = `Handoff coming: you are the running back. ${data.kernel === 'split-compatibility' ? 'Split compatibility engine.' : 'Unified engine.'}`;
     return;
   }
   if (data.type === 'frames') {

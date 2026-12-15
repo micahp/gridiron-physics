@@ -223,11 +223,12 @@ export function simulatePassPlay(options = {}) {
 // The batch path never suspends. Interactive callers resume the same loop
 // before each physics step, including snap reception and loose-ball phases.
 export function startLivePass(options, control) {
-  const ticks = passTicks(options, control);
+  const ticks = passTicks(options, control ?? { before() {}, drive() {} });
   let cursor = ticks.next();
   const { world, roster, frames } = cursor.value;
   return { world, roster, frames, get time() { return world.t; },
-    step() { cursor = ticks.next(); return !cursor.done; },
+    live() { return !cursor.done; },
+    step() { if (!cursor.done) cursor = ticks.next(); return !cursor.done; },
     result() { if (cursor.done) return cursor.value; }
   };
 }

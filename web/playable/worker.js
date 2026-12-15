@@ -18,7 +18,7 @@ function begin(setup, held) {
   catch (error) { postMessage({ type: 'error', message: error.message }); return; }
   sent = 0;
   const p = snap.play;
-  postMessage({ type: 'start', roster: p.roster, rosterInfo: snap.rosterInfo, hz: REC_HZ, setup, call_id: snap.call.play_id,
+  postMessage({ type: 'start', roster: p.roster, rosterInfo: snap.rosterInfo, hz: REC_HZ, setup, kernel: snap.kernel, call_id: snap.call.play_id,
     direction: snap.call.situation.offense_direction, line_of_scrimmage: p.frames[0][p.roster.length * 6] });
   start = performance.now();
   pump();

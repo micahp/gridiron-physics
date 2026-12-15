@@ -2,7 +2,7 @@
 // result record out. Nothing in this path can read a realized outcome; the
 // historical director (engine/play.js) is never imported here.
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
-import { simulatePassPlay } from './passing.js';
+import { simulatePassPlay, startLivePass } from './passing.js';
 import { validatePlayInput } from './schema.js';
 import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
@@ -170,20 +170,39 @@ export function simulatePhysicalActionScrimmage(input){
 }
 
 function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false,inspect=null) {
+  const config=unifiedConfig(call,localPossessionDispatch,qbPhysicalAction);
+  const execution=simulatePassPlay(config);
+  const record=unifiedRecord(call,execution,localPossessionDispatch,qbPhysicalAction);
+  if(inspect)inspect(execution,{kind:'pass',config});
+  return record;
+}
+
+function unifiedConfig(call,localPossessionDispatch=true,qbPhysicalAction=false) {
   if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
       (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
       (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
     throw new RangeError('unified experiment accepts assigned inside zone or assigned quick pass/RPO only');
   // Reuse the contract-slot scenario conversion, never dispatch to run loop.
   const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
-  const config={...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
-  const execution=simulatePassPlay(config);
+  return {...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
+}
+
+function unifiedRecord(call,execution,localPossessionDispatch=true,qbPhysicalAction=false) {
   const record=toResultRecord(call,execution);
   record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
   if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
   reconcileAndFailClosed(record);
-  if(inspect)inspect(execution,{kind:'pass',config});
   return record;
+}
+
+export function startUnifiedSnap(input, control = null) {
+  const call=validatePlayInput(input), reason=unifiedResearchAdmission(call);
+  if(reason!==null)throw new RangeError('unified live admission: '+reason);
+  const config=unifiedConfig(call);
+  const play=startLivePass(config,control);
+  let record;
+  return {...play, config, get time() { return play.time; },
+    record() { const execution=play.result(); if (!execution) return; return record ??= unifiedRecord(call,execution); }};
 }
 
 export function reconcileAndFailClosed(record) {
