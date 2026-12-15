@@ -4,7 +4,7 @@
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay, startLivePass } from './passing.js';
 import { validatePlayInput } from './schema.js';
-import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
+import {exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
 import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
@@ -216,9 +216,15 @@ export function reconcileAndFailClosed(record, call = null) {
   return record;
 }
 
-// Capability admission is intentionally narrow: match the tested assignment
-// diagrams (object key order is immaterial). New diagrams need explicit gates.
-// The outcome, seed and player ratings are never consulted for routing.
+// Pass route/block combinations are capabilities of the validated executor,
+// not named play diagrams. Keep admission closed for mechanisms the unified
+// kernel still rejects (screens and combination blocks).
+function unifiedPassAssignmentsSupported(assignments) {
+  return Object.values(assignments.offense).every(task =>
+    ['route','block','quarterback'].includes(task.kind) &&
+    task.screen_release == null && task.combination_with == null);
+}
+
 const stableAssignment=value=>Array.isArray(value)?value.map(stableAssignment):
   value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableAssignment(value[k])])):value;
 const equalAssignment=(a,b)=>JSON.stringify(stableAssignment(a))===JSON.stringify(stableAssignment(b));
@@ -231,14 +237,16 @@ export function unifiedResearchAdmission(call) {
       call.situation.legal_placement_version!=='exact-legal-placement-v1'||
       call.behavior_mode!=='retro')return 'outside_tested_formation_front_or_execution_mode';
   const {family,concept,direction,snap_type}=call.offense;
-  for(const shell of ['man','zone','man_blitz','zone_blitz']){
-    if(call.defense.coverage!==(shell.startsWith('man')?'cover_1':'cover_3'))continue;
-    if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'&&
-        equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
-    if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
-        ['slant_flat','rpo','play_action','play_action_control','slant_flat_double_primary'].some(c=>equalAssignment(call.assignments,exampleAssignments(c,shell,direction))))return null;
+  if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'){
+    for(const shell of ['man','zone','man_blitz','zone_blitz']){
+      if(call.defense.coverage!==(shell.startsWith('man')?'cover_1':'cover_3'))continue;
+      if(equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
+    }
   }
-  return 'outside_tested_assignment_diagrams';
+  if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
+      ['cover_1','cover_3'].includes(call.defense.coverage)&&
+      unifiedPassAssignmentsSupported(call.assignments))return null;
+  return 'outside_tested_mechanics_or_play_context';
 }
 
 /** Unified is the research default for its validated scope. Explicitly label

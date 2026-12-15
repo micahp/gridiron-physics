@@ -62,9 +62,9 @@ try {
   assert.deepEqual(strict.value,game.value);
   const unsupported = structuredClone(expanded);
   unsupported.assignments = exampleAssignments('curls','zone','right');
-  const refused = await request({id:22,op:'play',executor:'unified',call:unsupported});
-  assert.equal(refused.ok,false);
-  assert.match(refused.error.message,/admission/);
+  const broadened = await request({id:22,op:'play',executor:'unified',call:unsupported});
+  assert.equal(broadened.ok,true,JSON.stringify(broadened.error));
+  assert.equal(broadened.value.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
   const badExecutor = await request({id:23,op:'play',executor:'split',call:expanded});
   assert.equal(badExecutor.ok,false);
   const canonical = {...expanded}; delete canonical.research_playbook_version;
