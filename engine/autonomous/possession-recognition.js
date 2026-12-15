@@ -1,6 +1,7 @@
 // Research candidate: observer-owned possession hypotheses, never actual
 // holder, carrier, play call, throw target, or referee state.
-import {YD} from '../constants.js';
+import {G,YD} from '../constants.js';
+import {AERO,dragK,flyStep} from '../ball.js';
 import {carriedBallObservation} from './scrimmage-mechanics.js';
 export function inferPossession({ball,candidates,prior=null,now,los,direction,rawBall=ball}){
  const unknown={kind:'unknown',observedAt:ball?.observedAt??null};
@@ -34,6 +35,64 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction,ra
   return {kind:'flight',observedAt:ball.observedAt,ball};
  return unknown;
 }
+// The act of catching. An observer who saw the ball in flight can see three
+// things in his own delivered samples: the path breaks at a body within arm
+// reach, the ball then stays with that same body, and it is held up: it does
+// not gain the downward speed that gravity gives a free ball. A deflection,
+// drop or bobble fails the last part. No possession state is read.
+const ARM_REACH_M=1.15*YD, MAX_LOOK_GAP_S=.25;
+// Movement of a ball in the hands relative to the body that holds it.
+const IN_HANDS_MPS=7;
+// How far a look must differ from free flight to show that something acted on
+// the ball. Both exceed the drag and spin error over one look.
+const OFF_PATH_M=.15, OFF_PATH_MPS=2;
+const SPIRAL_DRAG=dragK(AERO.spiral);
+const airborne=b=>b.z>1.85||Math.abs(b.vz)>2||Math.hypot(b.velocity.x,b.velocity.y)>9;
+function leftFreeFlight(from,to){
+ const seconds=to.observedAt-from.observedAt,steps=Math.max(1,Math.round(seconds*120));
+ const b={x:from.position.x,y:from.position.y,z:from.z,vx:from.velocity.x,vy:from.velocity.y,vz:from.vz};
+ for(let i=0;i<steps;i++)flyStep(b,seconds/steps,SPIRAL_DRAG);
+ return Math.hypot(b.x-to.position.x,b.y-to.position.y,b.z-to.z)>OFF_PATH_M
+   ||Math.hypot(b.vx-to.velocity.x,b.vy-to.velocity.y,b.vz-to.vz)>OFF_PATH_MPS;
+}
+// A free ball gains G*dt of downward speed between two looks. Less than half
+// of that means something carries it.
+const heldUp=(from,to)=>to.vz-from.vz>-.5*G*(to.observedAt-from.observedAt);
+export function observeAcquisition({rawBall,candidates,prior=null}){
+ if(!rawBall)return prior;
+ if(prior?.ball&&rawBall.observedAt<=prior.ball.observedAt+1e-9)return prior;
+ const seen={ball:rawBall,contact:null,inHands:null,flown:false,at:null,distance:null,settled:null,free:false,slow:false};
+ const last=prior?.ball;
+ if(rawBall.z<=.24)return seen;
+ const recent=last&&rawBall.observedAt-last.observedAt<=MAX_LOOK_GAP_S;
+ const offPath=!!recent&&leftFreeFlight(last,rawBall);
+ seen.free=!!recent&&!offPath;
+ seen.flown=!!recent&&(!!prior.flown||airborne(last));
+ const near=candidates.map(c=>({c,d:Math.hypot(c.raw.position.x-rawBall.position.x,c.raw.position.y-rawBall.position.y)}))
+  .filter(({c,d})=>!c.raw.down&&Math.abs(c.raw.observedAt-rawBall.observedAt)<=1e-8&&d<=ARM_REACH_M)
+  .sort((a,b)=>a.d-b.d||a.c.id.localeCompare(b.c.id));
+ // Two bodies equally close: the observer cannot tell whose hands these are.
+ if(!near.length||near[1]&&near[1].d-near[0].d<.15)return seen;
+ const body=near[0].c;seen.at=body.id;seen.distance=near[0].d;
+ const moving=Math.hypot(rawBall.velocity.x-body.raw.velocity.x,rawBall.velocity.y-body.raw.velocity.y,rawBall.vz)<=IN_HANDS_MPS;
+ seen.slow=moving;
+ if(!recent)return seen;
+ // The catch is over once the ball is seen at rest on the body. From then on
+ // only the ordinary carried-ball rule speaks, so a fumble is seen as soon.
+ if(Math.abs(rawBall.vz)<=.2&&carriedBallObservation(body.raw,rawBall))seen.settled=body.id;
+ if(prior.settled===body.id)return {...seen,flown:false,settled:body.id};
+ if(prior.contact?.id===body.id){
+  // Held up but still moving fast in the hands: wait for the next look.
+  // A ball that moves away from the body is leaving the hands.
+  if(heldUp(last,rawBall)&&near[0].d<=prior.distance+.15){seen.contact=prior.contact;if(moving)seen.inHands=body.id;}
+ }else if(prior.at===body.id&&prior.slow&&!prior.free&&airborne(last)&&offPath
+   &&Math.abs(rawBall.vz)<=.2&&carriedBallObservation(body.raw,rawBall)){
+  // First look: the ball slow and high at this body. Second: settled with him.
+  // A first look that was seen to be free flight came before the catch.
+  seen.contact={id:body.id,observedAt:rawBall.observedAt};seen.inHands=body.id;
+ }else if(seen.flown&&offPath)seen.contact={id:body.id,observedAt:rawBall.observedAt};
+ return seen;
+}
 // Airborne motion is not by itself a pass: a shotgun snap, pitch or lateral
 // moves backward, and a loose ball can bounce forward. An airborne ball seen
 // moving forward, with no loose ball seen before it, is evidence (not proof)
@@ -65,13 +124,21 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
   const candidates=rawBall?memory.players(p,players.filter(q=>q!==p),'possession-cue-body',options)
    .map(({player,estimate})=>({id:player.id,team:player.team,slot:player.slot,estimate,raw:memory.deliveredSample(p,'possession-cue-body',player.id,estimate)})).filter(c=>c.raw):[];
   let known=inferPossession({ball:rawBall?ball:null,rawBall,candidates,prior,now:now(),los,direction});
+  const acquisition=observeAcquisition({rawBall,candidates,prior:prior?.acquisition});
+  const catcher=acquisition?.inHands&&now()-acquisition.ball.observedAt<=.5?candidates.find(c=>c.id===acquisition.inHands):null;
+  // Same two-look rule as a carried ball, with the look at the hands counted.
+  if(catcher&&known.kind!=='carrier'&&known.kind!=='pocket'){
+   const pocket=catcher.team==='O'&&(catcher.slot==='C'||catcher.slot==='QB'&&(catcher.estimate.position.x/YD-los)*direction<0);
+   known={kind:pocket?'pocket':'carrier',candidateId:catcher.id,team:catcher.team,slot:catcher.slot,
+    estimate:catcher.estimate,observedAt:ball.observedAt,confirmed:true,ball,evidence:'acquisition'};
+  }
   const events=retainEvents(prior,known,direction);
   // A ball seen at the same instant as the last carrier's body, but not with
   // him, contradicts that possession until a new carrier is confirmed.
   const held=events.possession;
   if(held&&rawBall&&events.latest?.kind==='possession'){
    const body=candidates.find(c=>c.id===held.candidateId);
-   if(body&&Math.abs(body.raw.observedAt-rawBall.observedAt)<=1e-8&&!carriedBallObservation(body.raw,rawBall))
+   if(body&&Math.abs(body.raw.observedAt-rawBall.observedAt)<=1e-8&&!carriedBallObservation(body.raw,rawBall)&&acquisition?.inHands!==body.id)
     events.latest={kind:'contradiction',observedAt:rawBall.observedAt};
   }
   // Losing the ball track keeps the last observed carrier as the current
@@ -86,11 +153,12 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
    if(estimate&&!estimate.down)known={kind:'carrier',candidateId:held.candidateId,team:held.team,slot:held.slot,
     estimate,observedAt:held.observedAt,trackedAt:estimate.observedAt,confirmed:true,retained:'identity'};
   }
-  known={...known,events};
+  // A recognized possession ends this flight; a later exchange is not a catch.
+  known={...known,events,acquisition:acquisition&&(known.kind==='carrier'||known.kind==='pocket')?{...acquisition,flown:false}:acquisition};
   state.set(p.id,known);
   audit?.({player_id:p.id,kind:known.kind,carrier_id:known.kind==='carrier'?known.candidateId:null,
     candidate_id:known.candidateId??null,team:known.team??null,observed_at_s:known.observedAt,
-    retained:known.retained??false,tracked_at_s:known.trackedAt??null,estimate:known.estimate??null,ball:known.ball??null,
+    retained:known.retained??false,evidence:known.evidence??null,tracked_at_s:known.trackedAt??null,estimate:known.estimate??null,ball:known.ball??null,
     forward_airborne_at_s:events.forwardAirborne?.observedAt??null,pass_evidence_at_s:events.passEvidence?.observedAt??null,
     airborne_seen_at_s:events.airborne?.observedAt??null,loose_seen_at_s:events.loose?.observedAt??null,
     last_possession_id:events.possession?.candidateId??null,last_possession_observed_at_s:events.possession?.observedAt??null,latest_event:events.latest?.kind??null,source:'delivered_visual_geometry'});

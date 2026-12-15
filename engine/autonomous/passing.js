@@ -9,7 +9,7 @@ import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
 import { planRatedPass, ratedRelease } from './qb-throw-power.js';
-import { Player, POSE, World } from '../world.js';
+import { Player, POSE, World, beginCatchAcquisition } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
@@ -1575,18 +1575,12 @@ function* passTicks(options, control) {
     const carrierDir = player.team === 'O' ? dir : -dir;
     maxForward = { f: (catchX - cfg.los) * carrierDir, x: b.x, y: b.y, direction: carrierDir };
     lastCarrierX = catchX;
-    pCarrierReset();
+    beginCatchAcquisition(b);
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     resolveAttempt = null;
     throwInfo = null;
     W.ball.thrower = null;
     W.ball.target = null;
-  }
-
-  function pCarrierReset() {
-    W.ball.x = carrier.p.x + Math.cos(carrier.h) * carrier.r * 0.6;
-    W.ball.y = carrier.p.y + Math.sin(carrier.h) * carrier.r * 0.6;
-    W.ball.z = 1.05;
   }
 
   W.onBallGround = () => {
