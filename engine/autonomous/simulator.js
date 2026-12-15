@@ -82,12 +82,13 @@ export function scenarioFromCall(call) {
   };
   if(call.research_playbook_version&&new Set(Object.keys(translation(playerIds,true,call.defense.front))).size!==22)
     throw new Error('lab role mapping is not bijective');
-  const direction = call.situation.offense_direction;
   const common = {
     seed: call.seed,
     ...(call.research_playbook_version==='playbook-lab-v1'?{legalAlignment:true}:{}),
     ...(call.offense.formation!=='singleback_11'?{formation:call.offense.formation}:{}),
-    los: direction === 1 ? 100 - call.situation.yardline_100 : call.situation.yardline_100,
+    // The autonomous wire carries absolute field x, not yards to the goal.
+    // The LP bridge already converts its offense-relative game state.
+    los: call.situation.yardline_100,
     ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,
     ballY: call.situation.ball_lateral_yards,
