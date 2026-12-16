@@ -34,7 +34,7 @@ const game = MODE === 'game'
     },
     players: {},
   };
-const renderer = new Renderer(el.canvas, game, { displayFont: '"Saira Condensed", "Arial Narrow", sans-serif' });
+const renderer = new Renderer(el.canvas, game, { displayFont: '"Saira Condensed", "Arial Narrow", sans-serif', ball: 'real' });
 renderer.resize();
 new ResizeObserver(() => renderer.resize()).observe(el.canvas);
 const input = new Input(el.hud);

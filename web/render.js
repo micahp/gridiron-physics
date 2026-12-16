@@ -100,6 +100,24 @@ function jerseyTexture(num, base, ink, trim) {
   return t;
 }
 
+// ------------------------------------------------------------- ball
+// A real football: about 28 cm tip to tip and 17 cm across (metres).
+export const BALL_REAL = { length: 0.28, width: 0.17 };
+// The field ball, a prolate spheroid in world yards. With no size it keeps the
+// original drawing (0.48 yd x 0.30 yd, about 1.6 times a real ball), which the
+// other pages still use; Playable asks for BALL_REAL.
+export function makeBall(size = null) {
+  const r = size ? size.width / 2 / YD : 0.15;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.55 }));
+  ball.scale.set(size ? size.length / size.width : 1.6, 1, 1);
+  const k = r / 0.15;
+  const lace = new THREE.Mesh(new THREE.BoxGeometry(0.12 * k, 0.012 * k, 0.01 * k), new THREE.MeshBasicMaterial({ color: '#f2efe6' }));
+  lace.position.set(0, r, 0);
+  ball.add(lace);
+  ball.castShadow = true;
+  return ball;
+}
+
 // ------------------------------------------------------------- players
 export function buildPlayer(info, kit) {
   const root = new THREE.Group(); // positioned & yawed on the field
@@ -182,7 +200,7 @@ export function buildPlayer(info, kit) {
 
 // -------------------------------------------------------------- scene
 export class Renderer {
-  constructor(canvas, game, { displayFont, antialias = true }) {
+  constructor(canvas, game, { displayFont, antialias = true, ball: ballSize = 'legacy' }) {
     this.game = game;
     this.canvas = canvas;
     const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }));
@@ -237,12 +255,7 @@ export class Renderer {
     this.fdLine = strip('#f5d33a', 0.9);
 
     // the ball: prolate spheroid
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 10), new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.55 }));
-    ball.scale.set(1.6, 1, 1);
-    const lace = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: '#f2efe6' }));
-    lace.position.set(0, 0.15, 0);
-    ball.add(lace);
-    ball.castShadow = true;
+    const ball = makeBall(ballSize === 'real' ? BALL_REAL : null);
     this.ball = new THREE.Group();
     this.ball.add(ball);
     this.ballMesh = ball;
