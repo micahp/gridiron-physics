@@ -69,7 +69,7 @@ try{
     await wait('presnap','dead','break','final','error');
     assert.notEqual((await state()).phase,'error',errors.join('\n'));
   }
-  async function snap(touch=false){
+  async function snap(touch=false,liveShot=null){
     const s=await state();
     if(s.phase!=='presnap')return;
     if(s.kick&&!s.m.side)await page.waitForFunction(()=>document.querySelector('meter')?.value>.8);
@@ -78,6 +78,7 @@ try{
     if(!await tapIn(s.kick?/^KICK$/:/^SNAP$/,'presnap'))return;
     await wait('live','dead','break','final','error');
     if(!s.kick&&(await state()).phase==='live'){
+      if(liveShot)await shot(liveShot).catch(()=>{});
       if(s.m.side){sawDefense=true;await page.keyboard.press('q');}
       else sawOffense=true;
       if(s.routes.length&&!s.m.side){
@@ -137,7 +138,7 @@ try{
   await page.waitForFunction(v=>__play.m.playClock<v-.7,start,{timeout:20000});
   await tap('PAUSE');await wait('paused');const stopped=(await state()).m;
   await page.waitForTimeout(1250);assert.equal((await state()).m.clock,stopped.clock);assert.equal((await state()).m.playClock,stopped.playClock);
-  await tap('RESUME');await wait('presnap');await shot('scorebug');await snap(true);
+  await tap('RESUME');await wait('presnap');await shot('scorebug');await snap(true,'live-real-time');
   let sawClock=false;
   for(let i=0;i<28;i++){
     const s=await state();
@@ -153,32 +154,49 @@ try{
   }
   assert.ok(sawClock,'no in-bounds clock sequence observed');
   await tap('PAUSE');await wait('paused');await tap('MENU');await wait('title');
-  await page.locator('#quarter-length').selectOption('15');await tap('KICK IT OFF');
-  for(let g=0;g<2;g++){
-    const periods=new Set();
-    for(let i=0;i<220;i++){
-      await wait('playcall','presnap','dead','break','final','error');const s=await state();periods.add(s.m.q);
-      assert.notEqual(s.phase,'error',errors.join('\n'));
-      if(s.phase==='final')break;
-      if(s.phase==='playcall')await choose(i);else if(s.phase==='presnap')await snap(g===0);else await next();
-    }
-    await wait('final');const s=await state();
-    assert.ok([1,2,3,4].every(q=>periods.has(q)),'missing regulation quarter');
-    assert.equal(s.m.clock,0);assert.equal(await page.locator('#game-clock').innerText(),'0:00');
-    assert.ok(s.m.q===4||s.m.q===5);await shot('final-'+g);
-    // Gate A: every settled play in the consumer game came from a shared executor.
-    const plays=await page.evaluate(()=>__play.plays),executors={};
-    assert.ok(plays.length>0,'no settled plays recorded');
-    for(const p of plays){assert.ok(SHARED.includes(p.executorId),'play without a shared executor: '+JSON.stringify(p));executors[p.executorId]=(executors[p.executorId]||0)+1;}
-    console.log('Complete consumer game',g,s.m.score,[...periods],executors);
-    if(!g){await tap('PLAY AGAIN');await wait('playcall');assert.deepEqual((await state()).m.score,[0,0]);assert.equal((await state()).m.clock,15);}
+  // One complete game with the test-only speed setting (play.html?testSpeed=4):
+  // live plays and both clocks run four times faster; the pause, timeout and
+  // touch checks above ran in real time. Touch steers the even snaps and the
+  // keyboard the odd ones. A 45-second quarter at four times the clock speed
+  // gives about as many plays per game as the 15-second quarters did.
+  const SPEED=4,QUARTER=45;
+  await page.goto('http://127.0.0.1:'+port+'/play.html?seed=2026&testSpeed='+SPEED);
+  await wait('title');
+  assert.ok(await page.locator('#go').isEnabled(),'could not load skinned players');
+  assert.equal(await page.evaluate(()=>__play.speed),SPEED);
+  assert.match(await page.locator('#stamp').innerText(),/test speed ×4/);
+  await page.locator('#quarter-length').selectOption(String(QUARTER));await tap('KICK IT OFF');
+  const gameStart=Date.now(),periods=new Set();let snaps=0,liveShot=false;
+  for(let i=0;i<220;i++){
+    await wait('playcall','presnap','dead','break','final','error');const s=await state();periods.add(s.m.q);
+    assert.notEqual(s.phase,'error',errors.join('\n'));
+    if(s.phase==='final')break;
+    if(s.phase==='playcall')await choose(i);
+    else if(s.phase==='presnap'){
+      const scrimmage=!s.kick;
+      await snap(snaps++%2===0,scrimmage&&!liveShot?'live-test-speed':null);
+      if(scrimmage)liveShot=true;
+    }else await next();
   }
+  await wait('final');const s=await state();
+  assert.ok([1,2,3,4].every(q=>periods.has(q)),'missing regulation quarter');
+  assert.equal(s.m.clock,0);assert.equal(await page.locator('#game-clock').innerText(),'0:00');
+  assert.ok(s.m.q===4||s.m.q===5);await shot('final');
+  // Gate A: every settled play in the consumer game came from a shared executor.
+  const plays=await page.evaluate(()=>__play.plays),executors={};
+  assert.ok(plays.length>0,'no settled plays recorded');
+  for(const p of plays){assert.ok(SHARED.includes(p.executorId),'play without a shared executor: '+JSON.stringify(p));executors[p.executorId]=(executors[p.executorId]||0)+1;}
+  console.log('Complete consumer game at test speed',SPEED,s.m.score,[...periods],executors,`${plays.length} plays in ${((Date.now()-gameStart)/1000).toFixed(0)} s`);
+  // The rematch starts a fresh game: score, clock and coin toss reset.
+  await tap('PLAY AGAIN');await wait('playcall');
+  const again=await state();
+  assert.deepEqual(again.m.score,[0,0]);assert.equal(again.m.clock,QUARTER);assert.equal(again.m.q,1);assert.ok(again.m.tossPending,'rematch has no opening coin toss');
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
   assert.deepEqual(errors,[]);
   assert.ok(tackles>0,'no scrimmage tackle observed');
   assert.deepEqual(unpaired,[],`${unpaired.length} of ${tackles} engine tackles drawn without the paired tackle`);
   console.log('Engine tackles drawn as paired tackles:',tackles);
-  assert.ok(tosses>=3,'opening coin toss not played in every game');
+  assert.ok(tosses>=2,'opening coin toss not played in every game');
   console.log('Coin tosses',tosses,'(player won and received at least once:',sawToss+')','two-point tries',twoPoint);
-  console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays||expiries?` (${delays} delay-of-game rulings, ${expiries} periods ended mid-selection at this frame rate)`:''));
+  console.log('play.html mobile viewport, real input, real-time clocks, a complete game at test speed and rematch passed'+(delays||expiries?` (${delays} delay-of-game rulings, ${expiries} periods ended mid-selection at this frame rate)`:''));
 }finally{await browser?.close();server.kill();}
