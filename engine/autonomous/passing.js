@@ -2307,7 +2307,7 @@ function* passTicks(options, control) {
     if (tackle) { p.dv = { x: p.v.x, y: p.v.y }; return; }
     if (cfg.unifiedScrimmage && (rpoChoice === 'give' || designedGive) && p === runRunner) {
       collectBall(p);
-      if((jet||pitch)&&p.ai.runnerState!=='open_field'){
+      if((jet||pitch)&&!p.ai.perimeterTurn){
         const forward=fOf(p),lateral=side*lOf(p);
         const helpers=roleMemory.players(p,offense.filter(q=>q!==p&&q!==qb),'rb-front',{maxDistance:12*YD}).map(x=>x.estimate.position);
         const threats=roleMemory.players(p,defense,'rb-front',{maxDistance:12*YD}).map(({player,estimate})=>({id:player.id,
@@ -2320,7 +2320,9 @@ function* passTicks(options, control) {
           setIntent(p,'press sweep perimeter','gain width before turning upfield');return;
         }
         W.event('sweep_turn_upfield',{player_id:p.id,reason:turn,forward_yards:forward,lateral_yards:lOf(p)});
-        p.ai.runnerState='open_field';
+        p.ai.perimeterTurn=turn;
+        // At the edge he is in open field. Cut off from it, he reads the lanes.
+        if(turn!=='path_closed')p.ai.runnerState='open_field';
       }
       p.ai.aimingLane ??= side * RUN_GAP_LATERAL[cfg.assignments.offense[p.slot].aiming_gap ?? 'play_side_a'];
       runCarrier(p, carrierSince);
