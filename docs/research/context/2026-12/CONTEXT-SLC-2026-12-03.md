@@ -13,3 +13,9 @@ Early Dec 3 local-time conversation records explicit owner approval to merge ori
 Action Lab contact toggle on research/action-lab-contact-toggle-2026-12-03 reportedly passed 33/33 contact, 204/204 existing tests and 3/3 frozen parity; slant-flat 19.710→19.573 yd, hand-ball separation 93.1 cm, browser timeout. Not main admission. Preserve animation/physics distinction.
 
 Late evening local-time LP handoff: owner wanted V1 Complete repaired across repos, snapshots separate. fix/v1-complete-ordinary-legal-placement-2026-12-03 reportedly added exact-placement/dead-ball guards; focused/CI checks passed, fractional penalty repair implemented, yardage partial, turnover chain unresolved; six original seeds require replay. Remote execution access blocked, no production merge.
+
+## Related visual context
+
+![Exact legal-placement transport](../diagrams/chat-legal-placement.svg)
+
+*Reconstructed from the chat's diagram description; original inline SVG bytes were not available. December 3 research direction; full-game legality was still open.*

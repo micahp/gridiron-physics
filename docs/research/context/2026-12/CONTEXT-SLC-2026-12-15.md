@@ -29,3 +29,13 @@ Universal capture skill must work for any Gridiron viewer; store before/after st
 ## Stop condition
 
 Finish causal/regression and integration gates before widening. No new engine promotion, runtime code, production configuration, test seed, or PR was changed by this documentation reconstruction.
+
+## Related visual context
+
+![Universal seeded witness bank](../diagrams/chat-witness-bank.svg)
+
+*Reconstructed from the chat's diagram description; original inline SVG bytes were not available. Proposed architecture from the witness-seed discussion; not yet implemented.*
+
+![Full-game and research execution paths](../diagrams/chat-executor-routing.svg)
+
+*Reconstructed from the chat's diagram description; original inline SVG bytes were not available. Conceptual reconstruction, not a verified import graph; no silent split fallback.*
