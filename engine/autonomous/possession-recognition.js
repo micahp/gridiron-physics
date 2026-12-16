@@ -36,6 +36,9 @@ export function inferPossession({ball,candidates,prior=null,now,los,direction,ra
  // The center feels the ball in his own hands (self state): to him it is
  // held, as a carried ball is to its carrier, not loose.
  if(rawBall.z<=.24&&self?.team==='O'&&self.slot==='C'&&rawBall.observedAt<=self.heldUntil+1e-9)return unknown;
+ // The same ball look that placed it in the center's hands, read again
+ // beside newer looks at the bodies, is no new evidence: it stays his.
+ if(rawBall.z<=.24&&prior?.team==='O'&&prior.slot==='C'&&Math.abs(prior.observedAt-ball.observedAt)<=1e-9)return prior;
  if(rawBall.z<=.24)return {kind:'loose',observedAt:ball.observedAt,ball};
  // Ball away from coherent body motion. Distinguish ambiguous low slow
  // ball from a clearly moving airborne trajectory.
@@ -134,7 +137,9 @@ export function createPossessionRecognizer({memory,players,now,los,direction,aud
   let known=inferPossession({ball:rawBall?ball:null,rawBall,candidates,prior,now:now(),los,direction,
    self:{team:p.team,slot:p.slot,heldUntil:p.hasBall?Infinity:p.ai?.snapExchangeEndedAt??-Infinity}});
   const acquisition=observeAcquisition({rawBall,candidates,prior:prior?.acquisition});
-  const catcher=acquisition?.inHands&&now()-acquisition.ball.observedAt<=.5?candidates.find(c=>c.id===acquisition.inHands):null;
+  // He feels a ball in his own hands (the snap he just caught): it is not
+  // another player's catch, however close that player stands.
+  const catcher=!p.hasBall&&acquisition?.inHands&&now()-acquisition.ball.observedAt<=.5?candidates.find(c=>c.id===acquisition.inHands):null;
   // Same two-look rule as a carried ball, with the look at the hands counted.
   if(catcher&&known.kind!=='carrier'&&known.kind!=='pocket'){
    const pocket=catcher.team==='O'&&(catcher.slot==='C'||catcher.slot==='QB'&&(catcher.estimate.position.x/YD-los)*direction<0);
