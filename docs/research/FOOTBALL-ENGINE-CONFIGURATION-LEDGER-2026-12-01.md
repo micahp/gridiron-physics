@@ -36,7 +36,7 @@ Rules for reading it:
 |---|---|---|---|---|---|---|
 | Tackle contact repair: short stumble, one assist, real contact speed | `0548deb` | Part of the adopted expanded engine | Integrate (dev, main) | **Regressed on dev.** Power O, jet sweep and pitch moved to the unified engine in `0b6e4ea`, which never had it | Restored on the unified engine. Tackle odds not changed | `run-contact-regression`, `effective-configuration` |
 | Momentum exception | `cbb2108`, PR #44 (closed, not merged) | 12-13 07:18: "Fix zone blocking first, then the momentum exception. Both need fixing". 12-13 08:00 (pasted): "Correct #44 against the actual NFL rulebook." | Build. The PR itself was not accepted | Not on dev | Finished: no 5 yard limit, 1 yard placement, pitches, interceptions, fumbles, both engines, both directions, next possession, LP | `momentum-exception`, `goal-line-momentum-execution`, LP `test_goal_line_rulings` |
-| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Power O declares the pair since `fadfc6d`, on the Autonomous page and in LP. Inside zone has single blocks | `zone-blocking-regression`, `double-team-call`, `effective-configuration` |
+| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Power O declares the pair since `798af94`, on the Autonomous page and in LP. Inside zone has single blocks | `zone-blocking-regression`, `double-team-call`, `effective-configuration` |
 | Run recognition is kept | `59439db`, corrected by `390e615` | 12-12 22:47: "yes push, and build the repair". 12-12 23:08: "Rerun the affected suites and merge once verified." | Build, Integrate once verified. No separate result approval | On dev, works | Kept | `autonomous-carrier-latch`, `local-possession-recognition` |
 | Attack a stalled runner | `b448489` | 12-12 23:08: "proceed immediately with the separately authorized stationary-carrier repair in both executors" | Build. No separate result approval | On dev, works | Kept | `front-fit-rule`, `live-repair-witnesses` |
 | Zone blockers skip a held defender, PR #43 | `7730b11` | 12-13 07:18, as above. 12-13 08:00 (pasted): "Merge #43." | Build, Integrate (dev) | On dev, works on the split engine. The unified engine has its own older check for the same thing, and it works on normal plays | Kept | `zone-blocking-regression` |
@@ -142,12 +142,12 @@ Commits in the last two columns are by the recovery of 12-15. Every test is in `
 | Behaviour | Original | Disconnected by | Recovery | Permanent test |
 |---|---|---|---|---|
 | `PUR` in pursuit | `80cd627` | `9044efc`, `b007103` | `aa44fc9` | `pursuit-rating-witness`, `autonomous-retro-ratings` |
-| Run blocks are shed against `RBK` | `80cd627` | `a0f4ce0` (inside zone), `0b6e4ea` (power, jet, pitch) | `6781136` | `run-block-rating-witness` |
-| Blockers may go past the line at once on a called run | `80cd627` | `a0f4ce0`: the RPO line limit of `7f2a7bd` was applied to every run | `3219811` | `run-block-rating-witness` |
-| Jet motion before the snap | `7dceef2` | `0b6e4ea` | `186a9b6` | `outside-run-witness`, `effective-configuration` |
-| The man defender follows the motion | `b37f30b` | `0b6e4ea` | `186a9b6` | `outside-run-witness` |
-| Jet and pitch press the edge | `7dceef2` | `0b6e4ea` | `186a9b6`, `723eff3` | `outside-run-witness`, `effective-configuration` |
-| Double team and climb in a play that is called | `7f2a7bd`, `9cd9613` | Never connected: no play declared a pair | `ded44b6` (engine), `fadfc6d` (Power O) | `double-team-call`, `effective-configuration` |
+| Run blocks are shed against `RBK` | `80cd627` | `a0f4ce0` (inside zone), `0b6e4ea` (power, jet, pitch) | `8640d99` | `run-block-rating-witness` |
+| Blockers may go past the line at once on a called run | `80cd627` | `a0f4ce0`: the RPO line limit of `7f2a7bd` was applied to every run | `2bc2b4e` | `run-block-rating-witness` |
+| Jet motion before the snap | `7dceef2` | `0b6e4ea` | `d47c72e` | `outside-run-witness`, `effective-configuration` |
+| The man defender follows the motion | `b37f30b` | `0b6e4ea` | `d47c72e` | `outside-run-witness` |
+| Jet and pitch press the edge | `7dceef2` | `0b6e4ea` | `d47c72e`, `889bc9b` | `outside-run-witness`, `effective-configuration` |
+| Double team and climb in a play that is called | `7f2a7bd`, `9cd9613` | Never connected: no play declared a pair | `ded44b6` (engine), `798af94` (Power O) | `double-team-call`, `effective-configuration` |
 
 - **Run blocks.** Grip and shed now use one rule for what a run block is: a zone track, a pull, an RPO track or a named target. `RBK` alone changes run blocks, `PBK` alone changes pass protection, in matched plays of inside zone, inside zone with a double team, power, jet, pitch, two passes and play action. On an RPO the line uses `RBK` when the quarterback gives and when he passes, because the line runs the same tracks either way.
 - **Weak climb, the cause.** A blocker cannot see the handoff behind him, so he stayed in the "before the exchange" state and his aim point was held 0.45 yd past the line. He turned back while the linebacker was ahead of him. The limit is for an RPO, where a pass is still possible. It now applies only there. 96 matched inside zone plays with a double team: the climber blocks a linebacker in 58%, before 14%. Nothing forces the block.
@@ -157,7 +157,7 @@ Commits in the last two columns are by the recovery of 12-15. Every test is in `
 - **Outside path.** The runner presses toward 8.5 yd. He turns upfield at 7 yd of width, when he is past the line, or when a free defender he has seen closes the edge. In the last case he uses the inside lane reads of the unified engine. In 64 default plays the edge was never closed. No crossing distance is forced.
 - `effective-configuration`: jet and pitch no longer need `lane_read`, and need the motion and the turn. The old outside run never made an inside lane read. `outside-run-witness` stages a closed edge and needs the read there. Pitch seed 25 added for the assisted tackle. Seeds 1 to 8 kept.
 - **Double team.** It is a blocking assignment in an existing play. In Power O the play-side guard and tackle double the defensive tackle, and the offensive tackle then goes to his linebacker. Legendary Picks picks Power O through `--expanded-run-policy` and gets it with no LP change. Inside zone has single blocks unless the call declares the pair on a front that fits. No call does that yet.
-- **Legendary Picks check.** JAX at CHI, seed 300001, on `fadfc6d`: valid, JAX 37, CHI 25, 172 plays. 17 double teams, 16 climbs and 16 jet motions. The same game before had none.
+- **Legendary Picks check.** JAX at CHI, seed 300001, on `798af94`: valid, JAX 37, CHI 25, 172 plays. 17 double teams, 16 climbs and 16 jet motions. The same game before had none.
 
 Power O, 96 matched plays, all complete. Both columns have the run block and climb repairs.
 
@@ -203,8 +203,8 @@ The tackle climbed every time he saw the linebacker in range (24 plays checked).
 | `SPD` `ACC` `AGI` `STR` | Yes | Body physics | Works in all groups |
 | `AWR` | All players | Offense decisions | Works for offense. No direct effect for defenders: see below |
 | `PRC` | Defenders only, 60% `AWR` and 40% production | Defense recognition | Works for defenders |
-| `PBK` | Yes | Blocks and sheds | Works. It also controlled sheds on runs until `6781136` |
-| `RBK` | Yes | Engagement strength on runs | Works for grip and, since `6781136`, for sheds |
+| `PBK` | Yes | Blocks and sheds | Works. It also controlled sheds on runs until `8640d99` |
+| `RBK` | Yes | Engagement strength on runs | Works for grip and, since `8640d99`, for sheds |
 | `IBL` | Copy of `RBK` for backs and receivers. Mean of `PBK` and `RBK`, plus 1, for linemen | Field goal protection: the shed chance reads it first. Run blocks and returns: used only when `RBK` is missing | Works in field goals. No effect on scrimmage plays |
 | `TRK` | Ball carriers | **No code has ever read it** | No effect, and never had one. LP describes it as "returner contact resistance and leg drive", which is not true. `BTK` and `STR` do that work |
 | `BSH` `PMV` `FMV` `TAK` `PUR` | Defenders | Shed, tackle, pursuit | Work |
@@ -303,8 +303,8 @@ All remote branches were compared with `dev` by content, from 10-17 on. The firs
 | `run-contact-regression` | Unified jet sweep seed `30000` added. Original calls kept | After `b448489`, Power O seed `10000` is tackled on first contact, so it has no missed tackle |
 | `local-possession-recognition`, `autonomous-play-action` | The check "a call without a research label must fail" now expects the same result as the labelled call. An unknown label still fails | The owner ordered the label gate removed on 12-15 12:49 |
 | `run-contact-regression` | Unified inside zone left, seed `30004`, added. All earlier calls kept | With the outside path, jet sweep no longer shows a missed tackle and a released defender in one play. Inside zone shows both in 3 of 60 plays, as before |
-| `live-repair-witnesses` | Stalled runner: inside zone right, zone, seed 4 added. Seeds 1 and 2 kept | With `6781136` fewer runners stall: 2 of 56 plays, before 4. Without the rule the new seed fails |
-| `autonomous-carrier-latch` | Seed 20002 added. Seed 20003 keeps the rule and no longer has to show a lapse in sight | With `6781136` no defender loses sight in 20003. The kept run read shows in 31 of 39 plays, before 28. Without the repair the new seed fails |
+| `live-repair-witnesses` | Stalled runner: inside zone right, zone, seed 4 added. Seeds 1 and 2 kept | With `8640d99` fewer runners stall: 2 of 56 plays, before 4. Without the rule the new seed fails |
+| `autonomous-carrier-latch` | Seed 20002 added. Seed 20003 keeps the rule and no longer has to show a lapse in sight | With `8640d99` no defender loses sight in 20003. The kept run read shows in 31 of 39 plays, before 28. Without the repair the new seed fails |
 | `local-possession-recognition` verifier | Accepts a kept run read only when that defender saw the carrier first and nothing has contradicted it | The kept run read is an authorized repair |
 
 ### Open items
