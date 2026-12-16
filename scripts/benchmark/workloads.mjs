@@ -179,7 +179,20 @@ async function testScenarios() {
   return { verification: { sources: sources.map(([l]) => l), tests_with_inputs: new Set(scenarios.map((s) => s.meta.test)).size, older_suite_only: scenarios.filter((s) => s.meta.only_in_older_suite).length, stepped_not_replayed: skipped.length }, scenarios };
 }
 
+// Full games through the Legendary Picks V1 Complete bridge (research/lp-bridge,
+// engine pin removed) on the rebuilt week 12 inputs. Executed by lp-games.mjs.
+const LP_INPUTS = '/root/runs/week-12/v1-complete-inputs-rebuilt-2026-12-16';
+async function lpWeek12() {
+  const manifest = readJson(path.join(LP_INPUTS, 'manifest.json'));
+  const games = manifest.notes.games, seeds = (process.env.BENCH_LP_SEEDS ?? '300001').split(',').map(Number);
+  return { verification: { inputs: LP_INPUTS, inputs_manifest_sha256: createHash('sha256').update(fs.readFileSync(path.join(LP_INPUTS, 'manifest.json'))).digest('hex'), notes: manifest.notes },
+    scenarios: games.flatMap((g) => seeds.map((seed) => ({ id: `${g}|${seed}`, adapter: 'lp_game',
+      input: { game_id: g, seed, snapshot: `snapshots/${g}.json`, ratings: `final-ratings/ratings-${g}.json`, files: Object.fromEntries(Object.entries(manifest.files).filter(([k]) => k.includes(g) || !/2026_12_/.test(k))) },
+      meta: { game: g, seed } }))) };
+}
+
 export const WORKLOADS = {
+  'lp-bridge-week12-v1': { build: lpWeek12, tier: 4, description: 'Week 12 full games through the LP V1 Complete bridge (pin removed), rebuilt inputs' },
   'test-scenarios-v1': { build: testScenarios, tier: 0, description: 'Every engine call captured from the test suite at G, replayed through its own entry' },
   'historical-1000-v1': { build: historical1000, tier: 1, description: 'Historical four-engine 1,000-call workload (12-01), exact frozen inputs' },
   'mobile-matrix-v1': { build: () => mobileMatrix('M1-mobile-candidate-07c2f44', '/root/runs/gridiron-mobile-release-20261212/cand-generic/coverage.json'), tier: 2, description: '2,016-call mobile release matrix (12-12), exact frozen inputs' },
