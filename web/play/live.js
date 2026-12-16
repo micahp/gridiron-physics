@@ -12,6 +12,9 @@ Array.prototype.at ??= function(i) {
   return this[i < 0 ? this.length + i : i]
 };
 let stamp, log, snap, timer, origin, paused, seen, told, job, flight, ret;
+// Test-only speed (play.html?testSpeed=N): engine seconds per wall second.
+// The step budget per pump grows with it so the engine can keep up.
+let speed = 1, budget = 10;
 // The rulings the view draws: the pair starts on a tackle (a sack, a return
 // tackle), a fumble ends it; the rest are logged for the presentation checks.
 const VIEW_EVENTS=new Set(['tackle','assist','broken_tackle','fumble','fumble_recovery','sack','return_tackle','whistle']);
@@ -61,6 +64,8 @@ onmessage = ({
       });
     } else if (d.type === 'go') {
       paused = false;
+      speed = d.speed > 1 && d.speed <= 16 ? d.speed : 1;
+      budget = Math.min(40, 10 * speed);
       const actualClock=d.clock??Math.ceil(job.m.clock);
       if (job.kick && humanReturn(job)) {
         flight = null;
@@ -110,10 +115,10 @@ function fail(e) {
 function pump() {
   try {
     const now = performance.now(),
-      elapsed = (now - origin) / 1000;
+      elapsed = (now - origin) / 1000 * speed;
     if(ret){
       let done=ret.done;
-      while(!done&&ret.time<elapsed&&performance.now()-now<10)done=!ret.step();
+      while(!done&&ret.time<elapsed&&performance.now()-now<budget)done=!ret.step();
       const first=seen,frames=ret.frames(seen);
       seen+=frames.length;
       const all=ret.events(),events=viewEvents(all.slice(told));told=all.length;
@@ -145,7 +150,7 @@ function pump() {
     }
     const {play:p,control:c}=snap;
     let done=false;
-    while(p.time<elapsed && performance.now()-now<10){
+    while(p.time<elapsed && performance.now()-now<budget){
       if(!p.step()){done=true;break;}
     }
     if(done)p.result();
