@@ -1,5 +1,6 @@
 // Consume only witnessed frame transitions. Cache phase with the recording
 // so a slow render, a pause and a seek to a given frame produce the same pose.
+export { meet } from './contact.js';
 import { ACTIONS } from './actions.js';
 import { fill, fk, ORDER, lerpVal, sampleKeys, D } from './skeleton.js';
 
@@ -77,6 +78,9 @@ function track(rec,i,frame){
     else if((k-strike)/rec.hz<.62)name='kick';
     else if(code===7||code===11)name='holder';
     else if(code===2)name=run?'block':'passPro';
+    // Fire out low. A few frames of shuffle before engagement used to
+    // stand a guard up completely and immediately squat him again.
+    else if(rec.concept&&line.test(id)&&k/rec.hz<.30)name=run||!id.startsWith('O.')?'drive':'set';
     else if(qb&&transfer<.36)name=run?'handoffGive':'throw';
     else if(qb&&has)name=run?'give':'drop';
     else if(id==='O.RB'&&run&&has&&(k-got)/rec.hz<.27)name='handoffTake';
@@ -93,6 +97,7 @@ function pose(state,k,hz,idle){
   const t=k/hz+idle;
   switch(name){
     case 'stance2':case 'stance3':case 'shotgun':case 'ready':return clip(name,t/2.4+ph);
+    case 'drive':case 'set':return clip(name==='drive'?'block':'passPro',t/.56+ph);
     case 'passPro':case 'block':return clip(name,t/.56+ph);
     case 'wrap':return clip(name,.32+age*1.5);
     case 'protect':return overlay(clip('block',ph),clip('carry',.2));
@@ -115,10 +120,20 @@ export function sampleAthlete(rec,i,t){
   const state=track(rec,i,frame),hz=rec.hz;
   const k=frame+(rec.finish||0)*hz;
   const raw=pose(state,k,hz,rec.idle||0);
-  const duration=state.name==='throw'||state.name==='catch'?.05:.125;
+  return {name:state.name,raw,result:transition(state,k,hz,raw)};
+}
+// The engine anchor is inside the player's footprint. In a three-point
+// stance the hips sit behind that anchor and the helmet is over it.
+// Keep the authored joint curves, including the stagger of the cleats.
+const depth={drive:.32,set:.16,stance3:.67,stance2:.22,ready:.24,block:.32,passPro:.16,wrap:.26,protect:.27};
+function transition(state,k,hz,raw=pose(state,k,hz,0)){
+  const x=depth[state.name]||0;
+  const target=x?{...raw,root:{...raw.root,x:raw.root.x-x}}:raw;
+  const duration=state.prior?.name==='stance3'?.23:state.name==='throw'||state.name==='catch'?.05:.125;
   const w=smooth(((k-state.start)+.45)/(duration*hz));
-  const result=w<1&&state.prior?blend(pose(state.prior,state.start-1,hz,0),raw,w):raw;
-  return {name:state.name,raw,result};
+  // Start from the pose actually reached. A one-tick ready or walk
+  // between stance and block must not finish the previous fade early.
+  return w<1&&state.prior?blend(transition(state.prior,state.start-1,hz),target,w):target;
 }
 export function animateAthlete(root,rec,i,t){
   const {name,result}=sampleAthlete(rec,i,t),j=fk(result);

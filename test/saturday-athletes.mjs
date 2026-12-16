@@ -10,7 +10,7 @@ import { Vector3 } from '../web/vendor/three.module.js';
 
 const {play,control,info}=scrimmage(match(),[0,1],'slant_flat','man','right',29,true);
 while(play.step())if(play.time>.74)control.target='O.WR1';
-play.result();
+const played=play.result();
 const rec={frames:play.frames,roster:play.roster,t0:0,hz:30,concept:'slant_flat'};
 const saved=rec.frames.map(f=>f.slice());
 const receiver=rec.roster.findIndex(p=>p.id==='O.WR1');
@@ -26,10 +26,26 @@ assert.equal(action(receiver,0),'stance2');
 assert.equal(action(0,24),'throw');
 assert.equal(action(receiver,60),'catch');
 assert.equal(action(receiver,93),'carry');
-assert.equal(action(receiver,120),'protect');
+// The carrier protects the ball while a tackler holds him, and at no other
+// time. Found by state: the hold starts when the physical tackle starts.
+const cell=(i,k,n)=>rec.frames[k][i*6+n],WRAPPED=10,frames=rec.frames.map((_,k)=>k);
+const heldAt=frames.find(k=>cell(receiver,k,4)===WRAPPED&&cell(receiver,k,5)>.5);
+const tackleAt=played.events.find(e=>e.type==='tackle').t*rec.hz;
+assert.ok(heldAt!==undefined&&Math.abs(heldAt-tackleAt)<=2,`hold ${heldAt}, tackle ${tackleAt}`);
+assert.equal(action(receiver,heldAt),'protect');
+assert.equal(action(receiver,heldAt-1),'carry');
+const tally={protect:0,freeCarrier:0,tackler:0};
+for(const k of frames.slice(1))for(let i=0;i<22;i++){
+  const wrapped=cell(i,k,4)===WRAPPED,ball=cell(i,k,5)>.5,name=action(i,k);
+  assert.equal(name==='protect',wrapped&&ball,`${rec.roster[i].id} frame ${k}: ${name}`);
+  if(name==='protect')tally.protect++;
+  else if(ball&&i===receiver)tally.freeCarrier++;
+  else if(wrapped){assert.equal(name,'wrap');tally.tackler++;}
+}
+assert.ok(tally.protect>0&&tally.freeCarrier>0&&tally.tackler>0,JSON.stringify(tally));
 assert.equal(sampleReplayPose(rec,receiver,93/30).armF[0],2.8);
 
-for(const k of [0,28,56,60,72,93,120,135]){
+for(const k of [0,28,56,60,72,93,120,heldAt,135]){
   const t=k/rec.hz;
   const {name,raw,result}=sampleAthlete(rec,receiver,t);
   const target=fk(result).wrR.p;

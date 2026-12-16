@@ -16,7 +16,12 @@ for(const dir of [1,-1])for(const side of ['left','right']){
  console.log('PLAY_ACTION_CASE '+JSON.stringify({dir,side,play_action:{fake:pa.fake,release:pa.release,result:pa.result,closest_mesh:pa.closest_mesh,qb_decisions:pa.qb_decisions,qb_options:pa.qb_options.map(x=>({t:x.t,candidates:x.candidates.map(c=>({id:c.id,ready:c.ready,utility:c.utility,age:c.observationAge}))}))},control:{release:control.release,result:control.result}}));
  assert.throws(()=>simulateFrozenUnifiedScrimmage(a),/play-action/);
  assert.throws(()=>simulateSplitScrimmage(a),/play-action/);
- const illegal=structuredClone(a);delete illegal.research_playbook_version;assert.throws(()=>simulateAutonomousPlay(illegal),/research|play-action/);
+ // The marker is inferred from the football inputs (2026-12-15), never a silent
+ // change of executor or result.
+ const unmarked=structuredClone(a);delete unmarked.research_playbook_version;
+ const marked=simulateAutonomousPlay(a),inferred=simulateAutonomousPlay(unmarked);
+ assert.equal(inferred.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
+ assert.deepEqual(inferred.result,marked.result);assert.deepEqual(inferred.events,marked.events);
 }
 console.log('PLAY_ACTION_SMOKE '+JSON.stringify({fakes,throws}));
 assert.ok(fakes>0&&throws>0,'physical fake and pass witness');

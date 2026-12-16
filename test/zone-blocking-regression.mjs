@@ -55,4 +55,17 @@ for(const w of fixture.combination){
   assert.ok(types.includes('combination_block'),`${w.name}: combination block lost`);
   assert.ok(types.includes('combination_climb'),`${w.name}: combination climb lost`);
 }
+// The same call runs on the unified executor, which once refused it.
+let reached=0;
+for(const side of ['left','right'])for(const direction of [1,-1])for(const seed of ['1000','2000','3000','4000','5000']){
+  const name=`unified combination ${side} ${direction} ${seed}`;
+  const {record}=run({name,combination:true,setup:{concept:'inside_zone',front:'nickel_over',shell:'man',side,direction,seed}});
+  assert.equal(record.status,'complete',name);
+  assert.equal(record.diagnostics.scrimmage_kernel,'unified-local-possession-v1',`${name}: executor`);
+  const guard=side==='left'?'O.LG':'O.RG',joined=record.events.filter(e=>e.type==='combination_block');
+  assert.ok(joined.length,`${name}: no double team`);
+  for(const e of joined)assert.deepEqual(e.blocker_ids,['O.C',guard].sort(),`${name}: undeclared double team`);
+  reached+=record.events.some(e=>e.type==='combination_climb'&&e.second_level_id.endsWith('LB'))?1:0;
+}
+assert.ok(reached>0,'no unified double team climbed to a linebacker');
 console.log('zone blocking regression passed');

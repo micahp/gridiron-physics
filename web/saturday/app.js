@@ -1,5 +1,5 @@
 import { athlete } from './athlete.js';
-import { animateAthlete, heldProp } from './motion/playback.js';
+import { animateAthlete, meet, heldProp } from './motion/playback.js';
 import {buildBowl,spectatorBox} from './stadium.js';
 import {
   Renderer
@@ -84,6 +84,7 @@ colors();
 class SaturdayRenderer extends Renderer {
   draw(rec,t,dt){
     super.draw(rec,t,dt);
+    meet(this,rec);
     heldProp(this,rec,t);
   }
   buildStadium() {} // The exhibition adds its own bowl after the field is ready.

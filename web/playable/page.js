@@ -79,7 +79,7 @@ function startSinglePage() {
   }
 
   worker.onmessage = ({ data }) => {
-    if (data.type === 'error') { el.status.textContent = data.message; return; }
+    if (data.type === 'error') { el.status.textContent = data.message; el.snap.hidden = false; return; }
     if (data.type === 'ready') {
       game.players = Object.fromEntries(data.rosterInfo.map((p) => [p.id, p]));
       rec = { roster: data.roster, frames: [data.frame], t0: 0, hz: data.hz };
@@ -102,7 +102,7 @@ function startSinglePage() {
       state.snaps++;
       state.frames = 1;
       state.start = data;
-      el.status.textContent = 'Handoff coming: you are the running back.';
+      el.status.textContent = `Handoff coming: you are the running back. ${data.kernel === 'split-compatibility' ? 'Split compatibility engine.' : 'Unified engine.'}`;
       return;
     }
     if (data.type === 'frames') {

@@ -47,8 +47,7 @@ for(const formation of ['singleback_11','singleback_12','two_back_21']){
 }
 const call=buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun'});
 call.assignments=exampleAssignments('rb_screen','man');
-assert.throws(()=>validatePlayInput(call),/research capability not admitted/);
-call.research_playbook_version='playbook-lab-v1';
+assert.throws(()=>validatePlayInput(call),/shared-snapshot execution/);
 call.player_evaluation_mode='shared_snapshot';
 assert.throws(()=>validatePlayInput(call),/declared player position/);
 for(const [slot,id] of Object.entries(call.offense.lineup))call.player_profiles[id].personnel_position=personnelPosition(call.offense.formation,slot);
@@ -56,12 +55,13 @@ call.player_evaluation_mode='shared_snapshot';
 assert.equal(validatePlayInput(call).research_playbook_version,'playbook-lab-v1');
 const result=simulateAutonomousPlay(call);
 assert.ok(result.events.some(e=>e.type==='snap_alignment'&&e.legal));
+assert.deepEqual(result,simulateAutonomousPlay({...call,research_playbook_version:'playbook-lab-v1'}));
 assert.throws(()=>validatePlayInput({...call,research_playbook_version:'unknown'}),/unknown research playbook version/);
 const wrong=structuredClone(call);wrong.offense.formation='singleback_12';
 assert.throws(()=>validatePlayInput(wrong),/declared player position/);
 const pitch=buildSampleCall({family:'run',concept:'pitch'});
 pitch.assignments=withRunCoverage(examplePitchAssignments('right'),'zone');
-assert.throws(()=>validatePlayInput(pitch),/research capability not admitted/);
+assert.throws(()=>validatePlayInput(pitch),/shared-snapshot execution/);
 console.log('shared catch geometry, backward ruling, legal-line proxy and capability admission verified');
 
 // Shared exchange refuses long-distance, downed, and wrong-team transfers.
@@ -103,7 +103,7 @@ assert.equal(second.engaged,null);assert.equal(dl.engaged,null);
 import {withCombinationBlocking,exampleRunAssignments} from '../engine/autonomous/example-assignments.js';
 const ccall=buildSampleCall();
 ccall.assignments=withCombinationBlocking(exampleRunAssignments('right'),'right');
-assert.throws(()=>validatePlayInput(ccall),/research capability not admitted/);
+assert.throws(()=>validatePlayInput(ccall),/shared-snapshot execution/);
 ccall.assignments.offense.RG.combination_with='LT';
 assert.throws(()=>validatePlayInput(ccall),/reciprocal adjacent/);
 

@@ -1,9 +1,9 @@
 // Long-lived newline-delimited JSON boundary. One response per request.
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { simulateAutonomousPlay, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
+import { simulateAutonomousPlay, simulateLocalPossessionScrimmage, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
-import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
+import { withFrontCombination, exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
@@ -12,29 +12,28 @@ for await (const line of input) {
     request = JSON.parse(line);
     const start = performance.now();
     let value;
-    if (request.op === 'play') {
-      if(request.call?.research_playbook_version)throw new RangeError('research playbook unavailable through game play operation; use lab_play');
-      value = simulateAutonomousPlay(request.call);
+    // One play entry point; lab_play remains an alias for existing clients.
+    // The engine validates capabilities and reconciles results, not the transport.
+    if (request.op === 'play' || request.op === 'lab_play') {
+      if (request.executor == null || request.executor === 'auto') value = simulateAutonomousPlay(request.call);
+      else if (request.executor === 'unified') value = simulateLocalPossessionScrimmage(request.call);
+      else throw new RangeError('unsupported scrimmage executor');
     }
-    else if(request.op==='lab_play'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateAutonomousPlay(request.call);
     else if(request.op==='lab_play_physical_qb'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulatePhysicalActionScrimmage(request.call);
     else if(request.op==='lab_play_unified_v0'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateFrozenUnifiedScrimmage(request.call);
     else if(request.op==='lab_play_split'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateSplitScrimmage(request.call);
     else if (request.op === 'special_teams') value = simulateAutonomousSpecialTeams(request.call);
-    else if (request.op === 'example_assignments') {
-      if(!['slant_flat','curls','four_verticals'].includes(request.concept)||!['man','zone'].includes(request.coverage))
-        throw new RangeError('concept or coverage not admitted to game play');
-      value = exampleAssignments(request.concept, request.coverage, request.direction);
+    else if (request.op === 'example_assignments' || request.op === 'lab_example_assignments') value = exampleAssignments(request.concept,request.coverage,request.direction);
+    else if (/^(lab_)?example_(run|power|jet|pitch)_assignments$/.test(request.op)) {
+      const concept=request.op.replace(/^lab_/,'').split('_')[1];
+      const make={run:exampleRunAssignments,power:examplePowerAssignments,
+        jet:exampleJetAssignments,pitch:examplePitchAssignments}[concept];
+      // Single blocks, unless the caller asks for a double team on its front.
+      if(request.double_team&&concept!=='run')throw new RangeError('double team is an inside zone call');
+      const plain=make(request.direction);
+      const assignments=request.double_team?withFrontCombination(plain,request.front,request.direction):plain;
+      value=request.coverage ? withRunCoverage(assignments,request.coverage,request.direction) : assignments;
     }
-    else if(request.op==='lab_example_assignments')value=exampleAssignments(request.concept,request.coverage,request.direction);
-    else if (request.op === 'example_run_assignments') {
-      if(request.coverage)throw new RangeError('run shell not admitted to game play');
-      value=exampleRunAssignments(request.direction);
-    }
-    else if (request.op === 'lab_example_run_assignments') value = request.coverage ? withRunCoverage(exampleRunAssignments(request.direction),request.coverage,request.direction) : exampleRunAssignments(request.direction);
-    else if (request.op === 'lab_example_power_assignments') value = examplePowerAssignments(request.direction);
-    else if (request.op === 'lab_example_jet_assignments') value = exampleJetAssignments(request.direction);
-    else if (request.op === 'lab_example_pitch_assignments') value = examplePitchAssignments(request.direction);
     else throw new RangeError('unsupported operation');
     const response = { id: request.id ?? null, ok: true, value, engine_ms: performance.now() - start };
     process.stdout.write(JSON.stringify(response, (_key, v) => ArrayBuffer.isView(v) ? Array.from(v) : v) + '\n');

@@ -25,6 +25,22 @@ export function auditGap(lane, side) {
 }
 
 
+/** Outside runs (jet sweep, pitch): gain width first, then turn upfield. The
+ * landmark is where he aims, not where he must cross the line. He turns when
+ * he has the width, when he is already past the line, or when a defender he
+ * has seen closes his path outside. Lateral yards are toward the play side.
+ * Returns null while he presses, or the reason he turns. */
+export const PERIMETER = Object.freeze({ aim: 8.5, width: 7, forward: 1 });
+export function perimeterTurn({ lateral, forward, threats = [] }) {
+  if (lateral >= PERIMETER.width) return 'width';
+  if (forward >= PERIMETER.forward) return 'past_line';
+  // Same window as the open-field read below: within 6 yards, from 1 behind
+  // to 6 ahead. Here the defender must also be outside him and unblocked.
+  const closed = threats.some((q) => !q.blocked && q.lateral > lateral && q.forward >= forward - 1 && q.forward <= forward + 6
+    && Math.hypot(q.lateral - lateral, q.forward - forward) < 6);
+  return closed ? 'path_closed' : null;
+}
+
 export function createRunnerPolicy({ cfg, W, rb, qb, offense, defense, roleMemory, get,
   fOf, lOf, d2, seek, setIntent, side, dir }) {
   function closest(list, from, filter = () => true) {

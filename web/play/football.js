@@ -36,8 +36,8 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
     ? buildViewerCall({ ...ratings, custom: customCall(off, def, side), personnel: off.personnel, front: def.front, side })
     : buildViewerCall({ ...ratings, concept, shell, side, front: 'base_43_over' });
   Object.assign(request.situation, {
-    // Yards to the opponent goal; m.x is yards from the offense own goal.
-    yardline_100: 100 - m.x,
+    // Absolute field x of the line of scrimmage; m.x is yards from the offense own goal.
+    yardline_100: dir > 0 ? m.x : 100 - m.x,
     quarter: m.q,
     period_type: m.q===5?'overtime':'regulation',
     clock_seconds: Math.ceil(m.clock),
