@@ -140,4 +140,12 @@ for (const seed of [7, 8, 9]) {
   console.log(`overtime: final ${g.m.score.join('-')}`);
 }
 assert.ok(otReached);
+// The pre-kick hint ("tap KICK") is replaced once the ball is kicked, so the
+// screen never tells the player to tap a button that has gone.
+{
+  const page = await readFile(new URL('../web/playable/game-page.js', import.meta.url), 'utf8');
+  const go = page.match(/function go\(\) \{[\s\S]*?\n  \}/)?.[0] ?? '';
+  assert.ok(go, 'game-page.js: no go()');
+  assert.match(go, /el\.status\.textContent\s*=/, 'game-page.js: go() leaves the pre-snap hint on screen during the play');
+}
 console.log('playable full game: ok');
