@@ -133,6 +133,9 @@ execute('power_o');execute('jet_sweep');execute('power_o','left');execute('jet_s
 // stationary-runner repair: it is now tackled at the line on first contact.
 // The requirement stays; this added unified call demonstrates it.
 execute('jet_sweep','right',{seed:'30000'});
+// Jet sweeps now go wide of the blocks, so that call no longer shows it.
+// This added inside zone call does.
+execute('inside_zone','left',{seed:'30004',shell:'man'});
 // The split executor still runs the fronts unified does not admit.
 for(const [concept,seed] of [['power_o','10000'],['jet_sweep','10000'],['jet_sweep','10002']])
   execute(concept,'right',{front:'base_43_over',seed},'split-compatibility');
