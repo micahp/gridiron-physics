@@ -27,6 +27,15 @@ const SCALE = { LT: 1.04, LG: 1.04, C: 1.03, RG: 1.04, RT: 1.04, TE: 1.02, QB: 1
 // where the hands hold the ball when an action doesn't say
 const HOLD_DEFAULT = { catch: 'hands', catchHigh: 'hands', handoffTake: 'chest', throw: 'handR', handoffGive: 'handR', shotgun: 'chest' };
 const deg = (a) => a.map((x) => x * D);
+// The engine anchor is inside the player's footprint. In a three-point stance
+// the authored hips sit over it and the helmet reaches a stride ahead, so
+// opposing linemen's heads cross. Seat each crouched action back by the same
+// depths (metres, rig space) Saturday uses (web/saturday/motion/playback.js).
+const DEPTH = { stance3: 0.67, stance2: 0.22, ready: 0.24, block: 0.32, passPro: 0.16, wrapHold: 0.26 };
+const seatBack = (pose, key) => {
+  const x = DEPTH[key.split('+')[0]];
+  return x ? { ...pose, root: { ...pose.root, x: (pose.root.x || 0) - x } } : pose;
+};
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 function stanceFor(slot) {
@@ -148,6 +157,7 @@ export class GameMeshes {
           if (now) sk.oneName = now.a; else sk.oneName = key;
         }
       }
+      pose = seatBack(pose, key);
       // crossfade whenever the action changes
       if (key !== sk.key) {
         if (sk.last) { sk.from = sk.last; sk.fromT = t; sk.fromDur = blendDur; }
