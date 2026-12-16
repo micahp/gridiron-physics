@@ -101,6 +101,7 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
     }
   };
   const play = pass ? startLivePass(config, control) : startInsideZone(config, control);
+  control.id = controlledId(play.world.players, control.id);
   const info = (pass ? createPassRoster : createInsideZoneRoster)(config);
   const routes = Object.entries(call.assignments.offense).filter(([, v]) => v.kind === 'route').map(([id]) => 'O.' + id);
   return {
@@ -110,6 +111,26 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
     routes,
     call: request
   };
+}
+
+// The player starts on the middle linebacker (defense), the quarterback (pass)
+// or the back (run). Executors name the middle linebacker differently (id MLB
+// on the playbook roster, slot or id MIKE in the split run roster), so the
+// player is taken from the roster the executor actually built: the id, then a
+// player in that slot, then the unit's first player of that position group.
+const CONTROL_NAMES = { 'D.MLB': ['MLB', 'MIKE'], 'O.QB': ['QB'], 'O.RB': ['RB', 'HB', 'TB'] };
+export function controlledId(players, wanted) {
+  const team = wanted[0], same = players.filter(p => p.team === team);
+  if (same.some(p => p.id === wanted)) return wanted;
+  const names = CONTROL_NAMES[wanted] ?? [wanted.slice(2)];
+  for (const n of names) {
+    const hit = same.find(p => p.id === team + '.' + n || p.slot === n);
+    if (hit) return hit.id;
+  }
+  const group = { 'D.MLB': 'LB', 'O.QB': 'QB', 'O.RB': 'RB' }[wanted];
+  const pick = same.find(p => (p.info?.group ?? p.info?.role) === group) ?? same[0];
+  if (!pick) throw Error(`No ${team} player to control in this roster`);
+  return pick.id;
 }
 
 // Existing contested special-teams executor, rendered through the same field.
