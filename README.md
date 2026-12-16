@@ -1,3 +1,5 @@
+**Play Gridiron Saturday** · Run `npm run serve` and open [the exhibition game](http://localhost:8080/saturday.html). See [controls, rules, screenshots and verification](docs/saturday/README.md).
+
 **Consumer Playable branch:** run `npm run serve` and open [play.html](http://localhost:8080/play.html). This restores the original game presentation over the shared engine; see [integration and verification status](docs/research/PLAYABLE-CONSUMER-INTEGRATION-2026-12-12.md). The existing diagnostic page remains available.
 
 # Mile High Film Room

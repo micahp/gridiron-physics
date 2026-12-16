@@ -46,7 +46,7 @@ export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
 
 const RATING_NAMES = new Set([
   'SPD', 'ACC', 'AGI', 'STR', 'AWR', 'RBK', 'IBL', 'PBK', 'BSH', 'PMV', 'FMV',
-  'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT', 'THA',
+  'TAK', 'BTK', 'ELU', 'BCV', 'TRK', 'PUR', 'CAR', 'PRC', 'CTH', 'CIT', 'THA', 'THP',
 ]);
 
 /** Throw if any key anywhere in the payload names a realized outcome. */
@@ -111,12 +111,11 @@ export function validatePlayInput(input) {
   }
   const exactPlacement = placement === 'exact-legal-placement-v1';
   const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
+  // Autonomous-play v1 uses absolute field x for this historical field name.
   const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
   if (exactPlacement) {
-    // yardline_100 is the distance to the opponent goal in either direction
-    // (simulator.js maps it to the absolute line), so the line to gain can
-    // be no farther than it.
-    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= yardline)) {
+    const relative = situation.offense_direction === 1 ? 100-yardline : yardline;
+    if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) {
       throw new RangeError('exact legal snap/line-to-gain outside the playable field');
     }
   }
@@ -165,12 +164,19 @@ export function validatePlayInput(input) {
   if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front,direction:call.direction });
   const tasks=Object.values(input.assignments?.offense??{});
   const defenseTasks=Object.values(input.assignments?.defense??{});
-  const research=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||ASSIGNED_RUN_CONCEPTS.includes(call.concept)
+  const requiresExpandedPlay=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||ASSIGNED_RUN_CONCEPTS.includes(call.concept)
     ||tasks.some(t=>t.rpo_read||t.play_action||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
       ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
     ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
-  if(research&&input.research_playbook_version!=='playbook-lab-v1')
-    throw new RangeError('research capability not admitted to gameplay: explicit playbook-lab-v1 required');
+  // Infer expanded execution from the actual play and fully specified pre-snap
+  // inputs. The old marker is a compatibility spelling, not an admission gate.
+  // Keep incomplete legacy profiles on their original path.
+  const expandedPlay = requiresExpandedPlay || input.research_playbook_version === 'playbook-lab-v1'
+    || (input.assignments != null && exactPlacement && input.player_evaluation_mode === 'shared_snapshot'
+        && Object.entries(offense.lineup ?? {}).length === 11
+        && Object.entries(offense.lineup ?? {}).every(([slot,id]) =>
+          input.player_profiles?.[id]?.personnel_position === personnelPosition(offense.formation,slot)));
+
   if (ASSIGNED_RUN_CONCEPTS.includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');
@@ -195,7 +201,7 @@ export function validatePlayInput(input) {
   }
 
   const lineups = validateLineups(offense.lineup, defense.lineup, dcall);
-  if(input.research_playbook_version==='playbook-lab-v1'){
+  if(expandedPlay){
     if(!['nickel_over','nickel',...Object.keys(LAB_DEFENSIVE_FRONTS)].includes(dcall.front))throw new RangeError('lab front must have actual physical alignment; unimplemented front cannot be relabeled');
     if(input.player_evaluation_mode!=='shared_snapshot')throw new RangeError('playbook lab requires shared-snapshot execution');
     if(call.family==='run'&&call.snap_type!=='under_center')throw new RangeError('lab run snap must be under_center');
@@ -212,6 +218,9 @@ export function validatePlayInput(input) {
     if ('THA' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
       throw new TypeError('THA is supported only for the assigned quarterback');
     }
+    if ('THP' in profile.ratings && (call.concept !== 'assigned' || id !== lineups.offense.QB)) {
+      throw new TypeError('THP is supported only for the assigned quarterback');
+    }
     if (call.concept === 'assigned') {
       for (const name of ['IBL', 'BCV', 'TRK', 'CIT']) {
         if (name in profile.ratings) throw new TypeError(`${name} is not used by assigned passing execution`);
@@ -222,7 +231,8 @@ export function validatePlayInput(input) {
   return {
     play_id: input.play_id,
     seed: String(input.seed),
-    ...(input.research_playbook_version?{research_playbook_version:input.research_playbook_version}:{}),
+    // Internal compatibility with existing alignment and executor code.
+    ...(expandedPlay?{research_playbook_version:'playbook-lab-v1'}:{}),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
       ...(exactPlacement ? { legal_placement_version: placement } : {}),

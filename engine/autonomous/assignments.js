@@ -48,7 +48,7 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         if (gapScheme) {
           if (!['block', 'pull_block'].includes(task.kind) || !DEFENSE_ROLES.includes(task.target_slot))
             throw new TypeError(`${slot} needs a named ${concept === 'power_o' ? 'power' : concept} blocking target`);
-          const allowed = task.kind === 'pull_block' ? ['kind', 'target_slot', 'waypoints'] : ['kind', 'target_slot'];
+          const allowed = task.kind === 'pull_block' ? ['kind', 'target_slot', 'waypoints'] : ['kind', 'target_slot', 'combination_with'];
           if (Object.keys(task).some(key => !allowed.includes(key))) throw new TypeError(`unsupported ${concept === 'power_o' ? 'power' : concept} blocking field`);
           if (task.kind === 'pull_block' && (!PULLERS[concept].includes(slot) || !Array.isArray(task.waypoints)
             || task.waypoints.length !== 3 || task.waypoints.some(p => !Array.isArray(p) || p.length !== 2
@@ -58,13 +58,13 @@ export function validateAssignments(input, { executable = false, family = 'pass'
         } else {
           if (task.kind !== 'zone_block' || !RUN_GAPS.has(task.track_gap)) throw new TypeError(`${slot} needs a zone-block track gap`);
           if (Object.keys(task).some((key) => !['kind', 'track_gap','combination_with'].includes(key))) throw new TypeError(`unsupported ${slot} zone-block assignment field`);
-          if(task.combination_with!=null){
-            const order=['LT','LG','C','RG','RT'];
-            const partner=input.offense[task.combination_with];
-            if(!order.includes(task.combination_with)||Math.abs(order.indexOf(slot)-order.indexOf(task.combination_with))!==1||
-                partner?.kind!=='zone_block'||partner.combination_with!==slot)
-              throw new TypeError('combination block requires reciprocal adjacent zone-block assignments');
-          }
+        }
+        if(task.combination_with!=null){
+          const order=['LT','LG','C','RG','RT'];
+          const partner=input.offense[task.combination_with];
+          if(!order.includes(task.combination_with)||Math.abs(order.indexOf(slot)-order.indexOf(task.combination_with))!==1||
+              partner?.kind!==task.kind||partner.combination_with!==slot)
+            throw new TypeError('combination block requires reciprocal adjacent assignments of one kind');
         }
       }
       const pulls = ['LT','LG','C','RG','RT'].filter(slot => input.offense[slot].kind === 'pull_block');

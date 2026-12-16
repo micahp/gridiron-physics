@@ -1,7 +1,7 @@
 // Browser and native smoke use the same pre-snap call and actual executor.
 // No outcome selection, retries, or alternate UI-only football mechanics.
 import {buildSampleCall,profileFor} from '../engine/autonomous/research-profiles.js';
-import {exampleAssignments,exampleRunAssignments,examplePowerAssignments,exampleJetAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
+import {withFrontCombination,exampleAssignments,exampleRunAssignments,examplePowerAssignments,exampleJetAssignments,examplePitchAssignments,withRunCoverage} from '../engine/autonomous/example-assignments.js';
 import {personnelPosition,defensivePersonnelPosition} from '../engine/autonomous/formation-alignment.js';
 import {simulateAutonomousPlay} from '../engine/autonomous/simulator.js';
 import {validatePlayInput} from '../engine/autonomous/schema.js';
@@ -20,19 +20,20 @@ export const FRONTS=[['nickel_over','Nickel 4–2–5'],['base_43_over','Base 4�
 export const SHELLS=['man','zone','man_blitz','zone_blitz'];
 // custom: {family, concept, assignments} from a consumer playbook call. Its
 // assignments go to the same executor unchanged; nothing here picks outcomes.
-export function buildViewerCall({concept='inside_zone',personnel='11',front='nickel_over',shell='man',side='right',direction=1,seed='10000',ol=76,dl=75,rb=78,tha=75,custom=null}={}){
+export function buildViewerCall({concept='inside_zone',personnel='11',front='nickel_over',shell='man',side='right',direction=1,seed='10000',ol=76,dl=75,rb=78,tha=75,custom=null,doubleTeam=false}={}){
  if(custom)return buildCustomCall({personnel,front,side,direction,seed,ol,dl,rb,tha,custom});
  const selected=PLAYS.find(p=>p[0]===concept);
  if(!selected?.[2].includes(personnel)||!SHELLS.includes(shell)||!FRONTS.some(f=>f[0]===front))throw RangeError('unsupported viewer play setup');
  if(concept==='play_action'&&front!=='nickel_over')throw RangeError('play action requires unified nickel execution');
  if(runs[concept]&&front==='dime_41')throw RangeError('dime run-fit diagram not exposed');
+ if(doubleTeam&&concept!=='inside_zone')throw RangeError('double team is an inside zone call');
  const pass=!runs[concept];
  const call=buildSampleCall({offenseTeam:'O',defenseTeam:'D',family:pass?'pass':'run',concept:pass?'assigned':concept,
    direction:side,snap_type:pass?'shotgun':'under_center',front,coverage:shell.startsWith('man')?'cover_1':'cover_3'});
  call.seed=String(seed);call.play_id=['viewer',concept,personnel,front,shell,side,direction,seed].join(':');
  call.situation={...call.situation,legal_placement_version:'exact-legal-placement-v1',offense_direction:direction,yardline_100:direction===1?35:65};
  call.offense.formation=PACKAGES[personnel];call.research_playbook_version='playbook-lab-v1';call.player_evaluation_mode='shared_snapshot';call.output_mode='full';
- call.assignments=pass?exampleAssignments(concept==='flat_first'?'slant_flat':concept,shell,side):withRunCoverage(runs[concept](side),shell,side);
+ call.assignments=pass?exampleAssignments(concept==='flat_first'?'slant_flat':concept,shell,side):withRunCoverage(doubleTeam?withFrontCombination(runs[concept](side),front,side):runs[concept](side),shell,side);
  if(concept==='flat_first')call.assignments.offense.QB.read_order=['WR3','WR2','WR1','RB'];
  if(!pass&&personnel==='21'){
   call.assignments.offense.WR3={kind:'block',target_slot:'MLB'};

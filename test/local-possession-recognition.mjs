@@ -81,8 +81,17 @@ const plain=simulateLocalPossessionScrimmage(structuredClone(c)),trace=inspectCa
 assert.equal(trace.r.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
 assert.deepEqual(trace.r.events,plain.events);assert.deepEqual(trace.r.result,plain.result);assert.deepEqual(trace.violations,[]);
 assert.ok(trace.rows.length&&trace.dispatch.length&&trace.callbacks);
+assert.ok(trace.latched>0,'the approved carrier latch is exercised with its own earlier read');
 assert.ok(trace.dispatch.some(x=>x.role==='assignment'),'unrecognized players retain assignments');
 assert.ok(trace.dispatch.some(x=>x.role==='pursuit'||x.role==='support'),'positive local possession dispatch witness');
 const outside=structuredClone(c);delete outside.research_playbook_version;
-assert.throws(()=>simulateLocalPossessionScrimmage(outside),/admission|not admitted to gameplay/);
+// The marker is inferred from the football inputs (2026-12-15): the same call
+// without it runs the same kernel with the same result. An unknown marker and
+// an unsupported play context still fail closed.
+const inferred=simulateLocalPossessionScrimmage(outside);
+assert.equal(inferred.diagnostics.scrimmage_kernel,'unified-local-possession-v1');
+assert.deepEqual(inferred.result,plain.result);assert.deepEqual(inferred.events,plain.events);
+assert.throws(()=>simulateLocalPossessionScrimmage({...structuredClone(c),research_playbook_version:'other'}),/unknown research playbook/);
+const unsupported=structuredClone(c);unsupported.offense.call.snap_type='shotgun';
+assert.throws(()=>simulateLocalPossessionScrimmage(unsupported));
 console.log('local recognition adversarial inputs, native dispatch and replay parity passed',JSON.stringify({status:trace.r.status,recognitions:trace.rows.length,dispatches:trace.dispatch.length}));

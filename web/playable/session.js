@@ -5,8 +5,9 @@
 // and steps the executor's own loop (engine/autonomous-run.js startInsideZone).
 import { buildViewerCall } from '../autonomous-playbook.js';
 import { validatePlayInput } from '../../engine/autonomous/schema.js';
-import { scenarioFromCall, unifiedResearchAdmission } from '../../engine/autonomous/simulator.js';
+import { scenarioFromCall, unifiedResearchAdmission, startUnifiedSnap } from '../../engine/autonomous/simulator.js';
 import { startInsideZone, createInsideZoneRoster } from '../../engine/autonomous-run.js';
+import { createPassRoster } from '../../engine/autonomous/passing.js';
 import { DT, REC_HZ } from '../../engine/constants.js';
 
 export { DT, REC_HZ };
@@ -22,16 +23,37 @@ export function playableCall(setup = {}) {
  * -1..1 (offense frame), or null for no human input at that tick.
  */
 export function startPlayableSnap(setup = {}, input = null) {
-  const call = validatePlayInput(playableCall(setup));
-  // The viewer runs admitted nickel calls on the unified executor. Only the
-  // split run executor is steppable so far: fail closed rather than run a
-  // different executor than the viewer for the same call.
-  if (unifiedResearchAdmission(call) === null) throw new RangeError('Playable: this call runs on the unified executor, which is not steppable yet');
+  const request = playableCall(setup);
+  const call = validatePlayInput(request);
+  if (unifiedResearchAdmission(call) === null) {
+    let human = null;
+    const control = {
+      before() {},
+      drive(p, world, carrier) {
+        if (p.id !== 'O.RB' || carrier !== p || world.ball.holder !== p || world.ball.state !== 'held' || p.down) return;
+        const stick = input?.(world.t);
+        if (!stick) return;
+        const magnitude = Math.hypot(stick.forward, stick.left);
+        const scale = magnitude ? Math.min(1, magnitude) / magnitude : 0;
+        const dir = call.situation.offense_direction;
+        p.dv = { x: dir * stick.forward * scale * p.vmax, y: dir * stick.left * scale * p.vmax };
+        if (magnitude > 0.05) p.face = Math.atan2(p.dv.y, p.dv.x);
+        if (!human) {
+          human = { player_id: p.id, role: p.roleKey, since: world.t };
+          world.event('human_control', { player_id: p.id, role: p.roleKey });
+        }
+      },
+    };
+    const play = startUnifiedSnap(request, control);
+    const result = play.result.bind(play);
+    play.result = () => { const r = result(); if (r && human) r.human_control = human; return r; };
+    return { call, rosterInfo: createPassRoster(play.config), play, kernel: 'unified-local-possession-v1' };
+  }
   const scenario = scenarioFromCall(call);
   if (scenario.kind !== 'run') throw new RangeError('Playable inside zone needs the run executor');
   const rosterInfo = createInsideZoneRoster(scenario.config);
   const play = startInsideZone(scenario.config, input ? { input } : null);
-  return { call, rosterInfo, play };
+  return { call, rosterInfo, play, kernel: 'split-compatibility' };
 }
 
 /**

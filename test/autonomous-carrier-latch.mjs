@@ -24,7 +24,7 @@ function audit(setup) {
 
 // No defender who has confirmed the runner returns to his pre-snap role
 // while the runner still carries the ball.
-function noFallBack(label, log) {
+function noFallBack(label, log, mustLapse = true) {
   const confirmed = new Set();
   let retained = 0;
   for (const x of log) {
@@ -33,7 +33,7 @@ function noFallBack(label, log) {
     if (x.type === 'local_role_dispatch' && x.role === 'assignment' && x.carried)
       assert.ok(!confirmed.has(x.player_id), `${label}: ${x.player_id} fell back to his pre-snap role at ${x.t.toFixed(2)} s with the runner carrying`);
   }
-  assert.ok(confirmed.size > 0 && retained > 0, `${label}: no lapse in sight exercised`);
+  assert.ok(confirmed.size > 0 && (retained > 0 || !mustLapse), `${label}: no lapse in sight exercised`);
   return { confirmed: confirmed.size, retained };
 }
 
@@ -44,23 +44,33 @@ assert.ok(!rpo.run.events.some((e) => e.type === 'defensive_run_read'), 'this ca
 const rpoStats = noFallBack('RPO give', rpo.log);
 
 // 2. Inside zone: two of the traced plays (touchdowns before the repair).
-for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20036', 'man', 'right']])
-  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log);
+// With run blocks held by RBK no defender loses sight in 20003, so it keeps
+// the rule only. 20002 is an added case where defenders do lose sight.
+for (const [seed, shell, side, mustLapse] of [['20003', 'zone_blitz', 'left', false], ['20036', 'man', 'right', true], ['20002', 'zone_blitz', 'left', true]])
+  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log, mustLapse);
 
 // 3. Possession transition, then loss of sight: carrier, loose ball, unknown.
 // After a confirmed contradiction, no retained carrier older than it.
-const fumble = audit({ concept: 'inside_zone', seed: '30030', shell: 'man_blitz', side: 'right' });
-assert.ok(fumble.run.events.some((e) => e.type === 'fumble'), 'the transition case must fumble');
-const contradicted = new Map();
+// Seed 30030 is the original witness (390e615). Under the shared contact
+// repair its tackle contest no longer ends in a fumble, so it keeps the
+// invariant only. Seed 30049 is an added case that still fumbles live.
 let transitions = 0;
-for (const x of fumble.log) {
-  if (x.type === 'local_possession_recognition') {
-    const opposing = x.kind === 'carrier' && x.team === 'O';
-    if (!opposing && !['unknown', 'candidate'].includes(x.kind)) contradicted.set(x.player_id, x.observed_at_s);
-    if (x.kind === 'unknown' && contradicted.has(x.player_id)) transitions++;
+for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30049', 'left', true]]) {
+  const play = audit({ concept: 'inside_zone', seed, shell: 'man_blitz', side });
+  const fumbled = play.run.events.some((e) => e.type === 'fumble');
+  if (mustFumble) assert.ok(fumbled, 'the transition case must fumble');
+  const contradicted = new Map();
+  let lapses = 0;
+  for (const x of play.log) {
+    if (x.type === 'local_possession_recognition') {
+      const opposing = x.kind === 'carrier' && x.team === 'O';
+      if (!opposing && !['unknown', 'candidate'].includes(x.kind)) contradicted.set(x.player_id, x.observed_at_s);
+      if (x.kind === 'unknown' && contradicted.has(x.player_id)) lapses++;
+    }
+    if (x.type === 'local_carrier_retained' && contradicted.has(x.player_id))
+      assert.ok(x.observed_at_s > contradicted.get(x.player_id), `${seed}: ${x.player_id} restored a carrier seen at ${x.observed_at_s?.toFixed(2)} s after a contradiction at ${contradicted.get(x.player_id).toFixed(2)} s`);
   }
-  if (x.type === 'local_carrier_retained' && contradicted.has(x.player_id))
-    assert.ok(x.observed_at_s > contradicted.get(x.player_id), `${x.player_id} restored a carrier seen at ${x.observed_at_s?.toFixed(2)} s after a contradiction at ${contradicted.get(x.player_id).toFixed(2)} s`);
+  if (mustFumble) { assert.ok(lapses > 0, 'no lapse in sight after a contradiction exercised'); transitions = lapses; }
+  console.log(`latch transition seed ${seed}: fumble ${fumbled}, lapses ${lapses}`);
 }
-assert.ok(transitions > 0, 'no lapse in sight after a contradiction exercised');
 console.log('CARRIER_LATCH ' + JSON.stringify({ rpo_give: rpoStats, fumble_transitions: transitions }));

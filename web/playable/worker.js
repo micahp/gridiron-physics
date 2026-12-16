@@ -23,7 +23,7 @@ function prepare(setup) {
   catch (error) { postMessage({ type: 'error', message: error.message }); return false; }
   sent = 1;
   const p = snap.play;
-  info = { roster: p.roster, rosterInfo: snap.rosterInfo, hz: REC_HZ, setup, call_id: snap.call.play_id,
+  info = { roster: p.roster, rosterInfo: snap.rosterInfo, hz: REC_HZ, setup, kernel: snap.kernel, call_id: snap.call.play_id,
     direction: snap.call.situation.offense_direction, line_of_scrimmage: p.frames[0][p.roster.length * 6] };
   postMessage({ type: 'ready', ...info, frame: p.frames[0] });
   return true;

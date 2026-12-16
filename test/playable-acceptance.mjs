@@ -15,8 +15,7 @@ const SETUPS = [
   { seed: '10000' }, { seed: '10007', side: 'left' }, { seed: '10011', front: 'base_43_under', shell: 'zone' },
   { seed: '10003', front: 'base_34_odd', shell: 'man_blitz', direction: -1 }, { seed: '10019', shell: 'zone_blitz', side: 'left' },
 ];
-// Nickel runs on the unified executor in the viewer; Playable fails closed.
-assert.throws(() => runPlayableSnap({ front: 'nickel_over' }), /unified executor/);
+assert.equal(runPlayableSnap({ front: 'nickel_over' }).kernel, 'unified-local-possession-v1');
 
 // 1. No human input: batch, stepped, Playable and the viewer are the same play.
 for (const setup of SETUPS) {

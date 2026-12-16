@@ -51,9 +51,17 @@ for (const [name, corrupt] of [
   assert.equal(failed.result, null, `${name} cannot return a plausible result`);
   assert.equal(failed.failure.reason, 'reconciliation');
 }
+// A result must retain the declared players, not merely contain 22 distinct IDs.
+for (const mutate of [r=>{r.trajectory.roster[0].id='unexpected-player';},
+                      r=>{const p=r.trajectory.roster[0];p.team=p.team==='O'?'D':'O';}]) {
+  const invalid=structuredClone(a); mutate(invalid);
+  const failed=reconcileAndFailClosed(invalid,call);
+  assert.equal(failed.status,'failed');
+  assert.ok(failed.diagnostics.reconciliation.problems.includes('recorded roster disagrees with declared player identities or teams'));
+}
 for (const direction of [-1, 1]) {
   const play = simulateAutonomousPlay({ ...call, situation: { ...call.situation, offense_direction: direction } });
-  const lineX = direction === 1 ? 100 - play.situation.yardline_100 : play.situation.yardline_100;
+  const lineX = call.situation.yardline_100; // absolute wire coordinate, independent of direction
   assert.ok(Math.abs(play.result.final_ball_spot.x_yards - (lineX + play.result.yards_gained * direction)) < 1e-2,
     `direction ${direction}: final spot disagrees with the line of scrimmage`);
 }

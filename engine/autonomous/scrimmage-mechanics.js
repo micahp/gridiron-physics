@@ -80,10 +80,10 @@ export function frontFitPursues({forward,lateral,gap,forwardSpeedYds}){
 /** After a runner clears the first level, fixed outside offsets cannot
  * finish a tackle. Intercept from an independently delivered estimate.
  * Hold leverage while the runner is still behind/near the LOS. */
-export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction,allowEarly=false}){
+export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction,allowEarly=false,lead=1}){
   const f=(estimate.position.x/YD-los)*direction;
   if(f<3&&!allowEarly)return {target:leverageTarget,fraction:initialFraction,phase:'gap_or_leverage'};
-  const intercept=pursuitIntercept(position,speed*.98,estimate);
+  const intercept=pursuitIntercept(position,speed*.98,estimate,undefined,lead);
   return {target:intercept.target,fraction:.98,phase:'open_field_intercept',lead_seconds:intercept.seconds,
     reachable:intercept.reachableWithinHorizon};
 }
@@ -145,4 +145,37 @@ export function tackleContactKinematics(defender,carrier,fact=null){
  const dx=carrier.p.x-defender.p.x,dy=carrier.p.y-defender.p.y,d=Math.hypot(dx,dy);
  const rx=dv.x-cv.x,ry=dv.y-cv.y;
  return {relative_mps:Math.hypot(rx,ry),closing_mps:fact?.closing_mps??Math.max(0,d>1e-9?(rx*dx+ry*dy)/d:0),preimpact:!!(before(defender)&&before(carrier))};
+}
+
+// Combination (double-team) blocking, shared by both executors. Two adjacent
+// blockers must be declared partners in the call: two zone blockers, or two
+// with named targets (Power O), who double the target of one of them. Neither
+// the second contact nor the climb to the next level is ever prescribed.
+const LINE_ORDER=['LT','LG','C','RG','RT'];
+export function canCombineBlock(world,blocker,defender,{task,track}){
+  const partner=defender?.engaged;
+  const own=task(blocker),other=partner?.team==='O'?task(partner):null;
+  const named=own?.kind==='block'&&other?.kind==='block'&&[own.target_slot,other.target_slot].includes(defender?.slot);
+  return blocker.info.group==='OL'&&defender?.info.group==='DL'&&partner?.info.group==='OL'&&
+    (named||own?.kind==='zone_block'&&other?.kind==='zone_block')&&
+    own.combination_with===partner.slot&&other.combination_with===blocker.slot&&
+    Math.abs(LINE_ORDER.indexOf(blocker.slot)-LINE_ORDER.indexOf(partner.slot))===1&&
+    (named||Math.abs(track(blocker)-track(partner))<=2.3)&&
+    world.engagements.filter(e=>e.b===defender).length===1;
+}
+// The backside partner may climb once the teammate has an established grip and
+// a linebacker he has observed enters his track. With named targets the one
+// whose own target is the linebacker climbs to him.
+export function combinationClimb(world,blocker,{track,side,observed,local,distance,named=null}){
+  const defender=blocker.engaged;
+  if(defender?.info.group!=='DL')return null;
+  const links=world.engagements.filter(e=>e.b===defender);
+  const engagement=links.find(e=>e.a===blocker),partner=links.find(e=>e.a!==blocker)?.a;
+  if(!engagement||!partner||(named?named===defender.slot:side*(track(blocker)-track(partner))>=0)||world.t-engagement.t0<.18)return null;
+  const second=observed().filter(({player,estimate})=>{
+    const {f,l}=local(estimate.position);
+    if(named)return player.slot===named&&f>=.5&&f<=6;
+    return f>=.5&&f<=6&&Math.abs(l-track(blocker))<=2.3;
+  }).sort((a,b)=>distance(a.estimate.position)-distance(b.estimate.position)||a.player.id.localeCompare(b.player.id))[0];
+  return second?{engagement,partner,target:second.player,estimate:second.estimate}:null;
 }

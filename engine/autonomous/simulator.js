@@ -2,19 +2,16 @@
 // result record out. Nothing in this path can read a realized outcome; the
 // historical director (engine/play.js) is never imported here.
 import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
-import { simulatePassPlay } from './passing.js';
+import { simulatePassPlay, startLivePass } from './passing.js';
 import { validatePlayInput } from './schema.js';
-import {exampleAssignments,exampleRunAssignments,withRunCoverage} from './example-assignments.js';
 import { toResultRecord, reconcileResult } from './results.js';
-import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
+import {RUSH_FRONT,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
 // Contract defensive slots -> the shared roster's alignment slots.
 const DEFENSE_SLOT_TO_ROSTER = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' };
 const OFFENSE_SLOTS = ['QB', 'RB', 'LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'];
 const DEFENSE_SLOTS = ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB', 'NB', 'LCB', 'RCB', 'SS', 'FS'];
 // The shared roster aligns nickel personnel for both nickel over and under.
-const RUSH_FRONT = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel', over: 'over', under: 'under', even: 'even', odd: 'odd', bear: 'bear',
-  ...Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS).map(([k,v])=>[k,v.roster])) };
 
 function defenseSlotToRoster(slot, front) {
   if(Object.hasOwn(LAB_DEFENSIVE_FRONTS,front))return defensivePhysicalSlot(front,slot);
@@ -82,12 +79,13 @@ export function scenarioFromCall(call) {
   };
   if(call.research_playbook_version&&new Set(Object.keys(translation(playerIds,true,call.defense.front))).size!==22)
     throw new Error('lab role mapping is not bijective');
-  const direction = call.situation.offense_direction;
   const common = {
     seed: call.seed,
     ...(call.research_playbook_version==='playbook-lab-v1'?{legalAlignment:true}:{}),
     ...(call.offense.formation!=='singleback_11'?{formation:call.offense.formation}:{}),
-    los: direction === 1 ? 100 - call.situation.yardline_100 : call.situation.yardline_100,
+    // The autonomous wire carries absolute field x, not yards to the goal.
+    // The LP bridge already converts its offense-relative game state.
+    los: call.situation.yardline_100,
     ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,
     ballY: call.situation.ball_lateral_yards,
@@ -143,7 +141,7 @@ function executeSplit(call, inspect = null) {
   const scenario = scenarioFromCall(call);
   const run = scenario.kind === 'run' ? simulateInsideZone(scenario.config) : simulatePassPlay(scenario.config);
   const record = toResultRecord(call, run);
-  reconcileAndFailClosed(record);
+  reconcileAndFailClosed(record, call);
   if (inspect) inspect(run, scenario);
   return record;
 }
@@ -170,24 +168,44 @@ export function simulatePhysicalActionScrimmage(input){
 }
 
 function executeUnified(call,localPossessionDispatch=true,qbPhysicalAction=false,inspect=null) {
-  if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
-      (call.offense.family==='run'&&call.offense.concept!=='inside_zone')||
-      (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
-    throw new RangeError('unified experiment accepts assigned inside zone or assigned quick pass/RPO only');
-  // Reuse the contract-slot scenario conversion, never dispatch to run loop.
-  const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
-  const config={...scenario.config,unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
+  const config=unifiedConfig(call,localPossessionDispatch,qbPhysicalAction);
   const execution=simulatePassPlay(config);
-  const record=toResultRecord(call,execution);
-  record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
-  if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
-  reconcileAndFailClosed(record);
+  const record=unifiedRecord(call,execution,localPossessionDispatch,qbPhysicalAction);
   if(inspect)inspect(execution,{kind:'pass',config});
   return record;
 }
 
-export function reconcileAndFailClosed(record) {
-  record.diagnostics.reconciliation = reconcileResult(record);
+function unifiedConfig(call,localPossessionDispatch=true,qbPhysicalAction=false) {
+  if(call.research_playbook_version!=='playbook-lab-v1'||!call.assignments||
+      (call.offense.family==='run'&&!['inside_zone','power_o','jet_sweep','pitch'].includes(call.offense.concept))||
+      (call.offense.family==='pass'&&call.offense.concept!=='assigned'))
+    throw new RangeError('unified experiment accepts implemented assigned run or pass concepts only');
+  // Reuse the contract-slot scenario conversion, never dispatch to run loop.
+  const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
+  return {...scenario.config,runConcept:call.offense.family==='run'?call.offense.concept:null,
+    unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
+}
+
+function unifiedRecord(call,execution,localPossessionDispatch=true,qbPhysicalAction=false) {
+  const record=toResultRecord(call,execution);
+  record.diagnostics.scrimmage_kernel=localPossessionDispatch?'unified-local-possession-v1':'unified-scrimmage-v0';
+  if(localPossessionDispatch)record.diagnostics.qb_release_mode=qbPhysicalAction?'physical_action_experimental':'timed_control';
+  reconcileAndFailClosed(record, call);
+  return record;
+}
+
+export function startUnifiedSnap(input, control = null) {
+  const call=validatePlayInput(input), reason=unifiedResearchAdmission(call);
+  if(reason!==null)throw new RangeError('unified live admission: '+reason);
+  const config=unifiedConfig(call);
+  const play=startLivePass(config,control);
+  let record;
+  return {...play, config, get time() { return play.time; },
+    record() { const execution=play.result(); if (!execution) return; return record ??= unifiedRecord(call,execution); }};
+}
+
+export function reconcileAndFailClosed(record, call = null) {
+  record.diagnostics.reconciliation = reconcileResult(record, call);
   if (record.status === 'complete' && !record.diagnostics.reconciliation.ok) {
     record.status = 'failed';
     record.result = null;
@@ -196,12 +214,14 @@ export function reconcileAndFailClosed(record) {
   return record;
 }
 
-// Capability admission is intentionally narrow: match the tested assignment
-// diagrams (object key order is immaterial). New diagrams need explicit gates.
-// The outcome, seed and player ratings are never consulted for routing.
-const stableAssignment=value=>Array.isArray(value)?value.map(stableAssignment):
-  value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableAssignment(value[k])])):value;
-const equalAssignment=(a,b)=>JSON.stringify(stableAssignment(a))===JSON.stringify(stableAssignment(b));
+// Pass route/block combinations are capabilities of the validated executor,
+// not named play diagrams. Keep admission closed for mechanisms the unified
+// kernel still rejects (screens and combination blocks).
+function unifiedPassAssignmentsSupported(assignments) {
+  return Object.values(assignments.offense).every(task =>
+    ['route','block','quarterback','mesh_runner'].includes(task.kind) &&
+    task.screen_release == null && task.combination_with == null);
+}
 
 export function unifiedResearchAdmission(call) {
   if(call.research_playbook_version!=='playbook-lab-v1')return 'legacy_nonresearch_contract';
@@ -211,14 +231,12 @@ export function unifiedResearchAdmission(call) {
       call.situation.legal_placement_version!=='exact-legal-placement-v1'||
       call.behavior_mode!=='retro')return 'outside_tested_formation_front_or_execution_mode';
   const {family,concept,direction,snap_type}=call.offense;
-  for(const shell of ['man','zone','man_blitz','zone_blitz']){
-    if(call.defense.coverage!==(shell.startsWith('man')?'cover_1':'cover_3'))continue;
-    if(family==='run'&&concept==='inside_zone'&&snap_type==='under_center'&&
-        equalAssignment(call.assignments,withRunCoverage(exampleRunAssignments(direction),shell,direction)))return null;
-    if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
-        ['slant_flat','rpo','play_action','play_action_control','slant_flat_double_primary'].some(c=>equalAssignment(call.assignments,exampleAssignments(c,shell,direction))))return null;
-  }
-  return 'outside_tested_assignment_diagrams';
+  if(family==='run'&&['inside_zone','power_o','jet_sweep','pitch'].includes(concept)&&snap_type==='under_center'&&
+      ['cover_1','cover_3'].includes(call.defense.coverage))return null;
+  if(family==='pass'&&concept==='assigned'&&snap_type==='shotgun'&&
+      ['cover_1','cover_3'].includes(call.defense.coverage)&&
+      unifiedPassAssignmentsSupported(call.assignments))return null;
+  return 'outside_tested_mechanics_or_play_context';
 }
 
 /** Unified is the research default for its validated scope. Explicitly label
@@ -229,6 +247,7 @@ export function simulateAutonomousPlay(input, {inspect=null}={}) {
   const call=validatePlayInput(input);
   const reason=unifiedResearchAdmission(call);
   if(reason===null)return executeUnified(call,true,false,inspect);
+  if(call.assignments?.offense.QB.play_action)throw new RangeError('play-action requires admitted unified research');
   const result=executeSplit(call,inspect);
   if(call.research_playbook_version){
     result.diagnostics.scrimmage_kernel='split-compatibility';
