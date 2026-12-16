@@ -147,6 +147,10 @@ export function examplePowerAssignments(direction = 'right') {
   const targets = left ? {RT:'REDGE',C:'RDT',LG:'LDT',LT:'MLB'}
                        : {LT:'LEDGE',C:'LDT',RG:'RDT',RT:'MLB'};
   for (const [slot,target_slot] of Object.entries(targets)) a.offense[slot] = {kind:'block',target_slot};
+  // Power's double team: play-side guard and tackle on the tackle's inside
+  // neighbor, then the tackle climbs to his linebacker if he can.
+  const [near, far] = left ? ['LG','LT'] : ['RG','RT'];
+  a.offense[near].combination_with = far; a.offense[far].combination_with = near;
   a.offense[guard] = {kind:'pull_block',target_slot:left?'LEDGE':'REDGE',
     waypoints:[[-1.6,-s*1.12],[-1.6,s*2.6],[-0.25,s*3.6]]};
   a.offense.TE = {kind:'block',target_slot:'WLB'};

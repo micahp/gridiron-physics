@@ -16,13 +16,17 @@ const QB_RELEASE_MODE = 'timed_control';
 const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 // Extra calls, on top of SEEDS. Jet sweep 12 is the assisted tackle witness:
 // with PUR in the pursuit angle, seeds 1 to 8 finish without an assist.
-const EXTRA = { jet_sweep: ['12'] };
+// Pitch 25 is the same witness for the outside path to the edge.
+const EXTRA = { jet_sweep: ['12'], pitch: ['25'] };
 const CONTACT = ['snap_receive', 'block_engage', 'block_release', 'lane_read', 'tackle_contact', 'tackle', 'assist', 'broken_tackle'];
+const OUTSIDE = CONTACT.filter((type) => type !== 'lane_read');
 const REQUIRED = {
   inside_zone: ['handoff', 'defensive_run_read', ...CONTACT],
-  power_o: ['handoff', 'pull_waypoint', 'pull_complete', 'defensive_run_read', ...CONTACT],
-  jet_sweep: ['handoff', 'defensive_run_read', ...CONTACT],
-  pitch: ['pitch_release', 'pitch_acquisition', 'defensive_run_read', ...CONTACT],
+  power_o: ['handoff', 'combination_block', 'pull_waypoint', 'pull_complete', 'defensive_run_read', ...CONTACT],
+  // Outside runs press the edge and turn upfield. They read inside lanes only
+  // when the edge is closed, which test/outside-run-witness.mjs stages.
+  jet_sweep: ['jet_motion_start', 'jet_motion_snap', 'handoff', 'sweep_turn_upfield', 'defensive_run_read', ...OUTSIDE],
+  pitch: ['pitch_release', 'pitch_acquisition', 'sweep_turn_upfield', 'defensive_run_read', ...OUTSIDE],
   slant_flat: ['snap_receive', 'route_break', 'throw', 'catch_contest'],
   rpo: ['snap_receive', 'rpo_read', 'handoff', 'tackle_contact'],
   play_action: ['snap_receive', 'play_action_fake', 'throw', 'catch', 'tackle_contact'],

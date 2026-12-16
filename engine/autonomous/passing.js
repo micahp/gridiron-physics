@@ -602,6 +602,12 @@ function* passTicks(options, control) {
       const track=cfg.unifiedScrimmage?((localRunPhase!==null||meshPending()||rpoChoice==='give')?zoneTrack(p):null):(rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null);
       const named=cfg.unifiedScrimmage?cfg.assignments.offense[p.slot]?.target_slot:null;
       if(named){
+        // With a partner, the double team on his lineman comes first; the
+        // blocker's own linebacker comes after it.
+        const task=cfg.assignments.offense[p.slot],mate=task.combination_with&&cfg.assignments.offense[task.combination_with];
+        const shared=mate&&!p.ai.comboClimb&&get('D.'+mate.target_slot);
+        if(shared&&shared.info.group==='DL'&&!shared.down&&(!shared.engaged||shared.engaged===p||canCombine(p,shared))
+          &&roleMemory.read(p,shared,'named-block',{maxDistance:18*YD}))return [shared];
         const target=get('D.'+named);
         return roleMemory.read(p,target,'named-block',{maxDistance:18*YD})?[target]:[];
       }
@@ -1989,7 +1995,7 @@ function* passTicks(options, control) {
       W.event('pull_complete',{player_id:p.id,target_slot:task.target_slot});
     }
     if(p.engaged&&task.combination_with){
-      const climb=combinationClimb(W,p,{side,track:zoneTrack,
+      const climb=combinationClimb(W,p,{side,track:zoneTrack,named:targetSlot??null,
         observed:()=>roleMemory.players(p,defense.filter(q=>q.info.group==='LB'),'combo-second-level',{maxDistance:8*YD}),
         local:(spot)=>({f:(spot.x/YD-cfg.los)*dir,l:(spot.y/YD-cfg.ballY)*dir}),distance:(spot)=>dist(spot,p.p)});
       if(climb){
@@ -2021,7 +2027,7 @@ function* passTicks(options, control) {
     p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     setIntent(p,'execute assigned run block',observed?'engage observed local threat':'hold assigned landmark');
     W.auditDecision?.('shared_run_block',{player_id:p.id,target_id:d?.id??null,
-      track,declared_target:targetSlot??null,source:observed?'delivered_memory':'assignment_landmark'});
+      track,target_m:target,declared_target:targetSlot??null,source:observed?'delivered_memory':'assignment_landmark'});
     if(observed)engageBlocker(p,d,climbing?'check_release':'pass_set',localRunPhase);
   }
 
