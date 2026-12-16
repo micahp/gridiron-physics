@@ -160,7 +160,9 @@ function validateConfig(input) {
   if(cfg.unifiedScrimmage&&Object.values(cfg.assignments.offense).some(t=>t.screen_release))
     throw new RangeError('unified screen release not yet supported');
   if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported pass formation');
-  if(cfg.assignments?.offense.QB.play_action&&!cfg.localPossessionDispatch)throw new RangeError('play-action requires unified local cognition');
+  // Split defenders read possession with unified's recognizer, so split runs
+  // play-action; the frozen v0 unified comparison stays as it was.
+  if(cfg.assignments?.offense.QB.play_action&&cfg.unifiedScrimmage&&!cfg.localPossessionDispatch)throw new RangeError('play-action requires unified local cognition');
   if (cfg.assignments?.offense.QB.rpo_read && (cfg.formation!=='singleback_11'||cfg.playerEvaluationMode!=='shared_snapshot'))
     throw new RangeError('RPO requires assigned 11 shared snapshot');
   if (!['retro', 'detailed'].includes(cfg.behaviorMode)) throw new RangeError('unsupported behavior mode');
