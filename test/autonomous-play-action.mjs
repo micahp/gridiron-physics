@@ -15,7 +15,9 @@ for(const dir of [1,-1])for(const side of ['left','right']){
  if(pa.release?.type==='throw')throws++;
  console.log('PLAY_ACTION_CASE '+JSON.stringify({dir,side,play_action:{fake:pa.fake,release:pa.release,result:pa.result,closest_mesh:pa.closest_mesh,qb_decisions:pa.qb_decisions,qb_options:pa.qb_options.map(x=>({t:x.t,candidates:x.candidates.map(c=>({id:c.id,ready:c.ready,utility:c.utility,age:c.observationAge}))}))},control:{release:control.release,result:control.result}}));
  assert.throws(()=>simulateFrozenUnifiedScrimmage(a),/play-action/);
- assert.throws(()=>simulateSplitScrimmage(a),/play-action/);
+ // Split runs play-action since its defenders use unified's possession
+ // recognizer (eae28e5); it completes rather than refusing.
+ assert.equal(simulateSplitScrimmage(a).status,'complete');
  // The marker is inferred from the football inputs (2026-12-15), never a silent
  // change of executor or result.
  const unmarked=structuredClone(a);delete unmarked.research_playbook_version;

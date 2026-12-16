@@ -247,7 +247,6 @@ export function simulateAutonomousPlay(input, {inspect=null}={}) {
   const call=validatePlayInput(input);
   const reason=unifiedResearchAdmission(call);
   if(reason===null)return executeUnified(call,true,false,inspect);
-  if(call.assignments?.offense.QB.play_action)throw new RangeError('play-action requires admitted unified research');
   const result=executeSplit(call,inspect);
   if(call.research_playbook_version){
     result.diagnostics.scrimmage_kernel='split-compatibility';
