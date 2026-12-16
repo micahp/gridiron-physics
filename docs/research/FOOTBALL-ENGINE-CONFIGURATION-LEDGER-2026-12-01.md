@@ -36,20 +36,20 @@ Rules for reading it:
 |---|---|---|---|---|---|---|
 | Tackle contact repair: short stumble, one assist, real contact speed | `0548deb` | Part of the adopted expanded engine | Integrate (dev, main) | **Regressed on dev.** Power O, jet sweep and pitch moved to the unified engine in `0b6e4ea`, which never had it | Restored on the unified engine. Tackle odds not changed | `run-contact-regression`, `effective-configuration` |
 | Momentum exception | `cbb2108`, PR #44 (closed, not merged) | 12-13 07:18: "Fix zone blocking first, then the momentum exception. Both need fixing". 12-13 08:00 (pasted): "Correct #44 against the actual NFL rulebook." | Build. The PR itself was not accepted | Not on dev | Finished: no 5 yard limit, 1 yard placement, pitches, interceptions, fumbles, both engines, both directions, next possession, LP | `momentum-exception`, `goal-line-momentum-execution`, LP `test_goal_line_rulings` |
-| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Plays without the call are byte-identical | `zone-blocking-regression` |
+| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. **Not integrated: no normal call asks for a double team.** The Autonomous page, LP and Playable never declare one, and 0 of 169 plays in the checked LP game had one. Only tests and lab scripts do. Plays without the call are byte-identical | `zone-blocking-regression` |
 | Run recognition is kept | `59439db`, corrected by `390e615` | 12-12 22:47: "yes push, and build the repair". 12-12 23:08: "Rerun the affected suites and merge once verified." | Build, Integrate once verified. No separate result approval | On dev, works | Kept | `autonomous-carrier-latch`, `local-possession-recognition` |
-| Attack a stalled runner | `b448489` | 12-12 23:08: "proceed immediately with the separately authorized stationary-carrier repair in both executors" | Build. No separate result approval | On dev, works | Kept | `front-fit-rule` |
-| Zone blockers skip a held defender, PR #43 | `7730b11` | 12-13 07:18, as above. 12-13 08:00 (pasted): "Merge #43." | Build, Integrate (dev) | On dev, works | Kept | `zone-blocking-regression` |
+| Attack a stalled runner | `b448489` | 12-12 23:08: "proceed immediately with the separately authorized stationary-carrier repair in both executors" | Build. No separate result approval | On dev, works | Kept | `front-fit-rule`, `live-repair-witnesses` |
+| Zone blockers skip a held defender, PR #43 | `7730b11` | 12-13 07:18, as above. 12-13 08:00 (pasted): "Merge #43." | Build, Integrate (dev) | On dev, works on the split engine. The unified engine has its own older check for the same thing, and it works on normal plays | Kept | `zone-blocking-regression` |
 | QB: route-aware anticipation | `1e97b97` | 12-11 07:20 (pasted): "Implement route-aware receiver anticipation." Then PR #40 | Build, Integrate (dev, main) | On dev, works | Kept | `autonomous-route-anticipation` |
-| QB: full flight-time lead | `943a7d4` | 12-11 02:26: "Retain the full-flight lead improvement." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `autonomous-pass`, `unified-pass-admission` |
+| QB: full flight-time lead | `943a7d4` | 12-11 02:26: "Retain the full-flight lead improvement." Then PR #40 | Result, Integrate (dev, main) | On dev, works. Since `1e97b97` the full flight time is applied along the called route | Kept | `autonomous-route-anticipation` |
 | QB: reads by observation, not a fixed timer | `6c4d54f` | 12-10 23:13, then PR #40 | Build, Integrate (dev, main) | On dev. A fixed minimum delay before the throw remains. It is a separate mechanism | Kept. See open items | `autonomous-qb-progression` |
-| QB: nearest defender in the lane | `732d89e` | 12-11 18:09: "G2: Accept the scoped lane-estimation repair on the candidate branch." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `autonomous-lane-risk` |
+| QB: nearest defender in the lane | `732d89e` | 12-11 18:09: "G2: Accept the scoped lane-estimation repair on the candidate branch." Then PR #40 | Result, Integrate (dev, main) | On dev, runs. On the unified engine it changed no decision in 60 normal plays, because the QB almost always chooses the same receiver (open item 2). On RB screens it changes the play | Kept | `autonomous-lane-risk` |
 | Observed carrier and pass events are kept | `968679b`, `5e73339` | 12-11 22:25: "Retain R1 on the candidate branch. No promotion yet." Then PR #40 | Result, Integrate (dev, main) | On dev, works | Kept | `local-possession-recognition` |
 | Physical QB release | `0fb2200`, turned off by `88a635d` | 12-15 20:12: "Recover and evaluate the work we already completed against the current engine." | Build, Research. Result not approved | In the code, off | Evaluated. Stays off (see below) | `effective-configuration` and `playable-effective-configuration` fail if the mode changes |
 | Physical snap | `a0abda7` | Part of the adopted expanded engine | Integrate (dev, main) | On in both engines | Kept | `autonomous-playbook-capabilities`, `effective-configuration` |
-| Pitch, PR #41, and measured contact | `ba27e3f`, `7850703`, `cb6b400` | 12-15 18:51 (pasted): "Replace fabricated pitch acquisition geometry with actual measured contact evidence." | Build, Integrate (dev) | On dev, works | Kept | `autonomous-pitch-regression`, `effective-configuration` |
+| Pitch, PR #41, and measured contact | `ba27e3f`, `7850703`, `cb6b400` | 12-15 18:51 (pasted): "Replace fabricated pitch acquisition geometry with actual measured contact evidence." | Build, Integrate (dev) | On dev, works | Kept | `autonomous-pitch-regression`, `live-repair-witnesses`, `effective-configuration` |
 | Player identity | `275f61d` | 12-15 12:50, as above | Build, Integrate (dev) | On dev, works | Kept | `autonomous-results`, LP bridge checks |
-| Forward progress | `55ed321`, `fd9d9de` | 12-12 18:01 (pasted): "Adopt forward progress as a legitimate football rule." | Build | On dev, main | Kept | `film-room-acceptance` |
+| Forward progress | `55ed321`, `fd9d9de` | 12-12 18:01 (pasted): "Adopt forward progress as a legitimate football rule." | Build | On dev, main. On the live unified engine, 112 tackles had the ball spot within 0.07 yd of the most forward point while wrapped | Kept | `film-room-acceptance` |
 | Saturday, PR #37 | `9372442` | 12-15 13:17: "merge gridiron ohysics pr 37 into dev in the emantime" | Integrate (dev) | On dev | Kept | `test:saturday` |
 | Smooth catch: the ball is drawn in from the real contact point | catch part of `75d7fe5`, `83b357c` | 12-15: "Yes, add the recognition fix and recover smooth catch acquisition." 12-15, asked to accept the repair and push it if every check passed: "yes, push it to dev then main if it passes" | Build, Result, Integrate (dev, main) | Not on dev. The ball jumped to the body in one step | Rebuilt. Largest ball step, median of 60 catches: 1.33 m before, 0.14 m after. The catcher is the same on 160 of 160 plays. Alone it hid catches from other players, so it goes in only with the next row. | `catch-continuity` |
 | Recognition of the act of catching | new | 12-15: players must be "capable of recognizing the act of catching a football, not just identifying a ball already settled into a carrying position." 12-15, asked to accept the repair and push it if every check passed: "yes, push it to dev then main if it passes" | Build, Result, Integrate (dev, main) | Players knew only a ball at rest on the body | A player sees the path break at a body, then sees the ball stay there without falling freely. Both looks are his own and delayed, and both come after the catch. No true state, no broadcast. In 112 plays with 80 incompletions and 77 tipped passes there was no false catch. On passes, defenders still know 0.09 s later than with the old jump, and somewhat fewer players see the catch. The first version knew pitches 0.24 s too early; `catch-recognition-timing`, asked for by the owner, guards that. | `catch-recognition`, `catch-recognition-timing`, `goal-line-momentum-execution` |
@@ -89,6 +89,87 @@ The physical arm motion runs, but the decision is fixed before the motion starts
 | Engine settings check | new | Recovery order: "Do not accept executor identity alone as proof of behavioral configuration." | Only the engine name was checked | LP now checks the QB release mode too |
 | Frozen `v1-complete` pin `bd13a9ac` and engine pin `2e8b5a5c` | | No repin was approved | Not changed | Not changed |
 
+### Where `PUR` stopped working
+
+Measured on 2026-12-15. Same calls and seeds, every player with `PUR` 5 and then 95, nothing else changed. A play counts as changed when its events or result differ.
+
+| Commit | What it did | Split plays with a catch that changed | Plays with a lost ball that changed |
+|---|---|---|---|
+| `80cd627`, `1747e36` (10-25) | First use of `PUR`: run support, the pursuit delay and the pursuit lead | | |
+| `b42fc85` (10-25) | Rewrote run support without `PUR`. From here it does nothing in the run engine | Runs: 24 of 24 before, 0 of 24 after | |
+| before `2128a6f` | Delay and lead both used `PUR` | 27 of 27 | 1 of 1 |
+| `2128a6f` (11-28 10:09) | Moved pursuit to delayed observations. Kept `PUR` in the lead. Moved the delay to `PRC` or `AWR` | 22 of 27 | 1 of 1 |
+| before `9044efc` | | 10 of 10 | 1 of 1 |
+| `9044efc` (11-28 13:57) | **After a catch, the intercept point replaced the lead.** The `PUR` line is still calculated, but its value is not used | **0 of 10** | 1 of 1 |
+| `b007103`, default since `ce71c65` (11-28) | **The unified engine got its own pursuit code, which never calls the function that reads `PUR`** | | Same engine today: older unified kernel 2 of 2, live kernel **0 of 4** |
+| `729c6f9` (12-01), `8447d75` (12-10) | The rollback brought `PUR` back for nine days. The restore removed it again | 18 of 18, then 0 of 12 | 2 of 2, then 2 of 2 |
+
+So `2128a6f` did not break it. `9044efc` did, for pursuit after a catch, and `b007103` did, for all pursuit on the unified engine. Today 0 of 256 plays change over all 16 calls on the Autonomous page. The code in `passing.js` still works in two places: pursuit after a lost ball on the split engine, which RB screens and Saturday passes use, and split calls without assignments. The earlier text of this ledger named `2128a6f` and said "any live play". Both were wrong.
+
+Both commits were engine work inside the expanded engine. No owner message approves or rejects the loss of `PUR`.
+
+### Release height
+
+Finding of 2026-12-15. Research only. The owner ordered: "Do not modify release height, body collision geometry or throw-power activation yet." The next step is also the owner's: evaluate it "using existing QB physical geometry, throwing motion and ball-flight mechanisms together", not as "another isolated hardcoded parameter".
+
+- The ball leaves at a fixed height of 1.45 m (`preparePassLaunch` in `passing.js`), or 1.4 m for a throwaway. The quarterback is 1.88 m tall.
+- A body is a solid post of its full height plus 0.11 m. For a lineman that is 2.07 m. In the two contacts read in detail, the ball was at 1.95 m.
+- Origin: `1747e36` (10-25) added the fixed height and gives no reason. `15982a4` (11-28) added the check that a pass can hit any body. `729c6f9` (12-01) removed the check and `8447d75` (12-10) restored it.
+
+Matched comparison, 240 calls in each row, same seeds, one changed line for each row:
+
+| | Tight end: hit at the line | Tight end: caught | Wide receiver: hit at the line | Wide receiver: caught |
+|---|---|---|---|---|
+| Current engine | 108 of 144 (66 by the offense, 42 by the defense) | 19 | 0 of 96 | 34 |
+| Release at 2.0 m | 0 of 144 | 111 | 0 of 96 | 32 |
+| Bodies 25 cm lower | 0 of 144 | 102 | 0 of 96 | 34 |
+
+There were no interceptions and no failed plays in any row. The two changed rows are tests of the cause, not proposals. 111 catches in 144 throws may be too many. The panel has one front (nickel) and one tight end target. Reproduce with `node scripts/research/pass-release-height.mjs`.
+
+### Switch-off check
+
+On 2026-12-15 each approved mechanism was turned off alone in a copy of the engine. Then its guard tests ran, and 64 normal calls (16 concepts, 4 seeds) were compared with the real engine.
+
+| Mechanism turned off | Normal plays changed | Guard test |
+|---|---|---|
+| Tackle contact | 34 | Caught |
+| Run recognition is kept | 17 | Caught |
+| Stalled runner, rule removed | 2 | Caught |
+| Stalled runner, cut off from the unified engine | 2 | **Missed.** Now caught by `live-repair-witnesses` |
+| Skip a held defender, unified | 16 | Caught |
+| Skip a held defender, split | 0 (no split runs on these calls) | Caught |
+| Route anticipation | 32 | Caught |
+| Reads by observation, unified and split | 44 and 4 | Caught |
+| Nearest defender in the lane | 4 (RB screen) | Caught |
+| Observed events are kept | 54 | Caught |
+| Physical snap | 64 | Caught |
+| Pitch contact measurement | 3 | **Missed.** Now caught by `live-repair-witnesses` |
+| Smooth catch | 13 | Caught |
+| Recognition of the act of catching | 16 | Caught |
+| QB release mode changed | 40 | Caught |
+| Full flight-time lead, straight line | 0 | **Missed.** The time is now used along the route, and `autonomous-route-anticipation` catches that |
+| Momentum exception, player identity | 0 (rare rulings and a safety check) | Caught |
+| Double team | 0 (no normal call) | Caught |
+| Throw power | 0 (off) | Caught |
+
+**Legendary Picks:** one full game at `70294b3`, JAX at CHI, seed 300001. All 169 plays ran on `unified-local-possession-v1` with `timed_control`. Seen in the game: 370 defender run reads, 30 assists, 65 broken tackles, 18 plays with a called pull, 9 caught pitches, 44 catches. The server test shows that LP, for the same call, gets the same record as the Autonomous page. **Playable** offers inside zone only, and its events are the same as Autonomous for the same call.
+
+### Engine commits that are not on `dev` or `main`
+
+All remote branches were compared with `dev` by content, from 11-20 on.
+
+| Commits | What | Label |
+|---|---|---|
+| `09a4b09`, `2e7cb5b` | Film Room: limit on the tackle wrap force and a shorter tackle trigger | Unconfirmed. Isolated for the owner |
+| `b1355fe` to `003ec92` | Named gameplay profiles | Archived as unqualified. Not activated |
+| `8b60808` | QB decision attributes | See "Not activated" |
+| `829e405`, `fcd225a`, `cab0206`, `c994827` | Throw power and its isolated lab | Mechanism rebuilt in `43731b2`. Off |
+| `75d7fe5`, `83b357c`, `4f92be8` | Contact continuity and its lab switch | Catch part rebuilt in `36af002`. Deflection part kept out |
+| `2e8b5a5`, `2fdf146` | Ordinary engine for the frozen `v1-complete` | Kept frozen |
+| `0f0ee16` | Correctness guards | Same engine change as `2f6342d`, which is on `dev` |
+| `e64c555`, `cbb2108` | Momentum exception, PR #44 | Finished in `c29a2a2` |
+| `33cd0aa`, `009dff5`, `c81f448`, `232714b`, `25e9fb4`, `b52e12b`, `eae28e5`, `774347e`, `fdd5e3d`, `18197b2` | Playable full game, PR #38 | Excluded by the owner. Not touched |
+
 ### Tests that changed during the recovery
 
 | Test | Change | Reason |
@@ -100,15 +181,17 @@ The physical arm motion runs, but the decision is fixed before the motion starts
 
 ### Open items
 
-1. `PUR` (pursuit) has no effect on any live play. `2128a6f` (11-28) replaced the pursuit code that used it. Test `autonomous-retro-ratings` fails for this reason. The new behavior needs an owner decision.
+1. `PUR` (pursuit) has no effect on normal plays. See "Where `PUR` stopped working". Test `autonomous-retro-ratings` fails for this reason and is not changed. No owner decision about it was found, so nothing was restored.
 2. Both QB release modes choose almost the same receiver at almost the same time. Test `autonomous-qb-pocket` fails because no throw is earlier than 0.75 s.
 3. Throw power needs its computed `THP` rating to reach the engine, a quarterback check that a low throw clears the players at the line, and a checked speed scale. The owner keeps it off.
 4. Saturday uses the split engine, because it plays a 4-3 front that the unified engine does not admit yet. That is Part 2.
 5. Screens, and double teams on pass plays, are not on the unified engine.
 6. LP scoring is not realistic yet. Seed 300002 gave 71 to 10 on `cb6b400`, with no sacks, no throws to running backs, and too many stuffed runs. No number was tuned.
-7. In mesh, four verticals and stick, 16 of 24 passes per concept hit a body within 0.35 s of release, and none of those was caught (nickel, side right, seeds 1 to 6, both directions, man and zone). The body was the right edge rusher 12 times and an offensive lineman 4 times. Slant flat, curls and dagger had none in the same panel. Cause not yet proven.
+7. Passes to the tight end in mesh, four verticals and stick hit a body at the line. The cause is proven: see "Release height". Not changed, by the owner's order of 12-15.
 8. `autonomous-assignments` compares a hash from before the November engine work. It fails at every checked engine, including the adopted ones, so it is a stale baseline and not a new regression.
 9. `saturday-clock.browser` can fail on a busy machine. It allows 1.25 s for the clock to move 0.8 s, and software drawing took up to 2 s for one frame. The clock itself agrees with real time on `cb6b400` and on the recovery. The test is not changed.
+10. Double teams have no normal call that uses them. A playbook that calls them is Part 2.
+11. `dev` and `main` have tests that CI does not run because they need LP files, a browser or research data: the `e2-*` integration tests, `football-interaction-baseline` and the `test_e3_*` files.
 
 **Current configuration admission:** ordinary `2e8b5a5c` only. Exact and rejected main have disqualifying full-game scoring evidence; contact is unqualified. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). All prior positive candidate interpretations are historical.
 
