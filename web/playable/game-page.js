@@ -121,6 +121,8 @@ export function startGamePage({ renderer, game, input, el, params, teams }) {
     state.ready = { kick: job.kick, side: job.m.side, q: job.m.q, players: n, ids: d.roster.map((r) => r.id), frame: Array.from(d.frame), at: performance.now() };
     if (job.kick) state.kicks.push({ kick: job.kick, q: job.m.q, side: job.m.side });
     setPhase('presnap');
+    // The last play's result stays up until the next line-up is drawn.
+    el.banner.classList.remove('on');
     const kick = job.kick, human = job.m.side === HUMAN;
     el.snap.textContent = kick ? (human ? 'KICK' : 'READY') : 'SNAP';
     el.snap.hidden = false;
