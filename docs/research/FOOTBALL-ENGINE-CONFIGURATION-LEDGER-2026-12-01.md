@@ -168,7 +168,9 @@ All remote branches were compared with `dev` by content, from 11-20 on.
 | `2e8b5a5`, `2fdf146` | Ordinary engine for the frozen `v1-complete` | Kept frozen |
 | `0f0ee16` | Correctness guards | Same engine change as `2f6342d`, which is on `dev` |
 | `e64c555`, `cbb2108` | Momentum exception, PR #44 | Finished in `c29a2a2` |
-| `33cd0aa`, `009dff5`, `c81f448`, `232714b`, `25e9fb4`, `b52e12b`, `eae28e5`, `774347e`, `fdd5e3d`, `18197b2` | Playable full game, PR #38 | Excluded by the owner. Not touched |
+| `33cd0aa`, `009dff5`, `c81f448`, `232714b`, `25e9fb4`, `b52e12b`, `eae28e5`, `774347e`, `fdd5e3d`, `18197b2` | Playable full game, PR #38 and its older branch | Excluded by the owner. Not touched |
+
+**Engine commits on `dev` since 11-30 with no row of their own.** They came in with the adopted expanded engine (`402de95`) or with the December 15 order that made the unified engine the one engine for Autonomous and Playable. No separate owner decision was found for them: `2bc2420`, `ed2301c`, `c234b15`, `aa344e2` (records, graders and labels), `2f6342d` (correctness guards), `cc04dab` (run read events), `54b4eb9`, `23ccc03` (Playable steps the engine), `4099a95` (menu and Saturday), `c45a4ba`, `aa0da79`, `d9e3c26`, `5fdd3bf`, `e1e0be7` (call checks and unified routing). `2367b10` was replaced by the restore `8447d75`.
 
 ### Tests that changed during the recovery
 
