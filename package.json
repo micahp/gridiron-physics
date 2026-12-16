@@ -31,7 +31,14 @@
     "test:play-full": "node test/play-full-rules.mjs && node test/play-full.mjs",
     "test:pitch": "node test/autonomous-pitch-regression.mjs",
     "test:recovered": "node test/effective-configuration.mjs && node test/qb-throw-power.mjs && node test/catch-continuity.mjs && node test/catch-recognition.mjs && node test/catch-recognition-timing.mjs && node test/live-repair-witnesses.mjs && node test/pursuit-rating-witness.mjs && node test/run-block-rating-witness.mjs && node test/outside-run-witness.mjs && node test/double-team-call.mjs && node test/autonomous-retro-ratings.mjs && node test/goal-line-momentum-execution.mjs && node test/run-contact-regression.mjs && node test/local-possession-recognition.mjs && node test/autonomous-play-action.mjs && node test/autonomous-run-possession-transition.mjs && node test/autonomous-cognition-clock.mjs && node test/autonomous-runner-state.mjs && node test/autonomous-order.mjs && node test/assignments.mjs && node test/power-o-viewer-regression.mjs && node test/role-special-rating-regression.mjs && node test/autonomous-retro-contract.mjs && node test/thanksgiving-2026-regression.mjs && node test/qb-cmu-motion-library.mjs && node test/liquid-state-causal-checks.mjs",
-    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday-snap-hands.mjs && node test/saturday-intro.mjs && node test/saturday.mjs"
+    "test:saturday": "node test/saturday-rules.mjs && node test/saturday-athletes.mjs && node test/saturday-contact.mjs && node test/saturday-snap-hands.mjs && node test/saturday-intro.mjs && node test/saturday.mjs",
+    "witness:inventory": "node scripts/witness/inventory.mjs",
+    "witness:inventory:markdown": "node scripts/witness/inventory.mjs --markdown",
+    "witness:impact": "node scripts/witness/impact.mjs",
+    "witness:compare-runner-state": "node --import=./scripts/witness/rng-draw-preload.mjs --experimental-loader=./scripts/witness/rng-draw-loader.mjs scripts/witness/compare-runner-state.mjs",
+    "witness:mode-controls": "node --import=./scripts/witness/rng-draw-preload.mjs --experimental-loader=./scripts/witness/rng-draw-loader.mjs scripts/witness/compare-mode-controls.mjs",
+    "witness:pilot": "bash scripts/witness/run-pilot.sh",
+    "witness:package-pilot": "bash scripts/witness/package-pilot.sh"
   },
   "license": "MIT",
   "devDependencies": {

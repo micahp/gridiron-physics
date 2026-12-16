@@ -1,0 +1,1396 @@
+{
+  "schema": "gridiron.behavioral-differential.v1",
+  "corpus": {
+    "id": "autonomous-runner-state-historical-witnesses-v1",
+    "seeds": [
+      "5",
+      "18"
+    ],
+    "gaps": [
+      "play_side_a",
+      "backside_c"
+    ],
+    "complete_scenario_configs": true,
+    "definition_sha256": "d6dce83f3be79aa980e26a52dd072d9a6a01ed382c2a68ce9201cf9c6ceb62e2",
+    "source_test": "test/autonomous-runner-state.mjs"
+  },
+  "revisions": {
+    "before": "ed9b6728bb9cbd643c00f016989a84a1f65e7dd9",
+    "after": "e4aacf92717bcf2e1ff29c975c019633a1db767b"
+  },
+  "runtime": {
+    "node": "v26.7.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "execution_count": 8,
+  "simulation_count": 8,
+  "wall_ms": 2260.159526,
+  "coverage_frequency_within_fixed_corpus": {
+    "before": {
+      "eligible": 2,
+      "corpus_size": 2,
+      "frequency": "2/2",
+      "seed_scope": [
+        "5",
+        "18"
+      ],
+      "classified_as_selected_historical_corpus_only": true
+    },
+    "after": {
+      "eligible": 1,
+      "corpus_size": 2,
+      "frequency": "1/2",
+      "seed_scope": [
+        "5",
+        "18"
+      ],
+      "classified_as_selected_historical_corpus_only": true
+    }
+  },
+  "pairs": [
+    {
+      "seed": "5",
+      "revision": "before",
+      "eligible": true,
+      "gap_changes_trajectory": true,
+      "test_assertions_pass": true,
+      "roster_count": 22
+    },
+    {
+      "seed": "5",
+      "revision": "after",
+      "eligible": false,
+      "gap_changes_trajectory": true,
+      "test_assertions_pass": false,
+      "roster_count": 22
+    },
+    {
+      "seed": "18",
+      "revision": "before",
+      "eligible": true,
+      "gap_changes_trajectory": true,
+      "test_assertions_pass": true,
+      "roster_count": 22
+    },
+    {
+      "seed": "18",
+      "revision": "after",
+      "eligible": true,
+      "gap_changes_trajectory": true,
+      "test_assertions_pass": true,
+      "roster_count": 22
+    }
+  ],
+  "comparisons": [
+    {
+      "seed": "5",
+      "gap": "play_side_a",
+      "before_call_sha256": "41496736cf4f4a1cb89de84f21d290ceb8f1c107f515a998e7405a16bb934918",
+      "after_call_sha256": "41496736cf4f4a1cb89de84f21d290ceb8f1c107f515a998e7405a16bb934918",
+      "matched_scenario_configuration": true,
+      "before_event_sha256": "58c703562f704fa77ba58a63580611d19922f9af538d6eed5ce8bbc6ae1cca0d",
+      "after_event_sha256": "a2faae4a2091831d6c92bcdc6e6b8eee15eb424e28a45be75b0a4ac92d37d9f2",
+      "before_trajectory_sha256": "3646458a7f16921dc90475527d9b21256ae3d88c9ac9a6dbfb160b78e0d965c3",
+      "after_trajectory_sha256": "db12938b6c4196c92283a5eff7638ad74d1d500892f28dd61d3bc75b5018b1f5",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "ne-qb",
+            "before": [
+              "ne-qb",
+              39.45636,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ],
+            "after": [
+              "ne-qb",
+              40.14216,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ]
+          }
+        ],
+        "before_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ],
+        "after_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ]
+      },
+      "first_event_divergence": {
+        "index": 44,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb",
+          "snap_type": "under_center",
+          "exchange_model": "center_hands_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 143,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 12,
+        "block_engage": 12,
+        "hit": 15,
+        "handoff": 1,
+        "lane_read": 1,
+        "defensive_run_read": 11,
+        "tackle_contact": 4,
+        "broken_tackle": 3,
+        "block_release": 12,
+        "shed": 6,
+        "runner_state": 1,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 101,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 6,
+        "block_engage": 6,
+        "hit": 7,
+        "handoff": 1,
+        "lane_read": 2,
+        "defensive_run_read": 10,
+        "block_release": 6,
+        "shed": 2,
+        "tackle_contact": 2,
+        "broken_tackle": 1,
+        "tackle": 1,
+        "assist": 1,
+        "whistle": 1
+      },
+      "before_rng_fingerprint": "148471d8cdc8250e68b61b8f7d333a3e2b8cb85de96c3023d015447ad9556af0",
+      "after_rng_fingerprint": "5f05569843b21b75a9b78e3a630ea763a4a8f16649522510a53ecd9c35ba6334",
+      "before_rng_stream": [
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:0",
+          "value": 0.3435205293353647
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-rg:0",
+          "value": 0.17530575138516724
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:0",
+          "value": 0.18049391428939998
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ledge|ne-lt:0",
+          "value": 0.6389422151260078
+        },
+        {
+          "seed": "engagement-hazard:5:chi-lcb|ne-wr1:0",
+          "value": 0.3503100478556007
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:0",
+          "value": 0.16259933914989233
+        },
+        {
+          "seed": "5",
+          "value": 0.2060674785170704
+        },
+        {
+          "seed": "5",
+          "value": 0.9827567508909851
+        },
+        {
+          "seed": "5",
+          "value": 0.6122408476658165
+        },
+        {
+          "seed": "5",
+          "value": 0.48313881224021316
+        },
+        {
+          "seed": "5",
+          "value": 0.7755876726005226
+        },
+        {
+          "seed": "5",
+          "value": 0.3909015147946775
+        },
+        {
+          "seed": "5",
+          "value": 0.4184401095844805
+        },
+        {
+          "seed": "5",
+          "value": 0.13424159353598952
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:1",
+          "value": 0.27205726387910545
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-c:0",
+          "value": 0.12177171767689288
+        },
+        {
+          "seed": "engagement-hazard:5:chi-wlb|ne-rg:0",
+          "value": 0.38360989931970835
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:1",
+          "value": 0.6838802981656045
+        },
+        {
+          "seed": "engagement-hazard:5:chi-lcb|ne-wr1:1",
+          "value": 0.02315261447802186
+        },
+        {
+          "seed": "5",
+          "value": 0.9304745944682509
+        },
+        {
+          "seed": "5",
+          "value": 0.8301409375853837
+        },
+        {
+          "seed": "5",
+          "value": 0.5251909827347845
+        },
+        {
+          "seed": "5",
+          "value": 0.6569178011268377
+        },
+        {
+          "seed": "5",
+          "value": 0.9601752103772014
+        },
+        {
+          "seed": "5",
+          "value": 0.04022462968714535
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:1",
+          "value": 0.22354946844279766
+        }
+      ],
+      "after_rng_stream": [
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:0",
+          "value": 0.3435205293353647
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-rg:0",
+          "value": 0.17530575138516724
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:0",
+          "value": 0.18049391428939998
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ledge|ne-lt:0",
+          "value": 0.6389422151260078
+        },
+        {
+          "seed": "engagement-hazard:5:chi-lcb|ne-wr1:0",
+          "value": 0.3503100478556007
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:0",
+          "value": 0.16259933914989233
+        },
+        {
+          "seed": "5",
+          "value": 0.2060674785170704
+        },
+        {
+          "seed": "5",
+          "value": 0.9827567508909851
+        },
+        {
+          "seed": "5",
+          "value": 0.6122408476658165
+        },
+        {
+          "seed": "5",
+          "value": 0.48313881224021316
+        },
+        {
+          "seed": "5",
+          "value": 0.7755876726005226
+        },
+        {
+          "seed": "5",
+          "value": 0.3909015147946775
+        }
+      ],
+      "random_draw_count_before": 26,
+      "random_draw_count_after": 12,
+      "first_random_stream_divergence": {
+        "index": 12,
+        "before": null,
+        "after": null
+      },
+      "behavior_status": "condition-unexercised-after-change"
+    },
+    {
+      "seed": "5",
+      "gap": "backside_c",
+      "before_call_sha256": "586666e96e453334e6f9fdd2ac8ba7c07db8ff9622faf2e8a726ea911a8772bc",
+      "after_call_sha256": "586666e96e453334e6f9fdd2ac8ba7c07db8ff9622faf2e8a726ea911a8772bc",
+      "matched_scenario_configuration": true,
+      "before_event_sha256": "6df630b3e309a33dfc08911c97bf2c31cc726a9d530d1715bfc997f2be2befeb",
+      "after_event_sha256": "2f16f531a7d43ef3c55c8710a2ceeed089e187b524e584633560d2746967bcd6",
+      "before_trajectory_sha256": "f8f9875c9a6e5a8b53620ebfd7616e64a19d8c96ea2503523da5a39c867848bc",
+      "after_trajectory_sha256": "a4822c8cdc646a5845ca3fb1b704fc9dd8f66c5ef09fda10765162aaddefd1ba",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "ne-qb",
+            "before": [
+              "ne-qb",
+              39.45636,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ],
+            "after": [
+              "ne-qb",
+              40.14216,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ]
+          }
+        ],
+        "before_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ],
+        "after_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ]
+      },
+      "first_event_divergence": {
+        "index": 44,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb",
+          "snap_type": "under_center",
+          "exchange_model": "center_hands_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 146,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 13,
+        "block_engage": 13,
+        "hit": 13,
+        "handoff": 1,
+        "lane_read": 1,
+        "defensive_run_read": 8,
+        "block_release": 13,
+        "shed": 5,
+        "runner_state": 1,
+        "tackle_contact": 1,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 131,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 11,
+        "block_engage": 11,
+        "hit": 10,
+        "handoff": 1,
+        "lane_read": 1,
+        "defensive_run_read": 9,
+        "block_release": 11,
+        "shed": 3,
+        "runner_state": 1,
+        "tackle_contact": 2,
+        "broken_tackle": 1,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "before_rng_fingerprint": "77ba60062fdd6dd0297f8ea9638dad09ab19c648de6df32765e7ef9d2ac09423",
+      "after_rng_fingerprint": "b2a5a3dc418533f8622ee7d71f4f933f6ee4b49ffa2914c3c84f55b521b424f8",
+      "before_rng_stream": [
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:0",
+          "value": 0.3435205293353647
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-rg:0",
+          "value": 0.17530575138516724
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:0",
+          "value": 0.18049391428939998
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ledge|ne-lt:0",
+          "value": 0.6389422151260078
+        },
+        {
+          "seed": "engagement-hazard:5:chi-lcb|ne-wr1:0",
+          "value": 0.3503100478556007
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:0",
+          "value": 0.16259933914989233
+        },
+        {
+          "seed": "5",
+          "value": 0.2060674785170704
+        },
+        {
+          "seed": "5",
+          "value": 0.9827567508909851
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:1",
+          "value": 0.27205726387910545
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-c:0",
+          "value": 0.12177171767689288
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:1",
+          "value": 0.6838802981656045
+        },
+        {
+          "seed": "engagement-hazard:5:chi-mlb|ne-rg:0",
+          "value": 0.05607761046849191
+        },
+        {
+          "seed": "5",
+          "value": 0.6122408476658165
+        },
+        {
+          "seed": "5",
+          "value": 0.48313881224021316
+        },
+        {
+          "seed": "5",
+          "value": 0.7755876726005226
+        },
+        {
+          "seed": "5",
+          "value": 0.3909015147946775
+        },
+        {
+          "seed": "5",
+          "value": 0.4184401095844805
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:1",
+          "value": 0.22354946844279766
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:2",
+          "value": 0.7192333082202822
+        },
+        {
+          "seed": "engagement-hazard:5:chi-wlb|ne-lt:0",
+          "value": 0.6002451393287629
+        }
+      ],
+      "after_rng_stream": [
+        {
+          "seed": "engagement-hazard:5:chi-ldt|ne-lg:0",
+          "value": 0.3435205293353647
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-rg:0",
+          "value": 0.17530575138516724
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:0",
+          "value": 0.18049391428939998
+        },
+        {
+          "seed": "engagement-hazard:5:chi-ledge|ne-lt:0",
+          "value": 0.6389422151260078
+        },
+        {
+          "seed": "engagement-hazard:5:chi-lcb|ne-wr1:0",
+          "value": 0.3503100478556007
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:0",
+          "value": 0.16259933914989233
+        },
+        {
+          "seed": "5",
+          "value": 0.2060674785170704
+        },
+        {
+          "seed": "5",
+          "value": 0.9827567508909851
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:1",
+          "value": 0.6838802981656045
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-c:0",
+          "value": 0.12177171767689288
+        },
+        {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:1",
+          "value": 0.27205726387910545
+        },
+        {
+          "seed": "5",
+          "value": 0.6122408476658165
+        },
+        {
+          "seed": "engagement-hazard:5:chi-rdt|ne-c:1",
+          "value": 0.31093012844212353
+        },
+        {
+          "seed": "engagement-hazard:5:chi-wlb|ne-lt:0",
+          "value": 0.6002451393287629
+        },
+        {
+          "seed": "5",
+          "value": 0.48313881224021316
+        },
+        {
+          "seed": "5",
+          "value": 0.7755876726005226
+        },
+        {
+          "seed": "5",
+          "value": 0.3909015147946775
+        },
+        {
+          "seed": "5",
+          "value": 0.4184401095844805
+        }
+      ],
+      "random_draw_count_before": 20,
+      "random_draw_count_after": 18,
+      "first_random_stream_divergence": {
+        "index": 8,
+        "before": {
+          "seed": "engagement-hazard:5:chi-redge|ne-te:1",
+          "value": 0.27205726387910545
+        },
+        "after": {
+          "seed": "engagement-hazard:5:chi-rcb|ne-wr2:1",
+          "value": 0.6838802981656045
+        }
+      },
+      "behavior_status": "condition-unexercised-after-change"
+    },
+    {
+      "seed": "18",
+      "gap": "play_side_a",
+      "before_call_sha256": "c10c9a8f8450accc96df5eb8be28f85b2fc0298de50dbebbdd9189c6749755a1",
+      "after_call_sha256": "c10c9a8f8450accc96df5eb8be28f85b2fc0298de50dbebbdd9189c6749755a1",
+      "matched_scenario_configuration": true,
+      "before_event_sha256": "0037b3307acc423e5479a1e609f4c0ce23efecbafcfa893cb2f845bedf7a1ea0",
+      "after_event_sha256": "e76f306ae68921d7a085e440d7bbf3176e32cb4838d86bc3b9dc2d05bdf96dac",
+      "before_trajectory_sha256": "7dccc4db2108882a926f82c2e9077f3284e2fad3ae36dabf09f16004c7775753",
+      "after_trajectory_sha256": "49d09ff98d1ed802d80b240b33dbf6faa24f929895c17c1f841b45481ce00baf",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "ne-qb",
+            "before": [
+              "ne-qb",
+              39.45636,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ],
+            "after": [
+              "ne-qb",
+              40.14216,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ]
+          }
+        ],
+        "before_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ],
+        "after_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ]
+      },
+      "first_event_divergence": {
+        "index": 44,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb",
+          "snap_type": "under_center",
+          "exchange_model": "center_hands_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 129,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 10,
+        "block_engage": 10,
+        "hit": 14,
+        "handoff": 1,
+        "lane_read": 1,
+        "defensive_run_read": 11,
+        "block_release": 10,
+        "shed": 2,
+        "tackle_contact": 3,
+        "broken_tackle": 2,
+        "runner_state": 1,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 125,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 12,
+        "block_engage": 12,
+        "hit": 11,
+        "handoff": 1,
+        "lane_read": 2,
+        "block_release": 12,
+        "shed": 2,
+        "defensive_run_read": 9,
+        "runner_state": 1,
+        "tackle_contact": 3,
+        "broken_tackle": 2,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "before_rng_fingerprint": "4234a639fa3de3ef0df9f62b7a84f49c4fbfac90bfe850fd30fa605da1103723",
+      "after_rng_fingerprint": "9e9e60fc4ae7175c4dc99d84fe5c6fa29a28458795a9acf0cbd52579c6fed1f8",
+      "before_rng_stream": [
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:0",
+          "value": 0.03871456068009138
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rdt|ne-rg:0",
+          "value": 0.4267192487604916
+        },
+        {
+          "seed": "engagement-hazard:18:chi-redge|ne-te:0",
+          "value": 0.5991507519502193
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:0",
+          "value": 0.6224708419758826
+        },
+        {
+          "seed": "18",
+          "value": 0.7736595030874014
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:0",
+          "value": 0.6906739750411361
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:0",
+          "value": 0.5354658307041973
+        },
+        {
+          "seed": "18",
+          "value": 0.9659391052555293
+        },
+        {
+          "seed": "18",
+          "value": 0.6849565792363137
+        },
+        {
+          "seed": "engagement-hazard:18:chi-mlb|ne-c:0",
+          "value": 0.7980653187260032
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-rt:0",
+          "value": 0.23242273717187345
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:1",
+          "value": 0.9335848290938884
+        },
+        {
+          "seed": "18",
+          "value": 0.42869196692481637
+        },
+        {
+          "seed": "18",
+          "value": 0.6917050483170897
+        },
+        {
+          "seed": "18",
+          "value": 0.4949213129002601
+        },
+        {
+          "seed": "18",
+          "value": 0.061164169339463115
+        },
+        {
+          "seed": "engagement-hazard:18:chi-wlb|ne-lg:0",
+          "value": 0.4807256073690951
+        },
+        {
+          "seed": "18",
+          "value": 0.6138644726015627
+        }
+      ],
+      "after_rng_stream": [
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:0",
+          "value": 0.03871456068009138
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rdt|ne-rg:0",
+          "value": 0.4267192487604916
+        },
+        {
+          "seed": "engagement-hazard:18:chi-redge|ne-te:0",
+          "value": 0.5991507519502193
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:0",
+          "value": 0.6224708419758826
+        },
+        {
+          "seed": "18",
+          "value": 0.7736595030874014
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:0",
+          "value": 0.6906739750411361
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:0",
+          "value": 0.5354658307041973
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:1",
+          "value": 0.4387216873001307
+        },
+        {
+          "seed": "engagement-hazard:18:chi-mlb|ne-c:0",
+          "value": 0.7980653187260032
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:1",
+          "value": 0.9335848290938884
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:1",
+          "value": 0.6369887101463974
+        },
+        {
+          "seed": "18",
+          "value": 0.9659391052555293
+        },
+        {
+          "seed": "18",
+          "value": 0.6849565792363137
+        },
+        {
+          "seed": "18",
+          "value": 0.42869196692481637
+        },
+        {
+          "seed": "18",
+          "value": 0.6917050483170897
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:2",
+          "value": 0.4307259600609541
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:2",
+          "value": 0.015567612135782838
+        },
+        {
+          "seed": "18",
+          "value": 0.4949213129002601
+        },
+        {
+          "seed": "18",
+          "value": 0.061164169339463115
+        },
+        {
+          "seed": "18",
+          "value": 0.6138644726015627
+        }
+      ],
+      "random_draw_count_before": 18,
+      "random_draw_count_after": 20,
+      "first_random_stream_divergence": {
+        "index": 7,
+        "before": {
+          "seed": "18",
+          "value": 0.9659391052555293
+        },
+        "after": {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:1",
+          "value": 0.4387216873001307
+        }
+      },
+      "behavior_status": "condition-remains-exercised-behavior-changed"
+    },
+    {
+      "seed": "18",
+      "gap": "backside_c",
+      "before_call_sha256": "4f0fc44f024c061b1dbcf949f749d20544e2da23d80da47de58a2c2ab2c95232",
+      "after_call_sha256": "4f0fc44f024c061b1dbcf949f749d20544e2da23d80da47de58a2c2ab2c95232",
+      "matched_scenario_configuration": true,
+      "before_event_sha256": "6514708b633c2018db0ebc3afb07794a3e563d78f2ac1b29866027ef366d99d1",
+      "after_event_sha256": "b9c31b7196dc337c77b841c46b774314f4a8a8bd493b030caf18c36b2a6755ba",
+      "before_trajectory_sha256": "558d001909dd2a43ef8aac312470d6764dbe9f88a1dc0c4aa3de643fdbc1e395",
+      "after_trajectory_sha256": "f791ed8288c604d83b0bb7e6851020f4d4eeed31d1c769f80f2fbd7919f249e3",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "ne-qb",
+            "before": [
+              "ne-qb",
+              39.45636,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ],
+            "after": [
+              "ne-qb",
+              40.14216,
+              24.387048,
+              0,
+              0,
+              0,
+              "stance",
+              false,
+              null
+            ]
+          }
+        ],
+        "before_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ],
+        "after_new_event_types": [
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision",
+          "decision"
+        ]
+      },
+      "first_event_divergence": {
+        "index": 44,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "inside_zone",
+          "front": "nickel",
+          "run_side": "right",
+          "to": "ne-qb",
+          "snap_type": "under_center",
+          "exchange_model": "center_hands_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 131,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 13,
+        "block_engage": 13,
+        "hit": 14,
+        "handoff": 1,
+        "lane_read": 2,
+        "defensive_run_read": 8,
+        "block_release": 13,
+        "shed": 2,
+        "runner_state": 1,
+        "tackle_contact": 1,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 146,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 15,
+        "block_engage": 15,
+        "hit": 12,
+        "handoff": 1,
+        "lane_read": 1,
+        "block_release": 15,
+        "shed": 5,
+        "defensive_run_read": 8,
+        "runner_state": 1,
+        "tackle_contact": 3,
+        "broken_tackle": 2,
+        "tackle": 1,
+        "whistle": 1
+      },
+      "before_rng_fingerprint": "84e72409dc8aed6fe40b67743a1fddcbc2ea1666657b11052af6dc4d4cccd93e",
+      "after_rng_fingerprint": "8ed065b620f28e2aa8f292135f0f633d2602c86737a0b1968aaaef66224efd70",
+      "before_rng_stream": [
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:0",
+          "value": 0.03871456068009138
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rdt|ne-rg:0",
+          "value": 0.4267192487604916
+        },
+        {
+          "seed": "engagement-hazard:18:chi-redge|ne-te:0",
+          "value": 0.5991507519502193
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:0",
+          "value": 0.6224708419758826
+        },
+        {
+          "seed": "18",
+          "value": 0.7736595030874014
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:0",
+          "value": 0.6906739750411361
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:0",
+          "value": 0.5354658307041973
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:1",
+          "value": 0.4387216873001307
+        },
+        {
+          "seed": "engagement-hazard:18:chi-mlb|ne-c:0",
+          "value": 0.7980653187260032
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:1",
+          "value": 0.9335848290938884
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:1",
+          "value": 0.8286922860424966
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:2",
+          "value": 0.7865912294946611
+        },
+        {
+          "seed": "18",
+          "value": 0.9659391052555293
+        },
+        {
+          "seed": "18",
+          "value": 0.6849565792363137
+        },
+        {
+          "seed": "18",
+          "value": 0.42869196692481637
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:2",
+          "value": 0.4307259600609541
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:3",
+          "value": 0.3766586815472692
+        }
+      ],
+      "after_rng_stream": [
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:0",
+          "value": 0.03871456068009138
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rdt|ne-rg:0",
+          "value": 0.4267192487604916
+        },
+        {
+          "seed": "engagement-hazard:18:chi-redge|ne-te:0",
+          "value": 0.5991507519502193
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:0",
+          "value": 0.6224708419758826
+        },
+        {
+          "seed": "18",
+          "value": 0.7736595030874014
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:0",
+          "value": 0.6906739750411361
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:0",
+          "value": 0.5354658307041973
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ldt|ne-lg:1",
+          "value": 0.4387216873001307
+        },
+        {
+          "seed": "engagement-hazard:18:chi-mlb|ne-c:0",
+          "value": 0.7980653187260032
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:1",
+          "value": 0.9335848290938884
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:1",
+          "value": 0.8286922860424966
+        },
+        {
+          "seed": "18",
+          "value": 0.9659391052555293
+        },
+        {
+          "seed": "18",
+          "value": 0.6849565792363137
+        },
+        {
+          "seed": "18",
+          "value": 0.42869196692481637
+        },
+        {
+          "seed": "18",
+          "value": 0.6917050483170897
+        },
+        {
+          "seed": "18",
+          "value": 0.4949213129002601
+        },
+        {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:2",
+          "value": 0.7865912294946611
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rcb|ne-wr2:2",
+          "value": 0.4307259600609541
+        },
+        {
+          "seed": "engagement-hazard:18:chi-lcb|ne-wr1:1",
+          "value": 0.6369887101463974
+        },
+        {
+          "seed": "engagement-hazard:18:chi-rdt|ne-rg:1",
+          "value": 0.08807633235119283
+        },
+        {
+          "seed": "18",
+          "value": 0.061164169339463115
+        },
+        {
+          "seed": "18",
+          "value": 0.6138644726015627
+        },
+        {
+          "seed": "18",
+          "value": 0.46085788984782994
+        },
+        {
+          "seed": "18",
+          "value": 0.07414842559956014
+        },
+        {
+          "seed": "engagement-hazard:18:chi-redge|ne-te:1",
+          "value": 0.8336721586529166
+        },
+        {
+          "seed": "18",
+          "value": 0.4521555283572525
+        }
+      ],
+      "random_draw_count_before": 17,
+      "random_draw_count_after": 26,
+      "first_random_stream_divergence": {
+        "index": 11,
+        "before": {
+          "seed": "engagement-hazard:18:chi-ledge|ne-lt:2",
+          "value": 0.7865912294946611
+        },
+        "after": {
+          "seed": "18",
+          "value": 0.9659391052555293
+        }
+      },
+      "behavior_status": "condition-remains-exercised-behavior-changed"
+    }
+  ],
+  "random_consumption_scope": "decision audit only; engine RNG calls are not globally instrumented"
+}
