@@ -84,6 +84,14 @@ export function observeAcquisition({rawBall,candidates,prior=null}){
   .sort((a,b)=>a.d-b.d||a.c.id.localeCompare(b.c.id));
  // Two bodies equally close: the observer cannot tell whose hands these are.
  if(!near.length||near[1]&&near[1].d-near[0].d<.15)return seen;
+ // Nor when a body he saw a moment ago, carried on to this look, would be as
+ // close: the stale look does not show it, but it does not rule it out.
+ const hidden=candidates.some(c=>{
+  const age=rawBall.observedAt-c.raw.observedAt;
+  return c!==near[0].c&&!c.raw.down&&age>1e-8&&age<=MAX_LOOK_GAP_S&&Math.hypot(c.raw.position.x+c.raw.velocity.x*age-rawBall.position.x,
+   c.raw.position.y+c.raw.velocity.y*age-rawBall.position.y)-near[0].d<.15;
+ });
+ if(hidden)return seen;
  const body=near[0].c;seen.at=body.id;seen.distance=near[0].d;
  const moving=Math.hypot(rawBall.velocity.x-body.raw.velocity.x,rawBall.velocity.y-body.raw.velocity.y,rawBall.vz)<=IN_HANDS_MPS;
  seen.slow=moving;
