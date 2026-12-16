@@ -165,13 +165,13 @@
   ],
   "shed": [
     {
-      "name": "LT shed by LEDGE at 1.19 s, blocks again at 2.32 s (on 7029f21)",
+      "name": "LG shed by LDT at 0.78 s, blocks again at 1.58 s (center-hands snap; was seed 10001 on 7029f21)",
       "setup": {
         "concept": "inside_zone",
         "front": "base_43_over",
         "shell": "man",
         "side": "right",
-        "seed": "10001"
+        "seed": "10004"
       }
     }
   ],

@@ -22,6 +22,7 @@ export const clubs = [
   ['Oakland', 'Oaks', 'OAK', '#006450', '#009572', 79, 72, 86, 77]
 ];
 export { match, settle } from './rules.js';
+import { overtime, engineQuarter } from './rules.js';
 import { simulateKick } from './special.js';
 
 // Input changes desired velocity only. Contact, traction and possession stay in World.
@@ -43,8 +44,8 @@ export function scrimmage(m, teams, concept, shell, side, seed, human = true) {
   });
   Object.assign(request.situation, {
     yardline_100: dir > 0 ? m.x : 100 - m.x,
-    quarter: m.q,
-    period_type: m.q===5?'overtime':'regulation',
+    quarter: engineQuarter(m),
+    period_type: overtime(m)?'overtime':'regulation',
     clock_seconds: Math.ceil(m.clock),
     down: m.down,
     yards_to_go: m.line - m.x

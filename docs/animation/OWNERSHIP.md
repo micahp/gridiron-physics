@@ -15,7 +15,17 @@ At 3436c78 the default Inside Zone right against Man (21) crossed the line in st
 
 ## Interaction limits
 
-A block starts on the engine's block state, reaches forward along the player's heading, and releases on disengagement. A wrap starts on contact, using the defender's wrap and the carrier's protected-ball action. A recorded down allows the fall to finish visually after the whistle. No joint pulls the opponent. The handoff and catch target the recorded possession change and recover to a carry or free run. All of these use zero hand or ball correction. Mismatches can remain visible, especially on fast passes, contested catches and tackles. This does not certify hand contact or a synchronized pair solve.
+A block starts on the engine's block state, reaches forward along the player's heading, and releases on disengagement. A wrap starts on contact, using the defender's wrap and the carrier's protected-ball action. A recorded down allows the fall to finish visually after the whistle. No joint pulls the opponent. The handoff and catch target the recorded possession change and recover to a carry or free run. All of these use zero hand or ball correction, except the snap exchange below. Mismatches can remain visible, especially on fast passes, contested catches and tackles. This does not certify hand contact or a synchronized pair solve.
+
+## Snap exchange
+
+The engine now starts every play with the ball in the center's hands and moves it to the QB through `CENTER_EXCHANGE` in `engine/autonomous/scrimmage-mechanics.js`: a 0.10-second hand-to-hand exchange under center, a short swept toss in shotgun. Saturday shows the same chain. The center sets in `snapStance` (authored over the ball, not the three-point stance) and the QB under center sets in `underCenter`.
+
+`motion/playback.js` owns the only hand correction. While the record says the center holds the ball, his right knuckle point reaches for the drawn ball with a damped least-squares solve over shoulder flexion, abduction, twist and elbow, within fixed joint limits. After the release the correction fades over 0.12 seconds from the last held spot. The QB's hands reach the engine's exchange point (center pose plus `CENTER_EXCHANGE.under_center.end`) only while he is in `underCenter` and before he holds the ball. Nothing writes back to the recording.
+
+`motion/contact.js` skips the O.QB and O.C pair while the QB is under center, because the horizontal separating axis cannot see that the QB's hands sit below the center's seat. `settleExchange` in `motion/playback.js` then re-solves both players' arms after any contact shift, so a guard or back pushing the QB does not pull his hands off the exchange. Two contact rules changed with this work. A player in `fallFwd`, `fallBack` or `dive` is shifted rigidly, legs included, instead of replanting cleats under a falling body. Otherwise the horizontal shift is shortened so every planted ankle stays within leg reach of the moved hip.
+
+Run `node test/saturday-snap-hands.mjs`. It draws Inside Zone (21), Power O (5), Slant Flat (21) and Curls (9) both ways through frame 90 exactly as `SaturdayRenderer.draw` does. It requires the center's right knuckle within 0.15 m of the drawn ball while he holds it, the QB's hands within 0.08 m of the exchange point, at least 0.01 m between the QB's and center's equipment on frame zero, and an unchanged recording. On the commit that added it: center 0.079–0.081 m, QB hands 0.019–0.053 m, clearance 0.041 m. Film Room and play.html still use the shared sampler, so their center hands are not placed on the ball.
 
 ## Evidence and remaining defects
 

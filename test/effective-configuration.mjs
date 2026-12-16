@@ -13,7 +13,10 @@ const KERNEL = 'unified-local-possession-v1';
 // The owner keeps physical QB release off until it meets its own acceptance.
 // Changing the mode is a decision: it must change this line too.
 const QB_RELEASE_MODE = 'timed_control';
-const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+// Power O witnesses for the center's snap (PR #37 engine): 37 is the first Power O
+// with an assisted tackle, a combination block and a completed pull; 47 is a
+// second completed pull; 18 is an earlier assisted tackle.
+const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8', '18', '37', '47'];
 // Extra calls, on top of SEEDS. Jet sweep 12 is the assisted tackle witness:
 // with PUR in the pursuit angle, seeds 1 to 8 finish without an assist.
 // Pitch 25 is the same witness for the outside path to the edge.

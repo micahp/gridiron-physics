@@ -35,7 +35,12 @@ export function engagements(events){
 // Longest continuous stretch each zone blocker spent unengaged while
 // selecting a defender held by another blocker who is not his declared
 // combination partner.
+// Run blocking ends when the ball comes loose: blockers stop picking block
+// targets and go after the ball, so a blocker's last pick does not stand
+// past the fumble.
 export function heldTargetSeconds({assignments,events,end,audit}){
+  const loose=events.find(e=>e.type==='fumble');
+  if(loose)end=Math.min(end,loose.t);
   const rows=engagements(events),zone=Object.entries(assignments.offense).filter(([,t])=>t.kind==='zone_block');
   const out={};
   for(const [slot,task] of zone){

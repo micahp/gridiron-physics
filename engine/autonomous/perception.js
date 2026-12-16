@@ -7,7 +7,8 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 function angleDifference(a, b) {
   let difference = a - b;
   while (difference > Math.PI) difference -= Math.PI * 2;
-  while (difference < -Math.PI) difference += Math.PI * 2;
+  // (-pi, pi]: an exact about-face turns the same way in both field directions.
+  while (difference <= -Math.PI) difference += Math.PI * 2;
   return difference;
 }
 

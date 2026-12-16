@@ -2,6 +2,7 @@
 // player decisions. No historical outcomes or calibration inputs.
 import {YD,BALL_R} from '../constants.js';
 import {syncHeldBall} from '../world.js';
+import {AERO,solveLaunch} from '../ball.js';
 // The existing held-ball chest anchor, expressed in metres. The snap target
 // and acquisition envelope refer to the same physical location as World.ballStep.
 export function snapChestAnchor(qb){
@@ -13,6 +14,100 @@ export function snapStepBefore(world,qb){
   if(world.ball.state!=='snap')return null;
   const {x,y,z}=world.ball;
   return {ball:{x,y,z},anchor:snapChestAnchor(qb),time:world.t};
+}
+
+/** The center's exchange. Authored proxy, not calibrated: the center holds
+ * the ball at the spot in his hands until the snap, then his hands carry it
+ * back between his legs. Under center it goes hand to hand into the QB's
+ * hands under the center's hips; in shotgun the center lets it go from under
+ * his hips as a snap to the QB's chest. The hand path is kept relative to the
+ * center's body and his heading at the snap, so the ball moves only with his
+ * hands. Times and points are authored (a 0.10 s hand-to-hand exchange,
+ * a 0.06 s swing before a shotgun release), not measured.
+ * QB hand reach: QB_ACTION_PROXY.extension's horizontal length (.446 m)
+ * plus the ball radius. A QB out of that reach when the center's hands
+ * arrive leaves the ball with the center for .25 s, then it falls loose. */
+export const CENTER_EXCHANGE=Object.freeze({
+  // End points are back between the center's legs: his hips sit about .45 m
+  // behind his body centre in a three-point stance.
+  under_center:Object.freeze({seconds:.10,end:Object.freeze({f:-.45,z:.62})}),
+  shotgun:Object.freeze({seconds:.06,end:Object.freeze({f:-.40,z:.42})}),
+  qbHandReach:.446+BALL_R,holdLimit:.25,secureMps:3.5,
+});
+const smoothStep=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
+/** Create before the first physics step, after the executor's own held-ball
+ * pose hook, which stays in force for every other holder. */
+export function createCenterExchange(world,center,qb,{type,flightSeconds,dt}){
+  const fx=Math.cos(center.h),fy=Math.sin(center.h);
+  const dx=world.ball.x-center.p.x,dy=world.ball.y-center.p.y;
+  const ex={type,center,qb,flightSeconds,dt,phase:'set',start:null,fx,fy,hand:null,
+    rest:{f:dx*fx+dy*fy,l:-dx*fy+dy*fx,z:world.ball.z}};
+  const prior=world.deferHeldBallPose;
+  world.deferHeldBallPose=b=>centerExchangePose(ex,world,b)||!!prior?.(b);
+  return ex;
+}
+function handPoint(ex,world){
+  const {center:c,fx,fy,rest}=ex;
+  let f=rest.f,l=rest.l,z=rest.z;
+  if(ex.phase==='swing'||ex.phase==='wait'){
+    const end=CENTER_EXCHANGE[ex.type].end;
+    const u=smoothStep((world.t+ex.dt-ex.start)/CENTER_EXCHANGE[ex.type].seconds);
+    f+=(end.f-rest.f)*u;l-=rest.l*u;z+=(end.z-rest.z)*u;
+  }
+  return {x:c.p.x+fx*f-fy*l,y:c.p.y+fy*f+fx*l,z};
+}
+function place(b,dt,{x,y,z},rot){
+  Object.assign(b,{vx:(x-b.x)/dt,vy:(y-b.y)/dt,vz:(z-b.z)/dt,x,y,z,rot});
+}
+function centerExchangePose(ex,world,b){
+  if(b.holder===ex.center&&['set','swing','wait'].includes(ex.phase)){
+    place(b,ex.dt,handPoint(ex,world),Math.atan2(ex.fy,ex.fx));return true;
+  }
+  if(ex.phase!=='secure')return false;
+  // The QB brings the exchanged ball from under the center to his chest.
+  const qb=ex.qb;
+  if(b.holder!==qb||qb.down){ex.phase='done';return false;}
+  const target={x:Math.cos(qb.h)*qb.r*.6,y:Math.sin(qb.h)*qb.r*.6,z:1.05},h=ex.hand;
+  const dx=target.x-h.x,dy=target.y-h.y,dz=target.z-h.z,n=Math.hypot(dx,dy,dz),step=CENTER_EXCHANGE.secureMps*ex.dt;
+  if(n<=step+1e-9){ex.phase='done';syncHeldBall(b);return true;}
+  h.x+=dx*step/n;h.y+=dy*step/n;h.z+=dz*step/n;
+  place(b,ex.dt,{x:qb.p.x+h.x,y:qb.p.y+h.y,z:h.z},qb.h);return true;
+}
+/** The snap starts: the ball stays in the center's hands. */
+export function beginCenterExchange(ex,world){
+  ex.phase='swing';ex.start=world.t;
+}
+/** After each physics step. Returns 'received' (hand to hand, under center),
+ * 'released' (shotgun snap in the air), 'loose' or 'pending'. */
+export function advanceCenterExchange(ex,world){
+  if(!ex||!['swing','wait'].includes(ex.phase))return 'pending';
+  const {center:c,qb}=ex,ball=world.ball,spec=CENTER_EXCHANGE[ex.type];
+  if(ball.holder!==c||!c.hasBall){ex.phase='done';return 'pending';}
+  const elapsed=world.t-ex.start;
+  if(elapsed<spec.seconds-1e-9)return 'pending';
+  const done=result=>{if(c.ai)c.ai.snapExchangeEndedAt=world.t;return result;};
+  if(ex.type==='under_center'){
+    const reach=Math.hypot(ball.x-qb.p.x,ball.y-qb.p.y);
+    if(!qb.down&&!qb.hasBall&&reach<=CENTER_EXCHANGE.qbHandReach){
+      c.hasBall=false;qb.hasBall=true;
+      Object.assign(ball,{holder:qb,hand:'chest',state:'held',receivedAt:world.t});
+      ex.phase='secure';ex.hand={x:ball.x-qb.p.x,y:ball.y-qb.p.y,z:ball.z};
+      world.event('snap_receive',{quarterback_id:qb.id,time:world.t,reception_model:'hand_to_hand_v1',
+        reach_m:reach,exchange_seconds:elapsed});
+      return done('received');
+    }
+    ex.phase='wait';
+    if(elapsed<spec.seconds+CENTER_EXCHANGE.holdLimit)return 'pending';
+    c.hasBall=false;ex.phase='done';
+    Object.assign(ball,{holder:null,state:'loose',vx:0,vy:0,vz:0});
+    world.event('snap_loose',{reason:'exchange_missed',reach_m:reach,spot_m:{x:ball.x,y:ball.y,z:ball.z}});
+    return done('loose');
+  }
+  c.hasBall=false;ex.phase='done';
+  const flight=solveLaunch({x:ball.x,y:ball.y,z:ball.z},snapChestAnchor(qb),ex.flightSeconds,AERO.spiral);
+  Object.assign(ball,{state:'snap',holder:null,vx:flight.vx,vy:flight.vy,vz:flight.vz,k:flight.k,snapArrive:world.t+ex.flightSeconds});
+  world.event('snap_release',{center_id:c.id,time:world.t,release_m:{x:ball.x,y:ball.y,z:ball.z}});
+  return done('released');
 }
 
 /** Swept ball-to-moving-chest contact; a timer is never possession evidence.

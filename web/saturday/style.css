@@ -402,3 +402,13 @@ body[data-screen=menu] .row{max-width:420px}
 body[data-screen=menu] .row button{width:46%;padding:15px 12px}
 @media(max-height:500px){body[data-screen=menu] .row button{padding:10px}body[data-screen=menu] .row{max-width:320px}}
 @media(orientation:portrait){body[data-screen=menu] main{align-items:end;padding-bottom:95px}body[data-screen=menu] .cover{background:linear-gradient(0deg,#020b1ff5 5%,transparent 80%)}body[data-screen=menu] h1{font-size:16vw}.location{font-size:10px}}
+
+/* Full-game opening: letterbox, caption, cut fades and a skip button. */
+#intro {position:fixed; inset:0; z-index:5; pointer-events:none}
+#intro .bar {position:absolute; left:0; right:0; top:0; height:9vh; background:#000}
+#intro .bar.low {top:auto; bottom:0}
+#intro .fade {position:absolute; inset:0; background:#000; opacity:1}
+#intro .caption {position:absolute; left:var(--edge); bottom:calc(9vh + 26px); opacity:0; text-shadow:0 2px 12px #000c}
+#intro h2 {margin:0; font:italic 900 clamp(30px,6vw,64px)/1 Arial, sans-serif; text-transform:uppercase; letter-spacing:.01em}
+#intro p {margin:8px 0 0; color:var(--lime); font-size:clamp(13px,1.7vw,17px); text-transform:uppercase; letter-spacing:.12em}
+#intro #skipIntro {position:absolute; right:var(--edge); bottom:calc(9vh + 22px); pointer-events:auto; z-index:6}

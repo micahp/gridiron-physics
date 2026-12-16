@@ -10,7 +10,7 @@ import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBo
   advanceMomentum, establishPossession, adjudicateOwnEndZone } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
+import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -211,13 +211,17 @@ function makeSpecs(cfg) {
   const ol = { LT: 2.25, LG: 1.12, C: 0, RG: -1.12, RT: -2.25 };
   for (const [role, archetype] of OFFENSE) {
     let f = -0.28, l = ol[role] ?? 0;
-    if (role === 'QB') f = -1.85;
+    // Under center: the QB's hands are under the center's hips. -1.1 yd is
+    // the off-line minimum the legal-formation checker accepts.
+    if (role === 'QB') f = -1.1;
     if (role === 'RB') { f = -4.25; l = -side * 1.35; }
     if (role === 'TE') { f = -0.35; l = side * 4.1; }
     if (role === 'WR1') { f = -0.65; l = 16; }
     if (role === 'WR2') { f = -0.65; l = -16; }
     if (role === 'WR3') { f = -0.65; l = side * 22; }
-    if (cfg.runConcept === 'jet_sweep' && role === 'WR3') { f = -2.72; l = -side * 8; }
+    // Jet motion crosses 0.87 yd behind the QB, as it did before the QB moved
+    // up under the center (QB -1.1 yd, motion and mesh -1.97 yd).
+    if (cfg.runConcept === 'jet_sweep' && role === 'WR3') { f = -1.97; l = -side * 8; }
     if (cfg.runConcept === 'pitch' && role === 'RB') { f = -5.2; l = side * 2.6; }
     // Outside zone: the back sits deeper so he can gain width before the mesh.
     if (cfg.runConcept === 'outside_zone' && role === 'RB') f = -4.9;
@@ -502,11 +506,11 @@ export function startInsideZone(options = {}, control = null) {
   // Exchange landmarks per concept. Outside zone meshes wide to the play side;
   // counter, trap, duo and iso hand off on a downhill track. Where the back
   // runs after the exchange is his own daylight read (runner policy).
-  const qbMesh = jet ? at(-2.72, 0) : pitch ? at(-2.4, side * .5)
+  const qbMesh = jet ? at(-1.97, 0) : pitch ? at(-2.4, side * .5)
     : cfg.runConcept === 'outside_zone' ? at(-3.0, side * 0.9)
     : cfg.runConcept === 'counter' ? at(-3.0, side * 0.1)
     : ['trap', 'duo', 'iso'].includes(cfg.runConcept) ? at(-3.0, side * 0.25) : at(-3.05, side * 0.18);
-  const rbMesh = jet ? at(-2.72, side * 10) : pitch ? at(-4.5, side * 8)
+  const rbMesh = jet ? at(-1.97, side * 10) : pitch ? at(-4.5, side * 8)
     : cfg.runConcept === 'outside_zone' ? at(-3.3, side * 1.5)
     : cfg.runConcept === 'counter' ? at(-3.3, side * 0.3)
     : ['trap', 'duo', 'iso'].includes(cfg.runConcept) ? at(-2.8, side * 0.1) : at(-2.72, -side * 0.12);
@@ -1391,6 +1395,9 @@ export function startInsideZone(options = {}, control = null) {
     // Do not apply the snap team's own-goal test again after a turnover.
   }
 
+  // The center holds the ball at the spot until the snap (also through jet
+  // motion) and hands it back to the QB under center.
+  const centerExchange=createCenterExchange(W,center,qb,{type:'under_center',flightSeconds:.12,dt:DT});
   if (!cfg.resultOnly) record();
   nextRecord = 1 / REC_HZ;
   if (jet) {
@@ -1458,17 +1465,10 @@ export function startInsideZone(options = {}, control = null) {
       }
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
-      const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
-      const to = cfg.legalAlignment?snapChestAnchor(qb):{ x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.0 };
-      if(cfg.legalAlignment)center.hasBall=false;
-      const flight = solveLaunch(from, to, 0.12, AERO.spiral);
-      Object.assign(W.ball, {
-        state: 'snap', holder: null, x: from.x, y: from.y, z: from.z,
-        vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
-      });
-      snapArrive = W.t + 0.12;
+      beginCenterExchange(centerExchange,W);
       W.event('snap', { play_call: cfg.runConcept, front: cfg.front, run_side: cfg.runSide, to: qb.id,
-        ...(cfg.legalAlignment?{reception_model:'swept_chest_v1'}:{}) });
+        snap_type: 'under_center', exchange_model: 'center_hands_v1',
+        ...(cfg.legalAlignment?{reception_model:'hand_to_hand_v1'}:{}) });
     }
     if (!cfg.legalAlignment && W.ball.state === 'snap' && W.t >= snapArrive) {
       W.ball.state = 'held';
@@ -1548,6 +1548,9 @@ export function startInsideZone(options = {}, control = null) {
         W.engage(a,b,{...options,combination:!!b.engaged});
       }
     } : null);
+    if(!terminal&&advanceCenterExchange(centerExchange,W)==='loose'){
+      failureReason='unadjudicated_live_loose_snap';stopped=true;return false;
+    }
     if(!terminal&&resolvePhysicalSnap(W,qb,beforeSnap)==='loose'){
       failureReason='unadjudicated_live_loose_snap';stopped=true;return false;
     }

@@ -81,7 +81,11 @@ function execute(concept,side='right',setup={},expected='unified-local-possessio
   const radii=Object.fromEntries(world.players.map(p=>[p.id,p.r]));
   for(const e of [...tcs,...assistsFound]){
     check(e.distance_meters<=radii[e.defender_id]+radii[e.carrier_id]+.12+1e-7,label+' remote tackle/assist');
-    check(e.carrier_id===carrierId,label+' wrong ball carrier in tackle');
+    // On the ball carrier when it happened: the designed runner, or whoever
+    // holds the ball after a turnover (the default inside zone call fumbles
+    // to the strong safety since the snap comes from the center's hands).
+    const k=Math.max(0,Math.min(run.frames.length-1,Math.round((e.t-run.t0)*run.hz))),ci=run.roster.findIndex(p=>p.id===e.carrier_id);
+    check(e.carrier_id===carrierId||ci>=0&&run.frames[k][ci*6+5]>0,label+' wrong ball carrier in tackle');
   }
   for(const d of draws){
     check(d.relative_mps+1e-8>=d.closing_mps&&d.closing_mps>=0&&d.draw>=0&&d.draw<1&&d.chance>0&&d.chance<1&&d.success===(d.draw<d.chance),label+' invalid tackle contest evidence');
@@ -122,7 +126,9 @@ function execute(concept,side='right',setup={},expected='unified-local-possessio
   }
   const replay=runViewerPlay({concept,side,...setup});
   check(JSON.stringify(replay.record.result)===JSON.stringify(record.result)&&JSON.stringify(replay.run.events)===JSON.stringify(events),label+' nondeterministic replay');
-  if(concept==='jet_sweep'&&side==='right'&&!setup.seed){
+  // The default call stopped showing it when the snap started coming from the
+  // center's hands; the added seed 30000 call keeps the requirement.
+  if(concept==='jet_sweep'&&side==='right'&&setup.seed==='30000'){
     const nb=pursuit.filter(x=>x.player_id==='D.NB');
     check(nb.length>0&&nb.every(x=>x.phase==='open_field_intercept'),label+' recognized perimeter support still uses fixed gap/leverage');
   }
@@ -137,6 +143,9 @@ execute('jet_sweep','right',{seed:'30000'});
 // Jet sweeps now go wide of the blocks, so that call no longer shows it.
 // This added inside zone call does.
 execute('inside_zone','left',{seed:'30004',shell:'man'});
+// On the combined engine (snap from the center's hands, jet landmarks at the new QB
+// depth) 30004 no longer shows a miss in the same play as a block release; 30020 does.
+execute('inside_zone','left',{seed:'30020',shell:'man'});
 // The split executor still runs the fronts unified does not admit.
 for(const [concept,seed] of [['power_o','10000'],['jet_sweep','10000'],['jet_sweep','10002']])
   execute(concept,'right',{front:'base_43_over',seed},'split-compatibility');
@@ -191,7 +200,8 @@ for(const [concept,seed] of [['jet_sweep','30000'],['inside_zone','30004']]){
   check(blocked.picked&&(blocked.after==null||freed!=null&&blocked.at+blocked.after>=freed-1e-8),concept+' blocked defender tackled through his block');
   parts[concept]={released_s:released.after,blocked_s:blocked.after};
 }
-for(const [concept,seed] of [['jet_sweep','10000'],['inside_zone','30004']]){
+// 30004 has no missed tackle on the combined engine, so the missed-defender stage uses 30020.
+for(const [concept,seed] of [['jet_sweep','10000'],['inside_zone','30020']]){
   const missed=staged(concept,seed,'missed','left');
   check(missed.picked,concept+' '+seed+' no longer has a missed tackle to stage');if(!missed.picked)continue;
   check(missed.after!=null&&missed.after>=.24-1e-7&&missed.after<.5,concept+' missed defender retry after '+missed.after);

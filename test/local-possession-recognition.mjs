@@ -72,7 +72,9 @@ assert.equal(possessionRole({team:'D'},{kind:'pocket'}),'assignment');
   t=.6;view={ball:sample(.6,44,20,3),bodies:{rb:sample(.6,44,20,3)}};r(me);t=.7;view={ball:sample(.7,44.3,20,3),bodies:{rb:sample(.7,44.3,20,3)}};r(me);
   t=.8;view={ball:null,bodies:{rb:{...sample(.8,44.5,20,0),down:true}}};k=r(me);assert.notEqual(k.kind,'carrier','a down carrier is not kept or restored');}
 }
-const c=build('inside_zone','zone',1,'right',10000);
+// Seed 10002: with the snap from the center's hands, seed 10000 no longer
+// reaches the carrier latch; 10002 is the next seed that does.
+const c=build('inside_zone','zone',1,'right',10002);
 const control=simulateFrozenUnifiedScrimmage(structuredClone(c));
 assert.equal(simulateAutonomousPlay(structuredClone(c)).diagnostics.scrimmage_kernel,'unified-local-possession-v1');
 assert.equal(simulateUnifiedScrimmage(structuredClone(c)).diagnostics.scrimmage_kernel,'unified-local-possession-v1');

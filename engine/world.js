@@ -188,7 +188,9 @@ export class Player {
     const want = this.face != null ? this.face : s2 > 0.4 ? Math.atan2(v.y, v.x) : this.h;
     let d = want - this.h;
     while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
+    // An exact about-face is (-pi, pi]: always the same turning sense, so a
+    // player turns the same way whichever way the field runs.
+    while (d <= -Math.PI) d += 2 * Math.PI;
     const turn = 9 * dt;
     this.h += Math.max(-turn, Math.min(turn, d));
     if (s2 > this.topSpeed) this.topSpeed = s2;

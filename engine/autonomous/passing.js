@@ -14,7 +14,7 @@ import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, pursuitLead, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import {PERIMETER,perimeterTurn, createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
@@ -273,7 +273,8 @@ function* passTicks(options, control) {
       return runOffsets[info.team+'.'+info.physical_slot];
     const slot = info.slot;
     if (info.team === 'O') {
-      if(cfg.unifiedScrimmage&&cfg.runConcept==='jet_sweep'&&slot==='WR3')return {f:-2.72,l:-side*8};
+      // Jet motion crosses 0.87 yd behind the QB, who is now under the center at -1.1 yd.
+      if(cfg.unifiedScrimmage&&cfg.runConcept==='jet_sweep'&&slot==='WR3')return {f:-1.97,l:-side*8};
       if(cfg.unifiedScrimmage&&cfg.runConcept==='pitch'&&slot==='RB')return {f:-5.2,l:side*2.6};
       const alternate=alternatePackageOffset(cfg.formation,slot,side,true);
       if(alternate)return alternate;
@@ -553,8 +554,8 @@ function* passTicks(options, control) {
   const playAction=cfg.assignments?.offense.QB.play_action;
   const mesh = rpo || designedGive || playAction;
   let rpoChoice=null,rpoKeyEstimate=null,rpoGaze=null;
-  const rpoQbMesh=cfg.snapType==='under_center'?jet?at(-2.72,0):at(pitch?-2.4:-3.05,side*.18):at(-5.1,side*.15);
-  const rpoRbMesh=cfg.snapType==='under_center'?(pitch?at(-4.5,side*8):jet?at(-2.72,side*10):at(-2.72,-side*.12)):at(-5.1,-side*.25);
+  const rpoQbMesh=cfg.snapType==='under_center'?jet?at(-1.97,0):at(pitch?-2.4:-3.05,side*.18):at(-5.1,side*.15);
+  const rpoRbMesh=cfg.snapType==='under_center'?(pitch?at(-4.5,side*8):jet?at(-1.97,side*10):at(-2.72,-side*.12)):at(-5.1,-side*.25);
   const meshPending=()=>!!mesh&&rpoChoice===null;
   // Play-action ball ride, play-action snaps only. At the fake the
   // quarterback reaches the ball toward the back's chest point, but never
@@ -2972,6 +2973,11 @@ function* passTicks(options, control) {
   }
 
   // --------------------------------------------------------------- main loop
+  // The center holds the ball at the spot until the snap and his hands carry
+  // it to the QB. Installed before the pre-snap motion, so the center keeps the ball during jet motion.
+  // The exchange starts at the snap (time zero).
+  const centerExchange=createCenterExchange(W,center,qb,{type:cfg.snapType==='under_center'?'under_center':'shotgun',
+    flightSeconds:.16,dt:physicsDt});
   // Jet sweep: the runner crosses the formation and the ball is snapped with
   // him in motion. Time is negative until the snap, so the play starts at 0.
   const motionStart=jet?-jetMotionSeconds():0;
@@ -3019,19 +3025,10 @@ function* passTicks(options, control) {
       }
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
-      const from = { x: W.ball.x, y: W.ball.y, z: 0.35 };
-      const to = cfg.legalAlignment?snapChestAnchor(qb):{ x: qb.p.x + Math.cos(qb.h) * 0.55, y: qb.p.y + Math.sin(qb.h) * 0.55, z: 1.35 };
-      if(cfg.legalAlignment)center.hasBall=false;
-      const snapSeconds=cfg.snapType==='under_center'?.12:.16;
-      const flight = solveLaunch(from, to, snapSeconds, AERO.spiral);
-      Object.assign(W.ball, {
-        state: 'snap', holder: null, x: from.x, y: from.y, z: from.z,
-        vx: flight.vx, vy: flight.vy, vz: flight.vz, k: flight.k,
-      });
-      const snapArrive = W.t + snapSeconds;
+      beginCenterExchange(centerExchange,W);
       W.event('snap', { play_call: cfg.concept, concept: cfg.concept, direction: cfg.direction, front: cfg.front, coverage: cfg.coverage, to: qb.id,
-        ...(cfg.legalAlignment?{reception_model:'swept_chest_v1'}:{}) });
-      W.ball.snapArrive = snapArrive;
+        snap_type: centerExchange.type, exchange_model: 'center_hands_v1',
+        ...(cfg.legalAlignment?{reception_model:centerExchange.type==='under_center'?'hand_to_hand_v1':'swept_chest_v1'}:{}) });
     }
     if (!cfg.legalAlignment && W.ball.state === 'snap' && W.t >= W.ball.snapArrive) {
       W.ball.state = 'held';
@@ -3156,6 +3153,9 @@ function* passTicks(options, control) {
     } : tickBrains, resolveTickActions);
     if(cfg.qbPhysicalAction&&!terminal)advanceLiveQbAction(qbBallBefore,W.t-qbStepBefore);
     if(!terminal){
+      const exchange=advanceCenterExchange(centerExchange,W);
+      if(exchange==='received')received=true;
+      if(exchange==='loose'){failureReason='unadjudicated_live_loose_snap';break;}
       const snapResolution=resolvePhysicalSnap(W,qb,beforeSnap);
       if(snapResolution==='received')received=true;
       if(snapResolution==='loose'){failureReason='unadjudicated_live_loose_snap';break;}
