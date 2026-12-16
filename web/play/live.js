@@ -11,7 +11,7 @@ self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
 Array.prototype.at ??= function(i) {
   return this[i < 0 ? this.length + i : i]
 };
-let stamp, log, snap, timer, origin, paused, seen, job, flight, ret;
+let stamp, log, snap, timer, origin, paused, seen, told, job, flight, ret;
 // Kicks the human receives are stepped live so the returner takes the stick.
 const humanReturn = d => ['kickoff', 'safety_kick', 'punt'].includes(d.kick) && d.m.side === 1;
 onmessage = ({
@@ -35,6 +35,7 @@ onmessage = ({
         return;
       }
       snap = scrimmage(d.m, d.teams, d.concept, d.shell, d.side, d.seed);
+      told = 0;
       const {
         info,
         routes,
@@ -62,7 +63,7 @@ onmessage = ({
       if(!job.kick && Math.ceil(job.m.clock)!==actualClock){
         job.m.clock=actualClock;
         snap=scrimmage(job.m,job.teams,job.concept,job.shell,job.side,job.seed);
-        seen=1;
+        seen=1;told=0;
       }
       origin = performance.now();
       pump();
@@ -140,19 +141,23 @@ function pump() {
     if(done)p.result();
     const frames=p.frames.slice(seen);
     seen=p.frames.length;
-    if (frames.length) postMessage({
+    // The engine's tackle rulings ride with the frames they happened in.
+    const events=p.world.events.slice(told).filter(e=>e.type==='tackle').map(({type,by,on,t})=>({type,by,on,t}));
+    told=p.world.events.length;
+    if (frames.length||events.length) postMessage({
       seed: job.seed,
       type: 'motion',
       stamp,
       owner: p.world.ball.holder?.team,
       frames,
+      events,
       id: c.id,
       air: c.air,
       carry: c.carry,
       time: p.time,
       cost: performance.now() - now
     });
-    if (frames.length) stamp = 0;
+    if (frames.length||events.length) stamp = 0;
     if (done) {
       const result = p.result(), {
         terminal,

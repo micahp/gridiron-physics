@@ -41,7 +41,7 @@ try{
     routes:__play.routes,liveTime:__play.liveTime,selected:__play.selected,result:__play.lastResult}));
   const shot=name=>page.screenshot({path:new URL('full-'+name+'.png',out).pathname,timeout:90000});
   const cdp=await page.context().newCDPSession(page);
-  let sawOffense=false,sawDefense=false,sawInput=false,sawKick=false,sawToss=false,tosses=0,twoPoint=0;
+  let sawOffense=false,sawDefense=false,sawInput=false,sawKick=false,sawToss=false,tosses=0,twoPoint=0,tackles=0;const unpaired=[];
   async function choose(i){
     const s=await state(),m=s.m;
     if(s.phase!=='playcall')return;
@@ -73,6 +73,8 @@ try{
     const s=await state();
     if(s.phase!=='presnap')return;
     if(s.kick&&!s.m.side)await page.waitForFunction(()=>document.querySelector('meter')?.value>.8);
+    // A delay of game runs no play and leaves the last result in place: mark it.
+    await page.evaluate(()=>{if(__play.lastResult)__play.lastResult.stale=true;});
     if(!await tapIn(s.kick?/^KICK$/:/^SNAP$/,'presnap'))return;
     await wait('live','dead','break','final','error');
     if(!s.kick&&(await state()).phase==='live'){
@@ -95,8 +97,15 @@ try{
     await page.keyboard.up('w');await page.keyboard.up('s');
     const r=await state();assert.notEqual(r.phase,'error',errors.join('\n'));
     assert.ok(r.result,'no engine result');
+    if(r.result.stale)return;
     assert.ok(!r.result.failure,JSON.stringify(r.result.failure));
     if(s.kick)assert.equal(r.result.special.status,'complete');
+    // An engine tackle is drawn as the paired tackle: both bodies hold it and pose it.
+    if(!s.kick&&r.result.terminal?.reason==='tackle'){
+      tackles++;
+      const pair=await page.evaluate(()=>__play.view.players.filter(p=>p.tackle).map(p=>p.tackle.role+':'+(p.mk?.key||'')));
+      if(pair.length!==2||!pair.every(k=>/^(tackler|carrier):tackle:/.test(k)))unpaired.push(r.result.carrier_id+' '+JSON.stringify(pair)+' '+JSON.stringify(r.result.terminal));
+    }
     if(!s.kick&&r.result.log?.some(x=>Math.abs(x.input.x||0)>.01||Math.abs(x.input.y||0)>.01||x.input.target||x.input.change))sawInput=true;
   }
   // Between plays the clocks keep running, so the game may legally replace the
@@ -166,6 +175,9 @@ try{
   }
   assert.ok(sawKick&&sawOffense&&sawDefense&&sawInput,'missing real gameplay path or input');
   assert.deepEqual(errors,[]);
+  assert.ok(tackles>0,'no scrimmage tackle observed');
+  assert.deepEqual(unpaired,[],`${unpaired.length} of ${tackles} engine tackles drawn without the paired tackle`);
+  console.log('Engine tackles drawn as paired tackles:',tackles);
   assert.ok(tosses>=3,'opening coin toss not played in every game');
   console.log('Coin tosses',tosses,'(player won and received at least once:',sawToss+')','two-point tries',twoPoint);
   console.log('play.html mobile viewport, real input, clocks, two complete games and rematch passed'+(delays||expiries?` (${delays} delay-of-game rulings, ${expiries} periods ended mid-selection at this frame rate)`:''));

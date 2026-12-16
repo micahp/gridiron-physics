@@ -245,7 +245,7 @@ export class Game {
       this.view.select(d.id);this.showReady();return;
     }
     if(d.type==='motion'){
-      this.view.phase='live';for(const f of d.frames)this.view.apply(f);
+      this.view.phase='live';for(const f of d.frames)this.view.apply(f);if(d.events)this.view.events(d.events);
       this.liveTime=d.time;this.kickTiming=d.kickTiming??this.kickTiming;this.selected=d.id;this.view.select(d.id);
       if(d.air||d.carry)this.routes=[];
       if(d.owner&&!this.job.kick){this.defending=d.owner!==(this.job.m.side?'D':'O');if(this.phase==='live')this.liveButtons();}

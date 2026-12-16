@@ -8,7 +8,8 @@ import { GameMeshes } from '../mesh/game-meshes.js';
 import { makeBall, playerMaterial } from '../mesh/body-mesh.js';
 import { KITS } from './visual-kits.js';
 import { POSE } from '../pose-codes.js';
-import { ACTIONS, KICK_CONTACT } from '../stack/actions.js';
+import { ACTIONS, KICK_CONTACT, run } from '../stack/actions.js';
+import { strideOf } from '../mesh/stride.js';
 const KICK_LEAD=KICK_CONTACT*ACTIONS.kick.dur;
 import { clubs } from './football.js';
 
@@ -23,6 +24,26 @@ function uniform(i,away){
   if(i===1&&away)return KITS[1];
   const c=clubs[i],a=c[3],b=c[4],j=away?'#f4f5f2':a;
   return {jersey:j,trim:b,number:away?a:b,pants:away?a:b,pantStripe:away?b:a,helmet:a,helmetStripe:b,mask:'#bfc4ca',sock:j,sockStripe:b,glove:b,cleat:'#202020'};
+}
+// The pose half of a tackle (mesh/tackles.js) from the engine's ruling: the hit
+// direction picks how the carrier falls, the closing speed how hard. The engine
+// still moves both bodies; this only chooses what they look like together.
+const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function tackleRecord(c,d,t){
+  const vx=d.vx-c.vx,vz=d.vz-c.vz,vr=Math.hypot(vx,vz);
+  const real=vr>1.5?Math.atan2(vz,vx):Math.atan2(c.z-d.z,c.x-d.x),theta=wrapAngle(real-c.yaw),a=Math.abs(theta);
+  const fall=a<Math.PI*.3?'fwd':a>Math.PI*.7?'back':theta>0?'R':'L';
+  const style=Math.hypot(c.x-d.x,c.z-d.z)>1.05||(fall==='fwd'&&Math.hypot(d.vx,d.vz)>6.2)?'dive':'wrap';
+  const hit=Math.min(1,Math.max(0,(vr-4.5)/4.5));
+  return {t0:t,until:t+(hit>.6&&fall==='back'?.14:style==='dive'?.22:.35),tFall:null,
+    ang:Math.atan2(c.z-d.z,c.x-d.x),real,fall,theta,style,hit,front:fall==='back',amp:.5,phC:0,phD:0};
+}
+// Legs in a pile churn at the pace the engine moves it, so planted feet do not skate.
+function churn(w,c,dt){
+  const sp=Math.hypot(c.vx,c.vz)*YD;
+  w.amp=Math.round(Math.min(1,Math.max(.35,sp/6))*20)/20;
+  w.phC+=sp/strideOf('carry@'+w.amp,ph=>run(ph,{amp:w.amp,lean:14,carry:'R'}))*dt;
+  w.phD+=sp/strideOf('run@'+w.amp,ph=>run(ph,{amp:w.amp,lean:14}))*dt;
 }
 function dispose(root){
   const geometries=new Set(),materials=new Set(),textures=new Set();
@@ -121,7 +142,9 @@ export class MeshScene {
         if(pose===POSE.THROW)p.cues.push({kind:'throw',at:this.t});
         if(pose===POSE.CATCH)p.cues.push({kind:'catch',at:this.t});
         if(pose===POSE.DOWN)p.cues.push({kind:'fall_variant',at:this.t});
+        if(pose===POSE.DOWN&&p.tackle&&p.tackle.w.tFall==null)p.tackle.w.tFall=this.t;
       }
+      if(p.tackle?.role==='carrier'&&p.tackle.w.tFall==null)churn(p.tackle.w,p,1/this.hz);
       // KICK starts at foot contact; start the one-shot early so its contact frame lands there.
       if(pose===POSE.KICK&&previous!==POSE.KICK)p.cues.push({kind:'kick',at:this.t-KICK_LEAD});
     }
@@ -134,6 +157,15 @@ export class MeshScene {
     this.ball.position.set(frame[b],Math.max(.10,frame[b+2]/YD),frame[b+1]);
     this.ball.rotation.set(frame[b+3]*.3,-frame[b+4],frame[b+5]);
     this.lastFrame=frame;
+  }
+  // Engine rulings for this batch of frames. A tackle pairs the two bodies.
+  events(list){
+    for(const e of list){
+      if(e.type!=='tackle'||this.phase!=='live')continue;
+      const d=this.players.find(p=>p.id===e.by),c=this.players.find(p=>p.id===e.on);
+      if(!d||!c||d.tackle||c.tackle)continue;
+      const w=tackleRecord(c,d,this.t);d.tackle={role:'tackler',w};c.tackle={role:'carrier',w};
+    }
   }
   // ball centre in world metres, for the hands that hold it (game-meshes.js)
   ballWorldM(){const b=this.ball.position;return [b.x*YD,b.y*YD,b.z*YD];}
