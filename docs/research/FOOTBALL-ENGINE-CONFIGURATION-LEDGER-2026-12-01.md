@@ -108,6 +108,77 @@ So `2128a6f` did not break it. `9044efc` did, for pursuit after a catch, and `b0
 
 Both commits were engine work inside the expanded engine. No owner message approves or rejects the loss of `PUR`.
 
+### `PUR` repair
+
+The owner ordered it on 12-15: restore `PUR` in the pursuit mechanism that exists, keep observation, leverage and intercept geometry, no old algorithm and no tackle bonus.
+
+`PUR` now sets the share of the true intercept lead that a defender takes (`pursuitLead` in `perception.js`). The scale is the engine's first `PUR` lead, divided by its value at 99: 0.71 at `PUR` 5, 0.83 at 50, 0.92 at 75, 1 at 99. A player with no rating keeps the full lead. It changes the aim point only. Top speed, sight, delay and tackle odds do not change. A closer aim point can slow a defender inside about 2 m, because the steering rule brakes near every aim point.
+
+- 512 matched plays for each value, all complete. `PUR` 5 to 50: first contact 0.053 s sooner (standard error 0.017). Above 50 there is no clear trend. The change in yards is inside the noise.
+- Guard: `pursuit-rating-witness` in `test:recovered`. It fails when run support or open field pursuit loses the rating.
+- Not changed: the fixed lead of 0.32 s in the front fit check, the split run engine, and `autonomous-retro-ratings`, which tests the old reaction time and still fails.
+- `effective-configuration`: jet sweep seed 12 added for the assisted tackle. Seeds 1 to 8 kept.
+- `saturday-athletes`: the protect pose is now checked against the hold, not at 4.0 s. The receiver's path is the same to the centimetre until frame 121. The safeties and corners take other angles from frame 72, and the hold starts at frame 121 and not 120. Three deliberate breaks of the animation all fail the test.
+- **Waits for the owner:** `power-o-viewer-regression` fails. In the default inside zone, the runner's body is more than 60 degrees off his movement for 5 ticks (0.04 s). A missed tackle hits him and changes his velocity by 7.4 m/s in one tick, and his body cannot turn that fast. `dev` without `PUR` has this in 2 of 128 plays, always after such a hit. The test is not changed.
+
+### Lost when runs moved to the unified engine
+
+Found by comparing the behaviour of both engines on the same calls. Each item is on the split engine today. No item is repaired.
+
+| Behaviour | Added in | Lost in | Split | Unified |
+|---|---|---|---|---|
+| Jet runner is in motion at the snap | `7dceef2` (11-28) | `0b6e4ea` (12-15) | 7.6 m/s at the snap, ball at 0.16 s | Stands still, ball at 1.30 s |
+| The man defender follows the motion | `b37f30b` (11-28) | `0b6e4ea` | Yes | No code |
+| Jet sweep and pitch go around the end | `7dceef2` | `0b6e4ea` | Cross the line 9.8 and 9.0 yd outside the center | 2.5 and 3.4 yd. They use the inside zone lane rule |
+| A run block is shed against `RBK` | `80cd627` (10-25) | Inside zone `a0f4ce0` (11-28). Power O, jet and pitch `0b6e4ea` | Base rate 0.12 a second, `RBK` | Base rate 0.34 a second, `PBK`, as in pass protection |
+
+The owner's 11-30 report of the viewer says "Includes pre-snap jet sweep motion".
+
+**Run block repair, tested in a scratch copy only.** Same calls, linemen `PBK`/`RBK`. Share of blocks that end in a shed, inside zone: today 67% (60/60), 64% (60/90), 45% (90/60). Repaired 47%, 13%, 47%. With the repair `PBK` has no effect on power O, jet or pitch either.
+
+### Run block repair and double teams, each alone and together
+
+96 matched inside zone plays for each column, all complete. Yards are not used.
+
+| Measure | Neither | Run block repair | Double team | Both |
+|---|---|---|---|---|
+| Sheds in a play | 4.6 | 2.1 | 4.5 | 2.2 |
+| A block lasts (s) | 1.30 | 1.88 | 1.29 | 2.07 |
+| Blocker is between the defender and the runner | 32% | 36% | 35% | 40% |
+| Play-side tackle is free after the handoff | 34% | 18% | 26% | 14% |
+| Play-side tackle is moved (yd) | -0.13 | -0.17 | 0.33 | 0.24 |
+| A partner climbs | 0 | 0 | 69% | 94% |
+| The climber blocks a linebacker | 0 | 0 | 13% | 15% |
+| Runner reaches the line | 86 of 96 | 88 | 80 | 95 |
+| Middle linebacker free and within 5 yd at that time | 70% | 70% | 70% | 75% |
+| Weak linebacker free and within 5 yd at that time | 42% | 42% | 48% | 48% |
+
+- The run block repair does its own job. The double team does its own job at the first level: only it moves the tackle back.
+- Together, the pair climbs almost always but seldom reaches the linebacker. The linebackers are then only slightly more free. The split engine has the same limit: 6 of 26 climbs reached him. It is not a regression.
+- The double team is now an explicit part of the call (`doubleTeam` in the viewer call, `double_team` on the server). The default is single blocks. A front that does not fit gives an error. No playbook calls it yet: how often to call it is the owner's decision. Test: `double-team-call`. Local only.
+
+### Ratings: from the pipeline to a decision
+
+`scripts/research/rating-use-audit.mjs` runs real Legendary Picks calls with real ratings. One rating of one position group goes to 5 and then 95. Up to 16 runs and 16 passes for each, so a rare effect can be missed.
+
+| Rating | Pipeline | Engine | Result |
+|---|---|---|---|
+| `SPD` `ACC` `AGI` `STR` | Yes | Body physics | Works in all groups |
+| `AWR` | All players | Offense decisions | Works for offense. No direct effect for defenders: see below |
+| `PRC` | Defenders only, 60% `AWR` and 40% production | Defense recognition | Works for defenders |
+| `PBK` | Yes | Blocks and sheds | Works. **Also controls sheds on runs, which is wrong** |
+| `RBK` | Yes | Engagement strength on runs | Works for grip strength. **Does not reach the shed rule** |
+| `IBL` | Copy of `RBK` for backs and receivers. Mean of `PBK` and `RBK`, plus 1, for linemen | Field goal protection: the shed chance reads it first. Run blocks and returns: used only when `RBK` is missing | Works in field goals. No effect on scrimmage plays |
+| `TRK` | Ball carriers | **No code has ever read it** | No effect, and never had one. LP describes it as "returner contact resistance and leg drive", which is not true. `BTK` and `STR` do that work |
+| `BSH` `PMV` `FMV` `TAK` `PUR` | Defenders | Shed, tackle, pursuit | Work |
+| `BTK` `ELU` `BCV` `CAR` `CTH` | Ball carriers | Tackle odds, lane, catch, fumble | Work |
+| `THA` | QB | Throw error | Works |
+| `THP` | QB | Off, by the owner's order | Not sent |
+| `CIT` | Receivers | Accepted, no reader | Not sent |
+| `RTE` `SPC` `MCV` `ZCV` `PRS` `POW` `RET` `STA` `INJ` `JMP` | Yes | No reader | Calculated and not sent |
+
+**`AWR` and `PRC`.** The split is by design in the code. No owner message about it, or about `IBL` or `TRK`, was found before 12-15. The first engine (`80cd627`) read `PRC` for defenders, with `AWR` as the reserve, and `AWR` for the runner. `retro-cadence.js` has the same rule in one place, and `pipeline/ratings.py` gives `PRC` only to defenders, built mostly from `AWR`. So `AWR` still reaches a defender through `PRC`.
+
 ### Release height
 
 Finding of 2026-12-15. Research only. The owner ordered: "Do not modify release height, body collision geometry or throw-power activation yet." The next step is also the owner's: evaluate it "using existing QB physical geometry, throwing motion and ball-flight mechanisms together", not as "another isolated hardcoded parameter".
@@ -156,7 +227,22 @@ On 2026-12-15 each approved mechanism was turned off alone in a copy of the engi
 
 ### Engine commits that are not on `dev` or `main`
 
-All remote branches were compared with `dev` by content, from 11-20 on.
+All remote branches were compared with `dev` by content, from 10-17 on. The first autonomous engine is `7175807` (10-25).
+
+| Commits before 11-20 | What | Label |
+|---|---|---|
+| `74a3867`, `ccff04e`, `32ae1a9`, `fe1f55c`, `2d8c7e6`, `1d99233` (10-25) | Review fixes: failed reconciliation, linemen cannot catch, line of scrimmage, direction of an interception return | The rules are on `dev` in newer code |
+| `37c638f`, `38da5fd`, `318ee14`, `efcde92` (10-25) | Forward progress direction, one contest for each pass, pursuers lead an estimate, QB decision record | Rebuilt on `dev` in other commits |
+| `1563e84`, `fd2cc9d` (10-25) | The target contests the ball first, then its revert | Withdrawn by its author |
+| `f17f49f` (10-25) | An earlier passing engine | Replaced by `1747e36` |
+| `acc4079`, `2aee6f1`, `a019ee0`, `b5063c3`, `acfec90`, `af46ebc`, `60bdcba` (10-25) | QB pocket, read and occlusion experiments. Marked "not passing the suite" or "known regression" | Research. Not activated |
+| `c54b835`, `43db846`, `8e0aa0b`, `d5dddef` (11-01) | Film Room: snap start, protection, play art | Film Room branch. Unconfirmed. Not in the autonomous engine |
+| `872f404` to `23f84b9` (11-09, 11-10) | Film Room animation branch | Film Room branch. Not in the autonomous engine |
+| `0db20fe`, `ec18dee`, `cea565d` (10-23) | Tackle hold studies | Research. Marked "not merged" |
+
+**Commits on `dev` since 10-25.** 167 engine commits were checked: how much of each is still in the code, and which commit removed the rest. 145 keep 60% or more of their lines. The other 22 were replaced by a later commit on the same subject. The text check cannot show a behaviour that is present and not reached, so both engines were also compared on the same calls. That comparison found the four losses above and `PUR`. No owner message about the single October and November commits was found. They came in with the adopted engine.
+
+**After 11-20:**
 
 | Commits | What | Label |
 |---|---|---|
@@ -183,7 +269,7 @@ All remote branches were compared with `dev` by content, from 11-20 on.
 
 ### Open items
 
-1. `PUR` (pursuit) has no effect on normal plays. See "Where `PUR` stopped working". Test `autonomous-retro-ratings` fails for this reason and is not changed. No owner decision about it was found, so nothing was restored.
+1. `PUR` works again in live pursuit: see "`PUR` repair". Test `autonomous-retro-ratings` still fails, because it expects the old reaction time. It is not changed.
 2. Both QB release modes choose almost the same receiver at almost the same time. Test `autonomous-qb-pocket` fails because no throw is earlier than 0.75 s.
 3. Throw power needs its computed `THP` rating to reach the engine, a quarterback check that a low throw clears the players at the line, and a checked speed scale. The owner keeps it off.
 4. Saturday uses the split engine, because it plays a 4-3 front that the unified engine does not admit yet. That is Part 2.
@@ -192,8 +278,9 @@ All remote branches were compared with `dev` by content, from 11-20 on.
 7. Passes to the tight end in mesh, four verticals and stick hit a body at the line. The cause is proven: see "Release height". Not changed, by the owner's order of 12-15.
 8. `autonomous-assignments` compares a hash from before the November engine work. It fails at every checked engine, including the adopted ones, so it is a stale baseline and not a new regression.
 9. `saturday-clock.browser` can fail on a busy machine. It allows 1.25 s for the clock to move 0.8 s, and software drawing took up to 2 s for one frame. The clock itself agrees with real time on `cb6b400` and on the recovery. The test is not changed.
-10. Double teams have no normal call that uses them. A playbook that calls them is Part 2.
+10. Double teams can be called, but no playbook calls them yet. The owner decides when.
 11. `dev` and `main` have tests that CI does not run because they need LP files, a browser or research data: the `e2-*` integration tests, `football-interaction-baseline` and the `test_e3_*` files.
+12. Four run behaviours were lost in the unified move: see "Lost when runs moved to the unified engine". Not repaired.
 
 **Current configuration admission:** ordinary `2e8b5a5c` only. Exact and rejected main have disqualifying full-game scoring evidence; contact is unqualified. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). All prior positive candidate interpretations are historical.
 
