@@ -144,6 +144,11 @@ export function startGamePage({ renderer, game, input, el, params, teams }) {
     lastKey = '';
     state.snaps++;
     worker.postMessage({ type: 'go', clock: Math.ceil(fg.m.clock), power: job.power });
+    // Replace the pre-snap hint: its button has just gone.
+    el.status.textContent = job.kick
+      ? (humanReturns(job) ? 'Steer the returner once he has the ball.' : KICK_NAME[job.kick] + ' away.')
+      : defending ? 'Steer to the ball; SWITCH changes player.'
+        : routes.length ? 'Tap a receiver to throw.' : 'Steer the runner after the handoff.';
     if (routes.length) showReceivers();
     el.switch.hidden = !defending;
   }
