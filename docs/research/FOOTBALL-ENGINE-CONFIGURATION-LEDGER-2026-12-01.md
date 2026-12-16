@@ -116,10 +116,11 @@ The owner ordered it on 12-15: restore `PUR` in the pursuit mechanism that exist
 
 - 512 matched plays for each value, all complete. `PUR` 5 to 50: first contact 0.053 s sooner (standard error 0.017). Above 50 there is no clear trend. The change in yards is inside the noise.
 - Guard: `pursuit-rating-witness` in `test:recovered`. It fails when run support or open field pursuit loses the rating.
-- Not changed: the fixed lead of 0.32 s in the front fit check, the split run engine, and `autonomous-retro-ratings`, which tests the old reaction time and still fails.
+- Not changed: the fixed lead of 0.32 s in the front fit check, and the split run engine.
 - `effective-configuration`: jet sweep seed 12 added for the assisted tackle. Seeds 1 to 8 kept.
 - `saturday-athletes`: the protect pose is now checked against the hold, not at 4.0 s. The receiver's path is the same to the centimetre until frame 121. The safeties and corners take other angles from frame 72, and the hold starts at frame 121 and not 120. Three deliberate breaks of the animation all fail the test.
-- **Waits for the owner:** `power-o-viewer-regression` fails. In the default inside zone, the runner's body is more than 60 degrees off his movement for 5 ticks (0.04 s). A missed tackle hits him and changes his velocity by 7.4 m/s in one tick, and his body cannot turn that fast. `dev` without `PUR` has this in 2 of 128 plays, always after such a hit. The test is not changed.
+- `autonomous-retro-ratings`: the old reaction time check is replaced, by the owner's order of 12-15. `PRC` and `AWR` set the reaction. The test now checks that the first pursuit decision `PUR` changes has the same defender, moment, sight and delay, and another aim point. It fails without the repair. It is now in `test:recovered`.
+- `power-o-viewer-regression` is contact-aware, by the owner's order of 12-15. In the default inside zone a missed tackle changes the runner's velocity by 7.3 m/s in one tick, and his body is more than 60 degrees off for 5 ticks. `dev` without `PUR` has this in 2 of 128 plays. The test skips no frame: each bad frame needs a measured hit, the body must then turn back at its full rate, and it must be in line in time. He recovers in 0.09 s. A runner who cannot turn back fails the test.
 
 ### Lost when runs moved to the unified engine
 
@@ -269,7 +270,7 @@ All remote branches were compared with `dev` by content, from 10-17 on. The firs
 
 ### Open items
 
-1. `PUR` works again in live pursuit: see "`PUR` repair". Test `autonomous-retro-ratings` still fails, because it expects the old reaction time. It is not changed.
+1. Closed: `PUR` works in live pursuit. See "`PUR` repair".
 2. Both QB release modes choose almost the same receiver at almost the same time. Test `autonomous-qb-pocket` fails because no throw is earlier than 0.75 s.
 3. Throw power needs its computed `THP` rating to reach the engine, a quarterback check that a low throw clears the players at the line, and a checked speed scale. The owner keeps it off.
 4. Saturday uses the split engine, because it plays a 4-3 front that the unified engine does not admit yet. That is Part 2.
