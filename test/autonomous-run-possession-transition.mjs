@@ -36,7 +36,9 @@ const step=World.prototype.step,audit=World.prototype.auditDecision;
 let exchanges=0,retained=0,fits=0,threatening=0,contactSheds=0,unrecognizedSheds=0;
 try{
  for(const dir of [1,-1])for(const side of ['left','right']){
-  const call=build('inside_zone','zone',dir,side,10000),id=call.offense.lineup.RB;
+  // Seed 10001: with the snap from the center's hands, seed 10000 no longer
+  // shows every witness; 10001 is the next seed that does.
+  const call=build('inside_zone','zone',dir,side,10001),id=call.offense.lineup.RB;
   let prev=null;
   World.prototype.step=function(dt,brain,after){
    const holder=this.ball.holder;

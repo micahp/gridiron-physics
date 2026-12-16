@@ -13,9 +13,10 @@ const KERNEL = 'unified-local-possession-v1';
 // The owner keeps physical QB release off until it meets its own acceptance.
 // Changing the mode is a decision: it must change this line too.
 const QB_RELEASE_MODE = 'timed_control';
-// Seed 18: with the snap from the center's hands, no Power O play on seeds
-// 1-8 ends in an assisted tackle any more; 18 is the first that does.
-const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8', '18'];
+// With the snap from the center's hands, seeds 1-8 no longer show two
+// mechanisms: seed 12 is the first pitch with an assisted tackle and 47 the
+// first Power O whose guard completes his pull.
+const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8', '12', '47'];
 const CONTACT = ['snap_receive', 'block_engage', 'block_release', 'lane_read', 'tackle_contact', 'tackle', 'assist', 'broken_tackle'];
 const REQUIRED = {
   inside_zone: ['handoff', 'defensive_run_read', ...CONTACT],

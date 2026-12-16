@@ -56,10 +56,10 @@ for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20038', 'm
 // Seed 30030 is the original witness (390e615). Under the shared contact
 // repair its tackle contest no longer ends in a fumble, so it keeps the
 // invariant only. Seed 30049 was the added case that fumbled live; with the
-// snap taken from the center's hands it no longer fumbles, and 30066 (the
+// snap taken from the center's hands it no longer fumbles, and 30120 (the
 // next seed that does, with lapses after the contradiction) replaces it.
 let transitions = 0;
-for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30066', 'left', true]]) {
+for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30120', 'left', true]]) {
   const play = audit({ concept: 'inside_zone', seed, shell: 'man_blitz', side });
   const fumbled = play.run.events.some((e) => e.type === 'fumble');
   if (mustFumble) assert.ok(fumbled, 'the transition case must fumble');
