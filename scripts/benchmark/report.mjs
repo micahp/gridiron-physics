@@ -190,6 +190,20 @@ P('## 9. Full games', '');
 const games = all(`SELECT label, id, status, metrics, unsupported FROM executions WHERE workload='playable-full-game-smoke-v1' AND bare=0`);
 table(['Revision', 'Game', 'Status', 'Plays', 'Score', 'Executors', 'Failures / reason'], games.sort((a, b) => byOrder(a.label, b.label) || a.id.localeCompare(b.id)).map((g) => { const m = JSON.parse(g.metrics); return [short(g.label), g.id, g.status, m.plays ?? '-', JSON.stringify(m.score ?? null), m.executors ?? '-', g.unsupported ?? m.failures ?? 0]; }));
 
+// LP V1 Complete bridge games (research/lp-bridge): the full stored record is read, not the database row.
+const lpArms = listArms(runDir).filter((a) => a.workload === 'lp-bridge-week12-v1' && !a.dedupe_of);
+if (lpArms.length) {
+  P('### LP V1 Complete bridge, week 12 (seed 300001)', '', 'LP score quality is LP\'s own check against the teams\' observed scoring; `rejected` means the score is outside its limits. Yards are passing plus rushing.', '');
+  const lp = lpArms.flatMap((a) => fs.readdirSync(a.dir).filter((f) => f.startsWith('part-')).flatMap((f) => readJsonl(path.join(a.dir, f))));
+  const side = (t, k) => (t ? (t.A?.[k] ?? 0) + (t.B?.[k] ?? 0) : null);
+  table(['Revision', 'Game', 'Status', 'Score', 'Drives', 'Plays', 'Yards', 'Turnovers', 'LP score quality'], lp.sort((a, b) => byOrder(a.revision, b.revision) || a.id.localeCompare(b.id)).map((g) => {
+    const s = g.result?.summary, t = g.result?.team_stats;
+    return [short(g.revision), g.id.split('|')[0], g.status, s ? `${s.away_team} ${s.away_points} - ${s.home_team} ${s.home_points}` : '-', s?.drives ?? '-', side(t, 'plays') ?? '-',
+      t ? side(t, 'pass_yds') + side(t, 'rush_yds') : '-', side(t, 'turnovers') ?? '-', g.status === 'execution_failure' ? (g.error ?? '').slice(0, 80) : s?.blocker ? `blocked: ${s.blocker}` : s?.score_quality_status ?? '-'];
+  }));
+  summary.lp_bridge_games = lp.map((g) => ({ revision: g.revision, id: g.id, status: g.status, summary: g.result?.summary ?? null }));
+}
+
 // 10. Resources
 P('## 10. Resources', '');
 const res = all(`SELECT workload, executor, count(*) arms, sum(rows) rows, round(sum(wall_ms)/1000.0,1) s, max(peak_rss_kib) rss FROM arms WHERE bare=0 AND dedupe_of IS NULL GROUP BY 1,2`);

@@ -1,0 +1,147 @@
+# Engine benchmark
+
+This is the canonical document for the permanent engine benchmark in `scripts/benchmark/`.
+It says what the benchmark does, how to run it, and what the first full run found.
+The full generated report of that run is in
+[`docs/evidence/engine-benchmark-2026-12-16/REPORT.md`](../evidence/engine-benchmark-2026-12-16/REPORT.md).
+Every number below comes from that report.
+
+## What it does
+
+- **Frozen inputs.** Each workload is built once from a pinned fixture revision. Every engine
+  revision replays the same bytes. A scenario's identity is the sha256 of its canonical JSON.
+  `freeze.mjs` refuses a rebuild with a different digest.
+- **Any revision.** `registry.json` names the revisions. Any other git ref also works and gets
+  the label `rev-<sha12>`. Each revision is extracted with `git archive`. Its git tree hash is
+  computed again from the files, so the source of every run is proven.
+- **Instrumented runs.** A module hook records the engine RNG draws. A `World.step` patch keeps a
+  chained state hash, sampled every 6 ticks. A counter records `Math.random` calls.
+  `BENCH_BARE=1` turns all of this off, so the instrumentation itself can be checked.
+- **Comparison.** For each scenario, two revisions get one status: `UNCHANGED`,
+  `BEHAVIOR_CHANGED`, `UNSUPPORTED`, `EXECUTION_FAILURE`, `INPUT_MISMATCH`, `NONDETERMINISTIC`
+  or `UNVERIFIED`. On top of the status, labels show gained or lost football conditions and
+  regressed or recovered assertions. `detail.mjs` finds the first tick that differs.
+- **Storage.** `benchmark.sqlite` holds three tables: `arms`, `executions` and `comparisons`.
+  `query.mjs` holds named questions, for example `dropped-catchable` and `lost-open-field`.
+- **No gate.** `.github/workflows/engine-benchmark.yml` compares a pull request with its base
+  and posts the report. A changed behavior is information for review, not a failure.
+
+## Workloads
+
+| Workload | What it runs |
+| --- | --- |
+| `historical-1000-v1` | The 1,000 calls of the 2026-12-01 four-engine audit |
+| `mobile-matrix-v1`, `mobile-matrix-current-v1` | 2,016 mobile play calls each |
+| `special-teams-v1` | 400 kicks and returns, plus 20 witnesses |
+| `runner-state-witness-v1` | The runner-state witness seeds |
+| `saturday-controls-v1` | 34 Saturday plays |
+| `film-room-controls-v1` | 22 Film Room plays |
+| `playable-full-game-smoke-v1` | 5 full Playable games |
+| `lp-bridge-week12-v1` | 5 week 12 games through the LP V1 Complete bridge, seed 300001 |
+| `test-scenarios-v1` | Engine calls captured from the test suite |
+
+## How to run it
+
+```
+npm run benchmark:compare -- BASE HEAD          # two refs, CI plan
+npm run benchmark:matrix -- --plan all          # every tier on every registered revision
+node scripts/benchmark/lp-games.mjs --out DIR   # LP bridge games
+node scripts/benchmark/analyze.mjs DIR          # build benchmark.sqlite
+node scripts/benchmark/report.mjs DIR DIR/report
+```
+
+The default cache is `/root/runs/gridiron-benchmark`. Set `BENCH_CACHE` to change it. The
+analysis works one workload at a time. Its peak memory on the full run was 1.6 GB.
+
+## LP bridge
+
+`research/lp-bridge/` is a copy of LP `scripts/nfl_sequence/models/v1_complete` at LP `6547425a`.
+The copy runs a full game on any engine revision. It starts that revision's own
+`engine/autonomous/slc-server.js`. Two changes were made to the copy:
+
+- The engine commit pin was removed. `_check_engine` now reports the commit and does not refuse it.
+- The stat and contact evidence gates were changed. They required one of the pinned commits.
+  Now they require only a running engine session.
+
+Inputs are in `/root/runs/week-12/v1-complete-inputs-rebuilt-2026-12-16`. CHI_DET and PHI_DAL
+ratings rebuild exactly from the raw files. DEN_PIT and KC_BUF use the saved ratings, because
+their raw set is not on this box.
+
+## Revisions in the first run
+
+| Label | Commit | What it is |
+| --- | --- | --- |
+| A | `9eb885f` | First candidate, before PR #40 merged |
+| B | `bc8b58a` | PR #40, the merged candidate |
+| C | `79af483` | Old main |
+| D | `523823a` | Dev just before PR #37 |
+| E | `447572e` | After PR #37 |
+| F | `469ff1d` | After PR #38 |
+| G | `c7c2005` | Main and dev on 2026-12-16 |
+| H1 to H4 | | The four engines of the 2026-12-01 audit |
+
+F and G have the same engine tree, so engine-only workloads run once for both.
+
+## Results of the first run (2026-12-16)
+
+### The benchmark is reliable
+
+- The historical 1,000 calls reproduce the 2026-12-01 ledger exactly: 20 of 20 metrics for each of H1, H2, H3 and H4.
+- Every repeated execution gave the same result, final state hash and RNG hash.
+- No execution called `Math.random`.
+- Runs without instrumentation match instrumented runs: 72 of 72 that both support.
+
+### What each change did
+
+| Step | Result |
+| --- | --- |
+| A to B (PR #40) | All 17 Film Room plays changed. 500 of 1,000 historical calls changed. Every LP game stops (see below). |
+| B to C | 825 of 1,000 historical calls changed. |
+| C to D | Almost no change. The historical calls, Saturday plays, runner witnesses and LP games are the same. 57 to 70 mobile calls changed. |
+| D to E (PR #37) | The largest change. All 1,000 historical calls, all mobile calls, all 34 Saturday plays and all 4 runner witnesses changed. |
+| E to F (PR #38) | 374 of 420 special teams scenarios changed. The historical calls did not change. 48 mobile calls changed. |
+| F to G | No change in any workload. |
+
+### Football details
+
+- **Historical 1,000 calls, from D to E:**
+  - Mean yards go from 13.38 to 13.81.
+  - Offensive touchdowns go from 2.4% to 5.1%.
+  - Interceptions go from 8 to 2.
+  - Mean run yards go from 19.3 to 14.8.
+- **Field goals, from E to F:** made field goals go from 41.9% to 69.5% of 203. From 52 yards, they go from 7.4% to 51.9%.
+- **Mobile calls on A to E:** some calls are refused at input. Examples are "unsupported power blocking field" and "play-action requires unified local cognition". The engine does not crash on these. F and G accept every call.
+- **Onside kicks:** no revision has an onside kick kind. They are unsupported, not zero.
+
+### Full games through the LP bridge
+
+| Game | A | B | C and D | E | F and G |
+| --- | --- | --- | --- | --- | --- |
+| CHI at DET | 13 - 53 | stops at 0 - 6 | 63 - 54 | 138 - 16 | 124 - 51 |
+| DEN at PIT | 26 - 110 | stops at 0 - 7 | 56 - 102 | 13 - 41 | 51 - 64 |
+| GB at LA | 15 - 102 | stops at 0 - 0 | 67 - 37 | 51 - 48 | 44 - 74 |
+| KC at BUF | 6 - 70 | stops at 0 - 0 | 71 - 154 | 35 - 44 | 53 - 60 |
+| PHI at DAL | 54 - 16 | stops at 0 - 0 | 83 - 30 | 23 - 58 | 20 - 57 |
+
+- **B stops every game** within the first 8 plays. The bridge blocks it with
+  `autonomous_event_generation_invalid:gridiron_final_spot_mismatch`. The cause in B is not yet found.
+- **Scores are too high on every revision.** LP's score check rejects 4 of 5 games on A,
+  5 of 5 on C and D, 1 of 5 on E, and 4 of 5 on F and G. E is the closest to real football, but
+  it also has a 138-point game.
+- One game is one seed, so these games show where each engine breaks. They do not measure
+  scoring rates.
+
+## Known limits
+
+- **Broken tackle rate.** It is above 100% on every revision, for example 607 of 386 on E. The
+  numerator counts break events and the denominator counts tackle attempts, so they are not the
+  same unit. Read it as a count.
+- **Not run yet in this baseline:**
+  - `test-scenarios-v1`
+  - the `--probe` pass, which records loaded files, for every arm
+  - the portable package with `verify`
+- **Test inventory.** 177 test files, 132 run. 5 fail in a full checkout, and none of them are in
+  npm commands or CI.
+  - `autonomous-assignments` and `autonomous-qb-pocket` are real failures.
+  - `e2-real-record-reconciliation` and `football-interaction-baseline` need setup.
+  - `live-worker-host` is a helper that the inventory counts as a test.

@@ -19,6 +19,24 @@ const opt = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x
 const W = 'lp-bridge-week12-v1', out = path.resolve(opt.out), jobs = Number(opt.jobs ?? 1);
 const PY = process.env.LP_PYTHON ?? '/root/envs/lp-py312/bin/python';
 const INPUTS = '/root/runs/week-12/v1-complete-inputs-rebuilt-2026-12-16';
+// The game hash covers football only: wall time, engine commit and manifest hashes are left out,
+// so two engines that play the same game get the same hash.
+const NOT_FOOTBALL = new Set(['timing', 'provenance', 'engine_commit', 'gridiron_engine_commit', 'elapsed_wall_seconds', 'engine_ms', 'manifest_sha256']);
+const football = (v) => Array.isArray(v) ? v.map(football) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !NOT_FOOTBALL.has(k)).map(([k, x]) => [k, football(x)])) : v;
+const gameSha = (r) => sha256(football({ points: r.points, drives: r.drives, stats: r.stats }));
+// --rehash: recompute result_sha256 of the stored games without running them again.
+if (opt.rehash !== undefined) {
+  for (const arm of fs.readdirSync(path.join(out, W))) {
+    const dir = path.join(out, W, arm);
+    for (const f of fs.readdirSync(dir).filter((x) => x.startsWith('part-'))) {
+      const row = readJsonl(path.join(dir, f))[0], g = path.join(dir, 'games', row.id.replace(/\W/g, '_') + '.json.gz');
+      if (!fs.existsSync(g)) continue;
+      row.result_sha256 = gameSha(JSON.parse(zlib.gunzipSync(fs.readFileSync(g))).record ?? {});
+      fs.writeFileSync(path.join(dir, f), zlib.gzipSync(canonical(row) + '\n'));
+    }
+  }
+  process.exit(0);
+}
 await freeze(W);
 const scenarios = readJsonl(path.join(CACHE, 'inputs', W, 'scenarios.jsonl.gz'));
 const labels = opt.revs ? opt.revs.split(',') : registry().engine_set;
@@ -51,7 +69,7 @@ async function one({ rev, s }) {
     row.result = { summary: d.summary, accepted: d.accepted, score_quality: d.score_quality, team_stats: r.stats?.team ?? null, drives: (r.drives ?? []).map((x) => ({ team: x.offense_team, plays: x.plays?.length ?? x.plays, points: x.points_scored_on_drive, terminal: x.terminal })), final_quarter: r.final_quarter, overtime: r.overtime };
     row.player_stats = r.stats?.player ?? null;
     row.events = [];
-    row.result_sha256 = sha256({ points: r.points, drives: r.drives, stats: r.stats });
+    row.result_sha256 = gameSha(r);
     fs.writeFileSync(o + '.gz', zlib.gzipSync(fs.readFileSync(o))); fs.rmSync(o);
   } else { row.status = 'execution_failure'; row.error = err.split('\n').filter(Boolean).slice(-3).join(' | ').slice(0, 800); }
   fs.writeFileSync(partFile, zlib.gzipSync(canonical(row) + '\n'));

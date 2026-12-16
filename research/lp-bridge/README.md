@@ -1,3 +1,14 @@
+# LP V1 Complete bridge, benchmark copy
+
+Copied from LP `scripts/nfl_sequence/models/v1_complete` at LP `6547425a` to run full games on any engine revision (`scripts/benchmark/lp-games.mjs`, [ENGINE-BENCHMARK.md](../../docs/research/ENGINE-BENCHMARK.md)). Changes from LP:
+
+- `gridiron_bridge.py`: the engine commit pin is removed. `_check_engine` reports the commit and does not refuse it.
+- `autonomous_game.py`: the stat and contact evidence gates require a running engine session, not a pinned commit.
+
+The original LP README follows.
+
+---
+
 # V1 Complete — same-checkout migration candidate
 
 Source origin: LP `bd13a9acd4ab5868f2b99bc3161e20c44c4dea66`; Gridiron remains `2e8b5a5c1ca52d3c2760295f9825272bbb1c5b19`.

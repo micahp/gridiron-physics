@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1358" viewBox="0 0 980 1358" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="980" height="1358" fill="#ffffff"/>
+<text x="20" y="28" font-size="18" font-weight="bold" fill="#1d2731">Engine benchmark: matched scenarios by status, primary revision pairs</text>
+<rect x="20" y="42" width="12" height="12" fill="#c9d6e3"/><text x="36" y="52" fill="#333">UNCHANGED</text>
+<rect x="119" y="42" width="12" height="12" fill="#e08a3c"/><text x="135" y="52" fill="#333">BEHAVIOR_CHANGED</text>
+<rect x="267" y="42" width="12" height="12" fill="#9aa5b1"/><text x="283" y="52" fill="#333">UNSUPPORTED</text>
+<rect x="380" y="42" width="12" height="12" fill="#c0392b"/><text x="396" y="52" fill="#333">EXECUTION_FAILURE</text>
+<rect x="535" y="42" width="12" height="12" fill="#8e44ad"/><text x="551" y="52" fill="#333">NONDETERMINISTIC</text>
+<rect x="683" y="42" width="12" height="12" fill="#000"/><text x="699" y="52" fill="#333">INPUT_MISMATCH</text>
+<rect x="817" y="42" width="12" height="12" fill="#ddd"/><text x="833" y="52" fill="#333">UNVERIFIED</text>
+<text x="20" y="82" font-weight="bold" fill="#1d2731">film-room-controls-v1</text>
+<text x="30" y="100" fill="#333">A → B (n=22)</text>
+<rect x="230.0" y="90" width="463.6" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 17</title></rect>
+<rect x="693.6" y="90" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="100" fill="#333">77.3% changed</text>
+<text x="30" y="118" fill="#333">B → C (n=22)</text>
+<rect x="230.0" y="108" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="108" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="118" fill="#333">0.0% changed</text>
+<text x="30" y="136" fill="#333">C → D (n=22)</text>
+<rect x="230.0" y="126" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="126" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="136" fill="#333">0.0% changed</text>
+<text x="30" y="154" fill="#333">D → E (n=22)</text>
+<rect x="230.0" y="144" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="144" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="154" fill="#333">0.0% changed</text>
+<text x="30" y="172" fill="#333">E → F (n=22)</text>
+<rect x="230.0" y="162" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="162" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="172" fill="#333">0.0% changed</text>
+<text x="30" y="190" fill="#333">F → G (n=22)</text>
+<rect x="230.0" y="180" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="180" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="190" fill="#333">0.0% changed</text>
+<text x="30" y="208" fill="#333">B → G (n=22)</text>
+<rect x="230.0" y="198" width="463.6" height="14" fill="#c9d6e3"><title>UNCHANGED 17</title></rect>
+<rect x="693.6" y="198" width="136.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="208" fill="#333">0.0% changed</text>
+<text x="20" y="238" font-weight="bold" fill="#1d2731">historical-1000-v1</text>
+<text x="30" y="256" fill="#333">A → B (n=1000)</text>
+<rect x="230.0" y="246" width="300.0" height="14" fill="#c9d6e3"><title>UNCHANGED 500</title></rect>
+<rect x="530.0" y="246" width="300.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 500</title></rect>
+<text x="838" y="256" fill="#333">50.0% changed</text>
+<text x="30" y="274" fill="#333">B → C (n=1000)</text>
+<rect x="230.0" y="264" width="105.0" height="14" fill="#c9d6e3"><title>UNCHANGED 175</title></rect>
+<rect x="335.0" y="264" width="495.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 825</title></rect>
+<text x="838" y="274" fill="#333">82.5% changed</text>
+<text x="30" y="292" fill="#333">C → D (n=1000)</text>
+<rect x="230.0" y="282" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 1000</title></rect>
+<text x="838" y="292" fill="#333">0.0% changed</text>
+<text x="30" y="310" fill="#333">D → E (n=1000)</text>
+<rect x="230.0" y="300" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1000</title></rect>
+<text x="838" y="310" fill="#333">100.0% changed</text>
+<text x="30" y="328" fill="#333">E → F (n=1000)</text>
+<rect x="230.0" y="318" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 1000</title></rect>
+<text x="838" y="328" fill="#333">0.0% changed</text>
+<text x="30" y="346" fill="#333">F → G (n=1000)</text>
+<rect x="230.0" y="336" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 1000</title></rect>
+<text x="838" y="346" fill="#333">0.0% changed</text>
+<text x="30" y="364" fill="#333">B → G (n=1000)</text>
+<rect x="230.0" y="354" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1000</title></rect>
+<text x="838" y="364" fill="#333">100.0% changed</text>
+<text x="20" y="394" font-weight="bold" fill="#1d2731">mobile-matrix-current-v1</text>
+<text x="30" y="412" fill="#333">A → B (n=2016)</text>
+<rect x="230.0" y="402" width="542.9" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1824</title></rect>
+<rect x="772.9" y="402" width="57.1" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 192</title></rect>
+<text x="838" y="412" fill="#333">90.5% changed</text>
+<text x="30" y="430" fill="#333">B → C (n=2016)</text>
+<rect x="230.0" y="420" width="542.9" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1824</title></rect>
+<rect x="772.9" y="420" width="57.1" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 192</title></rect>
+<text x="838" y="430" fill="#333">90.5% changed</text>
+<text x="30" y="448" fill="#333">C → D (n=2016)</text>
+<rect x="230.0" y="438" width="525.9" height="14" fill="#c9d6e3"><title>UNCHANGED 1767</title></rect>
+<rect x="755.9" y="438" width="17.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 57</title></rect>
+<rect x="772.9" y="438" width="57.1" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 192</title></rect>
+<text x="838" y="448" fill="#333">2.8% changed</text>
+<text x="30" y="466" fill="#333">D → E (n=2016)</text>
+<rect x="230.0" y="456" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 2016</title></rect>
+<text x="838" y="466" fill="#333">100.0% changed</text>
+<text x="30" y="484" fill="#333">E → F (n=2016)</text>
+<rect x="230.0" y="474" width="585.7" height="14" fill="#c9d6e3"><title>UNCHANGED 1968</title></rect>
+<rect x="815.7" y="474" width="14.3" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 48</title></rect>
+<text x="838" y="484" fill="#333">2.4% changed</text>
+<text x="30" y="502" fill="#333">F → G (n=2016)</text>
+<rect x="230.0" y="492" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 2016</title></rect>
+<text x="838" y="502" fill="#333">0.0% changed</text>
+<text x="30" y="520" fill="#333">B → G (n=2016)</text>
+<rect x="230.0" y="510" width="542.9" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1824</title></rect>
+<rect x="772.9" y="510" width="57.1" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 192</title></rect>
+<text x="838" y="520" fill="#333">90.5% changed</text>
+<text x="20" y="550" font-weight="bold" fill="#1d2731">mobile-matrix-v1</text>
+<text x="30" y="568" fill="#333">A → B (n=2016)</text>
+<rect x="230.0" y="558" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 2016</title></rect>
+<text x="838" y="568" fill="#333">100.0% changed</text>
+<text x="30" y="586" fill="#333">B → C (n=2016)</text>
+<rect x="230.0" y="576" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 2016</title></rect>
+<text x="838" y="586" fill="#333">100.0% changed</text>
+<text x="30" y="604" fill="#333">C → D (n=2016)</text>
+<rect x="230.0" y="594" width="579.2" height="14" fill="#c9d6e3"><title>UNCHANGED 1946</title></rect>
+<rect x="809.2" y="594" width="20.8" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 70</title></rect>
+<text x="838" y="604" fill="#333">3.5% changed</text>
+<text x="30" y="622" fill="#333">D → E (n=2016)</text>
+<rect x="230.0" y="612" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 2016</title></rect>
+<text x="838" y="622" fill="#333">100.0% changed</text>
+<text x="30" y="640" fill="#333">E → F (n=2016)</text>
+<rect x="230.0" y="630" width="585.7" height="14" fill="#c9d6e3"><title>UNCHANGED 1968</title></rect>
+<rect x="815.7" y="630" width="14.3" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 48</title></rect>
+<text x="838" y="640" fill="#333">2.4% changed</text>
+<text x="30" y="658" fill="#333">F → G (n=2016)</text>
+<rect x="230.0" y="648" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 2016</title></rect>
+<text x="838" y="658" fill="#333">0.0% changed</text>
+<text x="30" y="676" fill="#333">B → G (n=2016)</text>
+<rect x="230.0" y="666" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 2016</title></rect>
+<text x="838" y="676" fill="#333">100.0% changed</text>
+<text x="20" y="706" font-weight="bold" fill="#1d2731">playable-full-game-smoke-v1</text>
+<text x="30" y="724" fill="#333">A → B (n=5)</text>
+<rect x="230.0" y="714" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="724" fill="#333">0.0% changed</text>
+<text x="30" y="742" fill="#333">B → C (n=5)</text>
+<rect x="230.0" y="732" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="742" fill="#333">0.0% changed</text>
+<text x="30" y="760" fill="#333">C → D (n=5)</text>
+<rect x="230.0" y="750" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="760" fill="#333">0.0% changed</text>
+<text x="30" y="778" fill="#333">D → E (n=5)</text>
+<rect x="230.0" y="768" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="778" fill="#333">0.0% changed</text>
+<text x="30" y="796" fill="#333">E → F (n=5)</text>
+<rect x="230.0" y="786" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="796" fill="#333">0.0% changed</text>
+<text x="30" y="814" fill="#333">F → G (n=5)</text>
+<rect x="230.0" y="804" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 5</title></rect>
+<text x="838" y="814" fill="#333">0.0% changed</text>
+<text x="30" y="832" fill="#333">B → G (n=5)</text>
+<rect x="230.0" y="822" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 5</title></rect>
+<text x="838" y="832" fill="#333">0.0% changed</text>
+<text x="20" y="862" font-weight="bold" fill="#1d2731">runner-state-witness-v1</text>
+<text x="30" y="880" fill="#333">A → B (n=4)</text>
+<rect x="230.0" y="870" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 4</title></rect>
+<text x="838" y="880" fill="#333">100.0% changed</text>
+<text x="30" y="898" fill="#333">B → C (n=4)</text>
+<rect x="230.0" y="888" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 4</title></rect>
+<text x="838" y="898" fill="#333">100.0% changed</text>
+<text x="30" y="916" fill="#333">C → D (n=4)</text>
+<rect x="230.0" y="906" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 4</title></rect>
+<text x="838" y="916" fill="#333">0.0% changed</text>
+<text x="30" y="934" fill="#333">D → E (n=4)</text>
+<rect x="230.0" y="924" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 4</title></rect>
+<text x="838" y="934" fill="#333">100.0% changed</text>
+<text x="30" y="952" fill="#333">E → F (n=4)</text>
+<rect x="230.0" y="942" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 4</title></rect>
+<text x="838" y="952" fill="#333">0.0% changed</text>
+<text x="30" y="970" fill="#333">F → G (n=4)</text>
+<rect x="230.0" y="960" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 4</title></rect>
+<text x="838" y="970" fill="#333">0.0% changed</text>
+<text x="30" y="988" fill="#333">B → G (n=4)</text>
+<rect x="230.0" y="978" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 4</title></rect>
+<text x="838" y="988" fill="#333">100.0% changed</text>
+<text x="20" y="1018" font-weight="bold" fill="#1d2731">saturday-controls-v1</text>
+<text x="30" y="1036" fill="#333">A → B (n=34)</text>
+<rect x="230.0" y="1026" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 34</title></rect>
+<text x="838" y="1036" fill="#333">0.0% changed</text>
+<text x="30" y="1054" fill="#333">B → C (n=34)</text>
+<rect x="230.0" y="1044" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 34</title></rect>
+<text x="838" y="1054" fill="#333">0.0% changed</text>
+<text x="30" y="1072" fill="#333">C → D (n=34)</text>
+<rect x="230.0" y="1062" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 34</title></rect>
+<text x="838" y="1072" fill="#333">0.0% changed</text>
+<text x="30" y="1090" fill="#333">D → E (n=34)</text>
+<rect x="230.0" y="1080" width="600.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 34</title></rect>
+<text x="838" y="1090" fill="#333">100.0% changed</text>
+<text x="30" y="1108" fill="#333">E → F (n=34)</text>
+<rect x="230.0" y="1098" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 34</title></rect>
+<text x="838" y="1108" fill="#333">0.0% changed</text>
+<text x="30" y="1126" fill="#333">F → G (n=34)</text>
+<rect x="230.0" y="1116" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 34</title></rect>
+<text x="838" y="1126" fill="#333">0.0% changed</text>
+<text x="30" y="1144" fill="#333">B → G (n=34)</text>
+<rect x="230.0" y="1134" width="600.0" height="14" fill="#9aa5b1"><title>UNSUPPORTED 34</title></rect>
+<text x="838" y="1144" fill="#333">0.0% changed</text>
+<text x="20" y="1174" font-weight="bold" fill="#1d2731">special-teams-v1</text>
+<text x="30" y="1192" fill="#333">A → B (n=420)</text>
+<rect x="230.0" y="1182" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 420</title></rect>
+<text x="838" y="1192" fill="#333">0.0% changed</text>
+<text x="30" y="1210" fill="#333">B → C (n=420)</text>
+<rect x="230.0" y="1200" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 420</title></rect>
+<text x="838" y="1210" fill="#333">0.0% changed</text>
+<text x="30" y="1228" fill="#333">C → D (n=420)</text>
+<rect x="230.0" y="1218" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 420</title></rect>
+<text x="838" y="1228" fill="#333">0.0% changed</text>
+<text x="30" y="1246" fill="#333">D → E (n=420)</text>
+<rect x="230.0" y="1236" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 420</title></rect>
+<text x="838" y="1246" fill="#333">0.0% changed</text>
+<text x="30" y="1264" fill="#333">E → F (n=420)</text>
+<rect x="230.0" y="1254" width="65.7" height="14" fill="#c9d6e3"><title>UNCHANGED 46</title></rect>
+<rect x="295.7" y="1254" width="534.3" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 374</title></rect>
+<text x="838" y="1264" fill="#333">89.0% changed</text>
+<text x="30" y="1282" fill="#333">F → G (n=420)</text>
+<rect x="230.0" y="1272" width="600.0" height="14" fill="#c9d6e3"><title>UNCHANGED 420</title></rect>
+<text x="838" y="1282" fill="#333">0.0% changed</text>
+<text x="30" y="1300" fill="#333">B → G (n=420)</text>
+<rect x="230.0" y="1290" width="65.7" height="14" fill="#c9d6e3"><title>UNCHANGED 46</title></rect>
+<rect x="295.7" y="1290" width="534.3" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 374</title></rect>
+<text x="838" y="1300" fill="#333">89.0% changed</text>
+</svg>
