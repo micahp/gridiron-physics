@@ -4,7 +4,7 @@
 // bodies around it are staged near the goal line, because natural plays almost
 // never reach the case. No outcome, draw or ruling is forced.
 import assert from 'node:assert/strict';
-import { YD } from '../engine/constants.js';
+import { G, YD } from '../engine/constants.js';
 import { buildViewerCall } from '../web/autonomous-playbook.js';
 import { scenarioFromCall, startUnifiedSnap } from '../engine/autonomous/simulator.js';
 import { validatePlayInput } from '../engine/autonomous/schema.js';
@@ -14,7 +14,7 @@ import { match, settle } from '../web/saturday/rules.js';
 
 const KIND = { fumble: 'fumble_recovery', pitch: ['backward_pass_recovery', 'pitch_acquisition'], interception: 'interception' };
 
-function play({ kind, executor, direction, depth, speed, seed }) {
+function play({ kind, executor, direction, depth, speed, seed, flight = 0 }) {
   const call = buildViewerCall({ concept: kind === 'interception' ? 'slant_flat' : kind === 'pitch' ? 'pitch' : 'inside_zone',
     shell: 'man', side: 'right', direction, seed: String(seed), front: executor === 'split' ? 'base_43_over' : 'nickel_over' });
   call.situation.yardline_100 = direction === 1 ? 90 : 10;
@@ -47,13 +47,21 @@ function play({ kind, executor, direction, depth, speed, seed }) {
     // Both executors sweep the ball's whole path against every body, so the
     // bodies move one tick before a pitch does. The ball then arrives beside
     // him, inside arm reach and clear of his body, as a catchable pitch would.
-    if (kind !== 'pitch' || placed)
+    if (kind === 'pitch' && placed && flight) {
+      // A pitch he can see coming: released level with him, PITCH_SIDE yards
+      // to his side, flying across to his hands as he drifts in, arriving
+      // FLIGHT seconds later beside him at chest height. Its speed across
+      // (about 10 yd/s) is an ordinary pitch; nothing about the catch is set.
+      const side = direction === 1 ? 1 : -1, hands = across(26) + side * .8, from = hands + side * PITCH_SIDE * YD;
+      const z0 = 1.2, z1 = 1.3;
+      Object.assign(b, { x: d.p.x, y: from, vx: d.v.x, vy: (hands - from) / flight, z: z0, vz: (z1 - z0 + G * flight * flight / 2) / flight });
+    } else if (kind !== 'pitch' || placed)
       Object.assign(b, { x: x(depth), y: kind === 'pitch' ? across(26) + (direction === 1 ? .8 : -.8) : across(26), vx: 0, vy: 0,
         ...(kind === 'fumble' ? { z: .1, vz: 0 } : kind === 'pitch' ? { z: 1.5, vz: 1, vx: d.v.x } : { z: 2.3, vz: 0 }) });
     let n = 0;
     for (const p of free) {
       p.down = false;
-      if (p.id === 'O.TE' || p.id === 'O.LG') { const wide = p.id === 'O.TE'; p.p.x = x(depth > 0 ? -1.5 : depth + 1.7); p.p.y = across(26 + (kind === 'pitch' && depth < 0 ? (wide ? -.4 : -1.3) : wide ? .9 : -.9)); }
+      if (p.id === 'O.TE' || p.id === 'O.LG') { const wide = p.id === 'O.TE'; p.p.x = x(depth > 0 ? (flight ? -PITCH_CHASER_YD : -1.5) : depth + 1.7); p.p.y = across(26 + (kind === 'pitch' && depth < 0 ? (wide ? -.4 : -1.3) : wide ? .9 : -.9)); }
       else { p.p.x = x(16 + 1.5 * (n % 6)); p.p.y = across(6 + 3 * (n % 15)); n++; }
       p.v.x = p.v.y = 0;
     }
@@ -74,9 +82,12 @@ function play({ kind, executor, direction, depth, speed, seed }) {
   return { staged, record, run, own, inward };
 }
 
+const PITCH_SIDE = 4, PITCH_CHASER_YD = 4;
 const depthOf = (p, { own, inward }) => (p.x - own) * inward;
 // First seed to try for the slow cases; the search still proves the event live.
-const START = { 'fumble:unified:possession_gained_in_end_zone': 143, 'fumble:split:momentum_exception': 16,
+// The unified fumble start moved from 143 to 229 when the snap started
+// coming from the center's hands (143-202 no longer has the touchback).
+const START = { 'fumble:unified:possession_gained_in_end_zone': 229, 'fumble:split:momentum_exception': 16,
   'fumble:split:possession_gained_in_end_zone': 15 };
 const stats = {};
 function witness(spec, basis) {
@@ -117,8 +128,18 @@ function witness(spec, basis) {
   assert.fail('no live witness for ' + JSON.stringify({ spec, basis }));
 }
 const cases = [['fumble', 'unified'], ['fumble', 'split'], ['pitch', 'unified'], ['pitch', 'split'], ['interception', 'unified']];
+// Original pitch fixture, kept for reference: the ball appeared beside the
+// safety at 1.6 yd moving with him, low and slow. With the snap from the
+// center's hands no seed in 1-600 catches it: to him it never looks like a
+// ball in flight. Main caught it only because the old snap toss had counted
+// as an airborne ball since the first instant.
+export const ORIGINAL_UNIFIED_PITCH_MOMENTUM = { kind: 'pitch', executor: 'unified', depth: 1.6, speed: 8 };
+// The unified pitch case instead throws a pitch he can see: released 4 yd to
+// his side 0.4 s before it reaches him, from 4.1 yd out, so he takes it at the
+// 1.6 yd line; the end-zone chasers stand 4 yd deep. Same assertions.
+const PITCH_MOMENTUM = { depth: 4.1, speed: 8, flight: 0.4 };
 for (const [kind, executor] of cases) for (const direction of [1, -1]) {
-  witness({ kind, executor, direction, depth: 1.6, speed: 8 }, 'momentum_exception');
+  witness(kind === 'pitch' && executor === 'unified' ? { kind, executor, direction, ...PITCH_MOMENTUM } : { kind, executor, direction, depth: 1.6, speed: 8 }, 'momentum_exception');
   witness({ kind, executor, direction, depth: kind === 'fumble' ? -2 : -5, speed: 1 }, 'possession_gained_in_end_zone');
 }
 console.log('GOAL_LINE_EXECUTION ' + JSON.stringify(stats));
