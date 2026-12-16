@@ -13,16 +13,23 @@ const KERNEL = 'unified-local-possession-v1';
 // The owner keeps physical QB release off until it meets its own acceptance.
 // Changing the mode is a decision: it must change this line too.
 const QB_RELEASE_MODE = 'timed_control';
-// With the snap from the center's hands, seeds 1-8 no longer show two
-// mechanisms: seed 12 is the first pitch with an assisted tackle and 47 the
-// first Power O whose guard completes his pull.
-const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8', '12', '47'];
+// Power O witnesses for the center's snap (PR #37 engine): 37 is the first Power O
+// with an assisted tackle, a combination block and a completed pull; 47 is a
+// second completed pull; 18 is an earlier assisted tackle.
+const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8', '18', '37', '47'];
+// Extra calls, on top of SEEDS. Jet sweep 12 is the assisted tackle witness:
+// with PUR in the pursuit angle, seeds 1 to 8 finish without an assist.
+// Pitch 25 is the same witness for the outside path to the edge.
+const EXTRA = { jet_sweep: ['12'], pitch: ['25'] };
 const CONTACT = ['snap_receive', 'block_engage', 'block_release', 'lane_read', 'tackle_contact', 'tackle', 'assist', 'broken_tackle'];
+const OUTSIDE = CONTACT.filter((type) => type !== 'lane_read');
 const REQUIRED = {
   inside_zone: ['handoff', 'defensive_run_read', ...CONTACT],
-  power_o: ['handoff', 'pull_waypoint', 'pull_complete', 'defensive_run_read', ...CONTACT],
-  jet_sweep: ['handoff', 'defensive_run_read', ...CONTACT],
-  pitch: ['pitch_release', 'pitch_acquisition', 'defensive_run_read', ...CONTACT],
+  power_o: ['handoff', 'combination_block', 'pull_waypoint', 'pull_complete', 'defensive_run_read', ...CONTACT],
+  // Outside runs press the edge and turn upfield. They read inside lanes only
+  // when the edge is closed, which test/outside-run-witness.mjs stages.
+  jet_sweep: ['jet_motion_start', 'jet_motion_snap', 'handoff', 'sweep_turn_upfield', 'defensive_run_read', ...OUTSIDE],
+  pitch: ['pitch_release', 'pitch_acquisition', 'sweep_turn_upfield', 'defensive_run_read', ...OUTSIDE],
   slant_flat: ['snap_receive', 'route_break', 'throw', 'catch_contest'],
   rpo: ['snap_receive', 'rpo_read', 'handoff', 'tackle_contact'],
   play_action: ['snap_receive', 'play_action_fake', 'throw', 'catch', 'tackle_contact'],
@@ -40,7 +47,7 @@ const summary = {};
 try {
   for (const [concept, required] of Object.entries(REQUIRED)) {
     const seen = new Set();
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, ...(EXTRA[concept] ?? [])]) {
       const call = buildViewerCall(setup(concept, seed)), label = `${concept} ${seed}`;
       const record = simulateAutonomousPlay(call);
       assert.equal(record.status, 'complete', label);

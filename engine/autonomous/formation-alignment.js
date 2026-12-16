@@ -75,3 +75,6 @@ export function verifySnapAlignment(players,{los,ballY,dir,formation}){
   return {schema:'gridiron.snap-alignment-proxy.v1',legal,on_line_count:line.length,
     line_slots:line.map(p=>p.slot),eligible_end_slots:ends.filter(Boolean).map(p=>p.slot),positions};
 }
+// Declared front -> the front key the rosters align.
+export const RUSH_FRONT = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel', over: 'over', under: 'under', even: 'even', odd: 'odd', bear: 'bear',
+  ...Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS).map(([k,v])=>[k,v.roster])) };

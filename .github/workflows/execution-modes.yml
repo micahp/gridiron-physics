@@ -69,6 +69,17 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:mode:autonomous
+  # Browser tests run beside the engine tests, not after them.
+  autonomous-browser:
+    needs: changes
+    if: needs.changes.outputs.shared == 'true' || needs.changes.outputs.autonomous == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       # The Autonomous viewer in a browser: run log, decision panel, both
       # play families, replay. Outside CI it regressed unseen before 2026-12-12.
       - run: npm install --no-audit --no-fund
@@ -90,6 +101,16 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:mode:playable
+  playable-browser:
+    needs: changes
+    if: needs.changes.outputs.playable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:playable:browser

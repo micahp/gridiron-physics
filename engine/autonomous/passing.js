@@ -11,11 +11,11 @@ import { AERO, solveLaunch } from '../ball.js';
 import { planRatedPass, ratedRelease } from './qb-throw-power.js';
 import { Player, POSE, World, beginCatchAcquisition } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
-import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
+import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, pursuitLead, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
-import { createRunnerPolicy } from './runner-policy.js';
+import {PERIMETER,perimeterTurn, createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
 import {perceivedPressure,pocketLandmark,escapeLandmark} from './qb-pocket.js';
@@ -272,7 +272,8 @@ function* passTicks(options, control) {
       return runOffsets[info.team+'.'+info.physical_slot];
     const slot = info.slot;
     if (info.team === 'O') {
-      if(cfg.unifiedScrimmage&&cfg.runConcept==='jet_sweep'&&slot==='WR3')return {f:-2.72,l:-side*8};
+      // Jet motion crosses 0.87 yd behind the QB, who is now under the center at -1.1 yd.
+      if(cfg.unifiedScrimmage&&cfg.runConcept==='jet_sweep'&&slot==='WR3')return {f:-1.97,l:-side*8};
       if(cfg.unifiedScrimmage&&cfg.runConcept==='pitch'&&slot==='RB')return {f:-5.2,l:side*2.6};
       const alternate=alternatePackageOffset(cfg.formation,slot,side,true);
       if(alternate)return alternate;
@@ -319,7 +320,7 @@ function* passTicks(options, control) {
     p.ai.routeStart = spot;
     p.p = { x: at(spot.f, spot.l).x, y: at(spot.f, spot.l).y };
     p.h = info.team === 'O' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI : 0);
-    const blockRating = info.team === 'O' ? (cfg.unifiedScrimmage&&(cfg.assignments?.offense[p.slot]?.kind==='zone_block'||cfg.assignments?.offense[p.slot]?.kind==='pull_block'||cfg.assignments?.offense[p.slot]?.rpo_track!=null||cfg.assignments?.offense[p.slot]?.target_slot)?(p.R.RBK??60):(p.R.PBK ?? p.R.RBK ?? 60)) : (p.R.BSH ?? Math.max(p.R.PMV ?? 50, p.R.FMV ?? 50));
+    const blockRating = info.team === 'O' ? (runBlocks(p)?(p.R.RBK??60):(p.R.PBK ?? p.R.RBK ?? 60)) : (p.R.BSH ?? Math.max(p.R.PMV ?? 50, p.R.FMV ?? 50));
     p.engageMul = (0.75 + (0.5 * ((blockRating ?? 60) - 50)) / 50) * (0.8 + 0.2 * (p.R.STR ?? 60) / 80);
     p.ai.assignment = 'align';
     p.ai.decision = 'read snap';
@@ -374,6 +375,13 @@ function* passTicks(options, control) {
   const ballAtSnap = at(0, 0);
   Object.assign(W.ball, { x: ballAtSnap.x, y: ballAtSnap.y, z: 0.15, state: 'held', holder: center, hand: 'chest' });
   center.hasBall = true;
+
+  // Run blocking is the player's own called job: a zone track, a pull, an RPO
+  // track or a named run target. Grip strength and the shed rule both use it.
+  function runBlocks(p) {
+    const task = p.team === 'O' && cfg.unifiedScrimmage ? cfg.assignments?.offense[p.slot] : null;
+    return !!task && (['zone_block', 'pull_block'].includes(task.kind) || task.rpo_track != null || !!task.target_slot);
+  }
 
   const setIntent = (p, assignment, decision) => {
     if (p.ai.assignment === assignment && p.ai.decision === decision) return;
@@ -538,12 +546,12 @@ function* passTicks(options, control) {
   const rpo = cfg.assignments?.offense.QB.rpo_read;
   const runConcept=cfg.unifiedScrimmage&&designedGive?(cfg.runConcept??'inside_zone'):null;
   const runRunner=runConcept?get(`O.${cfg.assignments.offense.QB.target_slot}`):rb;
-  const pitch=runConcept==='pitch';
+  const pitch=runConcept==='pitch',jet=runConcept==='jet_sweep';
   const playAction=cfg.assignments?.offense.QB.play_action;
   const mesh = rpo || designedGive || playAction;
   let rpoChoice=null,rpoKeyEstimate=null,rpoGaze=null;
-  const rpoQbMesh=cfg.snapType==='under_center'?at(pitch?-2.4:-3.05,side*.18):at(-5.1,side*.15);
-  const rpoRbMesh=cfg.snapType==='under_center'?(pitch?at(-4.5,side*8):runConcept==='jet_sweep'?at(-2.72,side*.12):at(-2.72,-side*.12)):at(-5.1,-side*.25);
+  const rpoQbMesh=cfg.snapType==='under_center'?jet?at(-1.97,0):at(pitch?-2.4:-3.05,side*.18):at(-5.1,side*.15);
+  const rpoRbMesh=cfg.snapType==='under_center'?(pitch?at(-4.5,side*8):jet?at(-1.97,side*10):at(-2.72,-side*.12)):at(-5.1,-side*.25);
   const meshPending=()=>!!mesh&&rpoChoice===null;
   const zoneTrack=p=>{
     const task=cfg.assignments?.offense[p.slot];
@@ -595,6 +603,12 @@ function* passTicks(options, control) {
       const track=cfg.unifiedScrimmage?((localRunPhase!==null||meshPending()||rpoChoice==='give')?zoneTrack(p):null):(rpo&&rpoChoice===null?cfg.assignments.offense[p.slot]?.rpo_track:null);
       const named=cfg.unifiedScrimmage?cfg.assignments.offense[p.slot]?.target_slot:null;
       if(named){
+        // With a partner, the double team on his lineman comes first; the
+        // blocker's own linebacker comes after it.
+        const task=cfg.assignments.offense[p.slot],mate=task.combination_with&&cfg.assignments.offense[task.combination_with];
+        const shared=mate&&!p.ai.comboClimb&&get('D.'+mate.target_slot);
+        if(shared&&shared.info.group==='DL'&&!shared.down&&(!shared.engaged||shared.engaged===p||canCombine(p,shared))
+          &&roleMemory.read(p,shared,'named-block',{maxDistance:18*YD}))return [shared];
         const target=get('D.'+named);
         return roleMemory.read(p,target,'named-block',{maxDistance:18*YD})?[target]:[];
       }
@@ -707,10 +721,13 @@ function* passTicks(options, control) {
     const attack = defender.info.group === 'DL'
       ? Math.max(defender.R.PMV ?? 50, defender.R.FMV ?? 50, defender.R.BSH ?? 50)
       : defender.R.BSH ?? 50;
-    const block = blocker.R.PBK ?? blocker.R.RBK ?? 50;
-    const rate = clamp(0.34 * Math.exp((attack - block) / 22), 0.05, 3);
+    // A run block holds by RBK at the run engine's rate (autonomous-run.js,
+    // tryShed). Pass protection keeps PBK and its own rate.
+    const rate = runBlocks(blocker) ? clamp(0.12 * Math.exp((attack - (blocker.R.RBK ?? 50)) / 24), 0.025, 1.6)
+      : clamp(0.34 * Math.exp((attack - (blocker.R.PBK ?? blocker.R.RBK ?? 50)) / 22), 0.05, 3);
     if (!shedDeadlines.has(engagement)) {
       shedDeadlines.set(engagement, hazardDeadline(engagement.t0, rate, shedUniform(engagement)));
+      W.auditDecision?.('shed_rate', { defender_id: defender.id, blocker_id: blocker.id, kind: runBlocks(blocker) ? 'run' : 'pass', attack, rate });
     }
     return W.t >= shedDeadlines.get(engagement);
   }
@@ -1885,7 +1902,7 @@ function* passTicks(options, control) {
     const leadScale = clamp(0.22 + (p.R.PUR ?? awareness) * 0.0012, 0.24, 0.36);
     // Post-catch pursuit needs an interception angle, not a fixed 0.3s
     // chase point. Retain the old turn-over return policy as a separate control.
-    const intercept=phase==='post_catch'?pursuitIntercept(p.p,p.vmax*0.98,visibleEstimate):null;
+    const intercept=phase==='post_catch'?pursuitIntercept(p.p,p.vmax*0.98,visibleEstimate,undefined,pursuitLead(p.R.PUR)):null;
     const target = intercept?.target ?? leadEstimate(visibleEstimate,leadScale);
     p.dv = seek(p, target, 0.98, 20);
     p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
@@ -1979,7 +1996,7 @@ function* passTicks(options, control) {
       W.event('pull_complete',{player_id:p.id,target_slot:task.target_slot});
     }
     if(p.engaged&&task.combination_with){
-      const climb=combinationClimb(W,p,{side,track:zoneTrack,
+      const climb=combinationClimb(W,p,{side,track:zoneTrack,named:targetSlot??null,
         observed:()=>roleMemory.players(p,defense.filter(q=>q.info.group==='LB'),'combo-second-level',{maxDistance:8*YD}),
         local:(spot)=>({f:(spot.x/YD-cfg.los)*dir,l:(spot.y/YD-cfg.ballY)*dir}),distance:(spot)=>dist(spot,p.p)});
       if(climb){
@@ -2004,12 +2021,14 @@ function* passTicks(options, control) {
     const observed=d?roleMemory.read(p,d,targetSlot?'named-block':'rpo-zone-track',
       {maxDistance:targetSlot?18*YD:10*YD}):null;
     let target=observed?leadEstimate(observed,.12):at(give?1.5:-.3,track??p.ai.routeStart.l);
-    if(track!=null&&beforeExchange)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
+    // Linemen stay at the line only while the ball can still be thrown (RPO).
+    // On a called run they may climb at once, as on the split run engine.
+    if(track!=null&&beforeExchange&&!designedGive)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
     p.dv=seek(p,target,.88,12);
     p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     setIntent(p,'execute assigned run block',observed?'engage observed local threat':'hold assigned landmark');
     W.auditDecision?.('shared_run_block',{player_id:p.id,target_id:d?.id??null,
-      track,declared_target:targetSlot??null,source:observed?'delivered_memory':'assignment_landmark'});
+      track,target_m:target,declared_target:targetSlot??null,source:observed?'delivered_memory':'assignment_landmark'});
     if(observed)engageBlocker(p,d,climbing?'check_release':'pass_set',localRunPhase);
   }
 
@@ -2064,7 +2083,7 @@ function* passTicks(options, control) {
       return;
     }
     if (meshPending() && p===runRunner) {
-      p.dv=seek(p,rpoRbMesh,.8,9);
+      p.dv=seek(p,rpoRbMesh,jet?.82:.8,9);
       p.face=Math.atan2(p.dv.y,p.dv.x);
       setIntent(p,playAction?'play-action mesh runner':rpo?'RPO mesh runner':'handoff mesh runner','approach physical exchange point');
       return;
@@ -2295,6 +2314,23 @@ function* passTicks(options, control) {
     if (tackle) { p.dv = { x: p.v.x, y: p.v.y }; return; }
     if (cfg.unifiedScrimmage && (rpoChoice === 'give' || designedGive) && p === runRunner) {
       collectBall(p);
+      if((jet||pitch)&&!p.ai.perimeterTurn){
+        const forward=fOf(p),lateral=side*lOf(p);
+        const helpers=roleMemory.players(p,offense.filter(q=>q!==p&&q!==qb),'rb-front',{maxDistance:12*YD}).map(x=>x.estimate.position);
+        const threats=roleMemory.players(p,defense,'rb-front',{maxDistance:12*YD}).map(({player,estimate})=>({id:player.id,
+          blocked:helpers.some(h=>dist(h,estimate.position)<1),
+          lateral:side*(estimate.position.y/YD-cfg.ballY)*dir,forward:(estimate.position.x/YD-cfg.los)*dir}));
+        const turn=perimeterTurn({lateral,forward,threats});
+        if(!turn){
+          p.dv=seek(p,at(Math.max(-2.5,forward+.75),side*PERIMETER.aim),.96,9);
+          p.face=Math.atan2(p.dv.y,p.dv.x);
+          setIntent(p,'press sweep perimeter','gain width before turning upfield');return;
+        }
+        W.event('sweep_turn_upfield',{player_id:p.id,reason:turn,forward_yards:forward,lateral_yards:lOf(p)});
+        p.ai.perimeterTurn=turn;
+        // At the edge he is in open field. Cut off from it, he reads the lanes.
+        if(turn!=='path_closed')p.ai.runnerState='open_field';
+      }
       p.ai.aimingLane ??= side * RUN_GAP_LATERAL[cfg.assignments.offense[p.slot].aiming_gap ?? 'play_side_a'];
       runCarrier(p, carrierSince);
       return;
@@ -2318,6 +2354,32 @@ function* passTicks(options, control) {
     p.dv = seek(p, ahead, 0.98, 10);
     p.face = Math.atan2(p.dv.y, p.dv.x);
     setIntent(p, p.team === 'O' ? (rpoChoice==='give'?'advance RPO give':'run after the catch') : 'return the interception', 'take the open grass and make the first defender miss');
+  }
+
+  // Motion man and his man defender, from the split run engine. Everyone else
+  // is set. The defender slides with what he has seen, not with the truth.
+  function jetMotionSteer(p){p.dv=seek(p,rpoRbMesh,.9,10);p.face=Math.atan2(p.dv.y,p.dv.x);}
+  function preSnapMotion(p){
+    p.dv={x:0,y:0};
+    if(p===runRunner){jetMotionSteer(p);return;}
+    const shell=p.team==='D'?cfg.assignments.defense[p.slot].pre_snap:null;
+    if(shell?.kind!=='man'||shell.target_slot!==runRunner.slot)return;
+    const seen=roleMemory.read(p,runRunner,'pre-snap-man',{maxDistance:24*YD,heading:dir>0?Math.PI:0});
+    p.face=dir>0?Math.PI:0;
+    if(!seen)return;
+    const depth=p.ai.motionDepth??=Math.max(1.5,fOf(p));
+    const target=at(depth,(seen.position.y/YD-cfg.ballY)*dir);
+    p.dv=seek(p,target,.65,9);
+    setIntent(p,'follow motion','slide with the assigned receiver before the snap');
+    W.auditDecision?.('pre_snap_man_adjustment',{player_id:p.id,target_id:runRunner.id,source:'delivered_memory',target_m:target});
+  }
+  // How long he needs to the snap spot: his own body, run alone.
+  function jetMotionSeconds(){
+    const p=Object.assign(Object.create(Object.getPrototypeOf(runRunner)),runRunner,
+      {p:{...runRunner.p},v:{...runRunner.v},ext:{x:0,y:0},ai:{}});
+    let steps=0;
+    while(side*lOf(p)<-2.5&&steps*physicsDt<2.5){jetMotionSteer(p);p.locomote(physicsDt);steps++;}
+    return steps*physicsDt;
   }
 
   function collectBall(p) {
@@ -2584,10 +2646,10 @@ function* passTicks(options, control) {
         // met on his path, not chased to a fixed leverage landmark.
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:e,los:cfg.los,direction:dir,
           leverageTarget:at(deep?Math.max(7,f+4):Math.max(1,f+1.5),l+(deep?0:outside*(task.responsibility==='force'?2:1))),
-          initialFraction:.82,allowEarly:repairedContact&&cfg.legalAlignment});
+          initialFraction:.82,allowEarly:repairedContact&&cfg.legalAlignment,lead:pursuitLead(p.R.PUR)});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
-      }else target=pursuitIntercept(p.p,p.vmax*.98,e).target;
+      }else target=pursuitIntercept(p.p,p.vmax*.98,e,undefined,pursuitLead(p.R.PUR)).target;
       p.dv=seek(p,target,fraction,20);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       W.auditDecision?.('local_pursuit_action',{player_id:p.id,target_id:known.candidateId,observed_at_s:known.observedAt,target_m:target,desired_velocity_mps:{...p.dv}});
       setIntent(p,'pursue recognized carrier','preserve declared leverage before closing on observed possession');return true;
@@ -2849,11 +2911,29 @@ function* passTicks(options, control) {
 
   // --------------------------------------------------------------- main loop
   // The center holds the ball at the spot until the snap and his hands carry
-  // it to the QB. Installed after the executor's other held-ball hooks.
+  // it to the QB. Installed before the pre-snap motion, so the center keeps the ball during jet motion.
+  // The exchange starts at the snap (time zero).
   const centerExchange=createCenterExchange(W,center,qb,{type:cfg.snapType==='under_center'?'under_center':'shotgun',
     flightSeconds:.16,dt:physicsDt});
+  // Jet sweep: the runner crosses the formation and the ball is snapped with
+  // him in motion. Time is negative until the snap, so the play starts at 0.
+  const motionStart=jet?-jetMotionSeconds():0;
+  if(jet){W.t=motionStart;for(const e of W.events)e.t=motionStart;} // the line-up comes first
   if (!cfg.resultOnly) record();
-  nextRecord = 1 / REC_HZ;
+  nextRecord = motionStart + 1 / REC_HZ;
+  if(jet){
+    W.event('jet_motion_start',{player_id:runRunner.id,position:{x:runRunner.p.x/YD,y:runRunner.p.y/YD}});
+    while(W.t<-physicsDt/2){
+      if(control)yield {world:W,roster,frames};
+      roleMemory.advanceClock();
+      W.step(physicsDt,preSnapMotion);
+      if(!cfg.resultOnly&&W.t>=nextRecord-1e-9){record();nextRecord+=1/REC_HZ;}
+    }
+    W.t=0;
+    if(side*lOf(runRunner)<-2.5||side*dir*runRunner.v.y<=0)throw new Error('jet_motion_snap_window_not_reached');
+    W.event('jet_motion_snap',{player_id:runRunner.id,position:{x:runRunner.p.x/YD,y:runRunner.p.y/YD},
+      velocity_mps:{...runRunner.v},pre_snap_seconds:-motionStart});
+  }
   const progress = makeLiveProgressTracker({ time: W.t, x: W.ball.x, y: W.ball.y,
     phase: W.ball.state, distance: 0.25 * YD });
   let failureReason = null;
@@ -3096,7 +3176,7 @@ function* passTicks(options, control) {
   }
   // The final frame belongs to the instant of the whistle, not to the step
   // that finished integrating after the ball went dead.
-  if (!cfg.resultOnly && (frames.length === 0 || W.t - ((frames.length - 1) / REC_HZ) > 1e-6)) record(terminal?.time ?? W.t);
+  if (!cfg.resultOnly && (frames.length === 0 || W.t - motionStart - ((frames.length - 1) / REC_HZ) > 1e-6)) record(terminal?.time ?? W.t);
   for (const row of activeBlock.values()) row.end = W.t;
 
   const spot = terminal?.spot ?? null;
@@ -3124,7 +3204,7 @@ function* passTicks(options, control) {
   return {
     schema_version: 'gridiron.autonomous-pass.v1', mode: 'autonomous', play_call: cfg.concept,
     seed: String(cfg.seed), front: cfg.front, coverage: cfg.coverage, direction: cfg.direction, dir,
-    line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: 0,
+    line_of_scrimmage: cfg.los, ball_y: cfg.ballY, roster, hz: REC_HZ, t0: motionStart,
     stride: roster.length * 6 + 6, frames: cfg.resultOnly ? null : frames, trajectories,
     events: W.events,
     terminal: terminal ? { ...terminal, yards_gained: yardsGained, touchdown: terminal.reason === 'touchdown' } : null,

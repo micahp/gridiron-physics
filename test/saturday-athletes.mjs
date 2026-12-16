@@ -12,7 +12,7 @@ import { Vector3 } from '../web/vendor/three.module.js';
 // the receiver is now wrapped at the catch. 36 catches on the same frames.
 const {play,control,info}=scrimmage(match(),[0,1],'slant_flat','man','right',36,true);
 while(play.step())if(play.time>.74)control.target='O.WR1';
-play.result();
+const played=play.result();
 const rec={frames:play.frames,roster:play.roster,t0:0,hz:30,concept:'slant_flat'};
 const saved=rec.frames.map(f=>f.slice());
 const receiver=rec.roster.findIndex(p=>p.id==='O.WR1');
@@ -33,16 +33,51 @@ assert.equal(action(receiver,0),'stance2');
 assert.equal(action(0,26),'throw');
 assert.equal(action(receiver,61),'catch');
 assert.equal(action(receiver,93),'carry');
+// The carrier protects the ball while a tackler holds him, and at no other
+// time. Found by state: the hold starts when the physical tackle starts.
+const cell=(i,k,n)=>rec.frames[k][i*6+n],WRAPPED=10,frames=rec.frames.map((_,k)=>k);
+const heldAt=frames.find(k=>cell(receiver,k,4)===WRAPPED&&cell(receiver,k,5)>.5);
+const tackleAt=played.events.find(e=>e.type==='tackle').t*rec.hz;
+assert.ok(heldAt!==undefined&&Math.abs(heldAt-tackleAt)<=2,`hold ${heldAt}, tackle ${tackleAt}`);
+assert.equal(action(receiver,heldAt),'protect');
+assert.equal(action(receiver,heldAt-1),'carry');
+const tally={protect:0,freeCarrier:0,tackler:0};
+for(const k of frames.slice(1))for(let i=0;i<22;i++){
+  const wrapped=cell(i,k,4)===WRAPPED,ball=cell(i,k,5)>.5,name=action(i,k);
+  assert.equal(name==='protect',wrapped&&ball,`${rec.roster[i].id} frame ${k}: ${name}`);
+  if(name==='protect')tally.protect++;
+  else if(ball&&i===receiver)tally.freeCarrier++;
+  else if(wrapped){assert.equal(name,'wrap');tally.tackler++;}
+}
+assert.ok(tally.protect>0&&tally.freeCarrier>0&&tally.tackler>0,JSON.stringify(tally));
+// PR #37 witnesses for the center's snap, kept with the seed 29 checks above.
+// Seed 36 catches on the same frames the center exchange moved them to.
 {
-  const late=scrimmage(match(),[0,1],'slant_flat','man','right',49,true);
-  while(late.play.step())if(late.play.time>.74)late.control.target='O.WR1';
+  const p36 = scrimmage(match(), [0, 1], 'slant_flat', 'man', 'right', 36, true);
+  while (p36.play.step()) if (p36.play.time > .74) p36.control.target = 'O.WR1';
+  p36.play.result();
+  const r36 = { frames: p36.play.frames, roster: p36.play.roster, t0: 0, hz: 30, concept: 'slant_flat' };
+  const rc = r36.roster.findIndex((p) => p.id === 'O.WR1');
+  const a36 = (i, k) => sampleAthlete(r36, i, k / 30).name;
+  assert.equal(a36(0, 0), 'shotgun');
+  assert.equal(a36(4, 0), 'snapStance');
+  assert.equal(a36(2, 0), 'stance3');
+  assert.equal(a36(rc, 0), 'stance2');
+  assert.equal(a36(0, 26), 'throw');
+  assert.equal(a36(rc, 61), 'catch');
+  assert.equal(a36(rc, 93), 'carry');
+}
+// Seed 49: the receiver is wrapped on frames 60-73 and is protecting the ball at 66.
+{
+  const late = scrimmage(match(), [0, 1], 'slant_flat', 'man', 'right', 49, true);
+  while (late.play.step()) if (late.play.time > .74) late.control.target = 'O.WR1';
   late.play.result();
-  const r2={frames:late.play.frames,roster:late.play.roster,t0:0,hz:30,concept:'slant_flat'};
-  assert.equal(sampleAthlete(r2,r2.roster.findIndex(p=>p.id==='O.WR1'),66/30).name,'protect');
+  const r2 = { frames: late.play.frames, roster: late.play.roster, t0: 0, hz: 30, concept: 'slant_flat' };
+  assert.equal(sampleAthlete(r2, r2.roster.findIndex((p) => p.id === 'O.WR1'), 66 / 30).name, 'protect');
 }
 assert.equal(sampleReplayPose(rec,receiver,93/30).armF[0],2.8);
 
-for(const k of [0,28,56,60,72,93,120,135]){
+for(const k of [0,28,56,60,72,93,120,heldAt,135]){
   const t=k/rec.hz;
   const {name,raw,result}=sampleAthlete(rec,receiver,t);
   const target=fk(result).wrR.p;

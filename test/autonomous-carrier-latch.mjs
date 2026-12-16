@@ -24,7 +24,7 @@ function audit(setup) {
 
 // No defender who has confirmed the runner returns to his pre-snap role
 // while the runner still carries the ball.
-function noFallBack(label, log) {
+function noFallBack(label, log, mustLapse = true) {
   const confirmed = new Set();
   let retained = 0;
   for (const x of log) {
@@ -33,7 +33,7 @@ function noFallBack(label, log) {
     if (x.type === 'local_role_dispatch' && x.role === 'assignment' && x.carried)
       assert.ok(!confirmed.has(x.player_id), `${label}: ${x.player_id} fell back to his pre-snap role at ${x.t.toFixed(2)} s with the runner carrying`);
   }
-  assert.ok(confirmed.size > 0 && retained > 0, `${label}: no lapse in sight exercised`);
+  assert.ok(confirmed.size > 0 && (retained > 0 || !mustLapse), `${label}: no lapse in sight exercised`);
   return { confirmed: confirmed.size, retained };
 }
 
@@ -46,10 +46,12 @@ assert.ok(!rpo.run.events.some((e) => e.type === 'defensive_run_read'), 'this ca
 const rpoStats = noFallBack('RPO give', rpo.log);
 
 // 2. Inside zone: two of the traced plays (touchdowns before the repair).
-// 20036 became 20038 when the snap started coming from the center's hands:
-// 20036's runner is no longer lost from sight, 20038's is.
-for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20038', 'man', 'right']])
-  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log);
+// With run blocks held by RBK no defender loses sight in 20003, so it keeps
+// the rule only. 20002 is an added case where defenders do lose sight.
+// On the combined engine (dev's kernel plus the center's snap), 20002 keeps the rule
+// only. 20010 is the same zone blitz, left, and does lose sight of the runner.
+for (const [seed, shell, side, mustLapse] of [['20003', 'zone_blitz', 'left', false], ['20036', 'man', 'right', true], ['20002', 'zone_blitz', 'left', false], ['20010', 'zone_blitz', 'left', true]])
+  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log, mustLapse);
 
 // 3. Possession transition, then loss of sight: carrier, loose ball, unknown.
 // After a confirmed contradiction, no retained carrier older than it.
@@ -59,7 +61,9 @@ for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20038', 'm
 // snap taken from the center's hands it no longer fumbles, and 30120 (the
 // next seed that does, with lapses after the contradiction) replaces it.
 let transitions = 0;
-for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30120', 'left', true]]) {
+// On the combined engine (snap from the center's hands, jet landmarks at the new QB
+// depth) 30120 keeps the invariant only; 30133 is the next seed that fumbles with lapses.
+for (const [seed, side, mustFumble] of [['30030', 'right', false], ['30120', 'left', false], ['30133', 'left', true]]) {
   const play = audit({ concept: 'inside_zone', seed, shell: 'man_blitz', side });
   const fumbled = play.run.events.some((e) => e.type === 'fumble');
   if (mustFumble) assert.ok(fumbled, 'the transition case must fumble');

@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { simulateAutonomousPlay, simulateLocalPossessionScrimmage, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
 import { simulateAutonomousSpecialTeams } from './special-teams.js';
-import { exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
+import { withFrontCombination, exampleAssignments, exampleRunAssignments, examplePowerAssignments, exampleJetAssignments, examplePitchAssignments, withRunCoverage } from './example-assignments.js';
 
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
@@ -28,7 +28,10 @@ for await (const line of input) {
       const concept=request.op.replace(/^lab_/,'').split('_')[1];
       const make={run:exampleRunAssignments,power:examplePowerAssignments,
         jet:exampleJetAssignments,pitch:examplePitchAssignments}[concept];
-      const assignments=make(request.direction);
+      // Single blocks, unless the caller asks for a double team on its front.
+      if(request.double_team&&concept!=='run')throw new RangeError('double team is an inside zone call');
+      const plain=make(request.direction);
+      const assignments=request.double_team?withFrontCombination(plain,request.front,request.direction):plain;
       value=request.coverage ? withRunCoverage(assignments,request.coverage,request.direction) : assignments;
     }
     else throw new RangeError('unsupported operation');

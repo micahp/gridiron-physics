@@ -307,12 +307,24 @@ export function leadEstimate(estimate, seconds = 0) {
     y: estimate.position.y + estimate.velocity.y * seconds };
 }
 
+/** Pursuit rating (PUR): the share of the true intercept lead a defender
+ * takes. A poor pursuer runs at the runner and trails him; the best one takes
+ * the whole angle. The scale is the engine's original PUR lead (0.22 s plus
+ * 0.0012 s a point, held to 0.24-0.36 s), relative to a 99 rating. It changes
+ * the aim point only: not top speed, sight or the tackle. No rating, full
+ * lead. */
+export function pursuitLead(rating) {
+  if (rating == null) return 1;
+  const seconds = (r) => Math.max(0.24, Math.min(0.36, 0.22 + r * 0.0012));
+  return Math.min(1, seconds(rating) / seconds(99));
+}
+
 /** A bounded constant-velocity intercept of a delivered observation. This is
  * a desired steering point, not a physical hit prediction or an outcome.
  * Uses the observer's own maximum speed and no unseen target state.
  * A 1.5s horizon bounds extrapolation for a repeatedly re-evaluated decision.
  */
-export function pursuitIntercept(position, speed, estimate, horizon = 1.5) {
+export function pursuitIntercept(position, speed, estimate, horizon = 1.5, lead = 1) {
   const dx=estimate.position.x-position.x,dy=estimate.position.y-position.y;
   const vx=estimate.velocity.x,vy=estimate.velocity.y;
   const a=vx*vx+vy*vy-speed*speed, b=2*(dx*vx+dy*vy), c=dx*dx+dy*dy;
@@ -323,7 +335,7 @@ export function pursuitIntercept(position, speed, estimate, horizon = 1.5) {
     if(discriminant>=0){const d=Math.sqrt(discriminant);roots.push((-b-d)/(2*a),(-b+d)/(2*a));}}
   const feasible=roots.filter(t=>Number.isFinite(t)&&t>=0).sort((x,y)=>x-y)[0];
   const seconds=Math.min(horizon,feasible??horizon);
-  return {target:leadEstimate(estimate,seconds),seconds,reachableWithinHorizon:feasible!=null&&feasible<=horizon};
+  return {target:leadEstimate(estimate,seconds*lead),seconds:seconds*lead,reachableWithinHorizon:feasible!=null&&feasible<=horizon};
 }
 
 /** Search without an unseen target bearing. Existing momentum is not erased. */

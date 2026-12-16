@@ -4,6 +4,7 @@ import { simulateAutonomousPlay } from '../engine/autonomous/simulator.js';
 import { tackleFinishChance } from '../engine/autonomous/passing.js';
 import { exampleAssignments } from '../engine/autonomous/example-assignments.js';
 import { buildSampleCall } from './autonomous-fixtures.mjs';
+import { World } from '../engine/world.js';
 function run(attribute, value, seed) {
   const call = buildSampleCall({family:'pass',concept:'assigned',snap_type:'shotgun',coverage:'cover_3'});
   call.seed = String(seed);
@@ -45,7 +46,31 @@ for (const name of ['CTH','CAR']) {
   const high = events(run(name,95,8),'catch_contest')[0];
   assert.ok(low && high && high.chance > low.chance, `${name} changes catch odds`);
 }
-const firstPursuit = (r) => r.events.find((e) => e.type === 'decision' && e.assignment === 'pursue the carrier');
-const lowPursuit = firstPursuit(run('PUR',5,8)), highPursuit = firstPursuit(run('PUR',95,8));
-assert.ok(lowPursuit && highPursuit && highPursuit.t < lowPursuit.t, 'PUR changes pursuit timing');
+// PUR no longer sets when a defender reacts: PRC and AWR do, since pursuit
+// moved to delayed observations. It sets how far ahead of the carrier he aims.
+// Both plays are the same play up to the first pursuit decision PUR changes.
+function pursuit(value, seed) {
+  const prior = World.prototype.auditDecision, log = [];
+  World.prototype.auditDecision = function (type, d) {
+    if (type === 'possession_pursuit' || type === 'local_pursuit_action') {
+      const p = this.players.find((q) => q.id === d.player_id);
+      log.push({ type, t: this.t, id: d.player_id, carrier: d.carrier_id ?? d.target_id, at: [p.p.x, p.p.y, p.v.x, p.v.y], vmax: p.vmax,
+        delay: d.reaction_delay_s ?? null, seen: d.estimate ? { ...d.estimate.position, vx: d.estimate.velocity.x, vy: d.estimate.velocity.y } : null,
+        seen_at: d.observed_at_s ?? null, target: { ...d.target_m } });
+    }
+    return prior?.call(this, type, d);
+  };
+  try { run('PUR', value, seed); } finally {
+    if (prior === undefined) delete World.prototype.auditDecision; else World.prototype.auditDecision = prior;
+  }
+  return log;
+}
+const low = pursuit(5, 8), high = pursuit(95, 8);
+assert.ok(low.length && high.length, 'the play has pursuit decisions');
+const k = low.findIndex((d, i) => JSON.stringify(d) !== JSON.stringify(high[i]));
+assert.ok(k >= 0, 'PUR changes a pursuit decision');
+const { target: near, ...a } = low[k], { target: far, ...b } = high[k];
+assert.deepEqual(a, b, 'same defender, moment, sight, delay and body: only the aim point differs');
+if (a.seen) assert.ok((far.x - near.x) * a.seen.vx + (far.y - near.y) * a.seen.vy > 0, 'the better pursuer aims further ahead of the carrier');
+else assert.fail('the first changed decision must carry the sighting it used');
 console.log('matched-seed blocking, shedding, tackling, catch and pursuit rating effects passed');

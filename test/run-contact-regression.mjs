@@ -1,7 +1,8 @@
 // Native viewer path. No forced tackle, outcome target or increased reach.
 import {World,POSE} from '../engine/world.js';
 import * as mechanics from '../engine/autonomous/scrimmage-mechanics.js';
-import {runViewerPlay} from '../web/autonomous-playbook.js';
+import {buildViewerCall,runViewerPlay} from '../web/autonomous-playbook.js';
+import {startUnifiedSnap} from '../engine/autonomous/simulator.js';
 import {sampleReplayPose} from '../web/replay-pose.js';
 
 const failures=[], summaries=[];
@@ -139,6 +140,12 @@ execute('power_o');execute('jet_sweep');execute('power_o','left');execute('jet_s
 // stationary-runner repair: it is now tackled at the line on first contact.
 // The requirement stays; this added unified call demonstrates it.
 execute('jet_sweep','right',{seed:'30000'});
+// Jet sweeps now go wide of the blocks, so that call no longer shows it.
+// This added inside zone call does.
+execute('inside_zone','left',{seed:'30004',shell:'man'});
+// On the combined engine (snap from the center's hands, jet landmarks at the new QB
+// depth) 30004 no longer shows a miss in the same play as a block release; 30020 does.
+execute('inside_zone','left',{seed:'30020',shell:'man'});
 // The split executor still runs the fronts unified does not admit.
 for(const [concept,seed] of [['power_o','10000'],['jet_sweep','10000'],['jet_sweep','10002']])
   execute(concept,'right',{front:'base_43_over',seed},'split-compatibility');
@@ -149,6 +156,57 @@ for(const [name,set] of [['unified',unified],['split',splitRuns]]){
 }
 check(unified.some(s=>s.misses>0&&s.releasedAtContact.length>0),'unified missing observed miss and block-release witness');
 check(unified.some(s=>s.assists>0),'no positive physical assist witness in fixed calls');
+// The three parts of that witness, each alone. Staged on the live engine, so
+// no lucky draw is needed: a blocked defender in reach may not tackle; the same
+// defender, once released, must try; a defender who missed must wait out his
+// recovery and then try again.
+function staged(concept,seed,kind,side='right'){
+  const call=buildViewerCall({concept,seed,side}),carrierId=concept==='jet_sweep'?'O.WR3':'O.RB';
+  let pick=null,at=0,missT=null,done=0,release=null;
+  const snap=startUnifiedSnap(call,{drive(){},before(W){
+    const c=W.players.find(p=>p.id===carrierId);
+    if(!c.hasBall||c.down||W.wraps.length)return;
+    if(kind==='missed'&&!pick){
+      const e=W.events.find(x=>x.type==='broken_tackle');if(!e)return;
+      pick=W.players.find(p=>p.id===e.defender_id);missT=at=e.t;
+    }else if(!pick){
+      const link=W.engagements.find(e=>e.a.team==='O'&&e.b.info.group==='DL'&&!e.b.down&&W.t-e.t0>.1);
+      if(!link||W.t<.8)return;
+      pick=link.b;at=W.t;
+      // In reach while still blocked first, and only then released.
+      if(kind==='released')release=W.t+.1;
+    }
+    if(release!=null&&W.t>=release){release=null;at=W.t;while(pick.engaged)W.disengage(W.engagements.find(e=>e.b===pick));}
+    if(W.t>at+.6||W.events.some(e=>e.type==='tackle_contact'&&e.defender_id===pick.id&&e.t>at+1e-8)){done++;return;}
+    if(done)return;
+    // Held in front of the runner: body to body while he is blocked, so both the
+    // body contact and the arm reach rule are used, then in arm's reach.
+    const dir=call.situation.offense_direction,gap=c.r+pick.r+(pick.engaged?-.03:.05);
+    const dx=c.p.x+dir*gap-pick.p.x,dy=c.p.y-pick.p.y;pick.p.x+=dx;pick.p.y+=dy;
+    if(kind!=='missed')for(const e of W.engagements)if(e.b===pick){e.a.p.x+=dx;e.a.p.y+=dy;}
+    Object.assign(pick.v,c.v);
+  }});
+  while(snap.step());
+  const record=snap.record(),next=pick&&record.events.find(e=>e.type==='tackle_contact'&&e.defender_id===pick.id&&e.t>at+1e-8);
+  return {picked:!!pick&&release==null,at,after:next?next.t-at:null,events:record.events,id:pick?.id,missT};
+}
+const parts={};
+for(const [concept,seed] of [['jet_sweep','30000'],['inside_zone','30004']]){
+  const released=staged(concept,seed,'released');
+  check(released.picked&&released.after!=null&&released.after<.1,concept+' released defender in reach did not try to tackle: '+released.after);
+  const blocked=staged(concept,seed,'blocked');
+  // Blocked men can shed in this time; before a release there is no contact.
+  const freed=blocked.events.find(e=>e.type==='block_release'&&JSON.stringify(e).includes(blocked.id)&&e.t>=blocked.at)?.t;
+  check(blocked.picked&&(blocked.after==null||freed!=null&&blocked.at+blocked.after>=freed-1e-8),concept+' blocked defender tackled through his block');
+  parts[concept]={released_s:released.after,blocked_s:blocked.after};
+}
+// 30004 has no missed tackle on the combined engine, so the missed-defender stage uses 30020.
+for(const [concept,seed] of [['jet_sweep','10000'],['inside_zone','30020']]){
+  const missed=staged(concept,seed,'missed','left');
+  check(missed.picked,concept+' '+seed+' no longer has a missed tackle to stage');if(!missed.picked)continue;
+  check(missed.after!=null&&missed.after>=.24-1e-7&&missed.after<.5,concept+' missed defender retry after '+missed.after);
+  (parts.missed??={})[concept]=missed.after;
+}
 // Disjoint control seed and opposite field directions. Do not grade yardage
 // or force a tackle; defensive return touchdowns are valid scoring plays.
 const controls=[];
@@ -164,5 +222,5 @@ for(const concept of ['power_o','jet_sweep'])for(const shell of ['man','zone'])f
   }
   controls.push({options,event:a.result?.event,turnover:a.result?.turnover,yards:a.result?.yards_gained});
 }
-console.log(JSON.stringify({summaries,controls,failures},null,2));
+console.log(JSON.stringify({summaries,controls,parts,failures},null,2));
 if(failures.length)throw Error('run contact regressions: '+failures.length);
