@@ -14,6 +14,9 @@ const KERNEL = 'unified-local-possession-v1';
 // Changing the mode is a decision: it must change this line too.
 const QB_RELEASE_MODE = 'timed_control';
 const SEEDS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+// Extra calls, on top of SEEDS. Jet sweep 12 is the assisted tackle witness:
+// with PUR in the pursuit angle, seeds 1 to 8 finish without an assist.
+const EXTRA = { jet_sweep: ['12'] };
 const CONTACT = ['snap_receive', 'block_engage', 'block_release', 'lane_read', 'tackle_contact', 'tackle', 'assist', 'broken_tackle'];
 const REQUIRED = {
   inside_zone: ['handoff', 'defensive_run_read', ...CONTACT],
@@ -37,7 +40,7 @@ const summary = {};
 try {
   for (const [concept, required] of Object.entries(REQUIRED)) {
     const seen = new Set();
-    for (const seed of SEEDS) {
+    for (const seed of [...SEEDS, ...(EXTRA[concept] ?? [])]) {
       const call = buildViewerCall(setup(concept, seed)), label = `${concept} ${seed}`;
       const record = simulateAutonomousPlay(call);
       assert.equal(record.status, 'complete', label);
