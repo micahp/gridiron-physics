@@ -2014,7 +2014,9 @@ function* passTicks(options, control) {
     const observed=d?roleMemory.read(p,d,targetSlot?'named-block':'rpo-zone-track',
       {maxDistance:targetSlot?18*YD:10*YD}):null;
     let target=observed?leadEstimate(observed,.12):at(give?1.5:-.3,track??p.ai.routeStart.l);
-    if(track!=null&&beforeExchange)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
+    // Linemen stay at the line only while the ball can still be thrown (RPO).
+    // On a called run they may climb at once, as on the split run engine.
+    if(track!=null&&beforeExchange&&!designedGive)target={...target,x:(cfg.los+dir*Math.min(.45,(target.x/YD-cfg.los)*dir))*YD};
     p.dv=seek(p,target,.88,12);
     p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
     setIntent(p,'execute assigned run block',observed?'engage observed local threat':'hold assigned landmark');
