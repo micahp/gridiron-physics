@@ -3,6 +3,7 @@ import { MeshScene } from './visual.js';
 import { kickLineup } from './football.js';
 import { Input } from './input.js';
 import { clubs } from './clubs.js';
+import { testSpeed } from './test-speed.js';
 import { match, settle, tickBetween, timeout, liveClock, resolveToss, chooseTry, cpuTry, cpuTimeout, CPU_TEAM } from './rules.js';
 import { OFFENSE, DEFENSE, FORMATIONS, offenseCall, defenseCall } from './playbook.js';
 import { ART } from './play-art.js';
@@ -43,7 +44,7 @@ export class Game {
     this.view=new MeshScene($('view'));this.input=new Input($('hud'));
     this.phase='title';this.teams=[0,1];this.length=240;this.m=match(this.length);
     this.clockAt=performance.now();this.renderAt=0;this.liveTime=0;this.routes=[];this.job=null;this.worker=null;
-    this.seedParam=new URLSearchParams(location.search).get('seed');this.sequence=Number(this.seedParam)>>>0;
+    this.speed=testSpeed(location.search);this.seedParam=new URLSearchParams(location.search).get('seed');this.sequence=Number(this.seedParam)>>>0;
     this.buttons={hike:$('b-hike'),sprint:$('b-sprint'),juke:$('b-juke'),stiff:$('b-stiff')};
     for(const [name,b] of Object.entries(this.buttons))this.input.bindButton(b,name,{hold:name==='sprint'});
     const opts=clubs.map((c,i)=>'<option value="'+i+'">'+safeText(c[0]+' '+c[1])+'</option>').join('');
@@ -58,7 +59,7 @@ export class Game {
     $('pause').onclick=()=>this.pause();
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(this.phase==='paused')this.resume();else this.pause();}});
     document.addEventListener('visibilitychange',()=>{this.clockAt=performance.now();if(document.hidden)this.pause();});
-    $('stamp').textContent='Shared engine · play.html';
+    $('stamp').textContent='Shared engine · play.html'+(this.speed>1?' · test speed ×'+this.speed:'');
     this.setPhase('title');this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);
   }
   get score(){return {home:this.m.score[0],away:this.m.score[1]};}
@@ -277,7 +278,7 @@ export class Game {
     if(this.phase!=='presnap')return;
     this.advanceClock(performance.now());if(this.phase!=='presnap')return;
     this.liveTime=0;this.lastKey='';this.setPhase('live');this.callPanel();this.view.startLive();sound('snap');
-    this.worker.postMessage({type:'go',clock:Math.ceil(this.m.clock),power:this.m.side ? .9+this.random()*.1 : this.power});
+    this.worker.postMessage({type:'go',clock:Math.ceil(this.m.clock),power:this.m.side ? .9+this.random()*.1 : this.power,speed:this.speed});
   }
   send(input){if(this.phase==='live'&&this.worker)this.worker.postMessage({type:'input',input,stamp:performance.now()});}
   liveInput(){
@@ -367,7 +368,7 @@ export class Game {
     this.setPhase('error');this.callPanel([{label:'Retry down',primary:true,action:()=>this.showCalls()},{label:'Menu',action:()=>this.menu()}],this.resultLabel);
   }
   advanceClock(now){
-    const dt=Math.max(0,(now-this.clockAt)/1000);this.clockAt=now;
+    const dt=Math.max(0,(now-this.clockAt)/1000)*this.speed;this.clockAt=now;
     if(document.hidden||!['playcall','presnap','dead'].includes(this.phase)||this.m.break)return;
     const event=tickBetween(this.m,dt);
     if(event==='period'){this.stopWorker();this.showBreak();}
