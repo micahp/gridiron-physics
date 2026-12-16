@@ -115,3 +115,9 @@ control, or unified play. Add all three.
 - `test/autonomous-play-action.mjs` fails before and after this change
   (the split executor no longer rejects play-action); that is from earlier
   work, not this change.
+
+## Follow-up candidate (not yet accepted)
+
+The draft now continues the assigned zone drop while keys are missing or ambiguous, requires corroborated observed backfield motion rather than a lone stepping guard, and uses the existing possession recognizer's observed forward-flight evidence (not the coverage wake-up) for recovery. The unified coverage cue also requires forward-flight evidence, so a backward snap cannot trigger it. Raw delivered samples and the existing rated memory delay are reused; no additional hold timer or live guard-position read is added. The line's run-show drive now ends when its forward stopping distance reaches the authored cap and returns to the normal pass set; actual contact can still move a player. Play-action release facts are recorded for throws and throwaways, not yet adjudicated by the rules consumer. Native split and unified witness checks were added to the existing autonomous suite. The draft branch is temporarily included in the existing mode workflow to permit testing without merging into PR #38.
+
+No full runtime execution or result acceptance is claimed for this follow-up. The original review results above remain the baseline; retain all failures and compare ordinary drop-backs, true runs, matched fake/no-fake calls and the existing witnesses before any merge. A positive fake outcome is not a gate. An actual legal forward pass with a lineman beyond the limit needs separate rules adjudication, not a position clamp. This branch predates current dev recovery; integration against the current unified engine remains separate.
