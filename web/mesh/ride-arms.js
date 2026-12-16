@@ -61,8 +61,11 @@ export function qbRideArms(pose, place, ball) {
  */
 export function backPocketArms(pose, place, ball) {
   const b = toBody(place, ball), h = Math.hypot(b[0], b[2]);
-  if (b[0] < -0.05 || ball[1] > RIDE.MAX_HEIGHT_M || h > RIDE.BELLY) return { pose, weight: 0 };
-  const w = 1 - smooth((h - (RIDE.BELLY - 0.08)) / 0.08);
+  if (ball[1] > RIDE.MAX_HEIGHT_M || h > RIDE.BELLY) return { pose, weight: 0 };
+  // A ball at his hip, a few cm behind his body line, is still in the pocket;
+  // the arms let go over the next 10 cm behind him instead of all at once.
+  const w = (1 - smooth((h - (RIDE.BELLY - 0.08)) / 0.08)) * smooth((b[0] + 0.15) / 0.10);
+  if (w <= 0) return { pose, weight: 0 };
   const targets = { L: [b[0], b[1] + RIDE.POCKET, b[2]], R: [b[0], b[1] - RIDE.POCKET, b[2]] };
   return { pose: { ...solveBoth(pose, targets, w), gripR: 0.2, gripL: 0.2 }, weight: w, targets };
 }
