@@ -114,9 +114,18 @@ function build(runDir) {
   const insA = db.prepare('INSERT INTO arms VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const insE = db.prepare('INSERT INTO executions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const insC = db.prepare('INSERT INTO comparisons VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-  const J = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
-  const arms = listArms(runDir), loaded = new Map();
+  const allArms = listArms(runDir), loaded = new Map();
   const get = (arm) => { const k = arm.dir; if (!loaded.has(k)) loaded.set(k, loadArm(arm)); return loaded.get(k); };
+  const J = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
+  // One workload at a time, so only that workload's arms are held in memory.
+  for (const wl of [...new Set(allArms.map((a) => a.workload))]) {
+    buildWorkload(allArms.filter((a) => a.workload === wl), { insA, insE, insC, J, get, db });
+    loaded.clear(); inputsCache.delete(wl);
+  }
+  return db;
+}
+
+function buildWorkload(arms, { insA, insE, insC, J, get, db }) {
   db.exec('BEGIN');
   for (const arm of arms) {
     const meta = fs.readdirSync(arm.dir).filter((f) => /^arm-\d+\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(arm.dir, f), 'utf8')));
@@ -157,7 +166,6 @@ function build(runDir) {
         : x.result_sha256 === y.result_sha256 && x.trajectory_sha256 === y.trajectory_sha256 ? 'UNCHANGED' : 'BEHAVIOR_CHANGED' }; }));
   }
   db.exec('COMMIT');
-  return db;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
