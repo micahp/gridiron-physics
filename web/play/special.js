@@ -51,7 +51,7 @@ function packKick(m,type,call,out){
     time:r.elapsed_seconds,
     spot:{x:frames.at(-1)[132],y:frames.at(-1)[133]}
   }:null;
-  return {executorId:out.schema_version,roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,
+  return {executorId:out.schema_version,roster,info,frames,hz:t.hz,terminal,failure,carrier_id:out.carrier_id,events:out.events??[],
     special:{kind:call.kind,status:out.status,result:r,failure},diagnostics:out.diagnostics};
 }
 
@@ -94,6 +94,8 @@ export function liveKick(m, clubs, teams, type, power, seed, camDir=-1) {
       const raw=cursor.value.frames;n=n||cursor.value.world.players.length;
       return raw.slice(from).map(f=>mirror(m,n,f));
     },
+    // The engine's rulings so far (the view pairs a return tackle from them).
+    events(){return cursor.done?finish().events:cursor.value.world.events;},
     result(){return cursor.done?finish():null;}};
   return session;
 }

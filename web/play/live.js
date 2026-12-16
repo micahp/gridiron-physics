@@ -12,6 +12,12 @@ Array.prototype.at ??= function(i) {
   return this[i < 0 ? this.length + i : i]
 };
 let stamp, log, snap, timer, origin, paused, seen, told, job, flight, ret;
+// The rulings the view draws: the pair starts on a tackle (a sack, a return
+// tackle), a fumble ends it; the rest are logged for the presentation checks.
+const VIEW_EVENTS=new Set(['tackle','assist','broken_tackle','fumble','fumble_recovery','sack','return_tackle','whistle']);
+const viewEvents=list=>list.filter(e=>VIEW_EVENTS.has(e.type)).map(e=>({type:e.type,t:e.t,
+  by:e.by??e.defender_id??e.tackler_id??e.forced_by_id??null,
+  on:e.on??e.carrier_id??e.quarterback_id??e.returner_id??e.fumbler_id??null}));
 // Kicks the human receives are stepped live so the returner takes the stick.
 const humanReturn = d => ['kickoff', 'safety_kick', 'punt'].includes(d.kick) && d.m.side === 1;
 onmessage = ({
@@ -30,6 +36,7 @@ onmessage = ({
         // Preview the actual special-teams lineup. The chosen power is applied at go.
         flight = kick(d.m, d.kick, 1, d.teams, d.seed);
         seen = 1;
+        told = 0;
         postMessage({seed:job.seed,type:'ready',info:flight.info,routes:[],
           roster:flight.roster,frame:flight.frames[0],id:null,hz:flight.hz});
         return;
@@ -65,6 +72,7 @@ onmessage = ({
         snap=scrimmage(job.m,job.teams,job.concept,job.shell,job.side,job.seed);
         seen=1;told=0;
       }
+      if (job.kick) told = 0;
       origin = performance.now();
       pump();
     } else if (d.type === 'pause') {
@@ -106,14 +114,15 @@ function pump() {
     if(ret){
       let done=ret.done;
       while(!done&&ret.time<elapsed&&performance.now()-now<10)done=!ret.step();
-      const frames=ret.frames(seen);
+      const first=seen,frames=ret.frames(seen);
       seen+=frames.length;
+      const all=ret.events(),events=viewEvents(all.slice(told));told=all.length;
       const start=ret.clockStart;
       const out=done?ret.result():null;
       const kickTiming=out?{start:out.special.result?.clock_started_at??0,runoff:kickRunoff(out.special.result)}:
         {start:start??1e9,runoff:1e9};
-      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp,frames,id:ret.control.steered??'D.R',time:ret.time,kickTiming,cost:performance.now()-now});
-      if(frames.length)stamp=0;
+      if(frames.length||events.length)postMessage({seed:job.seed,type:'motion',stamp,first,frames,events,id:ret.control.steered??'D.R',time:ret.time,kickTiming,cost:performance.now()-now});
+      if(frames.length||events.length)stamp=0;
       if(done){
         postMessage({seed:job.seed,type:'end',executorId:out.executorId,log,terminal:out.terminal,
           failure:out.failure,special:out.special,carrier_id:out.carrier_id,human_control:ret.control.steered??null});
@@ -122,11 +131,12 @@ function pump() {
     }
     if(flight){
       const index=Math.min(flight.frames.length-1,Math.floor(elapsed*flight.hz));
-      const frames=flight.frames.slice(seen,index+1);
+      const first=seen,frames=flight.frames.slice(seen,index+1);
       seen=Math.max(seen,index+1);
+      const due=(flight.events??[]).filter(e=>e.t<=index/flight.hz+1e-6),events=viewEvents(due.slice(told));told=due.length;
       const result=flight.special.result;
       const kickTiming=result?{start:result.clock_started_at??0,runoff:kickRunoff(result)}:{start:0,runoff:0};
-      if(frames.length)postMessage({seed:job.seed,type:'motion',stamp:0,frames,id:null,time:index/flight.hz,kickTiming,cost:performance.now()-now});
+      if(frames.length||events.length)postMessage({seed:job.seed,type:'motion',stamp:0,first,frames,events,id:null,time:index/flight.hz,kickTiming,cost:performance.now()-now});
       if(index===flight.frames.length-1){
         postMessage({seed:job.seed,type:'end',executorId:flight.executorId,log,terminal:flight.terminal,
           failure:flight.failure,special:flight.special,carrier_id:flight.carrier_id});
@@ -139,16 +149,17 @@ function pump() {
       if(!p.step()){done=true;break;}
     }
     if(done)p.result();
-    const frames=p.frames.slice(seen);
+    const first=seen,frames=p.frames.slice(seen);
     seen=p.frames.length;
-    // The engine's tackle rulings ride with the frames they happened in.
-    const events=p.world.events.slice(told).filter(e=>e.type==='tackle').map(({type,by,on,t})=>({type,by,on,t}));
+    // The engine's rulings ride with the frames they happened in.
+    const events=viewEvents(p.world.events.slice(told));
     told=p.world.events.length;
     if (frames.length||events.length) postMessage({
       seed: job.seed,
       type: 'motion',
       stamp,
       owner: p.world.ball.holder?.team,
+      first,
       frames,
       events,
       id: c.id,

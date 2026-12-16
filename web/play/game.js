@@ -245,7 +245,7 @@ export class Game {
       this.view.select(d.id);this.showReady();return;
     }
     if(d.type==='motion'){
-      this.view.phase='live';for(const f of d.frames)this.view.apply(f);if(d.events)this.view.events(d.events);
+      this.view.ingest(d.frames,d.first,d.events);
       this.liveTime=d.time;this.kickTiming=d.kickTiming??this.kickTiming;this.selected=d.id;this.view.select(d.id);
       if(d.air||d.carry)this.routes=[];
       if(d.owner&&!this.job.kick){this.defending=d.owner!==(this.job.m.side?'D':'O');if(this.phase==='live')this.liveButtons();}
@@ -263,7 +263,7 @@ export class Game {
   go(){
     if(this.phase!=='presnap')return;
     this.advanceClock(performance.now());if(this.phase!=='presnap')return;
-    this.liveTime=0;this.lastKey='';this.setPhase('live');this.callPanel();this.view.phase='live';sound('snap');
+    this.liveTime=0;this.lastKey='';this.setPhase('live');this.callPanel();this.view.startLive();sound('snap');
     this.worker.postMessage({type:'go',clock:Math.ceil(this.m.clock),power:this.m.side ? .9+this.random()*.1 : this.power});
   }
   send(input){if(this.phase==='live'&&this.worker)this.worker.postMessage({type:'input',input,stamp:performance.now()});}
