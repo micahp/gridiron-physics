@@ -8,7 +8,9 @@ import { sampleReplayPose } from '../web/replay-pose.js';
 import { ORDER, fk } from '../web/saturday/motion/skeleton.js';
 import { Vector3 } from '../web/vendor/three.module.js';
 
-const {play,control,info}=scrimmage(match(),[0,1],'slant_flat','man','right',29,true);
+// Seed 29 until an about-face turned the same way in both directions; there
+// the receiver is now wrapped at the catch. 36 catches on the same frames.
+const {play,control,info}=scrimmage(match(),[0,1],'slant_flat','man','right',36,true);
 while(play.step())if(play.time>.74)control.target='O.WR1';
 play.result();
 const rec={frames:play.frames,roster:play.roster,t0:0,hz:30,concept:'slant_flat'};

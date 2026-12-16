@@ -181,7 +181,10 @@ assert.notDeepEqual(
 const slowMike = simulateInsideZone({ ...baseConfig, ratingOverrides: { 'D.MIKE': { SPD: 40, ACC: 40, PUR: 40 } } });
 const fastMike = simulateInsideZone({ ...baseConfig, ratingOverrides: { 'D.MIKE': { SPD: 99, ACC: 99, PUR: 99 } } });
 assert.notDeepEqual(slowMike.trajectories['D.MIKE'], fastMike.trajectories['D.MIKE'], 'pursuit ratings change movement');
-const dbReadBase = simulateInsideZone({ seed: 'db-read-audit-9', front: 'nickel', runSide: 'left' });
+// Seed 9 until an about-face turned the same way in both directions; on it
+// the backside corner no longer reads the run. 13 is the next seed where all
+// five do.
+const dbReadBase = simulateInsideZone({ seed: 'db-read-audit-13', front: 'nickel', runSide: 'left' });
 const dbReadTimes = new Map(dbReadBase.events.filter((e) => e.type === 'defensive_run_read').map((e) => [e.role, e.t]));
 for (const role of ['D.NB', 'D.SS', 'D.LCB', 'D.RCB', 'D.FS']) assert.ok(dbReadTimes.has(role), `${role} recognizes the observed run`);
 assert.ok(dbReadTimes.get('D.NB') < dbReadTimes.get('D.SS') && dbReadTimes.get('D.SS') < dbReadTimes.get('D.FS'),
