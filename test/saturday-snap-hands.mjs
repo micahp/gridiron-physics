@@ -8,14 +8,14 @@
 import assert from 'node:assert/strict';
 import { scrimmage, match } from '../web/saturday/football.js';
 import { athlete } from '../web/saturday/athlete.js';
-import { animateAthlete, meet, settleExchange } from '../web/saturday/motion/playback.js';
+import { animateAthlete, meet, settleExchange, heldProp } from '../web/saturday/motion/playback.js';
 import { ORDER } from '../web/saturday/motion/skeleton.js';
 import { CENTER_EXCHANGE } from '../engine/autonomous/scrimmage-mechanics.js';
-import { Vector3 } from '../web/vendor/three.module.js';
+import { Vector3, Group } from '../web/vendor/three.module.js';
 
 const YD = 0.9144;
 // The knuckle point sits on the ball's surface, not its centre: the ball's
-// half-length is 0.14 m. A hand farther than this from the drawn ball's centre
+// half-length is 0.15 × 1.34 yards (Saturday app scale). A hand farther than this from the drawn ball's centre
 // is not on it. The quarterback's hands are measured to the exchange point.
 const ON_BALL_M = 0.15, AT_EXCHANGE_M = 0.08;
 
@@ -35,7 +35,9 @@ function draw(view, rec, t) {
   meet(view, rec);
   settleExchange(view, rec);
   const B = rec.roster.length * 6;
-  return new Vector3(L(B), Math.max(0.12, L(B + 2) / YD), L(B + 1));
+  view.ball.position.set(L(B), Math.max(0.12, L(B + 2) / YD), L(B + 1));
+  heldProp(view, rec, t);
+  return view.ball.position;
 }
 const joint = (o, name) => {
   o.updateMatrixWorld(true);
@@ -68,17 +70,17 @@ for (const [concept, seed] of [['inside_zone', 21], ['power_o', 5], ['slant_flat
     while (s.play.step() && n++ < 90);
     const rec = { frames: s.play.frames, roster: s.play.roster, t0: 0, hz: 30, concept };
     const before = rec.frames.map((f) => f.slice());
-    const view = { players: new Map(rec.roster.map(({ id }, i) => [id, athlete(s.info[i], { helmet: '#ac3414' })])) };
+    const view = { ball: new Group(), ballMesh: new Group(), players: new Map(rec.roster.map(({ id }, i) => [id, athlete(s.info[i], { helmet: '#ac3414' })])) };
     const c = rec.roster.findIndex((p) => p.id === 'O.C'), q = rec.roster.findIndex((p) => p.id === 'O.QB');
     const under = Math.hypot(rec.frames[0][q * 6] - rec.frames[0][c * 6], rec.frames[0][q * 6 + 1] - rec.frames[0][c * 6 + 1]) < 1.6;
-    let worstC = 0, worstQ = 0, held = 0, waiting = 0, gap = Infinity;
+    let worstC = 0, worstQ = 0, held = 0, received = 0, waiting = 0, gap = Infinity;
     // Frame zero held over the breathing stance, then every 1/120 s of the exchange.
     const times = [0, 0.6, 1.2, 1.8];
     for (let t = 1 / 120; t < 0.4; t += 1 / 120) times.push(t);
     for (const t of times) {
       const frame = Math.min(rec.frames.length - 1, Math.round(t * rec.hz));
       const ball = draw(view, rec, t);
-      if (rec.frames[frame][c * 6 + 5] > 0.5 && rec.frames[Math.min(rec.frames.length - 1, frame + 1)][c * 6 + 5] > 0.5) {
+      if (rec.frames[frame][c * 6 + 5] > 0.5) {
         const d = joint(view.players.get('O.C'), 'fiR').distanceTo(ball) * YD;
         worstC = Math.max(worstC, d); held++;
       }
@@ -86,10 +88,29 @@ for (const [concept, seed] of [['inside_zone', 21], ['power_o', 5], ['slant_flat
       if (under && qb.userData.action === 'underCenter') {
         const u = Math.min(rec.frames.length - 1.001, t * rec.hz), k = Math.floor(u), a = u - k;
         const L = (i) => rec.frames[k][i] + (rec.frames[k + 1][i] - rec.frames[k][i]) * a;
-        const h = L(c * 6 + 2), { f: back, z } = CENTER_EXCHANGE.under_center.end;
+        // Check the receiving pocket behind the center and both gloves
+        // against the actual drawn football on the possession frame.
+        const h = rec.frames[0][c * 6 + 2], { f, z } = CENTER_EXCHANGE.under_center.end;
+        const back = f - 0.28;
         const point = new Vector3(L(c * 6) + Math.cos(h) * back / YD, z / YD, L(c * 6 + 1) + Math.sin(h) * back / YD);
         for (const name of ['fiR', 'fiL']) worstQ = Math.max(worstQ, joint(qb, name).distanceTo(point) * YD - 0.03);
-        if (t === 0) gap = Math.min(gap, clearance(equipment(qb), equipment(view.players.get('O.C'))));
+        if (rec.frames[frame][q * 6 + 5] > 0.5) {
+          received++;
+          for (const hand of ['fiR', 'fiL']) assert.ok(joint(qb, hand).distanceTo(ball) * YD <= ON_BALL_M);
+          const front = ball.clone().add(new Vector3(Math.cos(h), 0, Math.sin(h)).multiplyScalar(0.15 * 1.34));
+          const d = joint(view.players.get('O.C'), 'fiR').distanceTo(front) * YD;
+          assert.ok(d <= AT_EXCHANGE_M, `${concept} ${side} center to nose ${d}`);
+        }
+        if (t === 0) {
+          const center = view.players.get('O.C');
+          gap = clearance(equipment(qb), equipment(center));
+          for (const side of ['R', 'L']) {
+            const knee = joint(center, 'kn' + side);
+            const thigh = joint(center, 'hip' + side).sub(knee);
+            const shin = joint(center, 'an' + side).sub(knee);
+            assert.ok(thigh.y > 0 && thigh.angleTo(shin) > Math.PI / 2, 'center sits too low');
+          }
+        }
         waiting++;
       }
     }
@@ -98,6 +119,7 @@ for (const [concept, seed] of [['inside_zone', 21], ['power_o', 5], ['slant_flat
     assert.ok(held > 0, `${concept} ${side}: the center never held the ball`);
     assert.ok(worstC <= ON_BALL_M, `${concept} ${side}: center's hand ${worstC.toFixed(3)} m from the ball while he holds it`);
     if (under) {
+      assert.ok(received > 0, `${concept} ${side}: QB dropped the pocket on receipt`);
       assert.ok(waiting > 0, `${concept} ${side}: quarterback never set under the center`);
       assert.ok(worstQ <= AT_EXCHANGE_M, `${concept} ${side}: quarterback's hands ${worstQ.toFixed(3)} m from the exchange point`);
       assert.ok(gap >= MIN_CLEARANCE_M, `${concept} ${side}: quarterback and center equipment ${gap.toFixed(3)} m apart`);

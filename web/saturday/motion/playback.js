@@ -93,7 +93,7 @@ function track(rec,i,frame){
     // Fire out low. A few frames of shuffle before engagement used to
     // stand a guard up completely and immediately squat him again.
     else if(rec.concept&&line.test(id)&&k/rec.hz<.30)name=run||!id.startsWith('O.')?'drive':'set';
-    else if(qb&&!has&&release<0&&underCenter(rec)&&k/rec.hz<.4)name='underCenter';
+    else if(qb&&(!has||got===k)&&release<0&&underCenter(rec)&&k/rec.hz<.4)name='underCenter';
     else if(qb&&transfer<.36)name=run?'handoffGive':'throw';
     else if(qb&&has)name=run?'give':'drop';
     else if(id==='O.RB'&&run&&has&&(k-got)/rec.hz<.27)name='handoffTake';
@@ -188,6 +188,12 @@ function toSkeleton(root,w){
   const local=[dx*Math.cos(h)+dz*Math.sin(h),w[1]-root.position.y,-dx*Math.sin(h)+dz*Math.cos(h)];
   return [(local[0]-mesh.position.x)/mesh.scale.x,(local[1]-mesh.position.y)/mesh.scale.y,(local[2]-mesh.position.z)/mesh.scale.z];
 }
+// The scaled center's seat extends behind the simulation anchor. Receive
+// the rear tip of the football with the wrists clear of the pants.
+const GRIP_BACK=.28;
+// Ownership is sampled at the closest tick. Finish the pull just as
+// the receiver first owns the ball.
+const receiveWeight=(t,hz)=>smooth((t-CENTER_EXCHANGE.under_center.seconds)*hz+1.5);
 const CENTER_LET_GO=.12;
 function exchangeReach(root,rec,i,t,state){
   const id=rec.roster[i].id,B=rec.roster.length*6;
@@ -199,24 +205,57 @@ function exchangeReach(root,rec,i,t,state){
       if(state.release<0)return null;
       const age=(frame-state.release)/rec.hz;
       if(age>=CENTER_LET_GO)return null;
-      at=(state.release-1)/rec.hz;w=1-age/CENTER_LET_GO;
+      at=(state.release-(underCenter(rec)?0:1))/rec.hz;w=1-age/CENTER_LET_GO;
     }
-    const h=sample(rec,at,i*6+2),up=.06/YD,back=-.05/YD;
+    const h=sample(rec,at,i*6+2),up=(has || !underCenter(rec) ? .06 : .015)/YD,back=-.05/YD;
     const ball=[sample(rec,at,B)+Math.cos(h)*back,Math.max(.12,sample(rec,at,B+2)/YD)+up,sample(rec,at,B+1)+Math.sin(h)*back];
+    if(has&&underCenter(rec)){
+      const pull=receiveWeight(t,rec.hz),end=CENTER_EXCHANGE.under_center.end;
+      const heading=rec.frames[0][i*6+2];
+      const nose=[sample(rec,t,i*6)+Math.cos(heading)*(end.f-.05)/YD,
+        (end.z+.015)/YD,sample(rec,t,i*6+1)+Math.sin(heading)*(end.f-.05)/YD];
+      for(let k=0;k<3;k++)ball[k]+=(nose[k]-ball[k])*pull;
+    }
     return [{side:'R',target:ball,w}];
   }
-  if(id==='O.QB'&&state.name==='underCenter'){
+  if(id==='O.QB'&&underCenter(rec)&&(state.name==='underCenter'||(state.has&&state.got>0&&t-state.got/rec.hz<.15))){
     const c=rec.roster.findIndex(p=>p.id==='O.C');
     if(c<0)return null;
-    const {f,z}=CENTER_EXCHANGE.under_center.end,cx=sample(rec,t,c*6),cy=sample(rec,t,c*6+1),h=sample(rec,t,c*6+2);
-    const point=(lat,dz)=>[cx+(Math.cos(h)*f-Math.sin(h)*lat)/YD,(z+dz)/YD,cy+(Math.sin(h)*f+Math.cos(h)*lat)/YD];
+    const end=CENTER_EXCHANGE.under_center.end,f=end.f-GRIP_BACK,z=end.z;
+    const age=state.got>0?Math.max(0,t-state.got/rec.hz):0;
+    const w=1-smooth((age-.07)/.08);
+    // Keep the pocket square as the center turns to his block.
+    const h=rec.frames[0][c*6+2],pull=smooth(age/.105);
+    const cx=sample(rec,t,c*6),cy=sample(rec,t,c*6+1);
+    const point=(lat,dz)=>{
+      const x=cx+(Math.cos(h)*f-Math.sin(h)*lat)/YD;
+      const y=cy+(Math.sin(h)*f+Math.cos(h)*lat)/YD;
+      // Draw the ball into the chest as the quarterback pivots.
+      const turn=-root.rotation.y;
+      const tx=root.position.x-(.16*Math.cos(h)+Math.sin(turn)*lat)/YD;
+      const ty=root.position.z-(.16*Math.sin(h)-Math.cos(turn)*lat)/YD;
+      return [x+(tx-x)*pull,(z+dz+.46*pull)/YD,y+(ty-y)*pull];
+    };
     // Right hand on top (palm up to the center's crotch), left hand under it.
-    return [{side:'R',target:point(0,.03),w:1},{side:'L',target:point(0,-.03),w:1}];
+    return [{side:'R',target:point(.022,0),w},{side:'L',target:point(-.022,-.04),w}];
   }
   return null;
 }
 export function animateAthlete(root,rec,i,t){
-  let {name,result}=sampleAthlete(rec,i,t),j=fk(result);
+  let {name,result}=sampleAthlete(rec,i,t);
+  const id=rec.roster[i].id;
+  if((id==='O.C'||id==='O.QB')&&underCenter(rec)&&t<.55){
+    // Stay square through receipt. Fade the QB stance depth along the
+    // original line of play so his pivot cannot swing a foot into the center.
+    const h=rec.frames[0][i*6+2],delta=root.rotation.y+h;
+    root.rotation.y=-h+Math.atan2(Math.sin(delta),Math.cos(delta))*smooth((t-CENTER_EXCHANGE.under_center.seconds)/(id==='O.QB' ? .14 : .08));
+    if(id==='O.QB'){
+      const depth=.47*(1-smooth((t-.22)/.33)),angle=h+root.rotation.y;
+      const {root:r}=result;
+      result={...result,root:{...r,x:r.x-depth*Math.cos(angle),z:r.z-depth*Math.sin(angle)}};
+    }
+  }
+  let j=fk(result);
   const {bones,mesh}=root.userData;
   root.userData.action=name;
   let bottom=Infinity;
@@ -253,10 +292,26 @@ export function heldProp(view,rec,t){
   const frame=rec.frames[Math.min(rec.frames.length-1,Math.round(t*rec.hz))];
   const i=rec.roster.findIndex((p,i)=>frame[6*i+5]>.5);
   if(i<0||frame[6*i+4]===0)return;
-  const root=view.players.get(rec.roster[i].id);
+  // Ease the last part of the snap into the receiving pocket across
+  // the possession tick instead of teleporting the prop between owners.
+  const id=rec.roster[i].id;
+  const receive=underCenter(rec)&&(id==='O.QB'||id==='O.C')&&view.players.get('O.QB')?.userData.exchange;
+  const root=view.players.get(receive?'O.QB':id);
   const {bones,mesh,action}=root.userData;
   const point=name=>bones[ORDER.indexOf(name)].matrix.elements.slice(12,15);
   const wrist=point('wrR'),elbow=point('elR');
+  if(receive){
+    const a=point('fiR'),b=point('fiL');
+    const w=receive.reach[0].w;
+    const anchor=action==='drop'?point('wrL'):wrist;
+    const grip=a.map((x,k)=>((x+b[k])*w+(wrist[k]+anchor[k])*(1-w))/2);
+    grip[0]+=.087*w;
+    const target=view.ball.position.clone().set(...grip).multiply(mesh.scale).add(mesh.position).applyQuaternion(root.quaternion).add(root.position);
+    view.ball.position.lerp(target,receiveWeight(t,rec.hz));
+    view.ball.rotation.copy(root.rotation);
+    view.ballMesh.rotation.set(0,action==='drop'?(1-w)*Math.PI/2:0,0);
+    return;
+  }
   const carry=['carry','protect','fallFwd'].includes(action);
   const two=['drop','catch','handoffTake'].includes(action);
   if(!carry&&!two&&!['give','handoffGive'].includes(action))return;
