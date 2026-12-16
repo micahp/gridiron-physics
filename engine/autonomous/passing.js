@@ -319,7 +319,7 @@ function* passTicks(options, control) {
     p.ai.routeStart = spot;
     p.p = { x: at(spot.f, spot.l).x, y: at(spot.f, spot.l).y };
     p.h = info.team === 'O' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI : 0);
-    const blockRating = info.team === 'O' ? (cfg.unifiedScrimmage&&(cfg.assignments?.offense[p.slot]?.kind==='zone_block'||cfg.assignments?.offense[p.slot]?.kind==='pull_block'||cfg.assignments?.offense[p.slot]?.rpo_track!=null||cfg.assignments?.offense[p.slot]?.target_slot)?(p.R.RBK??60):(p.R.PBK ?? p.R.RBK ?? 60)) : (p.R.BSH ?? Math.max(p.R.PMV ?? 50, p.R.FMV ?? 50));
+    const blockRating = info.team === 'O' ? (runBlocks(p)?(p.R.RBK??60):(p.R.PBK ?? p.R.RBK ?? 60)) : (p.R.BSH ?? Math.max(p.R.PMV ?? 50, p.R.FMV ?? 50));
     p.engageMul = (0.75 + (0.5 * ((blockRating ?? 60) - 50)) / 50) * (0.8 + 0.2 * (p.R.STR ?? 60) / 80);
     p.ai.assignment = 'align';
     p.ai.decision = 'read snap';
@@ -374,6 +374,13 @@ function* passTicks(options, control) {
   const ballAtSnap = at(0, 0);
   Object.assign(W.ball, { x: ballAtSnap.x, y: ballAtSnap.y, z: 0.15, state: 'held', holder: center, hand: 'chest' });
   center.hasBall = true;
+
+  // Run blocking is the player's own called job: a zone track, a pull, an RPO
+  // track or a named run target. Grip strength and the shed rule both use it.
+  function runBlocks(p) {
+    const task = p.team === 'O' && cfg.unifiedScrimmage ? cfg.assignments?.offense[p.slot] : null;
+    return !!task && (['zone_block', 'pull_block'].includes(task.kind) || task.rpo_track != null || !!task.target_slot);
+  }
 
   const setIntent = (p, assignment, decision) => {
     if (p.ai.assignment === assignment && p.ai.decision === decision) return;
@@ -707,10 +714,13 @@ function* passTicks(options, control) {
     const attack = defender.info.group === 'DL'
       ? Math.max(defender.R.PMV ?? 50, defender.R.FMV ?? 50, defender.R.BSH ?? 50)
       : defender.R.BSH ?? 50;
-    const block = blocker.R.PBK ?? blocker.R.RBK ?? 50;
-    const rate = clamp(0.34 * Math.exp((attack - block) / 22), 0.05, 3);
+    // A run block holds by RBK at the run engine's rate (autonomous-run.js,
+    // tryShed). Pass protection keeps PBK and its own rate.
+    const rate = runBlocks(blocker) ? clamp(0.12 * Math.exp((attack - (blocker.R.RBK ?? 50)) / 24), 0.025, 1.6)
+      : clamp(0.34 * Math.exp((attack - (blocker.R.PBK ?? blocker.R.RBK ?? 50)) / 22), 0.05, 3);
     if (!shedDeadlines.has(engagement)) {
       shedDeadlines.set(engagement, hazardDeadline(engagement.t0, rate, shedUniform(engagement)));
+      W.auditDecision?.('shed_rate', { defender_id: defender.id, blocker_id: blocker.id, kind: runBlocks(blocker) ? 'run' : 'pass', attack, rate });
     }
     return W.t >= shedDeadlines.get(engagement);
   }
