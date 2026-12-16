@@ -11,7 +11,7 @@ import { AERO, solveLaunch } from '../ball.js';
 import { planRatedPass, ratedRelease } from './qb-throw-power.js';
 import { Player, POSE, World, beginCatchAcquisition } from '../world.js';
 import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP_LATERAL } from '../autonomous-run.js';
-import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, scanForObservation, turnHeadingToward } from './perception.js';
+import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, pursuitLead, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
@@ -1885,7 +1885,7 @@ function* passTicks(options, control) {
     const leadScale = clamp(0.22 + (p.R.PUR ?? awareness) * 0.0012, 0.24, 0.36);
     // Post-catch pursuit needs an interception angle, not a fixed 0.3s
     // chase point. Retain the old turn-over return policy as a separate control.
-    const intercept=phase==='post_catch'?pursuitIntercept(p.p,p.vmax*0.98,visibleEstimate):null;
+    const intercept=phase==='post_catch'?pursuitIntercept(p.p,p.vmax*0.98,visibleEstimate,undefined,pursuitLead(p.R.PUR)):null;
     const target = intercept?.target ?? leadEstimate(visibleEstimate,leadScale);
     p.dv = seek(p, target, 0.98, 20);
     p.face = Math.atan2(target.y - p.p.y, target.x - p.p.x);
@@ -2584,10 +2584,10 @@ function* passTicks(options, control) {
         // met on his path, not chased to a fixed leverage landmark.
         const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:e,los:cfg.los,direction:dir,
           leverageTarget:at(deep?Math.max(7,f+4):Math.max(1,f+1.5),l+(deep?0:outside*(task.responsibility==='force'?2:1))),
-          initialFraction:.82,allowEarly:repairedContact&&cfg.legalAlignment});
+          initialFraction:.82,allowEarly:repairedContact&&cfg.legalAlignment,lead:pursuitLead(p.R.PUR)});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
-      }else target=pursuitIntercept(p.p,p.vmax*.98,e).target;
+      }else target=pursuitIntercept(p.p,p.vmax*.98,e,undefined,pursuitLead(p.R.PUR)).target;
       p.dv=seek(p,target,fraction,20);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
       W.auditDecision?.('local_pursuit_action',{player_id:p.id,target_id:known.candidateId,observed_at_s:known.observedAt,target_m:target,desired_velocity_mps:{...p.dv}});
       setIntent(p,'pursue recognized carrier','preserve declared leverage before closing on observed possession');return true;

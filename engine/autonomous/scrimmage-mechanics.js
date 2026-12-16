@@ -80,10 +80,10 @@ export function frontFitPursues({forward,lateral,gap,forwardSpeedYds}){
 /** After a runner clears the first level, fixed outside offsets cannot
  * finish a tackle. Intercept from an independently delivered estimate.
  * Hold leverage while the runner is still behind/near the LOS. */
-export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction,allowEarly=false}){
+export function runPursuitTarget({position,speed,estimate,los,direction,leverageTarget,initialFraction,allowEarly=false,lead=1}){
   const f=(estimate.position.x/YD-los)*direction;
   if(f<3&&!allowEarly)return {target:leverageTarget,fraction:initialFraction,phase:'gap_or_leverage'};
-  const intercept=pursuitIntercept(position,speed*.98,estimate);
+  const intercept=pursuitIntercept(position,speed*.98,estimate,undefined,lead);
   return {target:intercept.target,fraction:.98,phase:'open_field_intercept',lead_seconds:intercept.seconds,
     reachable:intercept.reachableWithinHorizon};
 }
