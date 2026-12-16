@@ -36,7 +36,7 @@ Rules for reading it:
 |---|---|---|---|---|---|---|
 | Tackle contact repair: short stumble, one assist, real contact speed | `0548deb` | Part of the adopted expanded engine | Integrate (dev, main) | **Regressed on dev.** Power O, jet sweep and pitch moved to the unified engine in `0b6e4ea`, which never had it | Restored on the unified engine. Tackle odds not changed | `run-contact-regression`, `effective-configuration` |
 | Momentum exception | `cbb2108`, PR #44 (closed, not merged) | 12-13 07:18: "Fix zone blocking first, then the momentum exception. Both need fixing". 12-13 08:00 (pasted): "Correct #44 against the actual NFL rulebook." | Build. The PR itself was not accepted | Not on dev | Finished: no 5 yard limit, 1 yard placement, pitches, interceptions, fumbles, both engines, both directions, next possession, LP | `momentum-exception`, `goal-line-momentum-execution`, LP `test_goal_line_rulings` |
-| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Power O declares the pair since `798af94`, on the Autonomous page and in LP. Inside zone has single blocks | `zone-blocking-regression`, `double-team-call`, `effective-configuration` |
+| Combination blocking: double team and climb | `7f2a7bd`, `9cd9613` | Part of the adopted expanded engine. Named in the recovery order | Integrate (dev, main) | Worked on split only. The unified engine stopped with an error | Both engines now use one shared rule. Power O declares the pair since `798af94`, on the Autonomous page. In LP only the opt-in research selection `--expanded-run-policy` reaches it. The ordinary launcher does not. Inside zone has single blocks | `zone-blocking-regression`, `double-team-call`, `effective-configuration` |
 | Run recognition is kept | `59439db`, corrected by `390e615` | 12-12 22:47: "yes push, and build the repair". 12-12 23:08: "Rerun the affected suites and merge once verified." | Build, Integrate once verified. No separate result approval | On dev, works | Kept | `autonomous-carrier-latch`, `local-possession-recognition` |
 | Attack a stalled runner | `b448489` | 12-12 23:08: "proceed immediately with the separately authorized stationary-carrier repair in both executors" | Build. No separate result approval | On dev, works | Kept | `front-fit-rule`, `live-repair-witnesses` |
 | Zone blockers skip a held defender, PR #43 | `7730b11` | 12-13 07:18, as above. 12-13 08:00 (pasted): "Merge #43." | Build, Integrate (dev) | On dev, works on the split engine. The unified engine has its own older check for the same thing, and it works on normal plays | Kept | `zone-blocking-regression` |
@@ -151,13 +151,67 @@ Commits in the last two columns are by the recovery of 12-15. Every test is in `
 
 - **Run blocks.** Grip and shed now use one rule for what a run block is: a zone track, a pull, an RPO track or a named target. `RBK` alone changes run blocks, `PBK` alone changes pass protection, in matched plays of inside zone, inside zone with a double team, power, jet, pitch, two passes and play action. On an RPO the line uses `RBK` when the quarterback gives and when he passes, because the line runs the same tracks either way.
 - **Weak climb, the cause.** A blocker cannot see the handoff behind him, so he stayed in the "before the exchange" state and his aim point was held 0.45 yd past the line. He turned back while the linebacker was ahead of him. The limit is for an RPO, where a pass is still possible. It now applies only there. 96 matched inside zone plays with a double team: the climber blocks a linebacker in 58%, before 14%. Nothing forces the block.
-- **Not taken:** the same change for the drive of a blocker who is already engaged. It left both edge defenders free far more often.
+- **Not taken:** the same change for the drive of a blocker who is already engaged. It left both edge defenders free far more often. See "RPO conditions in ordinary runs".
 - **Jet motion.** The runner, his speed (7.6 m/s at the snap) and the handoff time (0.16 s) are the same as on the split engine. The clock is negative before the snap and 0 at the snap, so the play time does not change.
-- **Man defender.** The rule is the same as on the split engine. On nickel, the only front the live engine admits, he starts behind his linebacker and the line and does not see the motion, in both engines. So he does not move before the snap there. The test puts him where he can see.
+- **Man defender.** The rule is the same as on the split engine. The test puts him where he can see the motion, and he follows it. **Known limitation:** on nickel, the only front the live engine admits, he starts behind his linebacker and the line and does not see the motion. So he does not move before the snap there. The split engine did the same. That does not show that the behaviour is correct. It is not repaired in this recovery, by the owner's order. See open item 13.
 - **Outside path.** The runner presses toward 8.5 yd. He turns upfield at 7 yd of width, when he is past the line, or when a free defender he has seen closes the edge. In the last case he uses the inside lane reads of the unified engine. In 64 default plays the edge was never closed. No crossing distance is forced.
 - `effective-configuration`: jet and pitch no longer need `lane_read`, and need the motion and the turn. The old outside run never made an inside lane read. `outside-run-witness` stages a closed edge and needs the read there. Pitch seed 25 added for the assisted tackle. Seeds 1 to 8 kept.
-- **Double team.** It is a blocking assignment in an existing play. In Power O the play-side guard and tackle double the defensive tackle, and the offensive tackle then goes to his linebacker. Legendary Picks picks Power O through `--expanded-run-policy` and gets it with no LP change. Inside zone has single blocks unless the call declares the pair on a front that fits. No call does that yet.
-- **Legendary Picks check.** JAX at CHI, seed 300001, on `798af94`: valid, JAX 37, CHI 25, 172 plays. 17 double teams, 16 climbs and 16 jet motions. The same game before had none.
+- **Double team.** It is a blocking assignment in an existing play. In Power O the play-side guard and tackle double the defensive tackle, and the offensive tackle then goes to his linebacker. Inside zone has single blocks unless the call declares the pair on a front that fits. No call does that yet.
+- **Legendary Picks, expanded execution only.** This game shows that the expanded research selection can run these plays in a full game. It does not show ordinary LP integration. The maintained launcher `run_smoke_all.py` passes no unified engine and no `--expanded-*` option, and `v1-complete` stays on the ordinary engine `2e8b5a5c`. JAX at CHI, seed 300001, on `798af94`: valid, JAX 37, CHI 25, 172 plays. 17 double teams, 16 climbs and 16 jet motions. The same game before had none.
+
+#### Run contact: each part, and the parts together
+
+The old witness needs two contested results in one play: a missed tackle and a released defender who reaches the runner. After the repairs jet sweep stopped showing both. The mechanic is not lost. The coincidence is.
+
+Matched plays, 60 for each concept, all complete. Before is `79af483`, after is `361f751`.
+
+| Count | Inside zone | Power O | Jet sweep | Pitch |
+|---|---|---|---|---|
+| Men who missed a tackle | 24 → 23 | 34 → 28 | 30 → 22 | 36 → 42 |
+| Of these, men who made contact again later | 9 → 8 | 5 → 14 | 6 → 3 | 15 → 9 |
+| Block releases | 220 → 145 | 130 → 98 | 199 → 137 | 224 → 142 |
+| Released men who later made tackle contact | 8 → 5 | 0 → 1 | 15 → 0 | 14 → 3 |
+| Plays with a miss and such a released man | 6 → 5 | 0 → 1 | 6 → 0 | 7 → 3 |
+
+- Releases fall because run blocks are now shed at the `RBK` rate. That is the repair.
+- On jet sweep no released man made contact with the runner in these 60 plays. The staged check shows that he is still allowed to on jet sweep.
+- `run-contact-regression` stages each part on the live engine, on jet sweep and inside zone. A blocked man who touches the runner makes no tackle contact. The same man, once released, makes it on the next step. A man who missed waits 0.24 s and then makes it again.
+- The natural witnesses stay: all the earlier calls, and inside zone left `30004`, which shows the parts together in one play.
+
+#### RPO conditions in ordinary runs
+
+Every RPO condition in `engine/autonomous/passing.js` was read. Three reached called runs. One is repaired.
+
+| Condition | Effect on a called run | State |
+|---|---|---|
+| Line limit of 0.45 yd past the line | A blocker could not climb | Repaired, `2bc2b4e` |
+| A blocked man is driven toward 0.35 yd, not 2 yd, until the blocker sees the handoff | Short drive early in the run | **Open.** Measured, not changed |
+| A zone blocker ignores a linebacker deeper than 3.7 yd. The split run engine used 5 yd | Fewer linebackers to choose from | **Open.** Measured, almost no effect |
+
+These are limited to RPO and are correct: the read of the key defender, leaving the key defender unblocked, release eligibility, the pass branch and the mesh time. The names `rpo-zone-track` and "advance RPO give" also show in called runs. They are only labels.
+
+96 matched plays for each cell. Each row removes one condition in a scratch copy. The short drive is the only condition removed here for every row. The 3.7 yd range was measured only on the rows where it changed anything.
+
+| Measure | Concept | Now | Short drive removed |
+|---|---|---|---|
+| Blocker is between the defender and the runner | Inside zone | 37% | 54% |
+| | Jet sweep | 58% | 67% |
+| | Pitch | 46% | 46% |
+| Play-side tackle is free after the handoff | Inside zone | 21% | 16% |
+| | Jet sweep | 17% | 35% |
+| | Pitch | 19% | 42% |
+| Free defenders within 5 yd when the runner reaches the line | Inside zone | 2.0 | 2.5 |
+| | Jet sweep | 0 | 0.25 |
+| | Pitch | 0.24 | 0.32 |
+| Handoff to first contact (s) | Inside zone | 2.29 | 1.74 |
+| | Jet sweep | 3.08 | 3.44 |
+| | Pitch | 2.92 | 2.64 |
+
+Range removed (3.7 yd), measured: inside zone linebacker blocked 48% → 47%, free at the line 1.98 → 1.98. Jet sweep sheds 2.83 → 2.80, free at the line 0 → 0. Pitch leverage 45.5% → 46.9%, free at the line 0.24 → 0.24. Nothing else was measured for range.
+
+On inside zone the longer drive leaves the left edge defender free in 44 plays, now 10, and the right edge defender in 48, now 0. So the drive limit is a leak, but its removal alone makes other parts of the block worse. It needs its own decision.
+
+On inside zone the longer drive leaves the left edge defender free in 44 plays, now 10, and the right edge defender in 48, now 0. So the drive limit is a leak, but its removal alone makes other parts of the block worse. It needs its own decision.
 
 Power O, 96 matched plays, all complete. Both columns have the run block and climb repairs.
 
@@ -302,7 +356,9 @@ All remote branches were compared with `dev` by content, from 10-17 on. The firs
 | `autonomous-carrier-latch` | Seed `30030` kept for the rule. Seed `30049` added for the fumble | With the tackle repair, `30030` no longer fumbles. The owner allowed seed changes on 12-15 when the needed event is gone |
 | `run-contact-regression` | Unified jet sweep seed `30000` added. Original calls kept | After `b448489`, Power O seed `10000` is tackled on first contact, so it has no missed tackle |
 | `local-possession-recognition`, `autonomous-play-action` | The check "a call without a research label must fail" now expects the same result as the labelled call. An unknown label still fails | The owner ordered the label gate removed on 12-15 12:49 |
-| `run-contact-regression` | Unified inside zone left, seed `30004`, added. All earlier calls kept | With the outside path, jet sweep no longer shows a missed tackle and a released defender in one play. Inside zone shows both in 3 of 60 plays, as before |
+| `run-contact-regression` | Unified inside zone left, seed `30004`, added. All earlier calls kept | With the outside path, jet sweep no longer shows a missed tackle and a released defender in one play. Inside zone shows both in 6 of 60 plays before the repairs and 5 after |
+| `run-contact-regression` | Staged checks added for each part: a blocked man, a released man, a man who missed. Every earlier call and rule kept | The earlier witness needs two contested results in one play. It cannot show which part is lost |
+| `run-contact-regression` | Six deliberate breaks of run contact, run on the current test: released man stays ineligible (body path and arm-reach path), blocked man may tackle (both guards removed), only the `startTackle` engaged guard removed, missed man never recovers, missed man recovers at once | Current test passes on `361f751` (exit 0). All six breaks fail it (exit 1). Each break fails a staged check and the original witness |
 | `live-repair-witnesses` | Stalled runner: inside zone right, zone, seed 4 added. Seeds 1 and 2 kept | With `8640d99` fewer runners stall: 2 of 56 plays, before 4. Without the rule the new seed fails |
 | `autonomous-carrier-latch` | Seed 20002 added. Seed 20003 keeps the rule and no longer has to show a lapse in sight | With `8640d99` no defender loses sight in 20003. The kept run read shows in 31 of 39 plays, before 28. Without the repair the new seed fails |
 | `local-possession-recognition` verifier | Accepts a kept run read only when that defender saw the carrier first and nothing has contradicted it | The kept run read is an authorized repair |
@@ -321,7 +377,8 @@ All remote branches were compared with `dev` by content, from 10-17 on. The firs
 10. Power O has its double team. No inside zone call declares one.
 11. `dev` and `main` have tests that CI does not run because they need LP files, a browser or research data: the `e2-*` integration tests, `football-interaction-baseline` and the `test_e3_*` files.
 12. Closed: the run behaviours lost in the unified move are back. See "Recovered run regressions".
-13. On nickel the man defender cannot see jet motion, in both engines. A change would be new behaviour.
+13. On nickel the man defender cannot see jet motion, so he does not follow it. Both engines do this. It is a known limitation, and the match does not show that it is correct. Not repaired in this recovery.
+14. Two RPO conditions still reach called runs: the short drive and the 3.7 yd range. Measured on 12-16 and not changed.
 
 **Current configuration admission:** ordinary `2e8b5a5c` only. Exact and rejected main have disqualifying full-game scoring evidence; contact is unqualified. [Regression isolation plan](FOOTBALL-FULL-GAME-SCORING-REGRESSION-2026-12-01.md). All prior positive candidate interpretations are historical.
 
