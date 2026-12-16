@@ -1043,6 +1043,15 @@ function* passTicks(options, control) {
     return { best, from, to, flight, accuracy, sigma };
   }
 
+  // Report actual release geometry, not an automatic penalty. The rules
+  // consumer must separately determine whether the pass crosses the line.
+  function recordPlayActionReleaseFacts(){
+    if(!cfg.legalAlignment||!playAction)return;
+    const downfield=offense.filter(p=>p.info.group==='OL'&&fOf(p)>1)
+      .map(p=>({player_id:p.id,forward_yards:fOf(p),engaged_with:p.engaged?.id??null}));
+    W.event('play_action_release_eligibility_facts',{linemen_beyond_one_yard:downfield});
+  }
+
   function launchPass(prepared) {
     const { best, from, to, flight, accuracy, sigma } = prepared;
     Object.assign(W.ball, {
@@ -1061,6 +1070,7 @@ function* passTicks(options, control) {
         .map(p=>({player_id:p.id,forward_yards:fOf(p),engaged_with:p.engaged?.id??null}));
       W.event('rpo_release_eligibility_facts',{linemen_beyond_one_yard:downfield});
     }
+    recordPlayActionReleaseFacts();
     W.ball.thrower = qb;
     W.ball.target = best.receiver;
     W.ball.landing = { x: to.x, y: to.y };
@@ -1242,6 +1252,7 @@ function* passTicks(options, control) {
     beginAirborneThrow({ type: 'throwaway', flightSeconds: 0.9,
       landing: { x: target.x / YD, y: target.y / YD } });
     qb.hasBall = false;
+    recordPlayActionReleaseFacts();
     W.event('throw_away', { quarterback_id: qb.id });
     return true;
   }
@@ -1943,6 +1954,37 @@ function* passTicks(options, control) {
     if(observed)engageBlocker(p,d,'pass_set',localRunPhase);
   }
 
+  // Play-action line. Through the mesh each lineman fires out at the nearest
+  // defender he sees in front of him, as on a run block, so the guards show
+  // a run look to the linebackers keying them. He never goes past
+  // PA_FIRE_DEPTH beyond the line (a lineman more than a yard downfield on a
+  // forward pass is an illegal man downfield). At the fake the mesh ends and
+  // he goes back to his pass set.
+  const PA_FIRE_DEPTH=.6;
+  function paFireOut(p){
+    // End the run-show drive before crossing its intended depth. This is
+    // braking intent, not a positional clamp; contact may still displace him.
+    const forwardSpeed=Math.max(0,p.v.x*dir);
+    if(p.ai.paFireDone||fOf(p)+forwardSpeed*forwardSpeed/(2*8*YD)>=PA_FIRE_DEPTH){
+      p.ai.paFireDone=true;
+      return false; // resume the existing pass-set controller
+    }
+    if(p.engaged){
+      p.dv=seek(p,at(PA_FIRE_DEPTH,lOf(p)),.65,8);
+      p.face=Math.atan2(p.engaged.p.y-p.p.y,p.engaged.p.x-p.p.x);p.pose=POSE.BLOCK;
+      setIntent(p,'show run block','drive the defender in front through the fake');return true;
+    }
+    const d=rankBlockTargets(p).find(q=>!q.engaged||q.engaged===p);
+    const seen=d?roleMemory.read(p,d,'protection',{maxDistance:14*YD}):null;
+    let target=seen?leadEstimate(seen,.12):at(PA_FIRE_DEPTH,p.ai.routeStart.l);
+    target={x:(cfg.los+dir*Math.min(PA_FIRE_DEPTH,(target.x/YD-cfg.los)*dir))*YD,y:target.y};
+    p.dv=seek(p,target,.9,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+    W.auditDecision?.('play_action_fire_out',{player_id:p.id,target_id:seen?d.id:null,source:seen?'delivered_memory':'assignment_landmark',target_m:target});
+    setIntent(p,'show run block',seen?`fire out at ${d.slot}`:'fire out to the line');
+    if(seen)engageBlocker(p,d);
+    return true;
+  }
+
   function offenseBrain(p, local=null) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? 0 : Math.PI; return; }
     if (!local && carrier && p === carrier) { carrierBrain(p); return; }
@@ -2010,6 +2052,8 @@ function* passTicks(options, control) {
       assignedRunBlock(p,p.ai.localRunBlockPhase??'mesh');return;
     }
     if(meshPending()&&blockingTask(p)){assignedRunBlock(p);return;}
+    // Play-action: the line shows run for the fake (see paFireOut).
+    if(playAction&&meshPending()&&linemen.includes(p)&&cfg.assignments?.offense[p.slot]?.kind==='block'&&paFireOut(p))return;
     const release = cfg.assignments?.offense[p.slot]?.screen_release;
     if (release && received && W.t - W.ball.receivedAt >= release.after_seconds) {
       if(p.engaged){
@@ -2253,6 +2297,77 @@ function* passTicks(options, control) {
     }
   }
 
+  // A zone linebacker continues his coverage job unless his own delivered
+  // keys support a run hypothesis. Ambiguous or hidden keys are not a reason
+  // to stop moving. A forward airborne observation, not a coverage wake-up
+  // or the hidden play call, contradicts the hypothesis.
+  const KEY_GUARD_MPS=.5,KEY_GUARD_YD=.6,KEY_BACK_MPS=.5,KEY_WINDOW_S=.7,KEY_SPLIT_YD=1.5;
+  function linebackerKeys(p,local){
+    if(p.info.group!=='LB'||p.ai.keyDone)return false;
+    const passEvidence=local?.events?.passEvidence??p.ai.keyPassEvidence;
+    const snapAt=W.ball.receivedAt??0;
+    const memory=roleMemory.entryFor(p,'run-key').memory;
+    const delay=memory.reactionDelaySeconds;
+    const fresh=e=>e&&W.t-e.observedAt<=delay+roleMemory.sampleSeconds+assignedInterval(p)+1e-6;
+    const read=(target,maxDistance)=>{
+      const estimate=roleMemory.read(p,target,'run-key',{maxDistance});
+      const sample=target&&estimate?roleMemory.deliveredSample(p,'run-key',target.id,estimate):null;
+      return fresh(sample)?sample:null;
+    };
+    const early=e=>e&&e.observedAt<=snapAt+KEY_WINDOW_S;
+    const paired=(a,b)=>a&&b&&Math.abs(a.observedAt-b.observedAt)<=roleMemory.sampleSeconds+1e-6;
+    // The choice of initial key is based on the visible pre-snap alignment,
+    // never a guard's current hidden position.
+    p.ai.keyGuard??=['O.LG','O.RG'].map(get).filter(Boolean)
+      .sort((a,b)=>Math.abs(a.ai.routeStart.l-p.ai.routeStart.l)-Math.abs(b.ai.routeStart.l-p.ai.routeStart.l)||a.id.localeCompare(b.id))[0]??null;
+    const g=p.ai.keyGuard;
+    if(passEvidence){
+      p.ai.keyDone=true;
+      W.auditDecision?.('linebacker_key_pass',{player_id:p.id,guard_id:g?.id??null,
+        cue:'observed_forward_flight',observed_at_s:passEvidence.observedAt,source:'delivered_memory'});
+      return false;
+    }
+    if(!g){p.ai.keyDone=true;return false;}
+    const ge=read(g,15*YD),be=read(rb,20*YD),qe=read(qb,20*YD);
+    const gf=ge?ge.velocity.x*dir:null,bf=be?be.velocity.x*dir:null;
+    const together=paired(be,qe)&&dist(qe.position,be.position)<=KEY_SPLIT_YD*YD;
+    const qbAway=paired(be,qe)&&!together&&qe.velocity.x*dir<-KEY_GUARD_MPS;
+    const guardSet=gf!=null&&gf<-KEY_GUARD_MPS;
+    if(p.ai.keyRun&&(guardSet||qbAway||bf!=null&&bf<-KEY_BACK_MPS)){
+      // The observation has already passed the player's rated memory delay.
+      // Do not add a second arbitrary hold after the contradictory cue.
+      p.ai.keyDone=true;
+      const cue=qbAway?'quarterback_retreating':guardSet?'guard_set':'back_set';
+      W.auditDecision?.('linebacker_key_pass',{player_id:p.id,guard_id:g.id,cue,
+        observed_at_s:qbAway?Math.max(qe.observedAt,be.observedAt):guardSet?ge.observedAt:be.observedAt,
+        source:'delivered_memory'});
+      return false;
+    }
+    if(!p.ai.keyRun){
+      // A lone guard stepping forward is ambiguous: pass sets also step up.
+      // Require a co-temporal backfield mesh with forward back movement.
+      // A hidden guard neither supplies nor vetoes that observed mesh.
+      const fired=early(ge)&&gf>KEY_GUARD_MPS&&(ge.position.x/YD-cfg.los)*dir-g.ai.routeStart.f>KEY_GUARD_YD;
+      const mesh=early(be)&&early(qe)&&together&&bf>KEY_BACK_MPS&&(be.position.x/YD-cfg.los)*dir<1;
+      if(mesh&&(!ge||fired&&paired(ge,be))){
+        p.ai.keyRun={at:W.t,l:(be.position.y/YD-cfg.ballY)*dir};
+        W.auditDecision?.('linebacker_key_run',{player_id:p.id,guard_id:g.id,cue:fired?'guard_and_mesh':'backfield_mesh',
+          guard_forward_mps:gf,back_forward_mps:bf,guard_observed_at_s:ge?.observedAt??null,
+          back_observed_at_s:be.observedAt,qb_observed_at_s:qe.observedAt,
+          qb_back_distance_yards:dist(qe.position,be.position)/YD,source:'delivered_memory'});
+      }else{
+        if(W.t>snapAt+KEY_WINDOW_S+delay+roleMemory.sampleSeconds)p.ai.keyDone=true;
+        return false; // continue the assigned zone drop, including before the first delivered look
+      }
+    }
+    if(p.engaged){tryShed(p);if(p.engaged)return true;}
+    if(be)p.ai.keyRun.l=(leadEstimate(be,.3).y/YD-cfg.ballY)*dir;
+    const target=at(1,p.ai.keyRun.l);
+    p.dv=seek(p,target,.9,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
+    setIntent(p,'fill on run keys','attack the observed run-like backfield action');
+    return true;
+  }
+
   function defenseBrain(p, local=null) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? Math.PI : 0; return; }
     if (!local && cfg.assignments && carrier && p.team === carrier.team) { fumbleReturnBrain(p, true); return; }
@@ -2304,7 +2419,11 @@ function* passTicks(options, control) {
       rushPasser(p,local); return;
     }
     if (!cfg.assignments && p.info.group === 'DL') { rushPasser(p); return; }
-    if (local?local.kind==='flight':W.ball.state === 'air') {
+    // Key readers see the same possession evidence as the rest of the defense.
+    // Handle a contradictory read even if the subsequent ball contest returns early.
+    if(initialTask?.kind==='zone'&&linebackerKeys(p,local))return;
+    // A backward snap (or lateral) is airborne but not forward-pass evidence.
+    if (local?local.kind==='flight'&&!!local.events?.passEvidence:W.ball.state === 'air') {
       const estimate = local?roleMemory.deliveredBallCatchPoint(p,'possession-cue-ball',local.ball):estimateObservedBallLanding(p);
       const task = cfg.assignments?.defense[p.slot];
       if (estimate && task) p.ai.throwCueAt ??= W.t;
@@ -2544,6 +2663,9 @@ function* passTicks(options, control) {
   // quarterback run, split's own carrier pursuit takes over unchanged.
   function splitPossessionRead(p){
     const known=possessionRecognizer(p,p.h);
+    // Reuse the split observer's existing delivered evidence. No extra sensing
+    // pass and no read of the ball's actual holder or release flag.
+    p.ai.keyPassEvidence=known.events?.passEvidence??null;
     const opposing=known.kind==='carrier'&&known.team==='O';
     const latched=p.ai.carrierKnown&&(known.kind==='unknown'||known.kind==='candidate');
     if(!opposing&&!latched){
