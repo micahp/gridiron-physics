@@ -37,11 +37,13 @@ const mirror=(m,n,frame)=>{
   return f;
 };
 
+const kickInfo=roster=>roster.map((p,i)=>({id:p.id,name:p.id,jersey:String(i+1),pos:p.id.split('.')[1],team:p.team}));
+
 function packKick(m,type,call,out){
   const t=out.trajectory;
   if(!t?.frames?.length) throw Error(out.failure?.reason??'Special teams produced no frames');
   const roster=t.roster.map(p=>({...p,team:p.team==='K'?'O':'D'}));
-  const info=roster.map((p,i)=>({id:p.id,name:p.id,jersey:String(i+1),pos:p.id.split('.')[1],team:p.team}));
+  const info=kickInfo(roster);
   const frames=t.frames.map(frame=>mirror(m,roster.length,frame));
   const r=out.result, failure=out.status==='complete'?null:(out.failure??{reason:'special_teams_failed'});
   const terminal=out.status==='complete'?{
@@ -96,4 +98,16 @@ export function liveKick(m, clubs, teams, type, power, seed, camDir=-1) {
     },
     result(){return cursor.done?finish():null;}};
   return session;
+}
+
+// The kick unit as it lines up, before anyone moves: the engine's own first
+// frame of this kick, in view coordinates. play.html shows it while a kickoff
+// is being called, so the field never shows the last play's formation.
+export function kickLineup(m, clubs, teams, type) {
+  const session=liveKick(m,clubs,teams,type,1,0);
+  while(!session.frames(0).length&&session.step());
+  const frame=session.frames(0)[0];
+  if(!frame) throw Error('Special teams produced no lineup');
+  const roster=session.roster;
+  return {roster,info:kickInfo(roster),frame,hz:30};
 }

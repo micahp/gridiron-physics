@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.js';
 import { fieldMesh, goalPosts, strip, W } from './field.js';
 import { buildNflDome } from '../nfl-dome.js';
 import { GameMeshes } from '../mesh/game-meshes.js';
-import { makeBall, playerMaterial } from '../mesh/body-mesh.js';
+import { makeBall, playerMaterial, BALL_R } from '../mesh/body-mesh.js';
 import { KITS } from './visual-kits.js';
 import { POSE } from '../pose-codes.js';
 import { ACTIONS, KICK_CONTACT, run } from '../stack/actions.js';
@@ -59,6 +59,9 @@ function dispose(root){
   for(const g of geometries)g.dispose();
 }
 
+// The loose or flying ball, in metres: makeBall() is a unit sphere, so it takes
+// the same real-ball radii the carried ball uses (body-mesh.js BALL_R, 28 cm long).
+export function fieldBall(){const b=makeBall();b.scale.set(...BALL_R);return b;}
 export class MeshScene {
   constructor(canvas){
     const r=this.r3=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
@@ -73,7 +76,7 @@ export class MeshScene {
     this.scene.add(surround,goalPosts());
     this.losLine=strip('#3d8bff',.9);this.fdLine=strip('#f5d33a',.95);this.scene.add(this.losLine,this.fdLine);
     this.losLine.visible=this.fdLine.visible=false;
-    this.ball=new THREE.Group();this.ball.scale.setScalar(1/YD);this.ball.add(makeBall());this.scene.add(this.ball);this.ball.visible=false;
+    this.ball=new THREE.Group();this.ball.scale.setScalar(1/YD);this.ball.add(fieldBall());this.scene.add(this.ball);this.ball.visible=false;
     this.ring=new THREE.Mesh(new THREE.RingGeometry(.85,1.05,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f5d33a',side:THREE.DoubleSide,depthWrite:false}));
     this.ring.visible=false;this.scene.add(this.ring);
     const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');

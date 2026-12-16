@@ -86,7 +86,11 @@ for (let seed = 0; seed < 12; seed++) for (const kind of ['kickoff', 'punt']) {
   const frames = tr.frames.map(f => { const g = Array.from(f); if (g[k * 6 + 4] === POSE.RUN) g[k * 6 + 4] = POSE.KICK; return Array.isArray(f) ? g : Object.fromEntries(g.map((v, j) => [j, v])); });
   h.update(JSON.stringify({ ...r, trajectory: { ...tr, frames } }));
 }
-assert.equal(h.digest('hex').slice(0, 16), '7c74c7929028dc53', 'kickoff or punt output changed');
+// Re-taken 2026-12-16 for two intended kickoff and punt changes: the dynamic
+// kickoff alignment (cover men on the receivers' 40, return team in the 35 to 30
+// set-up zone, both held until the kick lands) and the ball carrier dropping any
+// facing left from tracking the kick, so he runs facing the way he runs.
+assert.equal(h.digest('hex').slice(0, 16), 'd4c9da96bda00dba', 'kickoff or punt output changed');
 
 // Data only: how often kicks are good, by distance and Kick Power (KAC 70).
 const rows = [];

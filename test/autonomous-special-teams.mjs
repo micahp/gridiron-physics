@@ -251,7 +251,9 @@ const eliteReturnRatings = {
 const originalReturn29 = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 29 }));
 assert.equal(originalReturn29.status,'complete');
 assert.equal(originalReturn29.result.result,'return');
-const longKickoffReturn = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 34, ratingOverrides: eliteReturnRatings }));
+// Seed 7 since the dynamic kickoff alignment (2026-12-16) put the return team in
+// its set-up zone and held both units until the kick lands; seed 34 is now a 30-yard return.
+const longKickoffReturn = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 7, ratingOverrides: eliteReturnRatings }));
 assert.equal(longKickoffReturn.status, 'complete');
 assert.ok(longKickoffReturn.result.return_yards > 50);
 assert.equal(longKickoffReturn.result.return_yards,

@@ -213,7 +213,8 @@ export function* specialTeamsTicks(input, control = null) {
   const specialist = addPlayer(specialistId, 'K', 'specialist', { x: specialistX, y: ballY / YD },
     kickoff ? 'kickoff and cover' : 'receive snap, punt downfield, then cover', null);
   lineups.kicking.coverage.forEach((id, i) => {
-    const x = kickoff ? los + 5 : los - (i === 4 ? 0.3 : 0.8);
+    // Dynamic kickoff: the cover men set up on the receivers' 40, 25 yards past the spot.
+    const x = kickoff ? Math.min(los + 25, 99) : los - (i === 4 ? 0.3 : 0.8);
     const p = addPlayer(id, 'K', 'coverage', { x, y: yFor(i) / YD }, `cover lane ${i + 1}; pursue current returner`, i);
     p.ai.lane = i;
   });
@@ -222,8 +223,11 @@ export function* specialTeamsTicks(input, control = null) {
     { x: returnStartX, y: ballY / YD }, 'track the live kick; catch or return through daylight', null);
   lineups.receiving.blockers.forEach((id, i) => {
     const row = Math.floor(i / 5), col = i % 5;
-    const x = kickoff ? 18 + row * 5 : clamp(los + 10 + row * 5, 8, 92);
-    const y = clamp((col - 2) * 3.2 + (row ? 1.4 : -1.4), -24, 24) + ballY / YD;
+    // Dynamic kickoff: the return team sets up in the zone 30 to 35 yards past the
+    // spot (the receivers' 35 to 30), spread across the field, in front of the returner.
+    const x = kickoff ? Math.min(los + 30.5 + row * 4, 98) : clamp(los + 10 + row * 5, 8, 92);
+    const y = kickoff ? clamp((col - 2) * 8.5 + (row ? 4.25 : 0), -24, 24) + ballY / YD
+      : clamp((col - 2) * 3.2 + (row ? 1.4 : -1.4), -24, 24) + ballY / YD;
     addPlayer(id, 'R', 'blocker', { x, y: clamp(y, 1.5, FIELD_W_YD - 1.5) },
       `form return wall; block nearest live coverage threat`, i);
   });
@@ -537,6 +541,9 @@ export function* specialTeamsTicks(input, control = null) {
     }
     if (carrier) {
       if (p === carrier) {
+        // Run facing the way he runs: drop any facing left from tracking or
+        // scanning for the kick, as runner-policy.js does for a ball carrier.
+        p.face = null;
         if (W.t >= carrierDecision) {
           chooseReturnLane(p);
           carrierDecision = W.t + Math.max(0.4, interval * 3);
@@ -565,6 +572,7 @@ export function* specialTeamsTicks(input, control = null) {
           if(!observed){scanForObservation(p);setIntent(p,'locate kick carrier','acquire teammate before escort');return;}
           const offset = (((p.ai.index ?? 0) % 5) - 2) * 1.2 * YD;
           setIntent(p, 'escort kick carrier', 'screen pursuit and keep the return lane open');
+          p.face = null;
           p.dv = seek(p, { x: clamp(observed.position.x / YD - direction * 2, 0.5, 99.5) * YD,
             y: clamp(observed.position.y + offset, 1.5 * YD, (FIELD_W_YD - 1.5) * YD) }, 0.8);
         }
@@ -572,6 +580,12 @@ export function* specialTeamsTicks(input, control = null) {
       return;
     }
     if (p === specialist) { p.dv = seek(p, p.p, 0); return; }
+    // Dynamic kickoff: only the kicker and the returner move until the kick lands
+    // or a receiver touches it.
+    if (kickoff && p !== returner && W.ball.state === 'air' && !muffed) {
+      setIntent(p, 'hold the free kick alignment', 'no movement until the kick lands or is touched');
+      p.dv = seek(p, p.p, 0); if (p.team === 'R') p.face = null; return;
+    }
     if (p.team === 'K') {
       if (W.ball.state === 'air' || W.ball.state === 'loose') {
         const seen=roleMemory.ball(p,'air-kick');
@@ -1117,6 +1131,7 @@ function simulateAutonomousFieldGoal(cfg) {
       }
       if (p === carrier) {
         const direction = carrier.team === 'K' ? 1 : -1;
+        p.face = null;
         setIntent(p, 'advance the recovered kick', 'protect the ball and take the open field');
         p.dv = seekPlayer(p, { x: clamp(p.p.x + direction * 5 * YD, -1 * YD, 101 * YD),
           y: clamp(p.p.y + (center - p.p.y) * 0.18, 1.5 * YD, FIELD_W - 1.5 * YD) }, 0.96, 5.5);

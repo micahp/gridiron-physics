@@ -1,5 +1,6 @@
 // The original consumer play.html shell. The engine owns every live outcome.
 import { MeshScene } from './visual.js';
+import { kickLineup } from './football.js';
 import { Input } from './input.js';
 import { clubs } from './clubs.js';
 import { match, settle, tickBetween, timeout, liveClock, resolveToss, chooseTry, cpuTry, cpuTimeout, CPU_TEAM } from './rules.js';
@@ -12,6 +13,7 @@ const ORD=['','1st','2nd','3rd','4th'];
 const RECV=['A','B','X','Y','Z'];
 // Kicks the human receives: the returner takes the stick.
 const humanReturn=job=>!!job&&['kickoff','safety_kick','punt'].includes(job.kick)&&job.m.side===1;
+const FREE_KICKS=['kickoff','safety_kick'];
 const KICK={kickoff:'Kickoff',safety_kick:'Safety free kick',xp:'Extra point',two:'Two-point try',fg:'Field goal',punt:'Punt'};
 const fmt=n=>{const t=Math.max(0,Math.ceil(n));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 const safeText=s=>String(s).replace(/[&<>"]/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[v]);
@@ -179,6 +181,7 @@ export class Game {
         clubs[this.teams[0]][2]+' · TRY');return;
     }
     if(m.pending&&m.pending!=='two'){
+      if(FREE_KICKS.includes(m.pending))this.showKickLineup();
       items.push({label:(m.side?'Watch ':'')+KICK[m.pending],primary:true,action:select('inside_zone','man','right',m.pending)});
       this.callPanel(items,clubs[this.teams[m.side]][2]+' · '+KICK[m.pending]);return;
     }
@@ -205,6 +208,16 @@ export class Game {
       const off=offenseCall(id),def=cpuDefense({m,personnel:visibleOffense(off).personnel,observed:this.observed,recent:this.cpuCalls.defense},rand);
       this.prepare(id,def,off.side,null);
     }});
+  }
+  // While a kickoff or safety kick is being called, the field shows that kick's
+  // own lineup (the engine's first frame), not the formation the last play left.
+  showKickLineup(){
+    const m=this.m,kick=m.pending;
+    try{
+      const l=kickLineup({...m},kick,this.teams);
+      this.view.prepare(l.roster,l.info,l.frame,m,kick,l.hz);
+      if(humanReturn({kick,m})){this.view.dir=-m.dir;this.view.draw(0,'presnap',true);}
+    }catch(e){console.error(e);}
   }
   // Coin toss: the player calls it; the winner receives or defers. The CPU
   // defers at the opening toss and receives in overtime.

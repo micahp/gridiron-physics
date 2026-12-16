@@ -20,7 +20,7 @@ import { offenseCall, defenseCall, customCall } from './playbook.js';
 export { clubs } from './clubs.js';
 
 export { match, settle } from './rules.js';
-import { simulateKick, liveKick } from './special.js';
+import { simulateKick, liveKick, kickLineup as specialLineup } from './special.js';
 
 // Input changes desired velocity only. Contact, traction and possession stay in World.
 // concept/shell are play.html playbook ids (web/play/playbook.js), or the older
@@ -137,6 +137,10 @@ export function controlledId(players, wanted) {
 // A kickoff or punt the human receives: stepped live so the stick reaches the returner.
 export function returnKick(m, type, power, teams=[0,1], seed=42) {
   return liveKick(m,clubs,teams,type,power,seed,-1);
+}
+// The kick unit lined up before the kick, for the kickoff call screen.
+export function kickLineup(m, type, teams=[0,1]) {
+  return specialLineup(m,clubs,teams,type);
 }
 
 export function kick(m, type, power, teams=[0,1], seed=42) {
