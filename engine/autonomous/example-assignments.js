@@ -1,6 +1,8 @@
 // Authored demonstration calls assembled from shared route primitives.
 // These are not team playbooks or historical team tendencies.
 import { ASSIGNMENT_SCHEMA } from './assignments.js';
+import { insideZoneInitialOffsets } from '../autonomous-run.js';
+import { RUSH_FRONT } from './formation-alignment.js';
 
 export function exampleAssignments(concept, coverage, direction = 'right') {
   if(concept==='slant_flat_double_primary'){
@@ -200,4 +202,19 @@ export function withCombinationBlocking(assignments,direction='right'){
   a.offense.C.combination_with=guard;
   a.offense[guard].combination_with='C';
   return a;
+}
+
+/** Inside zone with a called double team. The play caller asks for it; no run
+ * gets one by default. The front must suit it: nobody over the center and a
+ * lineman over the play-side guard (stage-one spec, coordination principles).
+ * Every lineman covers the blocker nearest to him before the snap. The pair is
+ * an assignment, not a result: they double only a tackle both reach, and no
+ * climb is promised. */
+export function withFrontCombination(assignments,front,direction='right'){
+  const offsets=insideZoneInitialOffsets({front:RUSH_FRONT[front],runSide:direction});
+  const line=['LT','LG','C','RG','RT'],lateral=(slot)=>offsets['O.'+slot].l;
+  const covered=new Set(Object.entries(offsets).filter(([id])=>/^D\.(LDE|LDT|NT|RDT|RDE)$/.test(id))
+    .map(([,at])=>line.reduce((best,slot)=>Math.abs(lateral(slot)-at.l)<Math.abs(lateral(best)-at.l)?slot:best)));
+  if(covered.has('C')||!covered.has(direction==='left'?'LG':'RG'))throw new RangeError(`double team does not fit ${front}`);
+  return withCombinationBlocking(assignments,direction);
 }

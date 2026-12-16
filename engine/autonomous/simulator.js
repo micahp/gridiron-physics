@@ -5,15 +5,13 @@ import { roleKeysForFront, simulateInsideZone } from '../autonomous-run.js';
 import { simulatePassPlay, startLivePass } from './passing.js';
 import { validatePlayInput } from './schema.js';
 import { toResultRecord, reconcileResult } from './results.js';
-import {LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
+import {RUSH_FRONT,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
 
 // Contract defensive slots -> the shared roster's alignment slots.
 const DEFENSE_SLOT_TO_ROSTER = { LEDGE: 'LDE', REDGE: 'RDE', MLB: 'MIKE', WLB: 'WILL' };
 const OFFENSE_SLOTS = ['QB', 'RB', 'LT', 'LG', 'C', 'RG', 'RT', 'TE', 'WR1', 'WR2', 'WR3'];
 const DEFENSE_SLOTS = ['LEDGE', 'LDT', 'RDT', 'REDGE', 'MLB', 'WLB', 'NB', 'LCB', 'RCB', 'SS', 'FS'];
 // The shared roster aligns nickel personnel for both nickel over and under.
-const RUSH_FRONT = { nickel_over: 'nickel', nickel_under: 'nickel', nickel: 'nickel', over: 'over', under: 'under', even: 'even', odd: 'odd', bear: 'bear',
-  ...Object.fromEntries(Object.entries(LAB_DEFENSIVE_FRONTS).map(([k,v])=>[k,v.roster])) };
 
 function defenseSlotToRoster(slot, front) {
   if(Object.hasOwn(LAB_DEFENSIVE_FRONTS,front))return defensivePhysicalSlot(front,slot);
