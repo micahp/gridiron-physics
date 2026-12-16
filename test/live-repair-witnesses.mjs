@@ -19,9 +19,11 @@ function play(options, { audit = () => {}, before = () => {} }) {
 }
 
 // 1. Stalled runner. Behind the line and outside this fit's own gap, only the
-// stalled-runner clause lets an unblocked fit attack.
+// stalled-runner clause lets an unblocked fit attack. Seeds 1 and 2 are the
+// first witnesses. With run blocks held by RBK those runners no longer stall;
+// seed 4 still does.
 let stalled = 0;
-for (const direction of [1, -1]) for (const [side, shell, seed] of [['right', 'man', 1], ['right', 'zone', 2]]) {
+for (const direction of [1, -1]) for (const [side, shell, seed] of [['right', 'man', 1], ['right', 'zone', 2], ['right', 'zone', 4]]) {
   const conceptSide = side === 'left' ? 1 : -1;
   play(setup('inside_zone', side, shell, seed, direction), { audit(type, d) {
     if (type === 'local_front_fit' && d.pursue && d.projected_forward < 0

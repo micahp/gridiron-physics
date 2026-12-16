@@ -24,7 +24,7 @@ function audit(setup) {
 
 // No defender who has confirmed the runner returns to his pre-snap role
 // while the runner still carries the ball.
-function noFallBack(label, log) {
+function noFallBack(label, log, mustLapse = true) {
   const confirmed = new Set();
   let retained = 0;
   for (const x of log) {
@@ -33,7 +33,7 @@ function noFallBack(label, log) {
     if (x.type === 'local_role_dispatch' && x.role === 'assignment' && x.carried)
       assert.ok(!confirmed.has(x.player_id), `${label}: ${x.player_id} fell back to his pre-snap role at ${x.t.toFixed(2)} s with the runner carrying`);
   }
-  assert.ok(confirmed.size > 0 && retained > 0, `${label}: no lapse in sight exercised`);
+  assert.ok(confirmed.size > 0 && (retained > 0 || !mustLapse), `${label}: no lapse in sight exercised`);
   return { confirmed: confirmed.size, retained };
 }
 
@@ -44,8 +44,10 @@ assert.ok(!rpo.run.events.some((e) => e.type === 'defensive_run_read'), 'this ca
 const rpoStats = noFallBack('RPO give', rpo.log);
 
 // 2. Inside zone: two of the traced plays (touchdowns before the repair).
-for (const [seed, shell, side] of [['20003', 'zone_blitz', 'left'], ['20036', 'man', 'right']])
-  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log);
+// With run blocks held by RBK no defender loses sight in 20003, so it keeps
+// the rule only. 20002 is an added case where defenders do lose sight.
+for (const [seed, shell, side, mustLapse] of [['20003', 'zone_blitz', 'left', false], ['20036', 'man', 'right', true], ['20002', 'zone_blitz', 'left', true]])
+  noFallBack(`inside zone ${seed}`, audit({ concept: 'inside_zone', seed, shell, side }).log, mustLapse);
 
 // 3. Possession transition, then loss of sight: carrier, loose ball, unknown.
 // After a confirmed contradiction, no retained carrier older than it.
