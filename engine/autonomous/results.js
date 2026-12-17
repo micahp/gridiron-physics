@@ -72,7 +72,8 @@ export function toResultRecord(call, run) {
       tacklers,
       blockers: (run.blockers ?? []).map((b) => b.player_id),
       carrier_id: run.carrier_id ?? null,
-      sackers: reason === 'sack' && run.sack_id ? [run.sack_id] : [],
+      // A strip sack keeps its sacker when the fumble changes the final reason.
+      sackers: run.sack_id ? [run.sack_id] : [],
       interceptor: run.interception_id ?? null,
     },
     events: run.events,
