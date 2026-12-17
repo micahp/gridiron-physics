@@ -162,8 +162,33 @@ Across 100 games:
 | Runs of 40+ yards | 212 | 219 |
 | Passes of 20+ yards (per attempt) | 2,330/9,315 (25.0%) | 2,365/9,395 (25.2%) |
 | Passes of 40+ yards | 95 | 82 |
-| 4th downs where the offense went for it | 793 | 801 |
-| Of these, failed | 728 (92%) | 736 (92%) |
+| 4th downs where the offense went for it | 807 | 813 |
+| Of these, converted | 213 (26%) | 228 (28%) |
+
+Per team-game extremes (median, lowest, highest across the 200 team-games). A pass is any dropback:
+an incompletion or interception counts as 0 and a sack as its yards.
+
+| | PR #37 | Main |
+| --- | ---: | ---: |
+| Longest run | 48 (4 to 99) | 45 (4 to 97) |
+| Worst run | 0 (-1 to 2) | 0 (-2 to 1) |
+| Longest pass | 34 (23 to 93) | 35 (23 to 94) |
+| Worst pass | 0 (-1 to 0) | 0 (-1 to 0) |
+
+No run loses more than 2 yards and no dropback loses more than 1. Every team-game has a pass of 23 yards or more.
+
+4th downs on main, 100 games (`lp-boxscore.mjs` prints the full table):
+
+| Distance | Punt | Field goal | Go | Go converted |
+| --- | ---: | ---: | ---: | ---: |
+| 1 to 2 | 9 | 10 | 30 | 15 (50%) |
+| 3 to 5 | 44 | 42 | 95 | 21 (22%) |
+| 6 to 10 | 726 | 554 | 679 | 189 (28%) |
+| 11 or more | 18 | 6 | 9 | 3 |
+
+- 1,959 of 2,222 4th downs (88%) are 6 to 10 yards to go. Plays gain either nothing or a lot,
+  so three short plays leave 4th and about 10.
+- From its own 0 to 39, main goes for it on 248 of 701 4th-and-6-to-10 plays, and converts 66.
 
 - **The offense of PR #37 and main is the same.** Every offensive rate in the table agrees to within a few tenths.
 - **Kicking is the only difference.** Kicking points per team per game are 8.0 on PR #37 and
@@ -174,10 +199,46 @@ Across 100 games:
 - **There are too many drives** for three reasons:
   - 81 scrimmage plays per team
   - only 4 plays per drive
-  - 4 failed 4th-down tries per team per game. The offense goes for it about 4 times a game and fails 92% of the time.
+  - about 3 failed 4th-down tries per team per game. The offense goes for it about 4 times a game and fails 72% of the time.
+    An earlier version of this page said 92%. That came from a one-off count that could not be reproduced; the table above replaces it.
 - **Each drive scores too much**, because 1 play in 4 gains 20 yards or more:
   - One run in five goes 20 yards or more, while 39% of runs are stopped. Runs are all or nothing.
   - One pass attempt in four gains 20 yards or more, while only half of the passes are complete. Most long passes stop between 20 and 39 yards.
+
+### Why every full game plays the same snap
+
+The LP bridge builds every scrimmage call in `research/lp-bridge/scripts/nfl_sequence/gridiron_bridge.py`
+(the `call = {...}` block). It always sends:
+
+- formation `singleback_11` and direction `right`
+- for a pass: concept `assigned`. `GridironSession.play` then asks the engine for the
+  `slant_flat` example: WR1 go, WR2 slant, WR3 flat, RB check release.
+- for a run: concept `inside_zone`
+- for the defense: front `nickel_over`, coverage `cover_1`, run fit `spill_force`
+
+The team playbook file is read only for the run and pass rate. The engine supports more:
+6 formations, 9 run concepts, 2 coverages and several pass examples (`slant_flat`, `flat_first`,
+`curls`, `four_verticals`, `play_action`, `rpo`, `rb_screen`). The bridge can choose among 4 pass and
+4 run concepts with `--expanded-pass-policy` and `--expanded-run-policy`, but only with
+`--unified-engine-commit`. The benchmark runs used none of these switches.
+
+Measured in the 200 saved games (9,572 and 9,662 dropbacks):
+
+| | PR #37 | Main |
+| --- | ---: | ---: |
+| Time from snap to throw | 0.99 to 1.11 s (median 1.03) | 0.99 to 1.11 s (median 1.03) |
+| Pressure at the throw | none on every throw | none on every throw |
+| QB hit before the throw | 0 | 0 |
+| Sacks | 0 | 0 |
+| Targets to a WR | 100% | 100% |
+| Air yards per completion (median) | 1 | 1 |
+| Yards after catch per completion (median) | 18 | 18 |
+
+The QB release rule is the same in the four 2026-12-01 engines, PR #37 and main: wait 0.75 s for the
+drop, then throw to the first receiver whose open score is above 0.62. On this one play the flat route
+is open about 1 s after the snap, so the QB throws to it every time, before the rush arrives.
+The same main engine gives 52 sacks in the 1,000 historical calls (median loss 6.1 yards), because those
+calls use many concepts and coverages. The zero sacks come from the single call, not from the release code.
 
 ## Known limits
 
