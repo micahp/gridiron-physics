@@ -261,6 +261,10 @@ function* passTicks(options, control) {
   const at = (f, l) => ({ x: (cfg.los + dir * f) * YD, y: (cfg.ballY + dir * l) * YD });
   const fOf = (p) => (p.p.x / YD - cfg.los) * dir;
   const lOf = (p) => (p.p.y / YD - cfg.ballY) * dir;
+  // A route point past the end line is out of bounds. On the exact-placement path every
+  // called route point stops one yard inside it; the frozen legacy path keeps its routes.
+  const routeEndF = (dir > 0 ? 109 : -9) * dir - cfg.los * dir;
+  const routeAt = (f, l) => at(cfg.exactLegalPlacement ? Math.min(f, routeEndF) : f, l);
   const d2 = (a, b) => dist(a.p, b.p);
 
   // A call supplies responsibilities, not a second executor. The only
@@ -364,7 +368,7 @@ function* passTicks(options, control) {
   const calledRoutes = new Map(cfg.assignments ? routeReceivers.map((p) => {
     const start = p.ai.routeStart;
     return [p.id, [at(start.f, start.l), ...routeOffsets(cfg.assignments.offense[p.slot].route, start.l || side)
-      .map(([f, l]) => at(start.f + f, start.l + l))]];
+      .map(([f, l]) => routeAt(start.f + f, start.l + l))]];
   }) : []);
   const defenderBallObservations = new Map();
   const receiverBallObservations = new Map();
@@ -816,7 +820,7 @@ function* passTicks(options, control) {
       if (task.check_release && !p.ai.protectionReleased) return null;
       const start = p.ai.routeStart;
       const offsets = routeOffsets(task.route, start.l || side);
-      const points = offsets.map(([f, l]) => at(start.f + f, start.l + l));
+      const points = offsets.map(([f, l]) => routeAt(start.f + f, start.l + l));
       let index = p.ai.routeIndex ?? 0;
       if (index < points.length - 1 && dist(p.p, points[index]) < 0.8 * YD) {
         index++;
@@ -864,7 +868,7 @@ function* passTicks(options, control) {
     const planned = route?.kind === 'route' && routeOffsets(route.route, read.ai.routeStart.l || side);
     const waypoint = planned && planned[cfg.localPossessionDispatch?0:Math.min(planned.length - 1, Math.max(0, Math.floor(elapsed / 0.7)))];
     const lookPoint = read ? (cfg.assignments
-      ? remembered?.position ?? (waypoint ? at(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
+      ? remembered?.position ?? (waypoint ? routeAt(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
       : read.p) : elapsed < 1.2 ? at(2.6, side * 17)
       : elapsed < 1.65 ? at(2.4, side * 15) : at(1.6, side * 3.2);
     const gazePoint=playAction&&meshPending()?rpoRbMesh:lookPoint;
