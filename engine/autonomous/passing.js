@@ -265,6 +265,9 @@ function* passTicks(options, control) {
   // called route point stops one yard inside it; the frozen legacy path keeps its routes.
   const routeEndF = (dir > 0 ? 109 : -9) * dir - cfg.los * dir;
   const routeAt = (f, l) => at(cfg.exactLegalPlacement ? Math.min(f, routeEndF) : f, l);
+  // The same limit for a defender's coverage point: a zone landmark or a man pursuit point.
+  const inEndLine = (pt) => cfg.exactLegalPlacement && (pt.x / YD - cfg.los) * dir > routeEndF
+    ? { ...pt, x: (cfg.los + dir * routeEndF) * YD } : pt;
   const d2 = (a, b) => dist(a.p, b.p);
 
   // A call supplies responsibilities, not a second executor. The only
@@ -2529,7 +2532,7 @@ function* passTicks(options, control) {
           p.face=Math.atan2(look.y-p.p.y,look.x-p.p.x);
           setIntent(p,`cover ${target.slot} man`,'hold assigned depth and reacquire from known alignment');
         }else{
-          const pursuitTarget=leadEstimate(seen,0.18);
+          const pursuitTarget=inEndLine(leadEstimate(seen,0.18));
           p.dv=seek(p,pursuitTarget,0.95,16);
           p.face=Math.atan2(pursuitTarget.y-p.p.y,pursuitTarget.x-p.p.x);
           setIntent(p,`cover ${target.slot} man`,'stay in phase from observed receiver movement');
@@ -2538,7 +2541,7 @@ function* passTicks(options, control) {
           target_source:seen?'memory':'assigned_landmark',estimate:seen,search_anchor_m:searchAnchor});
       } else {
         const bounds = task.kind === 'zone' ? task.bounds : [3, 7, p.ai.routeStart.l - 1, p.ai.routeStart.l + 1];
-        const landmark = at((bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2);
+        const landmark = inEndLine(at((bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2));
         p.dv = seek(p, landmark, 0.8, 12);
         const pocket=at(-5.2,0);
         p.face = Math.atan2(pocket.y - p.p.y, pocket.x - p.p.x);

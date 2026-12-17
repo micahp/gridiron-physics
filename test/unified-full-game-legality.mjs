@@ -30,10 +30,13 @@ for (const name of ['2-unified-pass_2026_12_CHI_DET_300002', '2-unified-pass_202
       `${name}: pass interference spot ${JSON.stringify(e.spot)} is outside the field`);
   }
   // Called routes stop one yard inside the end line. Before that limit the go and seam
-  // runners reached 16 to 23 yards past it before the throw. Up to about 5 yards remain: a man defender
-  // running into the receiver's back (RCB on WR2 in the run-arm call) carries him past.
+  // runners reached 16 to 23 yards past it before the throw.
   const routeDepth = deepestBeforeThrow(r, 'O', /^WR|^TE$/);
-  assert.ok(routeDepth < 6, `${name}: a route runner went ${routeDepth.toFixed(1)} yards past the end line`);
+  assert.ok(routeDepth < 3, `${name}: a route runner went ${routeDepth.toFixed(1)} yards past the end line`);
+  // Zone landmarks and man pursuit points stop at the same line. Before that limit a free
+  // safety's deep zone point sat 12 yards past it.
+  const coverDepth = deepestBeforeThrow(r, 'D');
+  assert.ok(coverDepth < 3, `${name}: a defender went ${coverDepth.toFixed(1)} yards past the end line`);
 }
 
 // Strip sack: the defense recovers, so the final reason is tackle. The sacker must still be listed.
