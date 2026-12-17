@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1358" viewBox="0 0 980 1358" font-family="Helvetica, Arial, sans-serif" font-size="12">
-<rect width="980" height="1358" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1514" viewBox="0 0 980 1514" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="980" height="1514" fill="#ffffff"/>
 <text x="20" y="28" font-size="18" font-weight="bold" fill="#1d2731">Engine benchmark: matched scenarios by status, primary revision pairs</text>
 <rect x="20" y="42" width="12" height="12" fill="#c9d6e3"/><text x="36" y="52" fill="#333">UNCHANGED</text>
 <rect x="119" y="42" width="12" height="12" fill="#e08a3c"/><text x="135" y="52" fill="#333">BEHAVIOR_CHANGED</text>
@@ -203,4 +203,46 @@
 <rect x="230.0" y="1290" width="65.7" height="14" fill="#c9d6e3"><title>UNCHANGED 46</title></rect>
 <rect x="295.7" y="1290" width="534.3" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 374</title></rect>
 <text x="838" y="1300" fill="#333">89.0% changed</text>
+<text x="20" y="1330" font-weight="bold" fill="#1d2731">test-scenarios-v1</text>
+<text x="30" y="1348" fill="#333">A → B (n=2447)</text>
+<rect x="230.0" y="1338" width="224.6" height="14" fill="#c9d6e3"><title>UNCHANGED 916</title></rect>
+<rect x="454.6" y="1338" width="232.2" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 947</title></rect>
+<rect x="686.8" y="1338" width="89.3" height="14" fill="#9aa5b1"><title>UNSUPPORTED 364</title></rect>
+<rect x="776.1" y="1338" width="53.9" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 220</title></rect>
+<text x="838" y="1348" fill="#333">38.7% changed</text>
+<text x="30" y="1366" fill="#333">B → C (n=2447)</text>
+<rect x="230.0" y="1356" width="185.6" height="14" fill="#c9d6e3"><title>UNCHANGED 757</title></rect>
+<rect x="415.6" y="1356" width="271.2" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1106</title></rect>
+<rect x="686.8" y="1356" width="89.3" height="14" fill="#9aa5b1"><title>UNSUPPORTED 364</title></rect>
+<rect x="776.1" y="1356" width="53.9" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 220</title></rect>
+<text x="838" y="1366" fill="#333">45.2% changed</text>
+<text x="30" y="1384" fill="#333">C → D (n=2447)</text>
+<rect x="230.0" y="1374" width="403.4" height="14" fill="#c9d6e3"><title>UNCHANGED 1645</title></rect>
+<rect x="633.4" y="1374" width="72.6" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 296</title></rect>
+<rect x="705.9" y="1374" width="71.4" height="14" fill="#9aa5b1"><title>UNSUPPORTED 291</title></rect>
+<rect x="777.3" y="1374" width="52.7" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 215</title></rect>
+<text x="838" y="1384" fill="#333">12.1% changed</text>
+<text x="30" y="1402" fill="#333">D → E (n=2447)</text>
+<rect x="230.0" y="1392" width="179.7" height="14" fill="#c9d6e3"><title>UNCHANGED 733</title></rect>
+<rect x="409.7" y="1392" width="326.4" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1331</title></rect>
+<rect x="736.1" y="1392" width="40.9" height="14" fill="#9aa5b1"><title>UNSUPPORTED 167</title></rect>
+<rect x="777.0" y="1392" width="53.0" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 216</title></rect>
+<text x="838" y="1402" fill="#333">54.4% changed</text>
+<text x="30" y="1420" fill="#333">E → F (n=2447)</text>
+<rect x="230.0" y="1410" width="309.4" height="14" fill="#c9d6e3"><title>UNCHANGED 1262</title></rect>
+<rect x="539.4" y="1410" width="196.6" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 802</title></rect>
+<rect x="736.1" y="1410" width="40.9" height="14" fill="#9aa5b1"><title>UNSUPPORTED 167</title></rect>
+<rect x="777.0" y="1410" width="53.0" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 216</title></rect>
+<text x="838" y="1420" fill="#333">32.8% changed</text>
+<text x="30" y="1438" fill="#333">F → G (n=2447)</text>
+<rect x="230.0" y="1428" width="593.4" height="14" fill="#c9d6e3"><title>UNCHANGED 2420</title></rect>
+<rect x="823.4" y="1428" width="1.7" height="14" fill="#9aa5b1"><title>UNSUPPORTED 7</title></rect>
+<rect x="825.1" y="1428" width="4.9" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 20</title></rect>
+<text x="838" y="1438" fill="#333">0.0% changed</text>
+<text x="30" y="1456" fill="#333">B → G (n=2447)</text>
+<rect x="230.0" y="1446" width="7.8" height="14" fill="#c9d6e3"><title>UNCHANGED 32</title></rect>
+<rect x="237.8" y="1446" width="449.0" height="14" fill="#e08a3c"><title>BEHAVIOR_CHANGED 1831</title></rect>
+<rect x="686.8" y="1446" width="89.3" height="14" fill="#9aa5b1"><title>UNSUPPORTED 364</title></rect>
+<rect x="776.1" y="1446" width="53.9" height="14" fill="#c0392b"><title>EXECUTION_FAILURE 220</title></rect>
+<text x="838" y="1456" fill="#333">74.8% changed</text>
 </svg>

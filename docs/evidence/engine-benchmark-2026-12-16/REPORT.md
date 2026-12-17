@@ -1,6 +1,6 @@
 # Gridiron engine benchmark
 
-Run: `/root/runs/gridiron-benchmark/runs/bench-2026-12-16`. Generated 2026-12-16T23:39:10.534Z from `benchmark.sqlite` by `scripts/benchmark/report.mjs`.
+Run: `/root/runs/gridiron-benchmark/runs/bench-2026-12-16`. Generated 2026-12-17T01:14:50.654Z from `benchmark.sqlite` by `scripts/benchmark/report.mjs`.
 
 ## 1. Revisions
 
@@ -29,6 +29,7 @@ Deduplicated arms (identical engine tree, same frozen inputs, engine-only adapte
 - mobile-matrix-v1: G-current-main-dev-2026-12-16 = F-pr38-final
 - runner-state-witness-v1: G-current-main-dev-2026-12-16 = F-pr38-final
 - special-teams-v1: G-current-main-dev-2026-12-16 = F-pr38-final
+- test-scenarios-v1: G-current-main-dev-2026-12-16 = F-pr38-final
 
 ## 2. Execution accounting
 
@@ -72,6 +73,7 @@ Per workload and requested executor. `unsupported` means the revision lacks the 
 | historical-1000-v1 | unified | E | 1000 | 1000 | 0 | 1000 | 0 | 0 |  |  | 2.6 |
 | historical-1000-v1 | unified | F | 1000 | 1000 | 0 | 1000 | 0 | 0 |  |  | 2.5 |
 | historical-1000-v1 | unified | G | 1000 | 1000 | 0 | 1000 | 0 | 0 |  |  | 2.5 |
+| lp-bridge-week12-20seeds-v1 | lp-bridge | E | 100 | 43 | 43 | 0 | 0 | 0 |  |  | 104471.9 |
 | lp-bridge-week12-v1 | lp-bridge | A | 5 | 5 | 5 | 0 | 0 | 0 |  |  | 105291.6 |
 | lp-bridge-week12-v1 | lp-bridge | B | 5 | 5 | 0 | 0 | 0 | 5 |  |  | 24856.6 |
 | lp-bridge-week12-v1 | lp-bridge | C | 5 | 5 | 5 | 0 | 0 | 0 |  |  | 122934.2 |
@@ -138,6 +140,13 @@ Per workload and requested executor. `unsupported` means the revision lacks the 
 | special-teams-v1 | dispatch | E | 420 | 420 | 420 | 0 | 0 | 0 | 420 | 0 | 274.9 |
 | special-teams-v1 | dispatch | F | 420 | 420 | 420 | 0 | 0 | 0 | 420 | 0 | 327.1 |
 | special-teams-v1 | dispatch | G | 420 | 420 | 420 | 0 | 0 | 0 | 420 | 0 | 327.1 |
+| test-scenarios-v1 | dispatch | A | 2447 | 2447 | 1863 | 364 | 220 | 0 | 1863 | 0 | 173.4 |
+| test-scenarios-v1 | dispatch | B | 2447 | 2447 | 1863 | 364 | 220 | 0 | 1863 | 0 | 169.9 |
+| test-scenarios-v1 | dispatch | C | 2447 | 2447 | 1941 | 291 | 215 | 0 | 1941 | 0 | 290.1 |
+| test-scenarios-v1 | dispatch | D | 2447 | 2447 | 2064 | 167 | 216 | 0 | 2064 | 0 | 317.8 |
+| test-scenarios-v1 | dispatch | E | 2447 | 2447 | 2064 | 167 | 216 | 0 | 2064 | 0 | 311.2 |
+| test-scenarios-v1 | dispatch | F | 2447 | 2447 | 2420 | 7 | 20 | 0 | 2420 | 0 | 326.7 |
+| test-scenarios-v1 | dispatch | G | 2447 | 2447 | 2420 | 7 | 20 | 0 | 2420 | 0 | 326.7 |
 
 ## 3. Instrumentation and determinism
 
@@ -356,6 +365,18 @@ Status per matched scenario. Eligibility (conditions) and correctness (assertion
 | F→G | 420 | 420 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | - | - | - |
 | B→G | 420 | 46 | 374 | 0 | 0 | 0 | 0 | 0 | 0 | fg_missed 59, kick_recovery 14, blocked 14, fg_made 6 | fg_made 62, kick_recovery 14, blocked 14, touchdown 3 | - |
 
+### test-scenarios-v1
+
+| Pair | Matched | Unchanged | Changed | Unsupported | Exec failure | Nondet. | Input mismatch | Unverified | Executor changed | Top conditions lost | Top conditions gained | Assertion regressions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A→B | 2447 | 916 | 947 | 364 | 220 | 0 | 0 | 0 | 0 | - | - | - |
+| B→C | 2447 | 757 | 1106 | 364 | 220 | 0 | 0 | 0 | 156 | - | - | - |
+| C→D | 2447 | 1645 | 296 | 291 | 215 | 0 | 0 | 0 | 0 | - | - | - |
+| D→E | 2447 | 733 | 1331 | 167 | 216 | 0 | 0 | 0 | 0 | - | - | - |
+| E→F | 2447 | 1262 | 802 | 167 | 216 | 0 | 0 | 0 | 0 | - | - | - |
+| F→G | 2447 | 2420 | 0 | 7 | 20 | 0 | 0 | 0 | 0 | - | - | - |
+| B→G | 2447 | 32 | 1831 | 364 | 220 | 0 | 0 | 0 | 156 | - | - | - |
+
 ## 6. Football mechanism metrics by revision
 
 Per workload, dispatch executor, complete executions only. Rates show numerator/denominator. Catch rate uses catch opportunities (receiver catch contests) as the denominator, separate from targets. "Failed contest" is the drop proxy, not an official drop.
@@ -500,6 +521,41 @@ Per workload, dispatch executor, complete executions only. Rates show numerator/
 | Sheds | 64 | 64 | 81 | 81 | 81 |
 | Combination blocks | 0 | 0 | 0 | 0 | 0 |
 
+### test-scenarios-v1
+
+| Metric | A | B | C | D | E | F | G |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Complete executions | 1863 | 1863 | 1941 | 2064 | 2064 | 2420 | 2420 |
+| Mean yards (signed final spot) | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| Offensive TD | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Turnover | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Concept executed | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Median snap-to-exchange s | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| Throws | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Median time to throw s | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| Sacks | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Throwaways | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Scrambles | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Catch opportunities | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Catch conversion | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| Failed contests (drop proxy) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Interceptions | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Deflections | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Run plays (handoff or pitch) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mean run yards | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| Open field reached | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Stuffs (run ≤ 0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| Explosive plays | 0.0% (0/1863) | 0.0% (0/1863) | 0.0% (0/1941) | 0.0% (0/2064) | 0.0% (0/2064) | 0.0% (0/2420) | 0.0% (0/2420) |
+| Tackle attempts | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Broken tackles | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| Median snap-to-first-contact s | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| Pitches released | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Pitches acquired | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) | n/a (0) |
+| Fumbles | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Block engagements | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Sheds | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Combination blocks | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
 ### Per-role production (mobile-matrix-v1)
 
 Targets, catches, carries and interceptions by lineup slot. Denominator: complete executions of that revision.
@@ -625,6 +681,7 @@ Onside kicks: no onside kind exists in `simulateAutonomousSpecialTeams` at any r
 | historical-1000-v1 | split | E | split:ordinary(no kernel diagnostic) | 1000 |
 | historical-1000-v1 | split | F | split:ordinary(no kernel diagnostic) | 1000 |
 | historical-1000-v1 | split | G | split:ordinary(no kernel diagnostic) | 1000 |
+| lp-bridge-week12-20seeds-v1 | lp-bridge | E | lp-bridge:v1-complete:slc-server@447572e5105f | 43 |
 | lp-bridge-week12-v1 | lp-bridge | A | lp-bridge:v1-complete:slc-server@9eb885f94203 | 5 |
 | lp-bridge-week12-v1 | lp-bridge | C | lp-bridge:v1-complete:slc-server@79af4837ca87 | 5 |
 | lp-bridge-week12-v1 | lp-bridge | D | lp-bridge:v1-complete:slc-server@523823a18588 | 5 |
@@ -697,6 +754,55 @@ Onside kicks: no onside kind exists in `simulateAutonomousSpecialTeams` at any r
 | special-teams-v1 | dispatch | E | special-teams | 420 |
 | special-teams-v1 | dispatch | F | special-teams | 420 |
 | special-teams-v1 | dispatch | G | special-teams | 420 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay:split-compatibility | 634 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay:unified-local-possession-v1 | 268 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | A | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 45 |
+| test-scenarios-v1 | dispatch | A | simulateSplitScrimmage:ordinary | 25 |
+| test-scenarios-v1 | dispatch | A | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay:split-compatibility | 634 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay:unified-local-possession-v1 | 268 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | B | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 45 |
+| test-scenarios-v1 | dispatch | B | simulateSplitScrimmage:ordinary | 25 |
+| test-scenarios-v1 | dispatch | B | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay:split-compatibility | 502 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay:unified-local-possession-v1 | 452 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | C | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 70 |
+| test-scenarios-v1 | dispatch | C | simulateSplitScrimmage:ordinary | 26 |
+| test-scenarios-v1 | dispatch | C | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay:split-compatibility | 586 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay:unified-local-possession-v1 | 480 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | D | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 81 |
+| test-scenarios-v1 | dispatch | D | simulateSplitScrimmage:ordinary | 26 |
+| test-scenarios-v1 | dispatch | D | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay:split-compatibility | 586 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay:unified-local-possession-v1 | 480 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | E | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 81 |
+| test-scenarios-v1 | dispatch | E | simulateSplitScrimmage:ordinary | 26 |
+| test-scenarios-v1 | dispatch | E | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay:split-compatibility | 938 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay:unified-local-possession-v1 | 480 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | F | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 81 |
+| test-scenarios-v1 | dispatch | F | simulateSplitScrimmage:ordinary | 30 |
+| test-scenarios-v1 | dispatch | F | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay:ordinary | 109 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay:split-compatibility | 938 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay:unified-local-possession-v1 | 480 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousSpecialTeams:special-teams | 733 |
+| test-scenarios-v1 | dispatch | G | simulateLocalPossessionScrimmage:unified-local-possession-v1 | 81 |
+| test-scenarios-v1 | dispatch | G | simulateSplitScrimmage:ordinary | 30 |
+| test-scenarios-v1 | dispatch | G | simulateUnifiedScrimmage:unified-local-possession-v1 | 49 |
 
 ### Unsupported capability report
 
@@ -787,6 +893,92 @@ Onside kicks: no onside kind exists in `simulateAutonomousSpecialTeams` at any r
 | playable-full-game-smoke-v1 | dispatch | E | no web/playable/full-game.js (Playable full game absent) | 5 |
 | saturday-controls-v1 | dispatch | A | no web/saturday/football.js (Saturday Playable absent) | 34 |
 | saturday-controls-v1 | dispatch | B | no web/saturday/football.js (Saturday Playable absent) | 34 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported offensive concept: counter | 32 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported offensive concept: duo | 32 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported offensive concept: iso | 32 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported offensive concept: outside_zone | 32 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported offensive concept: trap | 32 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported power blocking field | 113 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported rating THP for O.QB | 48 |
+| test-scenarios-v1 | dispatch | A | simulateAutonomousPlay: unsupported rating THP for O.WR3 | 1 |
+| test-scenarios-v1 | dispatch | A | simulateLocalPossessionScrimmage: local possession research admission: outside_tested_assignment_diagrams | 24 |
+| test-scenarios-v1 | dispatch | A | simulateLocalPossessionScrimmage: unsupported power blocking field | 11 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported offensive concept: counter | 32 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported offensive concept: duo | 32 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported offensive concept: iso | 32 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported offensive concept: outside_zone | 32 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported offensive concept: trap | 32 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported power blocking field | 113 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported rating THP for O.QB | 48 |
+| test-scenarios-v1 | dispatch | B | simulateAutonomousPlay: unsupported rating THP for O.WR3 | 1 |
+| test-scenarios-v1 | dispatch | B | simulateLocalPossessionScrimmage: local possession research admission: outside_tested_assignment_diagrams | 24 |
+| test-scenarios-v1 | dispatch | B | simulateLocalPossessionScrimmage: unsupported power blocking field | 11 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported offensive concept: counter | 32 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported offensive concept: duo | 32 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported offensive concept: iso | 32 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported offensive concept: outside_zone | 32 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported offensive concept: trap | 32 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | C | simulateAutonomousPlay: unsupported power blocking field | 113 |
+| test-scenarios-v1 | dispatch | C | simulateLocalPossessionScrimmage: unsupported power blocking field | 11 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported offensive concept: counter | 32 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported offensive concept: duo | 32 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported offensive concept: iso | 32 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported offensive concept: outside_zone | 32 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported offensive concept: trap | 32 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | D | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported offensive concept: counter | 32 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported offensive concept: duo | 32 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported offensive concept: iso | 32 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported offensive concept: outside_zone | 32 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported offensive concept: trap | 32 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | E | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | F | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter alat for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter drive for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter f0 for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter height for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter radius for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter reach for ne-wr1 | 1 |
+| test-scenarios-v1 | dispatch | G | simulateAutonomousPlay: unsupported physical parameter vmax for ne-wr1 | 1 |
 
 Same revision, different requested executor (identical frozen inputs):
 
@@ -953,6 +1145,7 @@ LP score quality is LP's own check against the teams' observed scoring; `rejecte
 | historical-1000-v1 | dispatch | 10 | 10000 | 3034.8 | 266500 |
 | historical-1000-v1 | split | 6 | 6000 | 902.5 | 255248 |
 | historical-1000-v1 | unified | 6 | 6000 | 21.7 | 144596 |
+| lp-bridge-week12-20seeds-v1 | lp-bridge | 1 | 43 | 0 | 0 |
 | lp-bridge-week12-v1 | lp-bridge | 6 | 30 | 0 | 0 |
 | mobile-matrix-current-v1 | dispatch | 6 | 12096 | 3202.2 | 405536 |
 | mobile-matrix-v1 | dispatch | 7 | 14112 | 4365 | 385272 |
@@ -962,4 +1155,5 @@ LP score quality is LP's own check against the teams' observed scoring; `rejecte
 | runner-state-witness-v1 | dispatch | 8 | 32 | 0.1 | 85164 |
 | saturday-controls-v1 | dispatch | 7 | 238 | 0.1 | 85164 |
 | special-teams-v1 | dispatch | 6 | 2520 | 1336 | 195228 |
+| test-scenarios-v1 | dispatch | 6 | 14682 | 8034.6 | 426532 |
 

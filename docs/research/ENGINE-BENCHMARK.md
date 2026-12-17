@@ -136,10 +136,17 @@ F and G have the same engine tree, so engine-only workloads run once for both.
 - **Broken tackle rate.** It is above 100% on every revision, for example 607 of 386 on E. The
   numerator counts break events and the denominator counts tackle attempts, so they are not the
   same unit. Read it as a count.
-- **Not run yet in this baseline:**
-  - `test-scenarios-v1`
-  - the `--probe` pass, which records loaded files, for every arm
-  - the portable package with `verify`
+- **Captured test calls (`test-scenarios-v1`).** 2,447 engine calls from the test suites.
+  - Main completes 2,420. The other 20 failures and 7 unsupported calls are the suites' own
+    negative tests, for example "prohibited outcome field" and "K.ratings_missing". These are
+    refusals that the tests expect, not engine faults.
+  - PR #38 to main: 2,420 unchanged.
+  - PR #37 to PR #38: 802 changed. Of these, 701 are special teams calls, 90 are scrimmage plays
+    and 11 are local possession calls.
+- **Loaded-file pass.** All 91 arms are probed. `arm-probe.json` records every engine file that each arm loaded.
+- **Portable package.** 9.4 MB. It was unpacked in a clean folder, and 5 workloads were run again
+  from it on old main, PR #37 and main. `verify.sh` matched 2,994 of 2,994 recorded executions,
+  with 0 mismatches.
 - **Test inventory.** 177 test files, 132 run. 5 fail in a full checkout, and none of them are in
   npm commands or CI.
   - `autonomous-assignments` and `autonomous-qb-pocket` are real failures.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Full games through the LP V1 Complete bridge (research/lp-bridge) on each revision.
-//   node scripts/benchmark/lp-games.mjs --out RUN_DIR [--revs L1,L2] [--jobs 1]
+//   node scripts/benchmark/lp-games.mjs --out RUN_DIR [--workload W] [--revs L1,L2] [--jobs 1]
 // One python process per game; the bridge starts the revision's own
 // engine/autonomous/slc-server.js. Records the summary, team and player
 // stats, drives and LP's score-quality verdict (recorded, never a stop).
@@ -16,7 +16,7 @@ import { snapshot } from './snapshot.mjs';
 import { freeze } from './freeze.mjs';
 
 const opt = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]]] : a), []));
-const W = 'lp-bridge-week12-v1', out = path.resolve(opt.out), jobs = Number(opt.jobs ?? 1);
+const W = opt.workload ?? 'lp-bridge-week12-v1', out = path.resolve(opt.out), jobs = Number(opt.jobs ?? 1);
 const PY = process.env.LP_PYTHON ?? '/root/envs/lp-py312/bin/python';
 const INPUTS = '/root/runs/week-12/v1-complete-inputs-rebuilt-2026-12-16';
 // The game hash covers football only: wall time, engine commit and manifest hashes are left out,

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { revision } from './lib.mjs';
 
 const argv = process.argv.slice(2), runDir = path.resolve(argv[0]);
-const opt = Object.fromEntries(argv.slice(1).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 2 - 1 + 1]?.startsWith?.('--') || all[i + 1] === undefined ? true : all[i + 1]]] : a), []));
+const opt = Object.fromEntries(argv.slice(1).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]]] : a), []));
 const name = argv[1]?.startsWith('--') ? null : argv[1];
 const db = new DatabaseSync(path.join(runDir, 'benchmark.sqlite'), { readOnly: true });
 const lab = (x) => (x ? revision(x).label : null);
