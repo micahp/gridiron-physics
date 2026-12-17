@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1320" viewBox="0 0 1400 1320" role="img" aria-labelledby="title desc">
 <title id="title">Gridiron Physics — full-game integration, December 16–17</title>
-<desc id="desc">Before and after route and coverage destinations, strip sack attribution, completion and scoring gate outcomes, and next unresolved issues.</desc>
+<desc id="desc">Before and after route and coverage destinations, strip sack attribution, completion and historical score flags, and next unresolved issues.</desc>
 <defs>
  <marker id="redArrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b54738"/></marker>
  <marker id="blueArrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#286691"/></marker>
@@ -64,20 +64,20 @@
 <text x="48" y="827" class="small">Same expanded-policy panel, LP 3ac0f638, unmodified unified admission gate</text>
 <text x="48" y="868" class="label">Pass policy</text>
 <text x="48" y="915" class="num"><tspan class="red">6/10</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">10/10</tspan></text>
-<text x="48" y="942" class="small">3 score-gate rejections · 4.3% sack rate</text>
+<text x="48" y="942" class="small">3 historical score flags · 4.3% sack rate</text>
 <text x="505" y="868" class="label">Pass + run policy</text>
 <text x="505" y="915" class="num"><tspan class="red">9/10</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">10/10</tspan></text>
-<text x="505" y="942" class="small">5 score-gate rejections · 5.5% sack rate</text>
+<text x="505" y="942" class="small">5 historical score flags · 5.5% sack rate</text>
 <text x="1000" y="868" class="label">Legality errors</text>
 <text x="1000" y="915" class="num"><tspan class="red">5</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">0</tspan></text>
 <text x="1000" y="942" class="small">In 20 attempted games</text>
 <rect x="48" y="966" width="1304" height="66" rx="6" fill="#fff2e7"/>
-<text x="70" y="993" class="label" fill="#8d4e20">20/20 complete ≠ 20/20 accepted</text>
-<text x="70" y="1020" class="body">12 passed the score check; 8 failed for high scores. No production repin.</text>
+<text x="70" y="993" class="label" fill="#8d4e20">20/20 completed · movement quality not yet established</text>
+<text x="70" y="1020" class="body">8 historical score flags; owner did not authorize a score-magnitude gate.</text>
 <text x="48" y="1074" class="section">4. What remains</text>
-<text x="48" y="1112" class="body">• Clock and fourth-down policy: too many short drives and aggressive tries</text>
+<text x="48" y="1112" class="body">• First: all-position movement and contact across offense, defense and special teams</text>
 <text x="48" y="1144" class="body">• Team playbooks, personnel, formations and defensive diversity still under-exercised</text>
-<text x="48" y="1176" class="body">• QB release timing and boundary eligibility need scoped verification; avoid forced outcomes</text>
+<text x="48" y="1176" class="body">• Scores are descriptive; defer video-game scoring targets until movement is coherent</text>
 <path d="M48 1204H1352" class="line"/>
 <text x="48" y="1234" class="small">Sources: PR #47 (9db0882 → 9147691), research b8115fd, LP evaluation 024f2dac.</text>
 <text x="48" y="1262" class="small">Published code and CI inspected; panel measurements reported in the PR, not independently rerun.</text>
