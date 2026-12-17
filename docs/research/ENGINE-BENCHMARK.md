@@ -129,7 +129,55 @@ F and G have the same engine tree, so engine-only workloads run once for both.
   5 of 5 on C and D, 1 of 5 on E, and 4 of 5 on F and G. E is the closest to real football, but
   it also has a 138-point game.
 - One game is one seed, so these games show where each engine breaks. They do not measure
-  scoring rates.
+  scoring rates. The 20-seed run below measures them.
+
+### Where the full-game points come from (20 seeds)
+
+Workload `lp-bridge-week12-20seeds-v1`: 5 games × 20 seeds (300001 to 300020) on PR #37 and main,
+100 games each, all complete. Built with `scripts/benchmark/lp-boxscore.mjs`. Per team per game.
+The NFL column has approximate recent league averages for context. They are not a calibration target.
+
+| | PR #37 | Main | NFL (approx.) |
+| --- | ---: | ---: | ---: |
+| Points | 59.0 | 64.6 | 23 |
+| Drives | 19.7 | 20.1 | 11 |
+| Points per drive | 3.00 | 3.21 | 2.0 |
+| Scrimmage plays | 80.4 | 80.7 | 63 |
+| Plays per drive | 4.1 | 4.0 | 5.8 |
+| Yards per play | 7.8 | 7.8 | 5.4 |
+| Yards per carry | 8.1 | 8.1 | 4.3 |
+| Runs stopped at or behind the line | 39.3% | 38.8% | 18% |
+| Completion rate | 51.3% | 50.8% | 65% |
+| Plays of 20+ yards | 23.1% | 23.2% | 5% |
+| Drives that end in a TD | 41.2% | 41.1% | 23% |
+| Field goals made | 188/569 (33%) | 441/612 (72%) | 85% |
+| Extra points made | 1044/1579 (66%) | 1434/1598 (90%) | 95% |
+| Turnovers | 2.2 | 2.2 | 1.3 |
+
+Across 100 games:
+
+| | PR #37 | Main |
+| --- | ---: | ---: |
+| Runs of 20+ yards | 1,390/6,760 (20.6%) | 1,375/6,754 (20.4%) |
+| Runs of 40+ yards | 212 | 219 |
+| Passes of 20+ yards (per attempt) | 2,330/9,315 (25.0%) | 2,365/9,395 (25.2%) |
+| Passes of 40+ yards | 95 | 82 |
+| 4th downs where the offense went for it | 793 | 801 |
+| Of these, failed | 728 (92%) | 736 (92%) |
+
+- **The offense of PR #37 and main is the same.** Every offensive rate in the table agrees to within a few tenths.
+- **Kicking is the only difference.** Kicking points per team per game are 8.0 on PR #37 and
+  13.8 on main. That accounts for the 5.6-point gap. PR #37's lower scores in the one-seed games came from missed kicks.
+- **Both versions score about 2.8 times the NFL rate.** That is about 1.8 times as many drives,
+  multiplied by about 1.6 times as many points per drive. In the 5 one-seed games, the drives
+  looked like two thirds of the gap. The 20-seed run shows that the split is about even.
+- **There are too many drives** for three reasons:
+  - 81 scrimmage plays per team
+  - only 4 plays per drive
+  - 4 failed 4th-down tries per team per game. The offense goes for it about 4 times a game and fails 92% of the time.
+- **Each drive scores too much**, because 1 play in 4 gains 20 yards or more:
+  - One run in five goes 20 yards or more, while 39% of runs are stopped. Runs are all or nothing.
+  - One pass attempt in four gains 20 yards or more, while only half of the passes are complete. Most long passes stop between 20 and 39 yards.
 
 ## Known limits
 
