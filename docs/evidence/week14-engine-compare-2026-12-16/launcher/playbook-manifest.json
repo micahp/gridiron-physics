@@ -1,0 +1,299 @@
+{
+  "profile_set": "checked-in 2025 team-season tendency profiles",
+  "profile_set_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+  "runtime_use": "pregame aggregate tendencies only; executable assignments are authored in the GridIron engine",
+  "schema_version": "gridiron.playbook-runtime-manifest.v1",
+  "source_research_manifest_outputs_match_runtime_profiles": false,
+  "source_research_manifest_sha256": "9d4749f817e97f4e3da0b6c5170eae0fa922d8b1b59d608ab4ce9dd990c2e929",
+  "team_season_count": 32,
+  "team_seasons": [
+    {
+      "output": "ARI-2025.json",
+      "output_sha256": "d5e9efba96a306401e1503464ecf9d000c30f41b0b408ff580cac65b15883dc1",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "ARI"
+    },
+    {
+      "output": "ATL-2025.json",
+      "output_sha256": "1bb1599ddc2a20fe2f9c9f17a21ae4d6b5f0de1b48ba3cd19a258299561d2e2f",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "ATL"
+    },
+    {
+      "output": "BAL-2025.json",
+      "output_sha256": "49f2cd14f1e24f2eff502f806ad08677a25b3451bf275ada37f3ff27caaab999",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "BAL"
+    },
+    {
+      "output": "BUF-2025.json",
+      "output_sha256": "e14195771d61a4e50d82c5f8ea4d9d5ec765cda923f38aff8766191aab8ae5a2",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "BUF"
+    },
+    {
+      "output": "CAR-2025.json",
+      "output_sha256": "3462457ca9841c61c65370f17240efa212dc9ecb23370fbc51c99337e4316abf",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "CAR"
+    },
+    {
+      "output": "CHI-2025.json",
+      "output_sha256": "5209dd85c8bddafb3b187080b2a3cf5c8602130b26b4441ebbf5c67599bdbebf",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "CHI"
+    },
+    {
+      "output": "CIN-2025.json",
+      "output_sha256": "60f4275b737a6fddbc978cbe5789b16e2e76ccc7dce8acf9b6fd397653eeda34",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "CIN"
+    },
+    {
+      "output": "CLE-2025.json",
+      "output_sha256": "6da820e6c6fa4a347b57fa697781f562da66903531334bdca160a92413c00003",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "CLE"
+    },
+    {
+      "output": "DAL-2025.json",
+      "output_sha256": "78cb97105288c6ba1c7adcf468461aa18b8866411caf79621e60481d546620c7",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "DAL"
+    },
+    {
+      "output": "DEN-2025.json",
+      "output_sha256": "7abb7f638c2252a1054914a63c1aa8ded7b9e67efb92bf789dd1999cda15bf53",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "DEN"
+    },
+    {
+      "output": "DET-2025.json",
+      "output_sha256": "872fea1a7a879388635b0ad58574d142691bd8bd8b33726c6fe731c16f8e83b9",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "DET"
+    },
+    {
+      "output": "GB-2025.json",
+      "output_sha256": "baea23ba103bc07fb0b27738b517cf6a6d08aa5137088afb110b125fd0414800",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "GB"
+    },
+    {
+      "output": "HOU-2025.json",
+      "output_sha256": "dde8df7ea8646da2cdf30e2b5f9f86aa2e7e098703a9dcd3fadfd4b9b1afc102",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "HOU"
+    },
+    {
+      "output": "IND-2025.json",
+      "output_sha256": "dd9e3e0586864b5eef75929b7763853d48c81b22268998c1f09db75c3c377311",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "IND"
+    },
+    {
+      "output": "JAX-2025.json",
+      "output_sha256": "7fa714066e3f6b2a87989b67152d76184fd81bd55a1c0cb7c5e07dc714e26c00",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "JAX"
+    },
+    {
+      "output": "KC-2025.json",
+      "output_sha256": "f81e4053087b7d2b4c906a827cb7f66a343e7e553f89d371bce532871aa65b4d",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "KC"
+    },
+    {
+      "output": "LA-2025.json",
+      "output_sha256": "71c4e1e319af1bb0f919e40b52910135b6d2b82b972864f2ef3001e9de088ad4",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "LA"
+    },
+    {
+      "output": "LAC-2025.json",
+      "output_sha256": "3524161740b7d01975776aac454770bf8a0f5a01f4bafd413c53c36c57c767e3",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "LAC"
+    },
+    {
+      "output": "LV-2025.json",
+      "output_sha256": "9954fc20a329e58ee7bd79094e010046393506c8a6d6c3c4a8277e8cfea5e95c",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "LV"
+    },
+    {
+      "output": "MIA-2025.json",
+      "output_sha256": "2d5758f24ca7182c888f964155ea7db7842350444fc8da45d4f6eba064cd63d6",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "MIA"
+    },
+    {
+      "output": "MIN-2025.json",
+      "output_sha256": "f7913f678793596f0afb6d53c62c9b7ae4fd03b286a59e8bd443fadafba1eb34",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "MIN"
+    },
+    {
+      "output": "NE-2025.json",
+      "output_sha256": "908084b4f46b502b52b573fab8ad1a9e753d70c9b0b2abc4a7bb509e7b48857c",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "NE"
+    },
+    {
+      "output": "NO-2025.json",
+      "output_sha256": "a565760877c7dbf19ffcc0cf66ab8a0f8568928773bfdd5dea821b143e85f7ab",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "NO"
+    },
+    {
+      "output": "NYG-2025.json",
+      "output_sha256": "a32282d84e5311b5d8024cd891ab68afad845dbe9f89c2772d83e2159f6b583d",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "NYG"
+    },
+    {
+      "output": "NYJ-2025.json",
+      "output_sha256": "62de0a5b64a215fdf528fd4eebb6a1d638018480bb8a4839d172da3f4a47001c",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "NYJ"
+    },
+    {
+      "output": "PHI-2025.json",
+      "output_sha256": "e9af0d43071a2f0b8f4712e777c8d72a122b20177125f647587ff687dffe83da",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "PHI"
+    },
+    {
+      "output": "PIT-2025.json",
+      "output_sha256": "a0134382ee9e6eb49f77e73e09950ae1cb055a15a971b3af94205cdd3935e225",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "PIT"
+    },
+    {
+      "output": "SEA-2025.json",
+      "output_sha256": "c89adf314f9b82b02b3eb98533e22ca3934a5baf751a059d743ca8fdcfc8c9bd",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "SEA"
+    },
+    {
+      "output": "SF-2025.json",
+      "output_sha256": "b20cb198cbb239657b850147a2bb79538da6efcaeb9050572084126ee9cda406",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "SF"
+    },
+    {
+      "output": "TB-2025.json",
+      "output_sha256": "edcac6181ae9082d8acd53f24a2d3bb2898ffc6952741b572dd45697b627f9db",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "TB"
+    },
+    {
+      "output": "TEN-2025.json",
+      "output_sha256": "a88c6a223fe1a76c16b9f08fe5c950205a7cc48692efdf3f5483ec02814a9eea",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "TEN"
+    },
+    {
+      "output": "WAS-2025.json",
+      "output_sha256": "60630838fbf59741fcc70951e79fe233e323f4e3123dfa2e1619bd0bfe7c0296",
+      "provenance": "observed_2025",
+      "season": 2025,
+      "source_profile_commit": "27abf9acbc6b465069350aa300b0dd8d49c90bee",
+      "source_schema_version": "gridiron.playbook.v1",
+      "team": "WAS"
+    }
+  ]
+}

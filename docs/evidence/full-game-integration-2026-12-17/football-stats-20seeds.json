@@ -1,0 +1,849 @@
+{
+ "definitions": "GLOB matches stored game files (*.json or *.json.gz) that hold {\"record\": ...}. Nothing is simulated.\n\nOne EP table is built from the NFL play-by-play file (mean nflverse `ep` by down, distance band and\n5-yard field band) and applied to both the simulated states and the NFL states, so EPA and success\nrate share one definition. Success = EPA > 0.\n\nFourth-down conversion is read from the next legal state, not from yards: the same offense snapping\n1st down next, or an offensive touchdown, is a conversion; a possession change is a failure. The\n`first_down` flag and the yards rule are reported beside it as cross-checks.",
+ "ep_table_cells": 269,
+ "nfl_reference": {
+  "weeks": "1-13",
+  "games": 193,
+  "team_games": 386,
+  "rushing": {
+   "carries": 9386,
+   "percentiles": {
+    "p10": 0,
+    "p25": 1.0,
+    "p50": 3.0,
+    "p75": 6.0,
+    "p90": 9.0
+   },
+   "bands": {
+    "negative": "861 (9.2%)",
+    "zero": "800 (8.5%)",
+    "1-3": "3598 (38.3%)",
+    "4-9": "3247 (34.6%)",
+    "10-19": "695 (7.4%)",
+    "20+": "185 (2.0%)"
+   }
+  },
+  "passing": {
+   "dropbacks": 14166,
+   "sacks": 928,
+   "sack rate": "6.6%",
+   "QB hit before throw": 2165,
+   "completed air yards": {
+    "p10": -4.0,
+    "p25": 0.0,
+    "p50": 4.0,
+    "p75": 10.0,
+    "p90": 17.0
+   },
+   "YAC": {
+    "p10": 0,
+    "p25": 1.0,
+    "p50": 3.0,
+    "p75": 7.0,
+    "p90": 13.0
+   },
+   "note": "dropbacks = pass attempts + sacks + scrambles; QB hit is the nflverse qb_hit flag"
+  },
+  "drives": {
+   "per team-game": 10.9,
+   "terminal": {
+    "Punt": "34.7%",
+    "Touchdown": "22.5%",
+    "Field goal": "16.4%",
+    "Turnover": "10.3%",
+    "End of half": "7.0%",
+    "Turnover on downs": "5.4%",
+    "Missed field goal": "2.9%",
+    "Opp touchdown": "0.6%",
+    "Safety": "0.2%"
+   }
+  },
+  "fourth down": {
+   "table": {
+    "1-2 | midfield 40-60": {
+     "punt": 46,
+     "go": 101,
+     "converted": 71
+    },
+    "1-2 | opp 1-20": {
+     "go": 101,
+     "converted": 57,
+     "field goal": 30
+    },
+    "1-2 | opp 21-40": {
+     "field goal": 42,
+     "go": 87,
+     "converted": 64,
+     "punt": 1
+    },
+    "1-2 | own 0-39": {
+     "punt": 108,
+     "go": 26,
+     "converted": 15
+    },
+    "11+ | midfield 40-60": {
+     "punt": 154,
+     "go": 12,
+     "converted": 0,
+     "field goal": 7
+    },
+    "11+ | opp 1-20": {
+     "field goal": 54,
+     "go": 5,
+     "converted": 1
+    },
+    "11+ | opp 21-40": {
+     "field goal": 108,
+     "go": 13,
+     "converted": 2,
+     "punt": 7
+    },
+    "11+ | own 0-39": {
+     "punt": 323,
+     "go": 16,
+     "converted": 3
+    },
+    "3-5 | midfield 40-60": {
+     "punt": 106,
+     "go": 40,
+     "converted": 19,
+     "field goal": 5
+    },
+    "3-5 | opp 1-20": {
+     "field goal": 88,
+     "go": 27,
+     "converted": 6
+    },
+    "3-5 | opp 21-40": {
+     "field goal": 97,
+     "go": 34,
+     "converted": 18
+    },
+    "3-5 | own 0-39": {
+     "punt": 194,
+     "go": 9,
+     "converted": 7
+    },
+    "6-10 | midfield 40-60": {
+     "punt": 188,
+     "go": 23,
+     "converted": 11,
+     "field goal": 4
+    },
+    "6-10 | opp 1-20": {
+     "field goal": 149,
+     "go": 10,
+     "converted": 4
+    },
+    "6-10 | opp 21-40": {
+     "field goal": 169,
+     "go": 20,
+     "converted": 8,
+     "punt": 7
+    },
+    "6-10 | own 0-39": {
+     "go": 17,
+     "converted": 9,
+     "punt": 331
+    }
+   },
+   "go": 0,
+   "converted by next state": 0,
+   "converted by yards": 0,
+   "first_down flag set": 0,
+   "with penalty": 0,
+   "coach choice matches played choice": 0,
+   "go with go EP below best alternative": 0
+  },
+  "field goals by distance": {
+   "30-39": "198/207",
+   "40-49": "202/249",
+   "50-59": "138/193",
+   "60+": "4/13",
+   "<30": "150/152"
+  },
+  "EPA": {
+   "run": {
+    "plays": 9315,
+    "EPA/play": 0.001,
+    "success rate": "46.8%"
+   },
+   "pass": {
+    "plays": 13309,
+    "EPA/play": 0.071,
+    "success rate": "46.9%"
+   }
+  }
+ },
+ "PR37": {
+  "games": 100,
+  "team_games": 200,
+  "calls": {
+   "formation": {
+    "singleback_11": "100.0%"
+   },
+   "front": {
+    "nickel_over": "100.0%"
+   },
+   "coverage": {
+    "cover_1": "100.0%"
+   },
+   "concepts": {
+    "pass: slant_flat (default)": "58.6%",
+    "run: inside_zone": "41.4%"
+   }
+  },
+  "extremes per team-game": {
+   "longest run": {
+    "median": 47.5,
+    "min": 4,
+    "max": 99,
+    "extreme_play": "2026_12_CHI_DET_300001#24"
+   },
+   "worst run": {
+    "median": 0.0,
+    "min": -1,
+    "max": 2,
+    "extreme_play": "2026_12_CHI_DET_300002#175"
+   },
+   "longest pass": {
+    "median": 34.0,
+    "min": 23,
+    "max": 93,
+    "extreme_play": "2026_12_PHI_DAL_300016#110"
+   },
+   "worst pass": {
+    "median": 0.0,
+    "min": -1,
+    "max": 0,
+    "extreme_play": "2026_12_DEN_PIT_300020#19"
+   }
+  },
+  "rushing": {
+   "carries": 6760,
+   "percentiles": {
+    "p10": 0,
+    "p25": 0,
+    "p50": 1,
+    "p75": 12,
+    "p90": 29
+   },
+   "bands": {
+    "negative": "101 (1.5%)",
+    "zero": "2556 (37.8%)",
+    "1-3": "1992 (29.5%)",
+    "4-9": "378 (5.6%)",
+    "10-19": "343 (5.1%)",
+    "20+": "1390 (20.6%)"
+   }
+  },
+  "passing": {
+   "dropbacks": 9572,
+   "sacks": 0,
+   "sack rate": "0.0%",
+   "QB hit before throw": 0,
+   "completed air yards": {
+    "p10": 0,
+    "p25": 0,
+    "p50": 1,
+    "p75": 2,
+    "p90": 2
+   },
+   "YAC": {
+    "p10": 0,
+    "p25": 0,
+    "p50": 18,
+    "p75": 22,
+    "p90": 26
+   },
+   "intended air yards": "not stored: incompletions keep no target spot (trajectory frames omitted)",
+   "target share": {
+    "WR": "100.0%"
+   },
+   "reception share": {
+    "WR": "100.0%"
+   }
+  },
+  "QB release": {
+   "seconds from snap, by concept": {
+    "slant_flat (default)": {
+     "n": 9572,
+     "p10": 0.9916666666666656,
+     "p50": 1.033333333333332,
+     "p90": 1.1083333333333318
+    }
+   },
+   "pressure at throw": {
+    "none (4.5+ yd)": "100.0%"
+   },
+   "sack time (s)": null
+  },
+  "drives": {
+   "per team-game": 19.7,
+   "start yardline_100": {
+    "p10": 32,
+    "p25": 51,
+    "p50": 65,
+    "p75": 74,
+    "p90": 80
+   },
+   "points per drive": 2.67,
+   "seconds per drive": {
+    "p25": 45,
+    "p50": 81,
+    "p75": 122
+   },
+   "plays per drive": {
+    "p25": 3,
+    "p50": 4,
+    "p75": 5
+   },
+   "terminal": {
+    "touchdown": "41.2%",
+    "punt": "20.1%",
+    "turnover_on_downs": "15.7%",
+    "field_goal_attempt": "12.5%",
+    "turnover": "6.1%",
+    "end_of_regulation": "2.2%",
+    "halftime": "2.1%",
+    "safety": "0.0%"
+   }
+  },
+  "clock": {
+   "live seconds per snap": 3.28,
+   "dead seconds per snap": 16.4,
+   "stoppages": {
+    "incomplete_pass": 4532,
+    "score_or_try_transition": 2194,
+    "first_down": 1952,
+    "possession_change": 1725,
+    "period_end": 357,
+    "team_timeout": 333,
+    "automatic_two_minute_warning": 194,
+    "runner_out_of_bounds": 102
+   }
+  },
+  "fourth down": {
+   "table": {
+    "1-2 | midfield 40-60": {
+     "field goal": 2,
+     "go": 2,
+     "converted": 0,
+     "punt": 1
+    },
+    "1-2 | opp 1-20": {
+     "go": 25,
+     "converted": 10,
+     "field goal": 16,
+     "punt": 1
+    },
+    "1-2 | opp 21-40": {
+     "go": 3,
+     "converted": 0,
+     "field goal": 2
+    },
+    "1-2 | own 0-39": {
+     "go": 3,
+     "converted": 1,
+     "punt": 4
+    },
+    "11+ | midfield 40-60": {
+     "go": 3,
+     "converted": 2,
+     "punt": 7,
+     "field goal": 3
+    },
+    "11+ | opp 1-20": {
+     "field goal": 1
+    },
+    "11+ | opp 21-40": {
+     "field goal": 4
+    },
+    "11+ | own 0-39": {
+     "go": 6,
+     "converted": 0,
+     "punt": 10
+    },
+    "3-5 | midfield 40-60": {
+     "field goal": 12,
+     "go": 21,
+     "converted": 6,
+     "punt": 9
+    },
+    "3-5 | opp 1-20": {
+     "field goal": 26,
+     "go": 42,
+     "converted": 13,
+     "punt": 4
+    },
+    "3-5 | opp 21-40": {
+     "field goal": 13,
+     "punt": 2,
+     "go": 10,
+     "converted": 4
+    },
+    "3-5 | own 0-39": {
+     "punt": 16,
+     "go": 16,
+     "converted": 2
+    },
+    "6-10 | midfield 40-60": {
+     "field goal": 125,
+     "go": 211,
+     "converted": 54,
+     "punt": 213
+    },
+    "6-10 | opp 1-20": {
+     "field goal": 116,
+     "go": 95,
+     "converted": 27,
+     "punt": 23
+    },
+    "6-10 | opp 21-40": {
+     "field goal": 249,
+     "go": 120,
+     "converted": 28,
+     "punt": 41
+    },
+    "6-10 | own 0-39": {
+     "punt": 470,
+     "go": 250,
+     "converted": 63
+    }
+   },
+   "go": 807,
+   "converted by next state": 210,
+   "converted by yards": 204,
+   "first_down flag set": 0,
+   "with penalty": 0,
+   "coach choice matches played choice": 2177,
+   "go with go EP below best alternative": 632
+  },
+  "first_down flag vs next legal state (flag, state)": {
+   "False/True": 3543,
+   "False/False": 11168
+  },
+  "field goals by distance": {
+   "30-39": "58/94",
+   "40-49": "58/133",
+   "50-59": "9/152",
+   "60+": "0/106",
+   "<30": "63/84"
+  },
+  "EPA": {
+   "run": {
+    "plays": 6760,
+    "EPA/play": 0.177,
+    "success rate": "31.1%"
+   },
+   "pass": {
+    "plays": 9572,
+    "EPA/play": 0.005,
+    "success rate": "32.8%"
+   }
+  },
+  "fourth down rows (sample)": [
+   {
+    "id": "2026_12_CHI_DET_300001#9",
+    "togo": 10,
+    "yardline_100": 72,
+    "choice": "punt",
+    "candidate_ep": {
+     "go": -1.6155114567063316,
+     "punt": -0.45999999999999996
+    },
+    "coach_choice": "punt"
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#23",
+    "togo": 1,
+    "yardline_100": 1,
+    "choice": "go",
+    "candidate_ep": {
+     "field_goal": 2.9983250068416987,
+     "go": 4.396671499668881,
+     "punt": -0.0
+    },
+    "coach_choice": "go",
+    "converted": false,
+    "by_yards": false,
+    "first_down_flag": false
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#31",
+    "togo": 10,
+    "yardline_100": 43,
+    "choice": "field goal",
+    "candidate_ep": {
+     "field_goal": 2.050562681208947,
+     "go": 0.4724885432936684,
+     "punt": -0.0
+    },
+    "coach_choice": "field_goal"
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#38",
+    "togo": 10,
+    "yardline_100": 48,
+    "choice": "go",
+    "candidate_ep": {
+     "field_goal": 1.4775016873481388,
+     "go": 0.1124885432936682,
+     "punt": -0.0
+    },
+    "coach_choice": "go",
+    "converted": false,
+    "by_yards": false,
+    "first_down_flag": false
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#42",
+    "togo": 10,
+    "yardline_100": 53,
+    "choice": "punt",
+    "candidate_ep": {
+     "go": -0.24751145670633146,
+     "punt": -0.0
+    },
+    "coach_choice": "punt"
+   }
+  ]
+ },
+ "main": {
+  "games": 100,
+  "team_games": 200,
+  "calls": {
+   "formation": {
+    "singleback_11": "100.0%"
+   },
+   "front": {
+    "nickel_over": "100.0%"
+   },
+   "coverage": {
+    "cover_1": "100.0%"
+   },
+   "concepts": {
+    "pass: slant_flat (default)": "58.9%",
+    "run: inside_zone": "41.1%"
+   }
+  },
+  "extremes per team-game": {
+   "longest run": {
+    "median": 45.0,
+    "min": 4,
+    "max": 97,
+    "extreme_play": "2026_12_CHI_DET_300010#12"
+   },
+   "worst run": {
+    "median": 0.0,
+    "min": -2,
+    "max": 1,
+    "extreme_play": "2026_12_PHI_DAL_300016#117"
+   },
+   "longest pass": {
+    "median": 35.0,
+    "min": 23,
+    "max": 94,
+    "extreme_play": "2026_12_DEN_PIT_300006#79"
+   },
+   "worst pass": {
+    "median": 0.0,
+    "min": -1,
+    "max": 0,
+    "extreme_play": "2026_12_CHI_DET_300015#160"
+   }
+  },
+  "rushing": {
+   "carries": 6754,
+   "percentiles": {
+    "p10": 0,
+    "p25": 0,
+    "p50": 1,
+    "p75": 12,
+    "p90": 29
+   },
+   "bands": {
+    "negative": "84 (1.2%)",
+    "zero": "2537 (37.6%)",
+    "1-3": "2006 (29.7%)",
+    "4-9": "393 (5.8%)",
+    "10-19": "359 (5.3%)",
+    "20+": "1375 (20.4%)"
+   }
+  },
+  "passing": {
+   "dropbacks": 9662,
+   "sacks": 0,
+   "sack rate": "0.0%",
+   "QB hit before throw": 0,
+   "completed air yards": {
+    "p10": 0,
+    "p25": 1,
+    "p50": 1,
+    "p75": 2,
+    "p90": 2
+   },
+   "YAC": {
+    "p10": 0,
+    "p25": 0,
+    "p50": 18,
+    "p75": 22,
+    "p90": 26
+   },
+   "intended air yards": "not stored: incompletions keep no target spot (trajectory frames omitted)",
+   "target share": {
+    "WR": "100.0%"
+   },
+   "reception share": {
+    "WR": "100.0%"
+   }
+  },
+  "QB release": {
+   "seconds from snap, by concept": {
+    "slant_flat (default)": {
+     "n": 9662,
+     "p10": 0.9916666666666656,
+     "p50": 1.033333333333332,
+     "p90": 1.1083333333333318
+    }
+   },
+   "pressure at throw": {
+    "none (4.5+ yd)": "100.0%"
+   },
+   "sack time (s)": null
+  },
+  "drives": {
+   "per team-game": 20.1,
+   "start yardline_100": {
+    "p10": 32,
+    "p25": 48,
+    "p50": 65,
+    "p75": 80,
+    "p90": 83
+   },
+   "points per drive": 2.91,
+   "seconds per drive": {
+    "p25": 44,
+    "p50": 80,
+    "p75": 120
+   },
+   "plays per drive": {
+    "p25": 3,
+    "p50": 4,
+    "p75": 5
+   },
+   "terminal": {
+    "touchdown": "41.1%",
+    "punt": "19.4%",
+    "turnover_on_downs": "15.0%",
+    "field_goal_attempt": "13.5%",
+    "turnover": "6.5%",
+    "end_of_regulation": "2.3%",
+    "halftime": "2.2%",
+    "safety": "0.0%"
+   }
+  },
+  "clock": {
+   "live seconds per snap": 3.27,
+   "dead seconds per snap": 16.2,
+   "stoppages": {
+    "incomplete_pass": 4618,
+    "score_or_try_transition": 2264,
+    "first_down": 1901,
+    "possession_change": 1748,
+    "period_end": 367,
+    "team_timeout": 318,
+    "automatic_two_minute_warning": 197,
+    "runner_out_of_bounds": 109
+   }
+  },
+  "fourth down": {
+   "table": {
+    "1-2 | midfield 40-60": {
+     "go": 3,
+     "converted": 1,
+     "field goal": 1,
+     "punt": 1
+    },
+    "1-2 | opp 1-20": {
+     "go": 25,
+     "converted": 12,
+     "field goal": 7,
+     "punt": 2
+    },
+    "1-2 | opp 21-40": {
+     "go": 2,
+     "converted": 2,
+     "field goal": 2,
+     "punt": 2
+    },
+    "1-2 | own 0-39": {
+     "punt": 4
+    },
+    "11+ | midfield 40-60": {
+     "punt": 5,
+     "field goal": 1,
+     "go": 2,
+     "converted": 0
+    },
+    "11+ | opp 1-20": {
+     "go": 2,
+     "converted": 1,
+     "punt": 1
+    },
+    "11+ | opp 21-40": {
+     "field goal": 5,
+     "go": 1,
+     "converted": 0
+    },
+    "11+ | own 0-39": {
+     "punt": 12,
+     "go": 4,
+     "converted": 2
+    },
+    "3-5 | midfield 40-60": {
+     "punt": 18,
+     "go": 19,
+     "converted": 6,
+     "field goal": 10
+    },
+    "3-5 | opp 1-20": {
+     "field goal": 20,
+     "go": 43,
+     "converted": 7,
+     "punt": 4
+    },
+    "3-5 | opp 21-40": {
+     "go": 14,
+     "converted": 2,
+     "field goal": 12,
+     "punt": 2
+    },
+    "3-5 | own 0-39": {
+     "punt": 20,
+     "go": 19,
+     "converted": 5
+    },
+    "6-10 | midfield 40-60": {
+     "field goal": 127,
+     "go": 200,
+     "converted": 57,
+     "punt": 209
+    },
+    "6-10 | opp 1-20": {
+     "field goal": 152,
+     "go": 111,
+     "converted": 32,
+     "punt": 17
+    },
+    "6-10 | opp 21-40": {
+     "field goal": 275,
+     "go": 120,
+     "converted": 34,
+     "punt": 47
+    },
+    "6-10 | own 0-39": {
+     "punt": 453,
+     "go": 248,
+     "converted": 63
+    }
+   },
+   "go": 813,
+   "converted by next state": 224,
+   "converted by yards": 223,
+   "first_down flag set": 0,
+   "with penalty": 0,
+   "coach choice matches played choice": 2222,
+   "go with go EP below best alternative": 651
+  },
+  "first_down flag vs next legal state (flag, state)": {
+   "False/True": 3516,
+   "False/False": 11255
+  },
+  "field goals by distance": {
+   "30-39": "113/122",
+   "40-49": "119/140",
+   "50-59": "120/166",
+   "60+": "10/97",
+   "<30": "79/87"
+  },
+  "EPA": {
+   "run": {
+    "plays": 6754,
+    "EPA/play": 0.187,
+    "success rate": "31.0%"
+   },
+   "pass": {
+    "plays": 9662,
+    "EPA/play": -0.021,
+    "success rate": "32.1%"
+   }
+  },
+  "fourth down rows (sample)": [
+   {
+    "id": "2026_12_CHI_DET_300001#9",
+    "togo": 10,
+    "yardline_100": 48,
+    "choice": "field goal",
+    "candidate_ep": {
+     "field_goal": 1.4775016873481388,
+     "go": 0.1124885432936682,
+     "punt": -0.0
+    },
+    "coach_choice": "field_goal"
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#17",
+    "togo": 10,
+    "yardline_100": 50,
+    "choice": "go",
+    "candidate_ep": {
+     "go": -0.03151145670633193,
+     "punt": -0.0
+    },
+    "coach_choice": "go",
+    "converted": true,
+    "by_yards": true,
+    "first_down_flag": false
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#31",
+    "togo": 10,
+    "yardline_100": 26,
+    "choice": "field goal",
+    "candidate_ep": {
+     "field_goal": 2.9112056874625827,
+     "go": 1.6964885432936678,
+     "punt": -0.0
+    },
+    "coach_choice": "field_goal"
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#38",
+    "togo": 1,
+    "yardline_100": 1,
+    "choice": "go",
+    "candidate_ep": {
+     "field_goal": 2.9983250068416987,
+     "go": 4.396671499668881,
+     "punt": -0.0
+    },
+    "coach_choice": "go",
+    "converted": true,
+    "by_yards": true,
+    "first_down_flag": false
+   },
+   {
+    "id": "2026_12_CHI_DET_300001#42",
+    "togo": 10,
+    "yardline_100": 71,
+    "choice": "punt",
+    "candidate_ep": {
+     "go": -1.5435114567063317,
+     "punt": -0.3880000000000008
+    },
+    "coach_choice": "punt"
+   }
+  ]
+ }
+}

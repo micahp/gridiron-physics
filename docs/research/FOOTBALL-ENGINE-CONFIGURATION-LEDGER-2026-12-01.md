@@ -654,3 +654,12 @@ Interpretation: C/D are closest on inside-zone mean but fail to exhibit any stop
 ## Permanent engine benchmark (2026-12-16)
 
 The 1,000-call comparison above is now one workload of the permanent engine benchmark. The rerun reproduces this ledger's table exactly, 20 of 20 metrics for each of the four engines. See [ENGINE-BENCHMARK.md](ENGINE-BENCHMARK.md).
+
+## Full-game integration investigation (2026-12-17)
+
+The Week 14 compare and the benchmark's LP games ran every engine on the ordinary path with one pass call and one
+run call on every snap. The expanded pass and run policies tested on 2026-12-15 were off. The configuration
+reconstruction, capability inventory, saved-game statistics and the matched policy panel are in
+[ENGINE-BENCHMARK.md, Full-game integration investigation](ENGINE-BENCHMARK.md#full-game-integration-investigation-2026-12-17).
+Evidence: [Week 14 compare](../evidence/week14-engine-compare-2026-12-16/) and
+[integration evidence](../evidence/full-game-integration-2026-12-17/).

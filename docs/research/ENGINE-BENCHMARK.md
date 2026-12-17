@@ -240,6 +240,202 @@ is open about 1 s after the snap, so the QB throws to it every time, before the 
 The same main engine gives 52 sacks in the 1,000 historical calls (median loss 6.1 yards), because those
 calls use many concepts and coverages. The zero sacks come from the single call, not from the release code.
 
+## Full-game integration investigation (2026-12-17)
+
+Question: did the full-game benchmarks use the football that is already implemented and tested?
+Evidence is in [`docs/evidence/full-game-integration-2026-12-17/`](../evidence/full-game-integration-2026-12-17/)
+and [`docs/evidence/week14-engine-compare-2026-12-16/`](../evidence/week14-engine-compare-2026-12-16/).
+No gameplay code was changed for this investigation.
+
+### A. What the full-game runs actually executed
+
+| | Week 14 compare (2026-12-16) | This benchmark, LP games | Policy panel (2026-12-17) |
+| --- | --- | --- | --- |
+| LP code | `3ac0f638` (copied to the run folder, `lp/COMMIT`) | `research/lp-bridge`, a copy of LP `6547425a` | clean LP worktree at `3ac0f638` |
+| Engines | `c7c2005 469ff1d 447572e 523823a 79af483 bc8b58a 9eb885f 2e8b5a5` | the registry revisions | clean Gridiron worktree at `c7c2005` |
+| Launcher | `run_all.sh` → `runner.py`, which calls `simulate_autonomous_gridiron.simulate_one` | `scripts/benchmark/lp-games.mjs` | `policy-panel/run_panel.sh` |
+| Executor | split (ordinary) | split (ordinary) | unified (arms 1b, 2, 3) |
+| Placement | legacy integer | legacy integer | exact |
+| Policy flags | `research_play_policy`, `expanded_pass_policy`, `expanded_run_policy` all false | none passed (all false) | see section D |
+| Engine admission | LP's ordinary gate admits only `2e8b5a5`; `runner.py` sets `gridiron_bridge.ENGINE_COMMIT` to each engine | the copy's `_check_engine` is replaced by a tree-hash provenance check | LP's own unified gate, unchanged; it passes because the checkout is clean at the named commit |
+
+Executed calls in the saved games (all 9,662 dropbacks and 6,754 runs on main, all 200 games on PR #37 and main):
+
+| | Distribution |
+| --- | --- |
+| Formation and personnel | `singleback_11`, 11 personnel: 100% |
+| Pass concept | `assigned`, filled with the `slant_flat` example: 100% |
+| Run concept | `inside_zone`: 100% |
+| Defensive front | `nickel_over`: 100% |
+| Coverage | `cover_1`: 100% |
+| Direction | `right`: 100% |
+
+The expanded pass and run policies were committed to LP on 2026-12-15 (`9dba9bd9`, `0c6f07b2`, `6547425a`),
+and all three are in `3ac0f638`. The engine commits used to test them (`5fdd3bf`, `fcac09c`, `0b6e4ea`) are all
+ancestors of `c7c2005`. The 2026-12-15 test was JAX at CHI, week 13:
+
+| Run | Engine | LP | Flags | Games |
+| --- | --- | --- | --- | --- |
+| restricted control | `fcac09c` | `96d98e41` | unified, exact | 28-27, 19-45 (2 of 2 passed the score check) |
+| pass breadth | `5fdd3bf` | `9dba9bd9` | unified, exact, expanded pass | 35-22, 13-34, 6-23 (3 of 3 passed) |
+| run breadth v3 | `0b6e4ea` | `123b226e` | unified, exact, expanded pass and run | 54-48 passed, 31-100 rejected |
+
+So the Week 14 compare ran current main with capabilities that were implemented and tested the day before
+turned off. It did not bypass them by error: `runner.py` passes the ordinary-path arguments on purpose, and LP's
+`slc_cli.py` does not forward the policy flags. No LP test or document covers the expanded policies at `3ac0f638`;
+the 2026-12-15 runs are the only end-to-end evidence.
+
+### B. Capability inventory
+
+"Engine" = implemented in Gridiron `c7c2005`. "Bridge" = the LP bridge can send it. "Coach" = LP's game logic
+chooses it from game state or team tendency. "Full games" = seen in a saved full game. "End to end" = a full game
+completed and passed the score check with it on.
+
+| Capability | Engine | Bridge | Coach | Full games | End to end |
+| --- | --- | --- | --- | --- | --- |
+| Formations: `singleback_10/11/12`, `two_back_20/21/22` | yes (6) | `singleback_11` only | no | `singleback_11` only | `singleback_11` only |
+| Personnel | 10, 11, 12, 20, 21, 22 | 11 only (`gridiron_offensive_group_unsupported` otherwise) | no | 11 | 11 |
+| Pass concepts: `slant_flat`, `curls`, `four_verticals` | yes | yes (expanded pass policy) | no: uniform draw | yes, unified only | 2026-12-15 and this panel |
+| Pass concept `flat_first` | LP alias: `slant_flat` with WR3 read first | yes | no | yes, unified only | yes |
+| Pass examples `flood`, `smash`, `mesh`, `stick`, `dagger` | yes (`example-assignments.js`) | no | no | no | no |
+| RB screen | yes (`rb_screen`) | no | no | no | no |
+| Play action | yes (`play_action`, `play_action_control`) | no | no | no | no |
+| RPO | yes (`rpo`) | read only (`executed_rpo_branch` validates it) | no | no | no |
+| Run concepts `inside_zone`, `power_o`, `jet_sweep`, `pitch` | yes | yes (expanded run policy) | no: uniform draw | unified only | 2026-12-15 (1 of 2 passed) and this panel |
+| Run concepts `outside_zone`, `duo`, `counter`, `trap`, `iso` | yes (`RUN_CONCEPTS`) | no | no | no | no |
+| Defensive fronts `nickel_over`, `nickel` | yes | `nickel_over` only | no | `nickel_over` only | yes |
+| Lab fronts `base_43_over/under`, `base_34_odd`, `dime_41` | yes, expanded-play admission only | no | no | no | no |
+| Coverages `cover_1`, `cover_3` | yes | `cover_1` only in game calls (`cover_3` only in the start-up check) | no | `cover_1` only | `cover_1` only |
+| Blitz shells `man_blitz`, `zone_blitz` | yes for example assignments | no | no | no | no |
+| Run or pass | n/a | yes | yes: team-season pass rate | yes | yes |
+| 4th-down choice, try choice | n/a | n/a | yes: EP candidates with a temperature | yes | yes |
+| Special teams: kickoff, punt, field goal, extra point | yes | yes | yes | yes | yes |
+| Onside kick | no kind in any revision | no | no | no | no |
+| Two-point try concept | yes | yes | family only: the expanded concept draw is skipped for tries | yes | yes |
+
+### C. Saved-game statistics
+
+Script: `scripts/benchmark/lp_football_stats.py`. It reads stored games only. The NFL reference is
+2026 regular season weeks 1 to 13 from the nflverse play-by-play file on this box. Week 14 is not on this box,
+so it is not the reference. One EP table (mean nflverse `ep` by down, distance band and 5-yard field band) is
+applied to both, so EPA uses one definition. Full output: `football-stats-20seeds.json` and `football-stats-panel.json`.
+
+Main, 100 games (200 team-games), next to the NFL:
+
+| | Main | NFL 2026 wk 1-13 |
+| --- | ---: | ---: |
+| Rush gain p10 / p25 / p50 / p75 / p90 | 0 / 0 / 1 / 12 / 29 | 0 / 1 / 3 / 6 / 9 |
+| Runs: negative / zero / 1-3 / 4-9 / 10-19 / 20+ | 1.2 / 37.6 / 29.7 / 5.8 / 5.3 / 20.4% | 9.2 / 8.5 / 38.3 / 34.6 / 7.4 / 2.0% |
+| Completed air yards p10 / p50 / p90 | 0 / 1 / 2 | -4 / 4 / 17 |
+| YAC p10 / p50 / p90 | 0 / 18 / 26 | 0 / 3 / 13 |
+| Sack rate | 0.0% | 6.6% |
+| QB hit before throw | 0 of 9,662 | 2,165 of 14,166 (nflverse `qb_hit`) |
+| Target share | WR 100% | not compared |
+| Time to throw p10 / p50 / p90 | 0.99 / 1.03 / 1.11 s | not in play-by-play |
+| EPA per play, run / pass | +0.187 / -0.021 | +0.001 / +0.071 |
+| Success rate (EPA > 0), run / pass | 31.0 / 32.1% | 46.8 / 46.9% |
+| Drives per team-game | 20.1 | 10.9 |
+| Drive length, plays p25 / p50 / p75 | 3 / 4 / 5 | not compared |
+| Drive length, clock seconds p25 / p50 / p75 | 44 / 80 / 120 | not compared |
+| Live / dead seconds per snap | 3.27 / 16.2 | not in play-by-play |
+
+- Longest and worst play per team-game, with the play that set the extreme: longest run median 45
+  (`2026_12_CHI_DET_300010#12`, 97 yards); longest pass median 35 (`2026_12_DEN_PIT_300006#79`, 94); worst run
+  median 0, lowest -2; worst pass median 0, lowest -1.
+- Clock stoppages: 4,618 incompletions, 1,901 first downs, 109 runner out of bounds in 100 games.
+- Field goals: under 30 79/87, 30-39 113/122, 40-49 119/140, 50-59 120/166, 60+ 10/97. The NFL tried 13 kicks of
+  60+ in 13 weeks; main tries about 1 per game.
+
+4th downs, main versus NFL (go = run or pass on 4th down):
+
+| Distance | Main: punt / FG / go (converted) | NFL: punt / FG / go (converted) |
+| --- | --- | --- |
+| 1-2 | 9 / 10 / 30 (15) | 155 / 72 / 315 (207) |
+| 3-5 | 44 / 42 / 95 (20) | 300 / 190 / 110 (50) |
+| 6-10 | 726 / 554 / 679 (186) | 526 / 322 / 70 (32) |
+| 11+ | 18 / 6 / 9 (3) | 484 / 169 / 46 (6) |
+
+- Every 4th-down action in the game equals the coach's recorded choice (2,222 of 2,222).
+- In 651 of 813 go tries, the coach's own EP for going was below its best alternative. The choice is drawn
+  with a temperature (`decision_temperature` 1.67 at coaching quality 70), so the lower option is often taken.
+- Conversion read from the next legal state: 224 of 813. Read from yards: 223. No go play had a penalty.
+
+**The missing first-down flag.** On main, `outcome.first_down` is false on every snap, including 3,516 non-scoring
+snaps that the next state shows as a first down (3,543 on PR #37). LP's legacy integer path never writes the flag. `e1_drive.py` counts first
+downs from the state change instead, so LP's drive counts are right and only the raw flag is empty. On the exact
+path the flag is written. Use the next legal state, not the flag, for any count on legacy-path games.
+
+### D. Matched policy panel (2026-12-17)
+
+Engine `c7c2005` (clean checkout), LP `3ac0f638` (clean checkout, its own gates), week 12 inputs, 5 games × seeds
+300001 and 300002 per arm. Arm 1 reuses the saved benchmark games for those seeds: LP's ordinary gate admits only
+`2e8b5a5`, so arm 1 cannot run on `c7c2005` without the benchmark copy's provenance check. The one-game check on
+the clean checkouts reproduced the research copy's arm 3 game exactly (CHI 43, DET 48).
+
+| | 1: split, fixed | 1b: unified, fixed | 2: unified, pass varied | 3: unified, pass and run varied | NFL wk 1-13 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Games complete | 10 / 10 | 10 / 10 | **6 / 10** | 9 / 10 | |
+| Score check passed (of complete) | 3 | 4 | 5 | 6 | |
+| Points per team-game | 58.6 | 49.8 | 38.8 | 45.0 | 23 |
+| Drives per team-game | 20.0 | 21.2 | 18.6 | 17.3 | 10.9 |
+| Points per drive | 2.64 | 1.87 | 1.90 | 2.43 | |
+| Rush p10 / p50 / p90 | 0 / 1 / 29 | -1 / 7 / 13 | -1 / 6 / 13 | -2 / 7 / 16 | 0 / 3 / 9 |
+| Runs of 20+ | 19.4% | 2.9% | 3.4% | 2.9% | 2.0% |
+| Runs of 10-19 | 6.3% | 24.9% | 23.3% | 37.4% | 7.4% |
+| Runs lost or no gain | 39.7% | 21.4% | 26.7% | 25.4% | 17.7% |
+| Sack rate | 0.0% | 0.0% | 3.6% | 6.4% | 6.6% |
+| Throws with a rusher within 4.5 yd | 0% | 8.7% | 19.1% | 19.6% | |
+| Time to throw p50 / p90, four verticals | | | 2.00 / 4.07 s | 2.57 / 3.97 s | |
+| Time to throw p50 / p90, other concepts | 1.03 / 1.11 s | 1.02 / 1.07 s | 1.00 / 1.07-1.33 s | 1.00 / 1.07-1.33 s | |
+| Completed air yards p50 / p90 | 1 / 2 | 0 / 2 | 3 / 15 | 3 / 21 | 4 / 17 |
+| YAC p50 / p90 | 17 / 26 | 12 / 26 | 3 / 22 | 3 / 23 | 3 / 13 |
+| Targets WR / TE / RB | 100 / 0 / 0% | 100 / 0 / 0% | 80 / 14 / 7% | 80 / 15 / 5% | |
+| EPA per play, run / pass | +0.11 / -0.07 | +0.23 / -0.63 | +0.13 / -0.36 | +0.26 / -0.27 | 0.00 / +0.07 |
+| Live / dead seconds per snap | 3.2 / 16.1 | 3.1 / 13.4 | 3.2 / 15.1 | 3.2 / 16.4 | |
+| 4th-down tries converted | 20 / 83 | 37 / 119 | 18 / 64 | 25 / 74 | |
+| Coverage, formation, front | cover 1, singleback 11, nickel over in every arm | | | | |
+
+Failures (stopped games, recorded by LP, not hidden):
+- Arm 2: 3 × `autonomous_event_generation_invalid:exact_extended_geometry_invalid` (CHI_DET 300002, DEN_PIT 300002,
+  GB_LA 300001) and 1 × `gridiron_action_and_live_events_do_not_classify:tackle` (GB_LA 300002).
+- Arm 3: 1 × `exact_extended_geometry_invalid` (GB_LA 300001).
+- Arms 1 and 1b: none.
+
+What each step changes:
+- **Split to unified (1 to 1b)** changes the runs: 20+ yard runs fall from 19% to 3%, and stuffs fall from 40% to
+  21%. Runs then gain 10 to 19 yards too often. Passing gets worse: the QB still throws the flat at about 1 s, YAC
+  falls, and pass EPA falls to -0.63. No sacks.
+- **Pass concepts (1b to 2)** bring pressure, sacks, deeper air yards and TE and RB targets. Four verticals is the
+  only concept where the QB holds the ball (median 2.0 to 2.6 s). YAC drops to the NFL median. But 4 of 10 games stop
+  on legality errors.
+- **Run concepts (2 to 3)** add negative runs and more 10 to 19 yard runs. Completion of games is better than arm 2
+  in this small panel (9 of 10), but the geometry error still occurs.
+- **Not changed by any arm:** drives per team-game (17 to 21, NFL 11) and dead time per snap (13 to 16 s). The extra
+  possessions do not come from play concepts. They come from the clock and from short drives.
+
+Ten games per arm is a smoke panel. It shows direction and failure modes only, not rates.
+
+### Proposed repair order (no gameplay change made)
+
+1. **Fix the legality errors first.** `exact_extended_geometry_invalid` and the tackle classification error appear
+   only with the expanded pass policy. Reproduce each from its stored call (`record.autonomous_failed_transition` in the
+   game file holds the call) before any larger run.
+2. **Run full games on the unified executor with both policies**, through LP's own gates, as the research default.
+   This uses code that exists. Keep arm 1 only as the historical control.
+3. **Then the possession count.** It does not move with concepts. Measure the clock per snap against the NFL (dead
+   time and snaps per game) and the 4th-down policy (the coach goes for it on 4th and 6 to 10 in 679 of 1,959 cases,
+   and takes the lower-EP option in 651 of 813 tries).
+4. **Then the QB release.** On three of four concepts the QB still throws by about 1.1 s. Only four verticals makes
+   him wait. The release rule is a timed control (`qb_release_mode: timed_control`). Changing it is a gameplay change
+   and needs its own approval.
+5. **Then breadth in the bridge**: more formations, coverages (`cover_3`), fronts and the authored concepts the engine
+   already has (`flood`, `smash`, `mesh`, `stick`, `dagger`, screen, play action), selected from team tendency instead
+   of a uniform draw.
+
+**Not recoverable from saved games:** intended air yards on incompletions (the target spot is not stored; the
+trajectory frames are omitted) and the Week 14 per-play telemetry for seeds after the first (`runner.py` drops
+`autonomous_execution` from those seeds).
+
 ## Known limits
 
 - **Broken tackle rate.** It is above 100% on every revision, for example 607 of 386 on E. The
