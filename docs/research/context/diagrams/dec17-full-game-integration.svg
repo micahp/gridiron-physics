@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1320" viewBox="0 0 1400 1320" role="img" aria-labelledby="title desc">
+<title id="title">Gridiron Physics — full-game integration, December 16–17</title>
+<desc id="desc">Before and after route and coverage destinations, strip sack attribution, completion and scoring gate outcomes, and next unresolved issues.</desc>
+<defs>
+ <marker id="redArrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b54738"/></marker>
+ <marker id="blueArrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#286691"/></marker>
+ <marker id="greenArrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#19784f"/></marker>
+ <style>text{font-family:Inter,'DejaVu Sans',sans-serif;fill:#1f2933}.title{font-size:42px;font-weight:700;letter-spacing:-1px}.sub{font-size:22px;fill:#526474}.section{font-size:27px;font-weight:700}.label{font-size:23px;font-weight:600}.body{font-size:20px}.small{font-size:18px;fill:#526474}.num{font-size:37px;font-weight:700}.red{fill:#a83e32}.green{fill:#19784f}.blue{fill:#286691}.line{stroke:#d8e0e6;stroke-width:1.5}</style>
+</defs>
+<rect width="1400" height="1320" fill="#ffffff"/>
+<text x="48" y="64" class="title">Gridiron Physics — full-game integration</text>
+<text x="48" y="101" class="sub">December 16–17, 2026 · PR #47 merged to dev · main remains c7c2005</text>
+<path d="M48 122H1352" class="line"/>
+<text x="48" y="164" class="section">1. The benchmark was exercising the wrong configuration</text>
+<rect x="48" y="184" width="622" height="112" rx="8" fill="#f3f5f7"/>
+<rect x="730" y="184" width="622" height="112" rx="8" fill="#eef7f2"/>
+<text x="70" y="214" class="label">Week 14 • legacy split</text>
+<text x="70" y="244" class="body">Slant-flat + inside zone; fixed Cover 1</text>
+<text x="70" y="274" class="body">Zero sacks, 61 points per team</text>
+<path d="M683 240H715" stroke="#19784f" stroke-width="3" marker-end="url(#greenArrow)"/>
+<text x="752" y="214" class="label">Research • unified + exact placement</text>
+<text x="752" y="244" class="body">4 passing selections + 4 run concepts available</text>
+<text x="752" y="274" class="body">Restores sacks; exposes new legality defects</text>
+<text x="48" y="339" class="section">2. What PR #47 actually changed</text>
+<text x="48" y="373" class="label red">Before · targets outside the end zone</text>
+<text x="730" y="373" class="label green">After · targets stop one yard inside</text>
+<!-- Schematic plan view, same relative layout; not replay frames -->
+<g transform="translate(48 390)">
+ <rect width="622" height="204" fill="#f5f7f8" rx="6"/>
+ <rect x="10" y="10" width="270" height="176" fill="#ecf3ed"/>
+ <rect x="280" y="10" width="130" height="176" fill="#deebdf"/>
+ <path d="M280 10V186 M410 10V186" stroke="#526474" stroke-width="2"/>
+ <path d="M70 10V186 M140 10V186 M210 10V186" stroke="#c8d9cb" stroke-width="1.5"/>
+ <text x="292" y="33" class="small">End zone</text><text x="426" y="33" class="small">Out of bounds</text>
+ <circle cx="117" cy="77" r="9" fill="#286691"/><text x="78" y="61" class="small">WR</text>
+ <path d="M130 77H580" stroke="#286691" stroke-width="3.5" marker-end="url(#blueArrow)"/>
+ <circle cx="153" cy="121" r="9" fill="#b54738"/><text x="110" y="147" class="small">DB</text>
+ <path d="M166 121L494 104" stroke="#b54738" stroke-width="3.5" marker-end="url(#redArrow)"/>
+ <path d="M520 58l13 18 -13 18 -13 -18z" fill="#b54738"/><text x="424" y="171" class="small red">Invalid DPI spot</text>
+</g>
+<g transform="translate(730 390)">
+ <rect width="622" height="204" fill="#f5f7f8" rx="6"/>
+ <rect x="10" y="10" width="270" height="176" fill="#ecf3ed"/>
+ <rect x="280" y="10" width="130" height="176" fill="#deebdf"/>
+ <path d="M280 10V186 M410 10V186" stroke="#526474" stroke-width="2"/>
+ <path d="M70 10V186 M140 10V186 M210 10V186" stroke="#c8d9cb" stroke-width="1.5"/>
+ <path d="M397 10V186" stroke="#19784f" stroke-width="2" stroke-dasharray="5 5"/>
+ <text x="292" y="33" class="small">End zone</text><text x="426" y="33" class="small">Out of bounds</text>
+ <circle cx="117" cy="77" r="9" fill="#286691"/><text x="78" y="61" class="small">WR</text>
+ <path d="M130 77H394" stroke="#286691" stroke-width="3.5" marker-end="url(#blueArrow)"/>
+ <circle cx="153" cy="121" r="9" fill="#b54738"/><text x="110" y="147" class="small">DB</text>
+ <path d="M166 121L394 104" stroke="#b54738" stroke-width="3.5" marker-end="url(#redArrow)"/>
+ <text x="426" y="81" class="small green">No invalid DPI</text><text x="426" y="105" class="small green">spot emitted</text>
+ <text x="286" y="171" class="small green">Target limit</text>
+</g>
+<text x="48" y="620" class="small">Schematic destinations, not measured trajectories. Actual body overrun remains possible.</text>
+<path d="M48 642H1352" class="line"/>
+<text x="48" y="675" class="label">Route runners</text><text x="48" y="706" class="body"><tspan class="red">16–23 yd past</tspan><tspan> → </tspan><tspan class="green">≤1.5 yd past</tspan></text>
+<text x="492" y="675" class="label">Defensive coverage</text><text x="492" y="706" class="body"><tspan class="red">11.8 yd past</tspan><tspan> → </tspan><tspan class="green">≤2.3 yd past</tspan></text>
+<text x="962" y="675" class="label">Strip sack</text><text x="962" y="706" class="body"><tspan class="red">Sacker lost</tspan><tspan> → </tspan><tspan class="green">Sacker retained</tspan></text>
+<text x="48" y="734" class="small">Reported pre-throw witness maxima; final test permits &lt;3 yd overrun on both teams.</text>
+<path d="M48 754H1352" class="line"/>
+<text x="48" y="793" class="section">3. Full-game rerun · 5 Week 12 matchups × 2 seeds per arm</text>
+<text x="48" y="827" class="small">Same expanded-policy panel, LP 3ac0f638, unmodified unified admission gate</text>
+<text x="48" y="868" class="label">Pass policy</text>
+<text x="48" y="915" class="num"><tspan class="red">6/10</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">10/10</tspan></text>
+<text x="48" y="942" class="small">3 score-gate rejections · 4.3% sack rate</text>
+<text x="505" y="868" class="label">Pass + run policy</text>
+<text x="505" y="915" class="num"><tspan class="red">9/10</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">10/10</tspan></text>
+<text x="505" y="942" class="small">5 score-gate rejections · 5.5% sack rate</text>
+<text x="1000" y="868" class="label">Legality errors</text>
+<text x="1000" y="915" class="num"><tspan class="red">5</tspan><tspan fill="#7b8791"> → </tspan><tspan class="green">0</tspan></text>
+<text x="1000" y="942" class="small">In 20 attempted games</text>
+<rect x="48" y="966" width="1304" height="66" rx="6" fill="#fff2e7"/>
+<text x="70" y="993" class="label" fill="#8d4e20">20/20 complete ≠ 20/20 accepted</text>
+<text x="70" y="1020" class="body">12 passed the score check; 8 failed for high scores. No production repin.</text>
+<text x="48" y="1074" class="section">4. What remains</text>
+<text x="48" y="1112" class="body">• Clock and fourth-down policy: too many short drives and aggressive tries</text>
+<text x="48" y="1144" class="body">• Team playbooks, personnel, formations and defensive diversity still under-exercised</text>
+<text x="48" y="1176" class="body">• QB release timing and boundary eligibility need scoped verification; avoid forced outcomes</text>
+<path d="M48 1204H1352" class="line"/>
+<text x="48" y="1234" class="small">Sources: PR #47 (9db0882 → 9147691), research b8115fd, LP evaluation 024f2dac.</text>
+<text x="48" y="1262" class="small">Published code and CI inspected; panel measurements reported in the PR, not independently rerun.</text>
+<text x="48" y="1290" class="small">Dec 16 consumer merges: PR #37 447572e, PR #38 469ff1d; c7c2005 repairs exchange/ride rendering.</text>
+</svg>
