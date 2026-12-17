@@ -1811,6 +1811,9 @@ function* passTicks(options, control) {
     const receiver = W.ball.target;
     const defender = a === receiver ? b : b === receiver ? a : null;
     if (!defender || receiver.team !== 'O' || defender.team !== 'D' || defender.down) return;
+    // A receiver beyond the end line or a sideline is out of bounds, and no foul spot exists there.
+    if (cfg.exactLegalPlacement && (receiver.p.x / YD < -10 || receiver.p.x / YD > 110
+      || receiver.p.y < 0 || receiver.p.y / YD > FIELD_W_YD)) return;
     // Lab uses measured restriction rather than blanket overlap-as-DPI.
     // Retain the previous rule proxy for frozen ordinary calls.
     const restriction=cfg.legalAlignment?receiverRestrictionFact(receiver,defender,contactFact):null;
