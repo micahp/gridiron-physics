@@ -436,6 +436,37 @@ Ten games per arm is a smoke panel. It shows direction and failure modes only, n
 trajectory frames are omitted) and the Week 14 per-play telemetry for seeds after the first (`runner.py` drops
 `autonomous_execution` from those seeds).
 
+### Legality fixes (gridiron-physics PR #47, merged into dev 2026-12-17)
+
+Step 1 of the repair order. All five stopped games were replayed from their stored calls
+(`test/fixtures/full-game-legality-2026-12-17/` in gridiron-physics). Each fix applies only on the exact-placement
+path (`cfg.exactLegalPlacement`), so the frozen legacy path does not change. Merge commit `9147691`.
+
+| Commit | Cause | Fix |
+| --- | --- | --- |
+| `a51954d` | Pass interference was called on a receiver past the end line, so the foul spot was outside the field (`exact_extended_geometry_invalid`). | No PI foul on a receiver who is out of bounds. |
+| `3dc5b00` | A strip sack recovered by the defense ends as `tackle`, and the sacker list was empty (the tackle classification error). | The sacker is kept when a fumble changes the final reason. |
+| `bfd48e7` | A go route ends 35 yd downfield. Near the goal line, receivers ran 16 to 23 yd past the end line before the throw. | Route points stop 1 yd inside the end line. |
+| `9db0882` | A man defender's pursuit point and a free safety's zone point (12 yd deep) were past the end line. A man defender in contact pushed WR2 out the back. | Man pursuit and zone landmarks stop at the same line. Breaking on a thrown ball does not change. |
+
+Deepest point past the end line while the QB holds the ball, on the stored calls: receivers 16 to 23 yd before,
+1.5 yd after; defenders up to 11.8 yd before, 2.3 yd after. `test/unified-full-game-legality.mjs` asserts the PI
+spots, a 3 yd limit for both, and the strip sack sacker, and runs in `npm run test:autonomous`.
+
+Same panel (LP `3ac0f638`, week 12, 5 games × seeds 300001 and 300002), rerun on each engine:
+
+| Engine | Arm 2 complete / score check passed | Arm 3 complete / score check passed | Legality errors |
+| --- | ---: | ---: | ---: |
+| `c7c2005` (before) | 6 / 5 | 9 / 6 | 5 |
+| `485f270` (PI and sacker fixes, first route limit) | 10 / 8 | 10 / 6 | 0 |
+| `9db0882` (all four) | 10 / 7 | 10 / 5 | 0 |
+
+- Score check rejections on complete games come from LP's high-score check, not from a legality error.
+- Sack rate on `9db0882`: 4.3% in arm 2, 5.5% in arm 3. The GB_LA 300002 strip sack is now recorded by LP as a sack
+  with a fumble lost.
+- Not done: the fixed plays are not yet watched in the browser. Main is not changed. No LP repin. Steps 2 to 5 of the
+  repair order are still open.
+
 ## Known limits
 
 - **Broken tackle rate.** It is above 100% on every revision, for example 607 of 386 on E. The
