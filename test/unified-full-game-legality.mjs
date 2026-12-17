@@ -20,4 +20,17 @@ for (const name of ['2-unified-pass_2026_12_CHI_DET_300002', '2-unified-pass_202
   }
 }
 
+// Strip sack: the defense recovers, so the final reason is tackle. The sacker must still be listed.
+{
+  const name = '2-unified-pass_2026_12_GB_LA_300002';
+  const a = simulateLocalPossessionScrimmage(structuredClone(calls[name]));
+  const b = simulateLocalPossessionScrimmage(structuredClone(calls[name]));
+  const sack = a.events.find((e) => e.type === 'sack');
+  assert.ok(sack, `${name}: the stored witness sack no longer occurs`);
+  assert.ok(a.events.some((e) => e.type === 'fumble' || e.type === 'fumble_recovery') || a.result.fumble, `${name}: no fumble`);
+  assert.deepEqual(a.participants.sackers, [sack.defender_id]);
+  assert.deepEqual(a.participants, b.participants);
+  assert.equal(a.events.length, b.events.length);
+}
+
 console.log('unified full-game legality: 5 stored calls ok');
