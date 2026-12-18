@@ -9,6 +9,7 @@
     { "label": "E-pr37-final", "sha": "447572e5105fd995b63e03bd4023320fe0dafbea", "role": "PR #37 final" },
     { "label": "F-pr38-final", "sha": "469ff1d75432205ffc1944e36f85cfd254af165d", "role": "PR #38 final" },
     { "label": "G-current-main-dev-2026-12-16", "sha": "c7c20056363d4637bd8f594980a157253d558652", "role": "Main and dev at planning time" },
+    { "label": "I-dev-2026-12-18", "sha": "68595fad9b63ff53c74a47627ec7332ca75363f1", "role": "Dev on 2026-12-18: legality fixes (PR #47), mandatory exact placement" },
     { "label": "H1-ordinary-2e8b5a5c", "sha": "2e8b5a5c1ca52d3c2760295f9825272bbb1c5b19", "role": "Historical four-engine audit A: ordinary contact-stat baseline" },
     { "label": "H2-exact-0fb22006", "sha": "0fb220068564f9397a96ea330df5d5eb43b6624f", "role": "Historical four-engine audit B: exact placement" },
     { "label": "H3-contact-80f0f545", "sha": "80f0f54551ff4ad3bd57c27bcdf0af038b868049", "role": "Historical four-engine audit C: contact repair" },
@@ -26,8 +27,9 @@
     ["D-pre-pr37-dev", "E-pr37-final"],
     ["E-pr37-final", "F-pr38-final"],
     ["F-pr38-final", "G-current-main-dev-2026-12-16"],
-    ["B-merged-candidate-pr40", "G-current-main-dev-2026-12-16"]
+    ["B-merged-candidate-pr40", "G-current-main-dev-2026-12-16"],
+    ["G-current-main-dev-2026-12-16", "I-dev-2026-12-18"]
   ],
-  "engine_set": ["A-original-candidate", "B-merged-candidate-pr40", "C-previous-main", "D-pre-pr37-dev", "E-pr37-final", "F-pr38-final", "G-current-main-dev-2026-12-16"],
+  "engine_set": ["A-original-candidate", "B-merged-candidate-pr40", "C-previous-main", "D-pre-pr37-dev", "E-pr37-final", "F-pr38-final", "G-current-main-dev-2026-12-16", "I-dev-2026-12-18"],
   "historical_set": ["H1-ordinary-2e8b5a5c", "H2-exact-0fb22006", "H3-contact-80f0f545", "H4-main-992b2ace"]
 }

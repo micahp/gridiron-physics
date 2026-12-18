@@ -58,10 +58,10 @@ function bridgeFor(rev) {
   if (bridges.has(commit)) return bridges.get(commit);
   const base = path.join(CACHE, 'lp-bridges', commit), cwd = path.join(base, 'research/lp-bridge');
   const tree = active ? execFileSync('git', ['-C', REPO, 'rev-parse', commit + ':research/lp-bridge'], {encoding:'utf8'}).trim() : HISTORICAL_TREE;
+  // A detached worktree, not an archive: the bridge records its own commit with `git rev-parse HEAD`.
   if (!fs.existsSync(cwd)) {
-    fs.mkdirSync(base, {recursive:true});
-    const tar = execFileSync('git', ['-C', REPO, 'archive', commit, 'research/lp-bridge'], {maxBuffer: 64 << 20});
-    execFileSync('tar', ['-xf', '-', '-C', base], {input:tar});
+    fs.mkdirSync(path.dirname(base), {recursive:true});
+    execFileSync('git', ['-C', REPO, 'worktree', 'add', '--detach', base, commit]);
   }
   if (gitTreeHash(cwd) !== tree) throw new Error('LP bridge content mismatch: ' + commit);
   const result = {cwd, commit, tree, mode:active ? 'mandatory_exact' : 'frozen_historical'};
