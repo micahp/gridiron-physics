@@ -32,9 +32,7 @@ export function toResultRecord(call, run) {
     ...(run.loose_ball_ruling ? {loose_ball_ruling:run.loose_ball_ruling} : {}),
     ...(run.backward_pass ? {backward_pass:run.backward_pass} : {}),
     ...(call.assignments?.offense.QB.rpo_read ? {actual_family:run.events.some(e=>e.type==='handoff'&&e.kind==='rpo_give')?'run':'pass'} : {}),
-    final_ball_spot: call.situation.legal_placement_version === 'exact-legal-placement-v1'
-      ? {x_yards:spot.x,y_yards:spot.y}
-      : { x_yards: round(spot.x), y_yards: round(spot.y) },
+    final_ball_spot: { x_yards: spot.x, y_yards: spot.y },
     elapsed_seconds: round(run.terminal.time),
   } : null;
 
@@ -72,7 +70,8 @@ export function toResultRecord(call, run) {
       tacklers,
       blockers: (run.blockers ?? []).map((b) => b.player_id),
       carrier_id: run.carrier_id ?? null,
-      sackers: reason === 'sack' && run.sack_id ? [run.sack_id] : [],
+      // A strip sack keeps its sacker when the fumble changes the final reason.
+      sackers: run.sack_id ? [run.sack_id] : [],
       interceptor: run.interception_id ?? null,
     },
     events: run.events,

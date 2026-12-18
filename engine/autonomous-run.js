@@ -30,7 +30,7 @@ const unit = (x, y) => {
 };
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'runSide', 'front', 'ratingOverrides', 'runConcept', 'formation', 'legalAlignment',
-  'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode', 'exactLegalPlacement',
+  'playerIds', 'initialPositions', 'preSnapVelocity', 'massOverrides', 'resultOnly', 'assignments', 'playerEvaluationMode',
 ]);
 // Run concepts the split executor runs, with the words used in decisions.
 const RUN_CONCEPT_LABELS = { inside_zone: 'inside-zone', power_o: 'power', jet_sweep: 'jet sweep', pitch: 'pitch',
@@ -133,14 +133,12 @@ function validateConfig(input) {
     preSnapVelocity: input.preSnapVelocity ?? {},
     massOverrides: input.massOverrides ?? {},
     resultOnly: input.resultOnly ?? false,
-    exactLegalPlacement: input.exactLegalPlacement ?? false,
     assignments: input.assignments ?? null,
     playerEvaluationMode: input.playerEvaluationMode ?? 'legacy_sequential',
   };
   if (!['legacy_sequential', 'shared_snapshot'].includes(cfg.playerEvaluationMode)) throw new RangeError('unsupported player evaluation mode');
   if (typeof cfg.resultOnly !== 'boolean') throw new TypeError('resultOnly must be boolean');
-  if (typeof cfg.exactLegalPlacement !== 'boolean') throw new TypeError('exactLegalPlacement must be boolean');
-  if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
+  if (!Number.isFinite(cfg.los) || cfg.los <= 0 || cfg.los >= 100) throw new RangeError('los must be inside the playable field');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
   if (!OFFENSE_FORMATIONS.includes(cfg.formation)) throw new RangeError('unsupported run formation');
@@ -548,7 +546,6 @@ export function startInsideZone(options = {}, control = null) {
   const fumbleRecoveryAttempts = new Set();
   let looseBallRuling = null;
   let lastInBounds = { x: ballAtSnap.x, y: ballAtSnap.y };
-  let lastCarrierX = null;
   let maxForward = null;
   const samples = new Map(roster.map((r) => [r.id, []]));
   const frames = [];
@@ -801,7 +798,7 @@ export function startInsideZone(options = {}, control = null) {
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
     W.ball.vy = victim.v.y * 0.34 + away.y * 1.6;
     W.ball.vz = 1.4; W.ball.k = 0.28; W.ball.tumble = true;
-    carrier = null; tackle = null; maxForward = null; lastCarrierX = null; acquisition = null;
+    carrier = null; tackle = null; maxForward = null; acquisition = null;
     W.event('fumble', { fumbler_id: victim.id, forced_by_id: d.id,
       ball_spot: { x: spot.x / YD, y: spot.y / YD }, chance: Number(chance.toFixed(4)) });
     return true;
@@ -867,17 +864,14 @@ export function startInsideZone(options = {}, control = null) {
       handed=true; pitchLoose=false;
     } else { fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y }; }
     carrier = p; carrierSince = W.t;
-    if (cfg.exactLegalPlacement) {
-      acquisition = establishPossession({ player: p, ball: W.ball, direction: p.team === 'O' ? dir : -dir,
-        fromOpponent: p.team !== (backward ? qb.team : fumble.fumbler.team) });
-    }
+    acquisition = establishPossession({ player: p, ball: W.ball, direction: p.team === 'O' ? dir : -dir,
+      fromOpponent: p.team !== (backward ? qb.team : fumble.fumbler.team) });
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     beginPitchGather(p);
     possession = p.team;
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
-    lastCarrierX = W.ball.x / YD;
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     if(backward) W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:p.id,team:p.team,recovery_spot:pitchRecovery.spot});
     else W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
@@ -930,7 +924,7 @@ export function startInsideZone(options = {}, control = null) {
       const d=a===qb?b:a;
       if(d.team==='D'&&!d.down&&!d.engaged&&!tackle&&(d.ai.missUntil??0)<=W.t){
         W.event('pre_exchange_pressure_contact',{defender_id:d.id,quarterback_id:qb.id,spot:{x:W.ball.x/YD,y:W.ball.y/YD}});
-        carrier=qb;carrierSince=W.t;lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+        carrier=qb;carrierSince=W.t;lastInBounds={x:W.ball.x,y:W.ball.y};
         startTackle(d,'body',contactFact);
         // A broken tackle does not itself cancel a still-possible exchange.
         if(!tackle&&!fumble){carrier=null;maxForward=null;}
@@ -1329,8 +1323,8 @@ export function startInsideZone(options = {}, control = null) {
   function finish(reason, spot) {
     if (terminal) return;
     const physicalReason = reason;
-    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
-    else if (cfg.exactLegalPlacement && carrier) {
+    if (carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
+    else if (carrier) {
       const ruling = adjudicateOwnEndZone({ carrier, reason, spot, wrapSpot: tackle?.wrapSpot,
         direction: carrier.team === 'O' ? dir : -dir, acquisition });
       if (ruling) {
@@ -1370,7 +1364,6 @@ export function startInsideZone(options = {}, control = null) {
     if (!maxForward || maxForward.direction !== carrierDir || f > maxForward.f) {
       maxForward = { f, x: W.ball.x, y: W.ball.y, direction: carrierDir };
     }
-    const previousX = lastCarrierX ?? x;
     const boundary = heldBallBoundaryRuling(lastInBounds, W.ball, carrierDir);
     if (boundary) {
       if (boundary.reason === 'touchdown') W.event('touchdown', { carrier_id: carrier.id,
@@ -1381,16 +1374,10 @@ export function startInsideZone(options = {}, control = null) {
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     if (acquisition) acquisition = advanceMomentum(acquisition, { x: W.ball.x, vx: carrier.v.x, direction: carrierDir });
     // Crossing the own goal line is not a dead ball; the end line is.
-    if (cfg.exactLegalPlacement && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+    if ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110)) {
       finish('out_of_bounds', W.ball);
       return;
     }
-    if (!cfg.exactLegalPlacement && ((carrierDir > 0 && previousX >= 0 && x < 0)
-        || (carrierDir < 0 && previousX <= 100 && x > 100))) {
-      finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
-      return;
-    }
-    lastCarrierX = x;
     // Direction belongs to the current possessing player, not the snap offense.
     // Do not apply the snap team's own-goal test again after a turnover.
   }
@@ -1479,7 +1466,7 @@ export function startInsideZone(options = {}, control = null) {
       W.event('snap_receive', { quarterback_id: qb.id });
     }
     if (!pitch && !handed && !tackle && !fumble && W.ball.holder === qb && W.t > snapTime + 0.12 && transferHeldBall(W,qb,rb)) {
-      handed = true; carrier = rb; carrierSince = W.t; lastCarrierX = W.ball.x / YD;
+      handed = true; carrier = rb; carrierSince = W.t;
       lastInBounds = { x: W.ball.x, y: W.ball.y };
       W.event('handoff', { from: qb.id, to: rb.id });
       setIntent(rb, jet?'press jet sweep perimeter':cfg.runConcept==='power_o'?'press power aiming gap':`press ${RUN_CONCEPT_LABELS[cfg.runConcept]} aiming point`, 'secure handoff and read the first-level front');
@@ -1584,10 +1571,10 @@ export function startInsideZone(options = {}, control = null) {
             reach_yards:g.reach,height_m:g.ball_z,chance,draw,observation_age_s:seen.ageSeconds});
           if(draw<chance){
             handed=true;carrier=p;carrierSince=W.t;possession=p.team;
-            if(cfg.exactLegalPlacement&&p.team==='D')
+            if(p.team==='D')
               acquisition=establishPossession({player:p,ball:W.ball,direction:-dir,fromOpponent:true});
             Object.assign(W.ball,{state:'held',holder:p,hand:'carry'});
-            lastCarrierX=W.ball.x/YD;lastInBounds={x:W.ball.x,y:W.ball.y};
+            lastInBounds={x:W.ball.x,y:W.ball.y};
             p.hasBall=true;p.mode='carry';
             beginPitchGather(p);
             pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'air_acquisition'};
@@ -1635,7 +1622,7 @@ export function startInsideZone(options = {}, control = null) {
       row.maxDefF = Math.max(row.maxDefF, fOf(row.defender));
     }
     // Detect a loose-ball exit before any recovery attempt at the endpoint.
-    if(cfg.exactLegalPlacement && !terminal && fumble && !fumbleRecovery &&
+    if(!terminal && fumble && !fumbleRecovery &&
         fumble.fumbler.team==='O' && W.ball.state==='loose') {
       const ruling=looseFumbleBoundaryRuling(previousLoose??fumble.spot,W.ball,fumble.spot,dir);
       if(ruling){

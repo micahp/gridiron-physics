@@ -25,7 +25,7 @@ const GAITS = new Set(['walk', 'jog', 'sprint', 'carry', 'carryL', 'stiffL', 'st
 const LINE = /^(LT|LG|C|RG|RT|TE|LEDGE|LDT|RDT|REDGE)$/;
 const SCALE = { LT: 1.04, LG: 1.04, C: 1.03, RG: 1.04, RT: 1.04, TE: 1.02, QB: 1.0, RB: 0.97, WR1: 0.99, WR2: 0.99, SLOT: 0.96, LEDGE: 1.02, LDT: 1.03, RDT: 1.03, REDGE: 1.02, LB1: 1.0, LB2: 1.0, CB1: 0.97, CB2: 0.97, NB: 0.96, FS: 0.98, SS: 0.99 };
 // where the hands hold the ball when an action doesn't say
-const HOLD_DEFAULT = { catch: 'hands', catchHigh: 'hands', handoffTake: 'chest', throw: 'handR', handoffGive: 'handR', shotgun: 'chest' };
+const HOLD_DEFAULT = { catch: 'hands', catchHigh: 'hands', handoffTake: 'chest', throw: 'handR', handoffGive: 'handR', shotgun: 'chest', underCenter: 'hands' };
 const deg = (a) => a.map((x) => x * D);
 // The engine anchor is inside the player's footprint. In a three-point stance
 // the authored hips sit over it and the helmet reaches a stride ahead, so
@@ -38,9 +38,17 @@ const seatBack = (pose, key) => {
 };
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
-function stanceFor(slot) {
+// Under center the engine sets the quarterback 1.1 yd behind the center and
+// the center's hands carry the ball up to his (passing.js center exchange);
+// in the shotgun he is 5 yd back. UNDER_CENTER_YD splits the two.
+const UNDER_CENTER_YD = 2, EXCHANGE_TOP_M = 0.95;
+function underCenter(game) {
+  const qb = game.qb, c = game.players.find((p) => p.off && p.slot === 'C');
+  return !!qb && !!c && Math.hypot(qb.x - c.x, qb.z - c.z) < UNDER_CENTER_YD;
+}
+function stanceFor(slot, game) {
   if (LINE.test(slot)) return 'stance3';
-  if (slot === 'QB') return 'shotgun';
+  if (slot === 'QB') return underCenter(game) ? 'underCenter' : 'shotgun';
   if (/^(WR|SLOT|CB|NB)/.test(slot)) return 'stance2';
   return 'ready';
 }
@@ -101,7 +109,7 @@ export class GameMeshes {
       let key, pose, blendDur = 0.15;
       if (!live) {
         sk.one = null; sk.wasDown = false;
-        const a = stanceFor(p.slot);
+        const a = stanceFor(p.slot, game);
         key = a; pose = this.at(a, t + i * 0.37);
       } else if (p.tackle) {
         const w = p.tackle.w;
@@ -144,6 +152,9 @@ export class GameMeshes {
           else if (p.pose === POSE.BLOCK || p.role === ROLE_ENGAGED) {
             key = pass && p.off ? 'passPro' : 'block';
             pose = this.at(key, t + i * 0.13);
+          } else if (p === game.qb && p === holder && game.ballWorldM && game.ballWorldM()[1] < EXCHANGE_TOP_M && underCenter(game)) {
+            // still taking the snap: the ball is low in his hands at the exchange
+            key = 'underCenter'; pose = { ...this.at('underCenter', t), ball: 'hands' };
           } else {
             const a = this.locomotion(p, sk, dt, t);
             key = a;

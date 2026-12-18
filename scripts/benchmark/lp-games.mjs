@@ -10,8 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { spawn } from 'node:child_process';
-import { REPO, CACHE, canonical, sha256, readJsonl, registry, revision, treeDir, writeJson } from './lib.mjs';
+import { spawn, execFileSync } from 'node:child_process';
+import { REPO, CACHE, gitTreeHash, canonical, sha256, readJsonl, registry, revision, treeDir, writeJson } from './lib.mjs';
 import { snapshot } from './snapshot.mjs';
 import { freeze } from './freeze.mjs';
 
@@ -27,7 +27,8 @@ const gameSha = (r) => sha256(football({ points: r.points, drives: r.drives, sta
 // --rehash: recompute result_sha256 of the stored games without running them again.
 if (opt.rehash !== undefined) {
   for (const arm of fs.readdirSync(path.join(out, W))) {
-    const dir = path.join(out, W, arm);
+    const bridge = bridgeFor(rev);
+  const dir = path.join(out, W, arm);
     for (const f of fs.readdirSync(dir).filter((x) => x.startsWith('part-'))) {
       const row = readJsonl(path.join(dir, f))[0], g = path.join(dir, 'games', row.id.replace(/\W/g, '_') + '.json.gz');
       if (!fs.existsSync(g)) continue;
@@ -46,12 +47,38 @@ for (const l of labels) { const p = snapshot(l); if (seen.has(p.trees.engine)) {
 const dfile = path.join(out, 'dedupe.json'), prior = fs.existsSync(dfile) ? JSON.parse(fs.readFileSync(dfile, 'utf8')) : [];
 writeJson(dfile, [...prior.filter((d) => !(d.workload === W && dedupe.some((x) => x.label === d.label))), ...dedupe]);
 const sha = (f) => sha256(fs.readFileSync(f));
+// Freeze the caller as well as the engine. Old engines keep the exact original
+// benchmark vendor (including its legacy behavior); active runs cannot opt out.
+const HISTORICAL_BRIDGE = '6608aa04837a8ce015d9efff841ad4f4fde64f65';
+const HISTORICAL_TREE = '0c1422dd1739b72e5303499f38c2f78891d78e7d';
+const bridges = new Map();
+function bridgeFor(rev) {
+  const active = fs.existsSync(path.join(treeDir(rev.sha), 'engine/autonomous/placement-policy.js'));
+  const commit = active ? rev.sha : HISTORICAL_BRIDGE;
+  if (bridges.has(commit)) return bridges.get(commit);
+  const base = path.join(CACHE, 'lp-bridges', commit), cwd = path.join(base, 'research/lp-bridge');
+  const tree = active ? execFileSync('git', ['-C', REPO, 'rev-parse', commit + ':research/lp-bridge'], {encoding:'utf8'}).trim() : HISTORICAL_TREE;
+  if (!fs.existsSync(cwd)) {
+    fs.mkdirSync(base, {recursive:true});
+    const tar = execFileSync('git', ['-C', REPO, 'archive', commit, 'research/lp-bridge'], {maxBuffer: 64 << 20});
+    execFileSync('tar', ['-xf', '-', '-C', base], {input:tar});
+  }
+  if (gitTreeHash(cwd) !== tree) throw new Error('LP bridge content mismatch: ' + commit);
+  const result = {cwd, commit, tree, mode:active ? 'mandatory_exact' : 'frozen_historical'};
+  bridges.set(commit, result);
+  return result;
+}
 const jobsList = arms.flatMap((rev) => scenarios.map((s) => ({ rev, s })));
 let i = 0;
 async function one({ rev, s }) {
+  const bridge = bridgeFor(rev);
   const dir = path.join(out, W, `${rev.label}@lp-bridge`); fs.mkdirSync(path.join(dir, 'games'), { recursive: true });
   const partFile = path.join(dir, `part-${s.id.replace(/\W/g, '_')}.jsonl.gz`);
-  if (fs.existsSync(partFile)) return;
+  if (fs.existsSync(partFile)) {
+    const saved = readJsonl(partFile)[0];
+    if (saved.bridge_tree === bridge.tree || (!saved.bridge_tree && bridge.mode === 'frozen_historical')) return;
+    throw new Error('existing shard has a different caller; use a new output directory: ' + partFile);
+  }
   const o = path.join(dir, 'games', s.id.replace(/\W/g, '_') + '.json');
   const args = ['scripts/nfl_sequence/simulate_autonomous_gridiron.py', '--snapshot', path.join(INPUTS, s.input.snapshot), '--game-id', s.input.game_id,
     '--participation-field', path.join(INPUTS, 'participation-field-v4.json'), '--participation-sha256', sha(path.join(INPUTS, 'participation-field-v4.json')),
@@ -59,8 +86,8 @@ async function one({ rev, s }) {
     '--playbook-dir', path.join(INPUTS, 'playbooks'), '--playbook-manifest', path.join(INPUTS, 'playbook-manifest.json'), '--engine-root', treeDir(rev.sha),
     '--rating-profile', path.join(INPUTS, s.input.ratings), '--seed', String(s.input.seed), '--games', '1', '--allow-unverified-snapshot', '--output', o];
   const t0 = Date.now(); let err = '';
-  const code = await new Promise((res) => { const c = spawn(PY, args, { cwd: path.join(REPO, 'research/lp-bridge') }); c.stdout.on('data', () => {}); c.stderr.on('data', (d) => { err = (err + d).slice(-3000); }); c.on('exit', res); });
-  const row = { id: s.id, workload: W, scenario_sha256: s.scenario_sha256, adapter: 'lp_game', revision: rev.label, commit: rev.sha, executor_requested: 'lp-bridge', meta: s.meta, wall_ms: Date.now() - t0, exit: code };
+  const code = await new Promise((res) => { const c = spawn(PY, args, { cwd: bridge.cwd, env: {...process.env, PYTHONDONTWRITEBYTECODE:'1'} }); c.stdout.on('data', () => {}); c.stderr.on('data', (d) => { err = (err + d).slice(-3000); }); c.on('exit', res); });
+  const row = { id: s.id, workload: W, scenario_sha256: s.scenario_sha256, adapter: 'lp_game', revision: rev.label, commit: rev.sha, executor_requested: 'lp-bridge', bridge_commit: bridge.commit, bridge_tree: bridge.tree, placement_policy: bridge.mode, meta: s.meta, wall_ms: Date.now() - t0, exit: code };
   if (fs.existsSync(o)) {
     const d = JSON.parse(fs.readFileSync(o, 'utf8')), r = d.record ?? {};
     row.status = d.summary?.legal_game_complete ? 'complete' : 'incomplete';

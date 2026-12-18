@@ -86,7 +86,6 @@ export function scenarioFromCall(call) {
     // The autonomous wire carries absolute field x, not yards to the goal.
     // The LP bridge already converts its offense-relative game state.
     los: call.situation.yardline_100,
-    ...(call.situation.legal_placement_version === 'exact-legal-placement-v1' ? { exactLegalPlacement: true } : {}),
     dir: call.situation.offense_direction,
     ballY: call.situation.ball_lateral_yards,
     ratingOverrides,
@@ -228,7 +227,6 @@ export function unifiedResearchAdmission(call) {
   if(!call.assignments||call.offense.formation!=='singleback_11'||
       !['nickel_over','nickel'].includes(call.defense.front)||
       call.player_evaluation_mode!=='shared_snapshot'||
-      call.situation.legal_placement_version!=='exact-legal-placement-v1'||
       call.behavior_mode!=='retro')return 'outside_tested_formation_front_or_execution_mode';
   const {family,concept,direction,snap_type}=call.offense;
   if(family==='run'&&['inside_zone','power_o','jet_sweep','pitch'].includes(concept)&&snap_type==='under_center'&&

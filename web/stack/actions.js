@@ -129,6 +129,15 @@ const SHOTGUN = {
   hipR: deg([30, 10, 0]), knR: 40 * D, flatR: true, hipL: deg([30, 10, 0]), knL: 40 * D, flatL: true,
   shR: deg([44, 8, 30]), elR: 96 * D, shL: deg([44, 8, 30]), elL: 96 * D,
 };
+// Quarterback under the center (from web/saturday/motion/actions.js): knees
+// bent, chest over the center's hips, both hands forward and down at the
+// exchange.
+const UNDER_CENTER = {
+  root: { pitch: 42 * D }, spine: [4 * D, 0, 0], neck: [-42 * D, 0, 0],
+  hipR: deg([78, 10, 0]), knR: 80 * D, flatR: true, hipL: deg([78, 10, 0]), knL: 80 * D, flatL: true,
+  shR: deg([58, 4, 0]), elR: 30 * D, wrR: deg([34, 0]), gripR: 0.25,
+  shL: deg([58, 4, 0]), elL: 30 * D, wrL: deg([34, 0]), gripL: 0.25,
+};
 const READY = {
   root: { pitch: 24 * D }, spine: [10 * D, 0, 0], neck: [-22 * D, 0, 0],
   hipR: deg([48, 15, 0]), knR: 62 * D, flatR: true, hipL: deg([48, 15, 0]), knL: 62 * D, flatL: true,
@@ -207,6 +216,7 @@ export const ACTIONS = {
   stance2: { loop: true, dur: 2.4, frames: 4, fn: breathe(STANCE2) },
   stance3: { loop: true, dur: 2.4, frames: 4, fn: breathe(STANCE3) },
   shotgun: { loop: true, dur: 2.4, frames: 4, fn: breathe(SHOTGUN) },
+  underCenter: { loop: true, dur: 2.4, frames: 4, fn: breathe(UNDER_CENTER) },
   ready: { loop: true, dur: 2.4, frames: 4, fn: breathe(READY) },
   prone: { loop: true, dur: 2, frames: 1, fn: () => PRONE },
   supine: { loop: true, dur: 2, frames: 1, fn: () => SUPINE },

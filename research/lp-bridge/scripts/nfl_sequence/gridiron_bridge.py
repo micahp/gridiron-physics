@@ -299,12 +299,20 @@ def _engine_commit(root):
         return 'unknown'
 
 
-def _check_engine(root, *, exact_legal_placement=False):
-    return _engine_commit(root)
+def _check_engine(root):
+    if not (Path(root) / 'engine/autonomous/placement-policy.js').is_file():
+        raise ValueError('gridiron_active_exact_placement_contract_missing')
+    commit = _engine_commit(root)
+    if commit == 'unknown':
+        raise ValueError('gridiron_engine_commit_unknown')
+    return commit
 
 
 def _check_unified_engine(root, expected_commit):
-    return _engine_commit(root)
+    commit = _check_engine(root)
+    if commit != expected_commit:
+        raise ValueError('gridiron_unified_engine_commit_mismatch')
+    return commit
 
 
 def _check_ceg_contract_v3():
@@ -368,9 +376,7 @@ def exact_call_placement(state, direction):
     legal = reducer.PossessionState.from_mapping(state)
     x = 100 - legal.yardline_100 if direction == 1 else legal.yardline_100
     placement = {'yardline_100': x, 'yards_to_go': legal.to_go}
-    if (state.get('exact_legal_placement') or not float(legal.yardline_100).is_integer()
-            or not float(legal.to_go).is_integer()):
-        placement['legal_placement_version'] = 'exact-legal-placement-v1'
+    placement['legal_placement_version'] = 'exact-legal-placement-v1'
     return placement
 
 
@@ -745,20 +751,17 @@ def _execution_failure_message(prefix, call, result, operation):
 class GridironSession:
     """One persistent, sequential engine process for many independent plays."""
 
-    def __init__(self, engine_root, player_evaluation_mode=None, *, exact_legal_placement=False,
-                 unified=False, unified_engine_commit=None):
+    def __init__(self, engine_root, player_evaluation_mode=None, *, unified=False, unified_engine_commit=None):
         if player_evaluation_mode not in (None, 'legacy_sequential', 'shared_snapshot'):
             raise ValueError('gridiron_player_evaluation_mode_unsupported')
         self.player_evaluation_mode = player_evaluation_mode
         self.unified = unified
         if unified:
-            if not exact_legal_placement:
-                raise ValueError('gridiron_unified_requires_exact_placement')
             self.commit = _check_unified_engine(engine_root, unified_engine_commit)
         else:
             if unified_engine_commit is not None:
                 raise ValueError('gridiron_unified_commit_without_unified')
-            self.commit = _check_engine(engine_root, exact_legal_placement=exact_legal_placement)
+            self.commit = _check_engine(engine_root)
         self.proc = subprocess.Popen(['node', str(Path(engine_root) / 'engine/autonomous/slc-server.js')],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.next_id = 0

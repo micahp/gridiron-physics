@@ -5,7 +5,7 @@
 // separation, throwing lanes and pressure; the ball is launched with the real
 // flight model; receivers and defenders contest it from their simulated
 // positions. Nothing here imports the historical play director.
-import { BALL_R, FIELD_W_YD, G, REC_HZ, YD } from '../constants.js';
+import { BALL_R, FIELD_W_YD, G, MU, REC_HZ, YD } from '../constants.js';
 import { rng } from '../rng.js';
 import { AERO, solveLaunch } from '../ball.js';
 import { Player, POSE, World, beginCatchAcquisition, syncHeldBall } from '../world.js';
@@ -104,7 +104,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'exactLegalPlacement', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction','runConcept',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction','runConcept',
 ]);
 
 function validateConfig(input) {
@@ -132,7 +132,6 @@ function validateConfig(input) {
     behaviorMode: input.behaviorMode ?? (input.assignments ? 'retro' : 'detailed'),
     playerEvaluationMode: input.playerEvaluationMode ?? 'legacy_sequential',
     resultOnly: input.resultOnly ?? false,
-    exactLegalPlacement: input.exactLegalPlacement ?? false,
     contestDiagnostics: input.contestDiagnostics ?? false,
     physicsHz: input.physicsHz ?? 120,
     unifiedScrimmage: input.unifiedScrimmage ?? false,
@@ -150,7 +149,7 @@ function validateConfig(input) {
   if(typeof cfg.localPossessionDispatch!=='boolean'||cfg.localPossessionDispatch&&!cfg.unifiedScrimmage)throw new RangeError('local possession dispatch requires unified research');
   if(typeof cfg.qbPhysicalAction!=='boolean'||cfg.qbPhysicalAction&&!cfg.localPossessionDispatch)throw new RangeError('physical QB action requires explicit local unified research');
   const designedGive=cfg.unifiedScrimmage&&['handoff','pitch'].includes(cfg.assignments?.offense.QB.action);
-  if(cfg.unifiedScrimmage&&(!cfg.assignments||!cfg.legalAlignment||!cfg.exactLegalPlacement||
+  if(cfg.unifiedScrimmage&&(!cfg.assignments||!cfg.legalAlignment||
       cfg.playerEvaluationMode!=='shared_snapshot'||cfg.formation!=='singleback_11'||
       !['nickel_over','nickel'].includes(cfg.front)||
       cfg.snapType!==(designedGive?'under_center':'shotgun')))
@@ -172,8 +171,7 @@ function validateConfig(input) {
   if (cfg.direction !== 'left' && cfg.direction !== 'right') throw new RangeError('direction must be left or right');
   if (!FRONT_TO_ROSTER[cfg.front]) throw new RangeError(`unsupported passing front: ${cfg.front}`);
   if (cfg.coverage !== 'cover_1' && cfg.coverage !== 'cover_3') throw new RangeError(`unsupported coverage: ${cfg.coverage}`);
-  if (typeof cfg.exactLegalPlacement !== 'boolean') throw new TypeError('exactLegalPlacement must be boolean');
-  if (!Number.isFinite(cfg.los) || (cfg.exactLegalPlacement ? cfg.los <= 0 || cfg.los >= 100 : cfg.los < 1 || cfg.los > 99)) throw new RangeError('los must be inside the playable field (legacy: 1 to 99 yards)');
+  if (!Number.isFinite(cfg.los) || cfg.los <= 0 || cfg.los >= 100) throw new RangeError('los must be inside the playable field');
   if (cfg.dir !== 1 && cfg.dir !== -1) throw new RangeError('dir must be 1 or -1');
   if (!Number.isFinite(cfg.ballY) || cfg.ballY < 1 || cfg.ballY > FIELD_W_YD - 1) throw new RangeError('ballY must be inside the field');
   return cfg;
@@ -261,6 +259,13 @@ function* passTicks(options, control) {
   const at = (f, l) => ({ x: (cfg.los + dir * f) * YD, y: (cfg.ballY + dir * l) * YD });
   const fOf = (p) => (p.p.x / YD - cfg.los) * dir;
   const lOf = (p) => (p.p.y / YD - cfg.ballY) * dir;
+  // A route point past the end line is out of bounds. Every
+  // called route point stops one yard inside it; historical engines are pinned separately.
+  const routeEndF = (dir > 0 ? 109 : -9) * dir - cfg.los * dir;
+  const routeAt = (f, l) => at(Math.min(f, routeEndF), l);
+  // The same limit for a defender's coverage point: a zone landmark or a man pursuit point.
+  const inEndLine = (pt) => (pt.x / YD - cfg.los) * dir > routeEndF
+    ? { ...pt, x: (cfg.los + dir * routeEndF) * YD } : pt;
   const d2 = (a, b) => dist(a.p, b.p);
 
   // A call supplies responsibilities, not a second executor. The only
@@ -317,7 +322,9 @@ function* passTicks(options, control) {
   for (const info of rosterInfo) {
     const p = W.add(new Player(info, info.team, info.slot));
     p.roleKey = info.roleKey;
-    const spot = info.team==='O'&&legalOffsets?legalOffsets[info.slot]:formation(info);
+    const authoredSpot = info.team==='O'&&legalOffsets?legalOffsets[info.slot]:formation(info);
+    const spot = info.team === 'D'
+      ? { ...authoredSpot, f: Math.min(authoredSpot.f, routeEndF) } : authoredSpot;
     p.ai.routeStart = spot;
     p.p = { x: at(spot.f, spot.l).x, y: at(spot.f, spot.l).y };
     p.h = info.team === 'O' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI : 0);
@@ -364,7 +371,7 @@ function* passTicks(options, control) {
   const calledRoutes = new Map(cfg.assignments ? routeReceivers.map((p) => {
     const start = p.ai.routeStart;
     return [p.id, [at(start.f, start.l), ...routeOffsets(cfg.assignments.offense[p.slot].route, start.l || side)
-      .map(([f, l]) => at(start.f + f, start.l + l))]];
+      .map(([f, l]) => routeAt(start.f + f, start.l + l))]];
   }) : []);
   const defenderBallObservations = new Map();
   const receiverBallObservations = new Map();
@@ -396,6 +403,31 @@ function* passTicks(options, control) {
     if (d < 0.04) return { x: 0, y: 0 };
     const speed = Math.min(p.vmax * fraction, Math.sqrt(2 * decel * d));
     return { x: dx / d * speed, y: dy / d * speed };
+  };
+  // Route/coverage goals are not a physical wall. Limit outward desired speed
+  // before the boundary using the existing traction and athlete braking limits,
+  // including locomotion response and one physics tick. Refresh this limit
+  // between tactical decisions without changing the chosen target.
+  // Do not change positions, actual velocities, or contact forces.
+  const fieldSteering = new Map();
+  const seekInField = (p, target, fraction, decel) => {
+    const desired = seek(p, target, fraction, decel);
+    if (cfg.assignments) fieldSteering.set(p, desired);
+    return desired;
+  };
+  const constrainFieldSteering = (p) => {
+    const command = fieldSteering.get(p);
+    if (!command || p.down || p.engaged || p.hasBall ||
+        (tackle && (p===tackle.tackler || p===tackle.carrier || tackle.assists?.includes(p)))) return;
+    const brake = Math.min(MU * G, p.alat * 0.8);
+    const delay = 0.12 + physicsDt;
+    const end = (cfg.los + dir * routeEndF) * YD;
+    const remaining = (end - p.p.x) * dir;
+    const forwardLimit = brake * (Math.sqrt(delay * delay + 2 * Math.max(0, remaining) / brake) - delay);
+    const outward = dir * p.v.x;
+    if (outward > 0 && outward * (delay + Math.hypot(p.v.x, p.v.y) / (2 * brake)) >= remaining) {
+      p.dv = { x: 0, y: 0 };
+    } else p.dv = { ...command, x: dir * Math.min(dir * command.x, forwardLimit) };
   };
   const lead = (p, q, scale = 0.32) => ({ x: q.p.x + q.v.x * scale, y: q.p.y + q.v.y * scale });
 
@@ -544,7 +576,6 @@ function* passTicks(options, control) {
   let passInterference = null;
   let maxForward = null;
   let lastInBounds = { x: ballAtSnap.x, y: ballAtSnap.y };
-  let lastCarrierX = null;
   let interceptionPossession = null;
   let dropDepth = -7.6;
   const rpo = cfg.assignments?.offense.QB.rpo_read;
@@ -816,7 +847,7 @@ function* passTicks(options, control) {
       if (task.check_release && !p.ai.protectionReleased) return null;
       const start = p.ai.routeStart;
       const offsets = routeOffsets(task.route, start.l || side);
-      const points = offsets.map(([f, l]) => at(start.f + f, start.l + l));
+      const points = offsets.map(([f, l]) => routeAt(start.f + f, start.l + l));
       let index = p.ai.routeIndex ?? 0;
       if (index < points.length - 1 && dist(p.p, points[index]) < 0.8 * YD) {
         index++;
@@ -864,7 +895,7 @@ function* passTicks(options, control) {
     const planned = route?.kind === 'route' && routeOffsets(route.route, read.ai.routeStart.l || side);
     const waypoint = planned && planned[cfg.localPossessionDispatch?0:Math.min(planned.length - 1, Math.max(0, Math.floor(elapsed / 0.7)))];
     const lookPoint = read ? (cfg.assignments
-      ? remembered?.position ?? (waypoint ? at(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
+      ? remembered?.position ?? (waypoint ? routeAt(read.ai.routeStart.f+waypoint[0],read.ai.routeStart.l+waypoint[1]) : at(0,read.ai.routeStart.l))
       : read.p) : elapsed < 1.2 ? at(2.6, side * 17)
       : elapsed < 1.65 ? at(2.4, side * 15) : at(1.6, side * 3.2);
     const gazePoint=playAction&&meshPending()?rpoRbMesh:lookPoint;
@@ -1350,6 +1381,23 @@ function* passTicks(options, control) {
   }
 
   // ------------------------------------------------------------ ball contest
+  // Officiating state, not an input to player perception or movement. The
+  // simulation has body centres rather than grounded feet. Preserve the
+  // ordinary replay rules; this is an exact-path acquisition guard, not a
+  // complete illegal-touching / forced-out foul reducer.
+  const leftFieldBeforeCatch = new Set();
+  let forwardPassTouched = false;
+  let boundaryContactUnadjudicated = false;
+  const inField = (pt) => pt.x > -10 * YD && pt.x < 110 * YD
+    && pt.y > 0 && pt.y < FIELD_W_YD * YD;
+  const forwardBoundaryActive = () => !pitchFlight;
+  const boundaryCatchEligible = (p) => !forwardBoundaryActive() ||
+    (inField(p.p) && (p.team !== 'O' || forwardPassTouched || !leftFieldBeforeCatch.has(p.id)));
+  function trackReceiverBoundary() {
+    if (!forwardBoundaryActive() || !snapped || carrier || fumble) return;
+    for (const p of offense) if (!inField(p.p)) leftFieldBeforeCatch.add(p.id);
+  }
+
   function catchCandidates() {
     const b = W.ball;
     const out = [];
@@ -1360,6 +1408,11 @@ function* passTicks(options, control) {
         !receivingAssignmentActive(cfg.assignments.offense[p.slot],p.ai.protectionReleased,!!p.engaged)) continue;
       const geometry=ballCatchGeometry(p,b);
       if(!geometry)continue;
+      if (!boundaryCatchEligible(p)) {
+        W.auditDecision?.('boundary_catch_rejected', {player_id:p.id, role:p.roleKey,
+          in_bounds:inField(p.p), previously_out:leftFieldBeforeCatch.has(p.id)});
+        continue;
+      }
       out.push({player:p,planar:geometry.planar});
     }
     return out.sort(compareBallContact);
@@ -1589,6 +1642,8 @@ function* passTicks(options, control) {
   }
 
   function knockDown(by) {
+    if (by && forwardBoundaryActive() && boundaryCatchEligible(by)
+      && !isIneligibleOffensivePassCatcher(by)) forwardPassTouched = true;
     W.ball.vz = -Math.abs(W.ball.vz) * 0.4 - 1.2;
     W.ball.vx *= 0.3; W.ball.vy *= 0.3;
     W.event('pass_deflected', { by: by?.id ?? null });
@@ -1629,11 +1684,10 @@ function* passTicks(options, control) {
       interceptionPossession = { ownGoal, acquiredInEndZone: dir === 1 ? catchX >= 100 : catchX <= 0,
         establishedInField: catchX > 0 && catchX < 100 };
       // An airborne pitch acquired by the defense is the same possession change.
-      if (cfg.exactLegalPlacement) acquisition = establishPossession({ player, ball: b, direction: -dir, fromOpponent: true });
+      acquisition = establishPossession({ player, ball: b, direction: -dir, fromOpponent: true });
     }
     const carrierDir = player.team === 'O' ? dir : -dir;
     maxForward = { f: (catchX - cfg.los) * carrierDir, x: b.x, y: b.y, direction: carrierDir };
-    lastCarrierX = catchX;
     beginCatchAcquisition(b);
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     resolveAttempt = null;
@@ -1674,7 +1728,7 @@ function* passTicks(options, control) {
     W.ball.vx = victim.v.x * 0.34 + away.x * 2.2;
     W.ball.vy = victim.v.y * 0.34 + away.y * 1.6;
     W.ball.vz = 1.4; W.ball.k = 0.28; W.ball.tumble = true;
-    carrier = null; tackle = null; maxForward = null; lastCarrierX = null; acquisition = null;
+    carrier = null; tackle = null; maxForward = null; acquisition = null;
     W.event('fumble', { fumbler_id: victim.id, forced_by_id: d.id,
       ball_spot: { x: spot.x / YD, y: spot.y / YD }, chance: Number(chance.toFixed(4)) });
     return true;
@@ -1746,13 +1800,12 @@ function* passTicks(options, control) {
     fumbleRecovery = p; fumbleRecoverySpot = { x: W.ball.x, y: W.ball.y };
     interceptionPossession = null; // a new recovery needs its own possession/impetus ruling
     carrier = p; carrierSince = W.t; possession = p.team;
-    if (cfg.exactLegalPlacement) acquisition = establishPossession({ player: p, ball: W.ball,
+    acquisition = establishPossession({ player: p, ball: W.ball,
       direction: p.team === 'O' ? dir : -dir, fromOpponent: p.team !== fumble.fumbler.team });
     p.hasBall = true; p.mode = 'carry';
     W.ball.state = 'held'; W.ball.holder = p; W.ball.hand = 'carry';
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
-    lastCarrierX = W.ball.x / YD;
     lastInBounds = { x: W.ball.x, y: W.ball.y };
     if(fumble.backwardPass){
       pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'ground_recovery'};
@@ -1811,6 +1864,8 @@ function* passTicks(options, control) {
     const receiver = W.ball.target;
     const defender = a === receiver ? b : b === receiver ? a : null;
     if (!defender || receiver.team !== 'O' || defender.team !== 'D' || defender.down) return;
+    // A receiver beyond the end line or a sideline is out of bounds, and no foul spot exists there.
+    if (!inField(receiver.p) || !boundaryCatchEligible(receiver)) return;
     // Lab uses measured restriction rather than blanket overlap-as-DPI.
     // Retain the previous rule proxy for frozen ordinary calls.
     const restriction=cfg.legalAlignment?receiverRestrictionFact(receiver,defender,contactFact):null;
@@ -2250,7 +2305,7 @@ function* passTicks(options, control) {
     }
     const target = routeTarget(p);
     if (target) {
-      p.dv = seek(p, target, 0.95, 11);
+      p.dv = seekInField(p, target, 0.95, 11);
       p.face = Math.atan2(dir * (target.y - p.p.y) * 0 + (target.y - p.p.y), target.x - p.p.x);
     } else {
       p.dv = seek(p, at(4, lOf(p)), 0.5, 8);
@@ -2273,7 +2328,7 @@ function* passTicks(options, control) {
           W.auditDecision?.('receiver_ball_read',{player_id:p.id,estimate:estimate??null,
             gaze:p.ai.gazeHeading,route_index:p.ai.routeIndex??null});
           if (estimate) {
-            p.dv = seek(p, estimate, 1, 14);
+            p.dv = seekInField(p, estimate, 1, 14);
             setIntent(p, 'adjust to observed pass', 'pursue the estimated catch point from the live ball trajectory');
           }
         }
@@ -2502,7 +2557,7 @@ function* passTicks(options, control) {
       if (estimate && recognized && (!task || coverageBallOpportunity({ task, estimate,
         position: p.p, los: cfg.los, ballY: cfg.ballY, direction: dir,
         speed: p.vmax }))) {
-        p.dv = seek(p, estimate, 1, 16);
+        p.dv = seekInField(p, estimate, 1, 16);
         p.face = Math.atan2(estimate.y - p.p.y, estimate.x - p.p.x);
         setIntent(p, 'break on the thrown ball', 'attack the reachable ball from an observed trajectory');
         return;
@@ -2517,13 +2572,13 @@ function* passTicks(options, control) {
         if(!seen){
           const initial=p.ai.manInitialLandmark;
           searchAnchor=at(p.ai.routeStart.f,initial.l);
-          p.dv=seek(p,searchAnchor,0.5,8);
+          p.dv=seekInField(p,searchAnchor,0.5,8);
           const look=at(initial.f,initial.l);
           p.face=Math.atan2(look.y-p.p.y,look.x-p.p.x);
           setIntent(p,`cover ${target.slot} man`,'hold assigned depth and reacquire from known alignment');
         }else{
-          const pursuitTarget=leadEstimate(seen,0.18);
-          p.dv=seek(p,pursuitTarget,0.95,16);
+          const pursuitTarget=inEndLine(leadEstimate(seen,0.18));
+          p.dv=seekInField(p,pursuitTarget,0.95,16);
           p.face=Math.atan2(pursuitTarget.y-p.p.y,pursuitTarget.x-p.p.x);
           setIntent(p,`cover ${target.slot} man`,'stay in phase from observed receiver movement');
         }
@@ -2531,8 +2586,8 @@ function* passTicks(options, control) {
           target_source:seen?'memory':'assigned_landmark',estimate:seen,search_anchor_m:searchAnchor});
       } else {
         const bounds = task.kind === 'zone' ? task.bounds : [3, 7, p.ai.routeStart.l - 1, p.ai.routeStart.l + 1];
-        const landmark = at((bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2);
-        p.dv = seek(p, landmark, 0.8, 12);
+        const landmark = inEndLine(at((bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2));
+        p.dv = seekInField(p, landmark, 0.8, 12);
         const pocket=at(-5.2,0);
         p.face = Math.atan2(pocket.y - p.p.y, pocket.x - p.p.x);
         setIntent(p, task.kind === 'zone' ? 'cover assigned zone' : 'read the play', 'maintain responsibility and observe the quarterback');
@@ -2752,6 +2807,7 @@ function* passTicks(options, control) {
         // A constant cadence phase deliberately removes hidden event wakeups.
         // Local receipt/control is directly known by the holder.
         if(!localDecisionDue(p,W.t,assignedInterval(p)))return;
+        fieldSteering.delete(p);
         if(p.hasBall&&p===carrier){carrierBrain(p);return;}
         const task=p.team==='O'?cfg.assignments.offense[p.slot]:null;
         const known=recognizePossession(p,task?.kind==='route'?p.ai.gazeHeading:p.h);
@@ -2766,6 +2822,7 @@ function* passTicks(options, control) {
       }
       const phase = `${snapped}:${received}:${W.ball.state}:${carrier?.id ?? ''}:${!!tackle}:${!!fumble}:${!!fumbleRecovery}`;
       if (!strategicDecisionDue(p, W.t, assignedInterval(p), phase)) return;
+      fieldSteering.delete(p);
       if (fumble) { fumbleRecovery ? fumbleReturnBrain(p) : looseBallBrain(p); return; }
       if (p === qb && received) qbDecision();
       if (p.team === 'O') offenseBrain(p);
@@ -2853,7 +2910,7 @@ function* passTicks(options, control) {
   function finish(reason, spot) {
     if (terminal) return;
     const physicalReason = reason;
-    if (cfg.exactLegalPlacement && carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
+    if (carrier?.team === 'O' && !fumble) ({reason,spot}=establishedOffenseDeadBallRuling(reason,spot,dir));
     else if (acquisition && carrier) {
       const ruling = adjudicateOwnEndZone({ carrier, reason, spot, wrapSpot: tackle?.wrapSpot,
         direction: carrier.team === 'O' ? dir : -dir, acquisition });
@@ -2906,6 +2963,7 @@ function* passTicks(options, control) {
 
   function trackLive(previousAir=null,previousPlayers=null) {
     const b = W.ball;
+    trackReceiverBoundary();
     if (b.state === 'air') {
       if(cfg.assignments){
         const from=previousAir??{x:b.x,y:b.y,z:b.z};
@@ -2914,12 +2972,24 @@ function* passTicks(options, control) {
           .filter(x=>x.hit);
         pruneExitedContactAttempts(attemptedBodyTips,new Set(hits.map(x=>x.p.id)));
         const tip=hits.filter(({p})=>!attemptedBodyTips.has(p.id)&&
-          (p.team==='O'?p.ai.receiverBallRecognized!==true||!receivingAssignmentActive(cfg.assignments.offense[p.slot],p.ai.protectionReleased,!!p.engaged)
-            :p.ai.ballContestRecognized!==true))
+          (!boundaryCatchEligible(p) || (p.team==='O'?p.ai.receiverBallRecognized!==true||!receivingAssignmentActive(cfg.assignments.offense[p.slot],p.ai.protectionReleased,!!p.engaged)
+            :p.ai.ballContestRecognized!==true)))
           .sort((a,b)=>a.hit.fraction-b.hit.fraction||a.p.id.localeCompare(b.p.id))[0];
         if(tip){
           attemptedBodyTips.add(tip.p.id);
           const hit=tip.hit;
+          if (forwardBoundaryActive() && !inField(tip.p.p)) {
+            W.event('pass_out_of_bounds_contact',{player_id:tip.p.id});
+            finish('incomplete',at(0,0));
+            return;
+          }
+          if (forwardBoundaryActive() && !boundaryCatchEligible(tip.p)) {
+            // No cross-repo penalty reducer for this contact yet. Do not
+            // misreport a legal deflection or silently award possession.
+            boundaryContactUnadjudicated = true;
+            W.event('pass_boundary_contact_unadjudicated',{player_id:tip.p.id});
+            return;
+          }
           Object.assign(b,{x:hit.x,y:hit.y,z:hit.z});
           W.event('pass_body_tip',{player_id:tip.p.id,contact_height_m:hit.z,contact_distance_m:hit.planar_m});
           knockDown(tip.p);
@@ -2943,7 +3013,6 @@ function* passTicks(options, control) {
       if (!maxForward || maxForward.direction !== carrierDir || f > maxForward.f) {
         maxForward = { f, x: W.ball.x, y: W.ball.y, direction: carrierDir };
       }
-      const previousX = lastCarrierX ?? x;
       const boundary = heldBallBoundaryRuling(lastInBounds, W.ball, carrierDir);
       if (boundary) {
         if (boundary.reason === 'touchdown') W.event('touchdown', { carrier_id: carrier.id,
@@ -2954,21 +3023,10 @@ function* passTicks(options, control) {
       lastInBounds = { x: W.ball.x, y: W.ball.y };
       if (acquisition) acquisition = advanceMomentum(acquisition, { x: W.ball.x, vx: carrier.v.x, direction: carrierDir });
       // Crossing the own goal line is not a dead ball; the end line is.
-      if (cfg.exactLegalPlacement && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
+      if ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110)) {
         finish('out_of_bounds', W.ball);
         return;
       }
-      if (interceptionPossession && carrier.team === 'D'
-          && ((carrierDir > 0 && x <= -10) || (carrierDir < 0 && x >= 110))) {
-        finish('out_of_bounds', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
-        return;
-      }
-      if (!cfg.exactLegalPlacement && !interceptionPossession && ((carrierDir > 0 && previousX >= 0 && x < 0)
-          || (carrierDir < 0 && previousX <= 100 && x > 100))) {
-        finish('safety', { x: (carrierDir > 0 ? 0 : 100) * YD, y: W.ball.y });
-        return;
-      }
-      lastCarrierX = x;
     }
   }
 
@@ -3112,10 +3170,11 @@ function* passTicks(options, control) {
 
     tickEngagementSnapshot = sharedSnapshot
       ? new Map(W.players.map((player) => [player.id, player.engaged])) : null;
-    const tickBrains = sharedSnapshot ? (player) => {
-      collectingCallbackEvents = true;
-      try { brains(player); } finally { collectingCallbackEvents = false; }
-    } : brains;
+    const tickBrains = (player) => {
+      if (sharedSnapshot) collectingCallbackEvents = true;
+      try { brains(player); constrainFieldSteering(player); }
+      finally { if (sharedSnapshot) collectingCallbackEvents = false; }
+    };
     const priorAir=cfg.assignments&&W.ball.state==='air'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
     const priorPlayers=priorAir?new Map(W.players.map(p=>[p.id,{...p.p}])):null;
     const previousLoose=W.ball.state==='loose'?{x:W.ball.x,y:W.ball.y,z:W.ball.z}:null;
@@ -3170,7 +3229,7 @@ function* passTicks(options, control) {
       if(ruling){pitchBoundary=ruling;W.event('backward_pass_boundary_ruling',ruling);
         finish(ruling.reason,{x:ruling.spot.x*YD,y:ruling.spot.y*YD});W.ball.state='dead';}
     }
-    if(cfg.exactLegalPlacement && !terminal && fumble && !fumble.backwardPass&&!fumbleRecovery &&
+    if(!terminal && fumble && !fumble.backwardPass&&!fumbleRecovery &&
         fumble.fumbler.team==='O' && !interceptionPossession && W.ball.state==='loose') {
       const ruling=looseFumbleBoundaryRuling(previousLoose??fumble.spot,W.ball,fumble.spot,dir);
       if(ruling){
@@ -3182,6 +3241,7 @@ function* passTicks(options, control) {
     }
     if(!terminal)recoverFumble();
     if (!terminal) trackLive(priorAir,priorPlayers);
+    if (boundaryContactUnadjudicated) { failureReason='unadjudicated_receiver_boundary_contact'; break; }
     const liveActor = carrier ?? W.ball.holder;
     const livePosition = liveActor?.p ?? { x: W.ball.x, y: W.ball.y };
     const secondsWithoutProgress = progress.observe({ time: W.t, ...livePosition,

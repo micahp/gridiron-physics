@@ -5,6 +5,7 @@
 // field that carries a realized outcome (yards gained, intended end spot,
 // credited tackler, completion flag) is rejected rather than ignored, so a
 // caller cannot smuggle a predetermined result into the engine.
+import { LEGAL_PLACEMENT_VERSION } from './placement-policy.js';
 import { validateAssignments } from './assignments.js';
 import {personnelPosition,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePersonnelPosition} from './formation-alignment.js';
 export const PLAY_SCHEMA = 'gridiron.autonomous-play.v1';
@@ -103,20 +104,18 @@ export function validatePlayInput(input) {
   }
   const clock = requireRange(situation.clock_seconds, 0, 3600, 'situation.clock_seconds');
   const down = requireRange(situation.down, 1, 4, 'situation.down');
-  // Additive, explicitly versioned candidate: v1's range is unchanged
-  // for callers without exact legal placement metadata.
+  // The optional version is descriptive metadata, never an execution switch.
   const placement = situation.legal_placement_version;
-  if (placement !== undefined && placement !== 'exact-legal-placement-v1') {
+  if (placement !== undefined && placement !== LEGAL_PLACEMENT_VERSION) {
     throw new RangeError('unsupported legal placement version');
   }
-  const exactPlacement = placement === 'exact-legal-placement-v1';
-  const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
+  const toGo = requireRange(situation.yards_to_go, 0, 100, 'situation.yards_to_go');
   // Autonomous-play v1 uses absolute field x for this historical field name.
-  const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
-  if (exactPlacement) {
+  const yardline = requireRange(situation.yardline_100, 0, 100, 'situation.yardline_100');
+  {
     const relative = situation.offense_direction === 1 ? 100-yardline : yardline;
     if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) {
-      throw new RangeError('exact legal snap/line-to-gain outside the playable field');
+      throw new RangeError('exact legal snap/line-to-gain outside the playable field (yardline_100, yards_to_go)');
     }
   }
   if (situation.offense_direction !== 1 && situation.offense_direction !== -1) {
@@ -172,7 +171,7 @@ export function validatePlayInput(input) {
   // inputs. The old marker is a compatibility spelling, not an admission gate.
   // Keep incomplete legacy profiles on their original path.
   const expandedPlay = requiresExpandedPlay || input.research_playbook_version === 'playbook-lab-v1'
-    || (input.assignments != null && exactPlacement && input.player_evaluation_mode === 'shared_snapshot'
+    || (input.assignments != null && input.player_evaluation_mode === 'shared_snapshot'
         && Object.entries(offense.lineup ?? {}).length === 11
         && Object.entries(offense.lineup ?? {}).every(([slot,id]) =>
           input.player_profiles?.[id]?.personnel_position === personnelPosition(offense.formation,slot)));
@@ -235,7 +234,7 @@ export function validatePlayInput(input) {
     ...(expandedPlay?{research_playbook_version:'playbook-lab-v1'}:{}),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
-      ...(exactPlacement ? { legal_placement_version: placement } : {}),
+      legal_placement_version: LEGAL_PLACEMENT_VERSION,
       yardline_100: yardline, offense_direction: situation.offense_direction,
       ball_lateral_yards: lateral,
     },

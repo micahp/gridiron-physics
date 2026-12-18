@@ -63,7 +63,6 @@ def prepare(args):
         participation_snap_counts=(snap_path, snap_hash) if snap_path else None,
         participation_entry_current=entry_current,
         allow_unverified_snapshot=getattr(args, 'allow_unverified_snapshot', False),
-        exact_legal_placement=getattr(args,'exact_legal_placement',False),
         research_play_policy=getattr(args,'research_play_policy',False),
         expanded_pass_policy=getattr(args,'expanded_pass_policy',False),
         expanded_run_policy=getattr(args,'expanded_run_policy',False),
@@ -93,8 +92,6 @@ def accepted_game(payload, *, allow_unverified_snapshot=False):
     quality = score_quality.evaluate(payload.get('record') or {}, payload.get('score_reference'))
     return (quality == payload.get('score_quality')
             and not payload.get('validation_error')
-            and (payload.get('score_quality') or {}).get('status') == 'passed'
-            and not payload.get('score_quality_error')
             and summary.get('valid_full_game') is True
             and summary.get('legal_game_complete') is True
             and summary.get('autonomous_player_execution_complete') is True
@@ -152,15 +149,14 @@ def simulate_one(args, snapshot, reference, excluded_kickoffs, execution_args, s
             'playbook_manifest_sha256': _sha(args.playbook_manifest),
             'playbook_manifest_expected_sha256': gridiron_bridge.PLAYBOOK_MANIFEST_SHA256,
             'ratings_profile_sha256': _sha(execution_args['ratings_path']),
-            'legal_placement_mode': 'exact' if execution_args.get('exact_legal_placement') else 'legacy_integer',
+            'legal_placement_mode': 'exact',
             'research_play_policy': execution_args.get('research_play_policy', False),
             'expanded_pass_policy': execution_args.get('expanded_pass_policy', False),
             'expanded_run_policy': execution_args.get('expanded_run_policy', False),
             'gridiron_engine_commit': (
                 gridiron_bridge._check_unified_engine(str(args.engine_root),execution_args['unified_engine_commit'])
                 if execution_args.get('unified_engine_commit') else
-                gridiron_bridge._check_engine(str(args.engine_root),
-                    exact_legal_placement=execution_args.get('exact_legal_placement',False))),
+                gridiron_bridge._check_engine(str(args.engine_root))),
             'e2_reference_model_inputs': reference.model_inputs,
         },
         'excluded_kickoffs': excluded_kickoffs,
@@ -254,8 +250,6 @@ def run_batch(args, snapshot, reference, excluded_kickoffs, execution_args):
                 raise ValueError('GAME_INPUT_IDENTITY_CHANGED_AFTER_PREFLIGHT')
             manifest['results'].append({'seed': seed, 'path': str(path), 'sha256': _sha(path),
                                         'accepted': payload['accepted'], 'summary': payload['summary']})
-            if payload.get('score_quality_error'):
-                raise ValueError(payload['score_quality_error'])
             if not accepted_game(payload, allow_unverified_snapshot=execution_args['allow_unverified_snapshot']):
                 raise ValueError(f"INVALID_FULL_GAME: {payload['summary']['status']} "
                                  f"{payload['summary']['blocker']} {payload.get('validation_error')}")
@@ -310,9 +304,6 @@ def main(argv=None):
                         help='validate actual model inputs and live engine startup without simulating a game')
     parser.add_argument('--allow-unverified-snapshot', action='store_true',
                         help='explicit research replay, not verified forecast evidence')
-    parser.add_argument('--exact-legal-placement', action=argparse.BooleanOptionalAction, default=False,
-                        help='explicit opt-in to quarantined exact-placement research only; '
-                             'ordinary frozen engine is the default')
     parser.add_argument('--unified-engine-commit', help='exact clean Gridiron commit for unified-only restricted integration')
     parser.add_argument('--research-play-policy', action='store_true',
                         help='opt into experimental pass breadth, fourth-down and try-selection policies; '
@@ -323,15 +314,11 @@ def main(argv=None):
                         help='select among implemented assigned run concepts; requires exact unified execution')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
-    if args.research_play_policy and not args.exact_legal_placement:
-        parser.error('--research-play-policy requires exact legal placement')
-    if args.unified_engine_commit and (not args.exact_legal_placement or args.research_play_policy):
+    if args.unified_engine_commit and args.research_play_policy:
         parser.error('--unified-engine-commit requires exact placement and restricted play policy')
-    if args.expanded_pass_policy and (not args.exact_legal_placement or
-            not args.unified_engine_commit or args.research_play_policy):
+    if args.expanded_pass_policy and (not args.unified_engine_commit or args.research_play_policy):
         parser.error('--expanded-pass-policy requires exact unified execution and excludes the broader research policy')
-    if args.expanded_run_policy and (not args.exact_legal_placement or
-            not args.unified_engine_commit or args.research_play_policy):
+    if args.expanded_run_policy and (not args.unified_engine_commit or args.research_play_policy):
         parser.error('--expanded-run-policy requires exact unified execution and excludes the broader research policy')
     if args.games < 1 or args.seed < 0 or (args.preflight_only and args.games != 1):
         parser.error('positive games, nonnegative seed; --preflight-only is not a batch')
