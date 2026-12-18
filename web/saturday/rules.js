@@ -1,4 +1,6 @@
 // Gridiron Saturday exhibition state. The live engine owns play outcomes.
+import { enforcementFor } from '../../engine/officiating.js';
+
 function direction(m) { return (m.side ? -1 : 1) * ([1,4,5].includes(m.q) ? 1 : -1); }
 
 function series(m, side, x) {
@@ -118,30 +120,52 @@ function settleSpecial(m,s) {
   period(m);return label;
 }
 
+// A result settles whole or not at all: a throw anywhere restores the match
+// as it stood, so a malformed result never leaves half a score awarded.
 function settle(m,r) {
+  const before=structuredClone(m);
+  try{return settleScrimmage(m,r);}
+  catch(error){for(const k of Object.keys(m))delete m[k];Object.assign(m,before);throw error;}
+}
+
+function settleScrimmage(m,r) {
   if(r.special) return settleSpecial(m,r.special);
   const t=r.terminal;
   if(!t||r.failure||['simulation_failure','live_play_no_progress'].includes(t.reason)) return 'Engine stopped · repeat down';
   if(m.pending) throw Error('Scrimmage cannot settle during a pending kick');
   const a=m.side,b=1-a,ret=r.possession_team==='D',owner=ret?b:a;
+  // Shared officiating: the accepted-foul enforcement replaces the ordinary
+  // dead-ball result. Declined or absent fouls settle the ordinary way.
+  const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
+    possession_team:r.possession_team,dir:m.dir});
   let label=t.reason.replaceAll('_',' '),spot=m.dir===1?t.spot.x:100-t.spot.x;
   m.break='';m.stats[a].snaps++;
   if(ret)m.stats[b].takeaways++;
   if(t.reason==='sack')m.stats[b].sacks++;
   if(t.reason==='incomplete')spot=m.x;
   if(!ret){
-    const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
-    if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
+    if(enforcement)label=enforcement.label;
+    else{
+      const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
+      if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
+    }
   }else label='Turnover · '+label;
   if(t.reason==='touchdown')score(m,owner,6);
   else if(t.reason==='safety')score(m,1-owner,2);
   else if(t.reason==='touchback')series(m,b,20);
+  else if(enforcement){
+    // Accepted pass interference (Rule 8-5): first down at the foul spot.
+    series(m,a,enforcement.firstDownAt);label+=' · First down';
+  }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   m.clock=Math.max(0,m.clock-t.time);
   m.clockRunning=!m.pending&&m.side===a&&!ret&&['tackle','sack','down','slide','kneel'].includes(t.reason);
-  m.playClock=m.pending?(m.pending==='xp'?25:null):(m.clockRunning?40:25);
+  // Rule 4-6: the play clock after an incompletion is 40 even though the game
+  // clock stays stopped. An accepted penalty is administrative: 25.
+  m.playClock=m.pending?(m.pending==='xp'?25:null)
+    :enforcement?25:m.clockRunning||t.reason==='incomplete'?40:25;
   period(m);return label;
 }
 

@@ -3,6 +3,7 @@ import {
   kick
 } from './football.js';
 import { kickRunoff } from './rules.js';
+import { foulsOf } from '../../engine/officiating.js';
 // Older mobile worker runtimes only clone plain assignment data.
 Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
@@ -124,13 +125,13 @@ function pump() {
     });
     if (frames.length) stamp = 0;
     if (done) {
-      const {
+      const result = p.result(), {
         terminal,
         possession_team,
         throw: pass,
         failure,
         carrier_id
-      } = p.result();
+      } = result;
       postMessage({
         seed: job.seed,
         type: 'end',
@@ -139,7 +140,9 @@ function pump() {
         possession_team,
         pass,
         failure,
-        carrier_id
+        carrier_id,
+        // The engine's recorded fouls ride to the rules controller.
+        fouls: foulsOf(result.events)
       });
     } else timer = setTimeout(pump, 7);
   } catch (e) {

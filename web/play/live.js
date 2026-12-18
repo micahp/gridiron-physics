@@ -5,6 +5,7 @@ import {
 } from './football.js';
 import { kickRunoff } from './rules.js';
 import { executorOf } from './executors.js';
+import { foulsOf } from '../../engine/officiating.js';
 // Older mobile worker runtimes only clone plain assignment data.
 Object.hasOwn ??= (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 self.structuredClone ??= value => JSON.parse(JSON.stringify(value));
@@ -191,7 +192,11 @@ function pump() {
         possession_team,
         pass,
         failure,
-        carrier_id
+        carrier_id,
+        // The engine's recorded fouls ride to the rules controller. Omitting
+        // them here makes detected fouls vanish between the engine and the
+        // rules state (the seed-25 pass-interference witness).
+        fouls: foulsOf(result.events)
       });
     } else timer = setTimeout(pump, 7);
   } catch (e) {

@@ -7,6 +7,7 @@
 // beyond delay of game yet, ties allowed after overtime).
 import { requireSharedExecutor } from './executors.js';
 import { CPU_RANGE, kickDistance } from './cpu.js';
+import { enforcementFor } from '../../engine/officiating.js';
 
 const TWO_MINUTES = 120, LATE_SECOND_HALF = 300;
 export const CPU_TEAM = 1; // play.html: team 0 is the player, team 1 the CPU
@@ -24,7 +25,7 @@ function series(m, side, x) {
 
 function setKick(m, kind, team) {
   series(m, team, kind==='xp'?85:kind==='safety_kick'?20:35);
-  m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null;
+  m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null; m.tryPenalty=0;
 }
 
 function match(length=45, openingKick=false, toss={winner:0,choice:'receive'}) {
@@ -114,6 +115,9 @@ function tickBetween(m,dt) {
     // Offensive delay of game, half the distance inside the own 10.
     m.x-=Math.min(5,m.x/2);
     m.clockRunning=false;m.playClock=25;
+    // A try penalty survives a later switch of try type (Rule 11): remember
+    // it so chooseTry re-enforces the yardage from the new try spot.
+    if(m.pending==='xp'||m.pending==='two')m.tryPenalty=(m.tryPenalty??0)+5;
     return 'delay';
   }
   return null;
@@ -148,11 +152,13 @@ function score(m,team,points,cause) {
 }
 
 // The try after a touchdown: a kick (one point) or a scrimmage play from the
-// two (two points). Both are untimed.
+// two (two points). Both are untimed. A penalty enforced on the try keeps its
+// yardage when the offense changes the try type (Rule 11).
 function chooseTry(m,kind) {
   if(m.pending!=='xp'&&m.pending!=='two') throw Error('No try pending');
-  if(kind==='two'){m.pending='two';m.x=98;m.line=100;}
-  else if(kind==='kick'){m.pending='xp';m.x=85;m.line=95;}
+  const penalty=Math.min(15,Math.max(0,m.tryPenalty??0));
+  if(kind==='two'){m.pending='two';m.x=98-penalty;m.line=100;}
+  else if(kind==='kick'){m.pending='xp';m.x=85-penalty;m.line=95;}
   else throw Error('Unknown try '+kind);
   m.down=1;m.playClock=25;m.dir=direction(m);
 }
@@ -235,6 +241,11 @@ function settleTwo(m,r) {
   m.break='';m.stats[a].snaps++;
   if(!ret&&t.reason==='touchdown'){scored=award(m,a,2,'two_point_conversion');label='Two-point conversion good';}
   else if(ret&&t.reason==='touchdown'){scored=award(m,1-a,2,'defensive_two_point_return');label='Defensive two-point return';}
+  else if(ret&&t.reason==='safety'){
+    // A one-point safety (Rule 11-3-3): the defense takes the ball on the
+    // try and is downed in its own end zone; the scoring team gets one point.
+    scored=award(m,a,1,'one_point_safety');label='One-point safety';
+  }
   setKick(m,'kickoff',a);overtime(m,scored);period(m);return label;
 }
 
@@ -255,14 +266,21 @@ function settleScrimmage(m,r) {
   if(m.pending) throw Error('Scrimmage cannot settle during a pending kick');
   if(m.q===5&&m.ot&&m.ot.first===null) m.ot.first=m.side;
   const a=m.side,b=1-a,ret=r.possession_team==='D',owner=ret?b:a;
+  // Shared officiating: the accepted-foul enforcement replaces the ordinary
+  // dead-ball result. Declined or absent fouls settle the ordinary way.
+  const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
+    possession_team:r.possession_team,dir:m.dir});
   let label=t.reason.replaceAll('_',' '),spot=m.dir===1?t.spot.x:100-t.spot.x,scored=null;
   m.break='';m.stats[a].snaps++;
   if(ret)m.stats[b].takeaways++;
   if(t.reason==='sack')m.stats[b].sacks++;
   if(t.reason==='incomplete')spot=m.x;
   if(!ret){
-    const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
-    if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
+    if(enforcement){label=enforcement.label;}
+    else{
+      const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
+      if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
+    }
   }else label='Turnover · '+label;
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   // The clock runs before scoring so a score is logged at the time it happened.
@@ -271,11 +289,19 @@ function settleScrimmage(m,r) {
   if(t.reason==='touchdown')scored=score(m,owner,6,ret?'defensive_touchdown':'touchdown');
   else if(t.reason==='safety')scored=score(m,1-owner,2,'safety');
   else if(t.reason==='touchback')series(m,b,20);
+  else if(enforcement){
+    // Accepted pass interference (Rule 8-5): first down at the foul spot.
+    series(m,a,enforcement.firstDownAt);label+=' · First down';
+  }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
   const inBounds=['tackle','sack','down','slide','kneel'].includes(t.reason)||(t.reason==='out_of_bounds'&&!lateWindow(m));
   m.clockRunning=!m.pending&&m.side===a&&!ret&&inBounds;
-  m.playClock=m.pending?(m.pending==='xp'?25:null):(m.clockRunning?40:25);
+  // Rule 4-6: the play clock after an incompletion is 40 even though the game
+  // clock stays stopped — a stopped clock is not an administrative stoppage.
+  // An accepted penalty is administrative: 25.
+  m.playClock=m.pending?(m.pending==='xp'?25:null)
+    :enforcement?25:m.clockRunning||t.reason==='incomplete'?40:25;
   if(warningDue(m,before))warn(m);
   overtime(m,scored);period(m);return label;
 }

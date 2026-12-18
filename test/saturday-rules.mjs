@@ -43,7 +43,7 @@ function checkRules() {
   tickBetween(m,6);eq([m.clock,m.playClock],[80,34],"both clocks advance between downs");
   timeout(m,0);tickBetween(m,4);eq([m.clock,m.playClock,m.timeouts],[80,21,[2,3]],"timeout stops game clock only");
   m=match(90);settle(m,snap('incomplete',25));tickBetween(m,10);
-  eq([m.clock,m.clockRunning,m.playClock],[88,false,15],"incomplete stops game clock");
+  eq([m.clock,m.clockRunning,m.playClock],[88,false,30],"incomplete stops game clock (play clock 40 per Rule 4-6, not administrative 25)");
   m=match(90);settle(m,snap('out_of_bounds',30));tickBetween(m,7);
   eq([m.clock,m.clockRunning],[88,false],"sideline stops clock");
   m=match(90);settle(m,snap('tackle',30,'D'));tickBetween(m,5);
