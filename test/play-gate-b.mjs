@@ -143,7 +143,9 @@ if (isMainThread) {
       }
       // Live snap invariants.
       check(!m.break && !m.tossPending && [0, 1].includes(m.side), 'live snap with no possessor or during a break');
-      check(m.pending !== 'two' || (m.x === 98 && m.line === 100), 'two-point try not from the two');
+      // A two-point try lines up at the two minus any try penalties enforced
+      // on it (Rule 11): a delay of game moves the try back from there.
+      check(m.pending !== 'two' || (m.x === 98 - (m.tryPenalty ?? 0) && m.line === 100), 'two-point try not from the two');
       snaps++;
       const fourthCall = CALLER === 'cpu' && m.down === 4 && !m.pending ? CPU.cpuFourthDown(m, m.side) : null;
       if (fourthCall) tally(fourth, fourthCall);
