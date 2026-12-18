@@ -18,7 +18,7 @@ function call(kind, seed) {
 const original = World.prototype.step;
 for (const kind of ['punt', 'kickoff', 'field_goal']) for (const seed of [0, 2, 29, ...(kind === 'field_goal' ? ['blocked'] : [])]) {
   const input = seed === 'blocked'
-    ? {...specialCall({kind:'field_goal',seed:3,kpw:1,kac:1,rush:99,protect:1}),player_evaluation_mode:'shared_snapshot'}
+    ? {...specialCall({kind:'field_goal',seed:2,kpw:1,kac:1,rush:99,protect:1}),player_evaluation_mode:'shared_snapshot'}
     : call(kind,seed);
   const normal = simulateAutonomousSpecialTeams(input);
   if (seed === 'blocked') assert.equal(normal.result?.result, 'blocked', 'fixture exercises blocked-kick recovery');

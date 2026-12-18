@@ -1,5 +1,7 @@
 **Play Gridiron Saturday** · Run `npm run serve` and open [the exhibition game](http://localhost:8080/saturday.html). See [controls, rules, screenshots and verification](docs/saturday/README.md).
 
+**Consumer Playable branch:** run `npm run serve` and open [play.html](http://localhost:8080/play.html). This restores the original game presentation over the shared engine; see [integration and verification status](docs/research/PLAYABLE-CONSUMER-INTEGRATION-2026-12-12.md). The existing diagnostic page remains available.
+
 # Mile High Film Room
 
 A physics reconstruction of a real NFL game, **Seahawks @ Broncos, Oct 15 2026 (DEN 17–14)**, built from ESPN's play-by-play. All 22 players on every snap are simulated as force-limited bodies, and their limits come from a Madden-style rating engine grounded in public research.

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { World } from '../engine/world.js';
-import { YD } from '../engine/constants.js';
+import { BALL_R, YD } from '../engine/constants.js';
 import { specialCall as call } from './autonomous-special-fixtures.mjs';
 import { simulateAutonomousSpecialTeams } from '../engine/autonomous/special-teams.js';
+import { LEG } from '../engine/kick-motion.js';
+import { sampleReplayPose, applyReplayPose } from '../web/replay-pose.js';
 import { roundYardline100, statReturnYards, statFieldSpot } from '../engine/autonomous/field-geometry.js';
 
 // Original fixture used the invalid pre-launch proximity block. Keep the
@@ -21,7 +23,10 @@ assert.ok(recoveredKick.result.crossing.z >= 3.05);
 // this fixture's return ends in a tackle after about 3 s, so only the block and
 // recovery are asserted; the return length and scoring are outcomes. Explicit
 // extreme ratings are a transition fixture, not NFL frequency calibration.
-const longBlock = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:58,kpw:1,kac:1,rush:99,protect:1,
+// Seed 2 since the launch-based field-goal model (2026-12-13) changed the kick flight.
+// Seed 1 since the kick waits for the planted foot to meet the held ball (seed 2
+// no longer produces a block; see scripts/witness/corpora/field-goal-block-v1.json).
+const longBlock = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:1,kpw:1,kac:1,rush:99,protect:1,
   ratingOverrides:{coverage:{SPD:50,ACC:50,TAK:20},blocker:{SPD:99,ACC:99,AGI:99,BSH:99,STR:90},returner:{SPD:99,ACC:99,AGI:99,BSH:99,STR:90}}}));
 assert.equal(longBlock.status,'complete');
 assert.equal(longBlock.result.result,'blocked');
@@ -113,12 +118,44 @@ assert.ok(fieldGoal.events.some((event) => event.type === 'field_goal_made'
     'the holder is not pushed off the spot');
   assert.ok(preKick.every(f => Math.hypot(f[h * 6] - f[k * 6], f[h * 6 + 1] - f[k * 6 + 1]) * YD > 0.303 + 0.335),
     'the kicker never overlaps the holder before the kick');
+  // The viewer draws the same foot contact: pose the procedural body with the
+  // viewer's own sampleReplayPose/applyReplayPose at the contact time, then
+  // walk buildPlayer's leg hierarchy to the drawn foot.
+  const kc = fieldGoal.trajectory.kick_contact;
+  assert.equal(kc?.player_index, k, 'the trajectory records the kicker foot contact');
+  assert.equal(kc.t, strike.t, 'on the engine contact tick');
+  const mass = call({ kind: 'field_goal', seed: 42 }).player_profiles.K?.physics?.mass;
+  const drawnFoot = (t, height = 1.88) => {
+    const part = () => ({ rotation: {}, position: {} });
+    const o = { userData: { legs: [0, 1].map(() => ({ hip: part(), knee: part(), foot: part() })),
+      arms: [0, 1].map(() => ({ sh: part(), el: part() })), torso: part(), body: part(), headPivot: null } };
+    applyReplayPose(o, sampleReplayPose(fieldGoal.trajectory, k, t));
+    const { hip, knee } = o.userData.legs[0]; // side +1, the right leg
+    const a = hip.rotation.z, b = a + knee.rotation.z, s = height / 1.88;
+    const x = LEG.thigh * Math.sin(a) + LEG.footX * Math.cos(b) - LEG.footY * Math.sin(b);
+    const y = LEG.hipY - LEG.thigh * Math.cos(a) + LEG.footX * Math.sin(b) + LEG.footY * Math.cos(b);
+    const fi = (t - fieldGoal.trajectory.t0) * hz, i0 = Math.floor(fi), u = fi - i0;
+    const L = j => frames[i0][j] + (frames[i0 + 1][j] - frames[i0][j]) * u;
+    const hd = L(k * 6 + 2), right = s * LEG.hipSide * (0.82 + ((mass ?? 100) - 85) / 260);
+    return { x: L(k * 6) * YD + Math.cos(hd) * s * x - Math.sin(hd) * right,
+      y: L(k * 6 + 1) * YD + Math.sin(hd) * s * x + Math.cos(hd) * right, z: o.userData.body.position.y * YD + s * y };
+  };
+  const ball = { x: strike.ball.x * YD, y: strike.ball.y * YD, z: strike.ball.z };
+  for (const height of [1.75, 1.88, 2.0]) {
+    const f = drawnFoot(strike.t, height);
+    assert.ok(Math.hypot(f.x - ball.x, f.y - ball.y, f.z - ball.z) <= BALL_R + 0.05,
+      `the drawn kicking foot is on the ball at contact (${height} m body)`);
+  }
+  for (let t = kc.t - kc.swing_seconds; t <= kc.t + 0.5; t += 1 / 120)
+    assert.ok(drawnFoot(t).z >= LEG.footHalfH - 0.01, 'the drawn swing stays above the turf');
+  const far = drawnFoot(kc.t - kc.swing_seconds);
+  assert.ok(Math.hypot(far.x - ball.x, far.y - ball.y) > 0.5, 'the drawn foot starts the swing cocked behind the ball');
 }
 const originalAdverseKick = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:0,kpw:1,kac:1,rush:99,protect:1}));
 assert.equal(originalAdverseKick.result.result,'missed');
 assert.ok(!originalAdverseKick.events.some(e=>e.type==='kick_blocked'));
 const blockedFieldGoal = simulateAutonomousSpecialTeams(call({
-  kind: 'field_goal', seed: 16, kpw: 1, kac: 1, rush: 99, protect: 1,
+  kind: 'field_goal', seed: 1, kpw: 1, kac: 1, rush: 99, protect: 1, // seed 1 since the launch-based model
 }));
 const launched=blockedFieldGoal.events.find(e=>e.type==='field_goal_kick');
 const blocked=blockedFieldGoal.events.find(e=>e.type==='kick_blocked');
@@ -270,7 +307,9 @@ const eliteReturnRatings = {
 const originalReturn29 = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 29 }));
 assert.equal(originalReturn29.status,'complete');
 assert.equal(originalReturn29.result.result,'return');
-const longKickoffReturn = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 34, ratingOverrides: eliteReturnRatings }));
+// Seed 7 since the dynamic kickoff alignment (2026-12-16) put the return team in
+// its set-up zone and held both units until the kick lands; seed 34 is now a 30-yard return.
+const longKickoffReturn = simulateAutonomousSpecialTeams(call({ kind: 'kickoff', seed: 7, ratingOverrides: eliteReturnRatings }));
 assert.equal(longKickoffReturn.status, 'complete');
 assert.ok(longKickoffReturn.result.return_yards > 50);
 assert.equal(longKickoffReturn.result.return_yards,

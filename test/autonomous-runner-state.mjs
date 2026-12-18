@@ -5,7 +5,9 @@ import { buildSampleCall } from './autonomous-fixtures.mjs';
 
 function run(gap) {
   const call = buildSampleCall({ family: 'run', concept: 'inside_zone', direction: 'right' });
-  call.seed = '5';
+  // Seed 18: with the snap from the center's hands, seed 5's runner no longer
+  // clears the line; 18 is the first seed where he does.
+  call.seed = '18';
   call.assignments = exampleRunAssignments('right');
   call.assignments.offense.RB.aiming_gap = gap;
   return simulateAutonomousPlay(call);

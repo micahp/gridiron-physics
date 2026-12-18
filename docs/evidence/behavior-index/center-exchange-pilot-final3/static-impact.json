@@ -1,0 +1,930 @@
+{
+  "schema": "gridiron.witness-impact.v1",
+  "base": "ed9b6728bb9cbd643c00f016989a84a1f65e7dd9",
+  "head": "e4aacf92717bcf2e1ff29c975c019633a1db767b",
+  "changed_files": [
+    "docs/animation/OWNERSHIP.md",
+    "docs/evidence/saturday-snap-2026-12-15/full-game-opening.jpg",
+    "docs/evidence/saturday-snap-2026-12-15/shotgun-snap-before-after.jpg",
+    "docs/evidence/saturday-snap-2026-12-15/under-center-before-after.jpg",
+    "docs/evidence/saturday-snap-2026-12-15/under-center-pocket.jpg",
+    "docs/saturday/README.md",
+    "engine/autonomous-run.js",
+    "engine/autonomous/passing.js",
+    "engine/autonomous/possession-recognition.js",
+    "engine/autonomous/scrimmage-mechanics.js",
+    "package.json",
+    "test/autonomous-acceptance.mjs",
+    "test/autonomous-carrier-latch.mjs",
+    "test/autonomous-pass.mjs",
+    "test/autonomous-possession-support.mjs",
+    "test/autonomous-results.mjs",
+    "test/autonomous-run-possession-transition.mjs",
+    "test/autonomous-run.mjs",
+    "test/autonomous-runner-state.mjs",
+    "test/effective-configuration.mjs",
+    "test/fixtures/zone-blocking-witnesses.json",
+    "test/local-possession-recognition.mjs",
+    "test/possession-chain.mjs",
+    "test/run-contact-regression.mjs",
+    "test/saturday-athletes.mjs",
+    "test/saturday-clock.browser.mjs",
+    "test/saturday-contact.mjs",
+    "test/saturday-intro.mjs",
+    "test/saturday-rules.mjs",
+    "test/saturday-snap-hands.mjs",
+    "test/saturday_browser.py",
+    "test/zone-blocking-helpers.mjs",
+    "web/saturday/app.js",
+    "web/saturday/football.js",
+    "web/saturday/intro.js",
+    "web/saturday/motion/actions.js",
+    "web/saturday/motion/contact.js",
+    "web/saturday/motion/playback.js",
+    "web/saturday/rules.js",
+    "web/saturday/style.css"
+  ],
+  "static_candidates": [
+    {
+      "test": "test/autonomous-acceptance.mjs",
+      "changed_dependencies": [
+        "test/autonomous-acceptance.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js"
+      ],
+      "test_commands": [
+        "test:autonomous",
+        "test:autonomous-acceptance"
+      ]
+    },
+    {
+      "test": "test/autonomous-assignments.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/autonomous-carrier-latch.mjs",
+      "changed_dependencies": [
+        "test/autonomous-carrier-latch.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-cognition-clock.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-contact.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-contest-order.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-coverage-reaction.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-formation.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-lane-risk.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-order.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-pass.mjs",
+      "changed_dependencies": [
+        "test/autonomous-pass.mjs",
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-pitch-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:autonomous",
+        "test:pitch"
+      ]
+    },
+    {
+      "test": "test/autonomous-play-action.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-playbook-capabilities.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-possession-support.mjs",
+      "changed_dependencies": [
+        "test/autonomous-possession-support.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-protection.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-public-order.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-qb-pocket.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/autonomous-qb-progression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous",
+        "test:physics",
+        "test:mode:autonomous",
+        "test:physics:roles"
+      ]
+    },
+    {
+      "test": "test/autonomous-rated-timing.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-receiving-state.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-results.mjs",
+      "changed_dependencies": [
+        "test/autonomous-results.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-retro-contract.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-retro-ratings.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-route-anticipation.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-rules.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-run-possession-transition.mjs",
+      "changed_dependencies": [
+        "test/autonomous-run-possession-transition.mjs",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/passing.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-run.mjs",
+      "changed_dependencies": [
+        "test/autonomous-run.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-runner-state.mjs",
+      "changed_dependencies": [
+        "test/autonomous-runner-state.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/autonomous-server.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-shed-clock.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-spatial-sensors.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-unified-runner-policy.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/autonomous-viewer-playbook.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:autonomous",
+        "test:viewer-playbook"
+      ]
+    },
+    {
+      "test": "test/catch-continuity.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/catch-recognition-timing.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/catch-recognition.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/possession-recognition.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/passing.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/double-team-call.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/effective-configuration.mjs",
+      "changed_dependencies": [
+        "test/effective-configuration.mjs",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/football-interaction-baseline.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/front-fit-rule.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/scrimmage-mechanics.js"
+      ],
+      "test_commands": [
+        "test:mode:autonomous"
+      ]
+    },
+    {
+      "test": "test/full-snap-role-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:physics",
+        "test:mode:autonomous",
+        "test:physics:roles"
+      ]
+    },
+    {
+      "test": "test/goal-line-momentum-execution.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "web/saturday/rules.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/liquid-state-causal-checks.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/liquid-state-native-trace.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/live-repair-witnesses.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/local-possession-recognition.mjs",
+      "changed_dependencies": [
+        "test/local-possession-recognition.mjs",
+        "engine/autonomous/possession-recognition.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/passing.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/outside-run-witness.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/playable-acceptance.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:playable"
+      ]
+    },
+    {
+      "test": "test/playable-effective-configuration.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:playable"
+      ]
+    },
+    {
+      "test": "test/playable.browser.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:playable:browser"
+      ]
+    },
+    {
+      "test": "test/power-o-viewer-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/pursuit-rating-witness.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/qb-live-replay.mjs",
+      "changed_dependencies": [
+        "engine/autonomous/passing.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/qb-throw-power.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/research-lab-browser.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/role-special-rating-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:physics",
+        "test:recovered",
+        "test:physics:roles"
+      ]
+    },
+    {
+      "test": "test/role-trajectory-audit.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/run-block-rating-witness.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/run-contact-regression.mjs",
+      "changed_dependencies": [
+        "test/run-contact-regression.mjs",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered",
+        "test:run-contact"
+      ]
+    },
+    {
+      "test": "test/saturday-athletes.mjs",
+      "changed_dependencies": [
+        "test/saturday-athletes.mjs",
+        "web/saturday/football.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "web/saturday/rules.js",
+        "web/saturday/motion/playback.js",
+        "web/saturday/motion/contact.js",
+        "web/saturday/motion/actions.js"
+      ],
+      "test_commands": [
+        "test:saturday"
+      ]
+    },
+    {
+      "test": "test/saturday-clock.browser.mjs",
+      "changed_dependencies": [
+        "test/saturday-clock.browser.mjs"
+      ],
+      "test_commands": [
+        "test:playable:browser"
+      ]
+    },
+    {
+      "test": "test/saturday-contact.mjs",
+      "changed_dependencies": [
+        "test/saturday-contact.mjs",
+        "web/saturday/football.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "web/saturday/rules.js",
+        "web/saturday/motion/playback.js",
+        "web/saturday/motion/contact.js",
+        "web/saturday/motion/actions.js"
+      ],
+      "test_commands": [
+        "test:saturday"
+      ]
+    },
+    {
+      "test": "test/saturday-rules.mjs",
+      "changed_dependencies": [
+        "test/saturday-rules.mjs",
+        "web/saturday/rules.js"
+      ],
+      "test_commands": [
+        "test:saturday"
+      ]
+    },
+    {
+      "test": "test/saturday.mjs",
+      "changed_dependencies": [
+        "web/saturday/football.js",
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "web/saturday/rules.js"
+      ],
+      "test_commands": [
+        "test:saturday"
+      ]
+    },
+    {
+      "test": "test/saturday_browser.py",
+      "changed_dependencies": [
+        "test/saturday_browser.py"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/thanksgiving-2026-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:recovered"
+      ]
+    },
+    {
+      "test": "test/unified-live.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:mode:playable"
+      ]
+    },
+    {
+      "test": "test/unified-pass-admission.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/unified-run-admission.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js"
+      ],
+      "test_commands": [
+        "test:autonomous"
+      ]
+    },
+    {
+      "test": "test/zone-blocking-helpers.mjs",
+      "changed_dependencies": [
+        "test/zone-blocking-helpers.mjs"
+      ],
+      "test_commands": []
+    },
+    {
+      "test": "test/zone-blocking-playable.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "test/zone-blocking-helpers.mjs"
+      ],
+      "test_commands": [
+        "test:mode:playable"
+      ]
+    },
+    {
+      "test": "test/zone-blocking-regression.mjs",
+      "changed_dependencies": [
+        "engine/autonomous-run.js",
+        "engine/autonomous/scrimmage-mechanics.js",
+        "engine/autonomous/passing.js",
+        "engine/autonomous/possession-recognition.js",
+        "test/zone-blocking-helpers.mjs"
+      ],
+      "test_commands": [
+        "test:mode:autonomous"
+      ]
+    }
+  ],
+  "evaluated_tests": [],
+  "limitation": "Static import impact only. No tests or witness seeds were replayed by this report."
+}

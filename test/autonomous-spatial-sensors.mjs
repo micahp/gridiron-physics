@@ -50,7 +50,7 @@ for (const family of ['run','pass']) for (const dir of [1,-1]) for (const los of
   assert.ok(['complete','failed'].includes(result.status));
   assert.ok(result.events.length>0,'actual simulation must execute');
   delete call.situation.legal_placement_version;
-  assert.throws(()=>simulateAutonomousPlay(call),/yardline_100|yards_to_go/);
+  assert.deepEqual(simulateAutonomousPlay(call),result,'marker omission must not change gameplay');
 }
 console.log('exact sub-yard snap reaches run and pass physics in both orientations');
 
@@ -80,3 +80,16 @@ for(const dir of [1,-1]){
  r=looseFumbleBoundaryRuling({x:x(-9),y:2},{x:x(-11),y:2},release,dir);
  assert.equal(r.kind,'safety');
 }
+
+// Placement is a contract, not a user-selectable execution mode.
+import { simulateInsideZone } from '../engine/autonomous-run.js';
+import { simulatePassPlay } from '../engine/autonomous/passing.js';
+import { specialCall } from './autonomous-special-fixtures.mjs';
+import { simulateAutonomousSpecialTeams } from '../engine/autonomous/special-teams.js';
+assert.throws(() => simulateInsideZone({exactLegalPlacement:false}), /unsupported/i);
+assert.throws(() => simulatePassPlay({exactLegalPlacement:false}), /unsupported/i);
+const fractionalKick = specialCall({kind:'field_goal',seed:31});
+fractionalKick.yardline_100=65.5;
+const kickNoMarker = simulateAutonomousSpecialTeams(fractionalKick);
+fractionalKick.legal_placement_version='exact-legal-placement-v1';
+assert.deepEqual(simulateAutonomousSpecialTeams(fractionalKick),kickNoMarker);

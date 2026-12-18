@@ -1,5 +1,9 @@
 # AGENTS.md — Gridiron Physics
 
+## No AI attribution, ever: owner rule (2026-12-13)
+
+**Every commit is the owner's: `micahp <micahgp@gmail.com>`.** No AI author or committer, no `Co-Authored-By` trailer for any AI, no "Generated with/by" footer, and no agent session link (for example `claude.ai/code/session_…`) in commit messages, pull request titles or descriptions, or comments. `.claude/settings.json` turns Claude Code's own attribution off; `.github/workflows/no-ai-attribution.yml` fails any push or pull request that carries attribution. If a tool adds attribution on its own, remove it before pushing, or leave the text for the owner instead of posting it.
+
 ## Three execution modes: owner architecture decision (2026-12-12)
 
 **Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.

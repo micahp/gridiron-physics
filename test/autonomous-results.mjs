@@ -85,9 +85,11 @@ const broken = buildSampleCall();
 delete broken.player_profiles[broken.offense.lineup.QB];
 assert.throws(() => simulateAutonomousPlay(broken), /required for every declared player/);
 
-// Seed 37 is a defensive recovery and seed 39 an offensive recovery under these
-// ratings. Which side recovers is an outcome; the rules below apply to both.
-for (const seed of ['37', '39']) {
+// Seed 9 is a defensive recovery and seed 3 an offensive recovery under these
+// ratings (re-pinned from 37 and 39 when the center's exchange moved snap
+// timing, then 7 to 9 when an about-face turned the same way in both
+// directions). Which side recovers is an outcome; the rules apply to both.
+for (const seed of ['9', '3']) {
   const forcedFumbleCall = buildSampleCall({ front: 'even' });
   forcedFumbleCall.output_mode = 'result_only';
   forcedFumbleCall.seed = seed;

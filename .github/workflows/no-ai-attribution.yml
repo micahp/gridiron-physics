@@ -1,0 +1,39 @@
+name: No AI attribution
+# Owner rule: commits and pull request text carry no AI author, trailer,
+# footer or agent session link. See CLAUDE.md.
+on:
+  push:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Commits and pull request text
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            node scripts/ci/check-no-ai-attribution.mjs "$PR_BASE" "$PR_HEAD"
+          else
+            unset PR_TEXT
+            base="$PUSH_BEFORE"
+            if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              git fetch -q origin main
+              base=$(git merge-base origin/main HEAD)
+            fi
+            node scripts/ci/check-no-ai-attribution.mjs "$base" HEAD
+          fi

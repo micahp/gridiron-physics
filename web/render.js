@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import {sampleReplayPose,applyReplayPose} from './replay-pose.js';
+import { LEG, bodyScale, bodyBulk } from '../engine/kick-motion.js';
 import {applyCmuMotion} from './qb-cmu-motion.js';
 import {buildLiveQbTrack,sampleLiveQb} from './qb-live-replay.js';
 
@@ -100,13 +101,31 @@ function jerseyTexture(num, base, ink, trim) {
   return t;
 }
 
+// ------------------------------------------------------------- ball
+// A real football: about 28 cm tip to tip and 17 cm across (metres).
+export const BALL_REAL = { length: 0.28, width: 0.17 };
+// The field ball, a prolate spheroid in world yards. With no size it keeps the
+// original drawing (0.48 yd x 0.30 yd, about 1.6 times a real ball), which the
+// other pages still use; Playable asks for BALL_REAL.
+export function makeBall(size = null) {
+  const r = size ? size.width / 2 / YD : 0.15;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.55 }));
+  ball.scale.set(size ? size.length / size.width : 1.6, 1, 1);
+  const k = r / 0.15;
+  const lace = new THREE.Mesh(new THREE.BoxGeometry(0.12 * k, 0.012 * k, 0.01 * k), new THREE.MeshBasicMaterial({ color: '#f2efe6' }));
+  lace.position.set(0, r, 0);
+  ball.add(lace);
+  ball.castShadow = true;
+  return ball;
+}
+
 // ------------------------------------------------------------- players
 export function buildPlayer(info, kit) {
   const root = new THREE.Group(); // positioned & yawed on the field
   const body = new THREE.Group(); // tipped over when down
   root.add(body);
-  const s = (info.physics?.height || 1.88) / 1.88;
-  const bulk = 0.82 + ((info.physics?.mass || 100) - 85) / 260;
+  const s = bodyScale(info.physics?.height);
+  const bulk = bodyBulk(info.physics?.mass);
   body.scale.set(s / YD, s / YD, s / YD);
 
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0.05 });
@@ -120,16 +139,17 @@ export function buildPlayer(info, kit) {
 
   const legs = [];
   for (const side of [1, -1]) {
+    // Leg dimensions are shared with the engine's kicking foot (kick-motion.js).
     const hip = new THREE.Group();
-    hip.position.set(0, 0.93, side * 0.11 * bulk);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * bulk, 0.07 * bulk, 0.46, 8), pants);
-    thigh.position.y = -0.23;
+    hip.position.set(0, LEG.hipY, side * LEG.hipSide * bulk);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * bulk, 0.07 * bulk, LEG.thigh, 8), pants);
+    thigh.position.y = -LEG.thigh / 2;
     const knee = new THREE.Group();
-    knee.position.y = -0.46;
+    knee.position.y = -LEG.thigh;
     const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * bulk, 0.045, 0.44, 8), sock);
     shin.position.y = -0.22;
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.1), mat('#111'));
-    foot.position.set(0.05, -0.45, 0);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(2 * LEG.footHalfL, 2 * LEG.footHalfH, 2 * LEG.footHalfW), mat('#111'));
+    foot.position.set(LEG.footX, LEG.footY, 0);
     knee.add(shin, foot);
     hip.add(thigh, knee);
     body.add(hip);
@@ -182,7 +202,7 @@ export function buildPlayer(info, kit) {
 
 // -------------------------------------------------------------- scene
 export class Renderer {
-  constructor(canvas, game, { displayFont, antialias = true }) {
+  constructor(canvas, game, { displayFont, antialias = true, ball: ballSize = 'legacy' }) {
     this.game = game;
     this.canvas = canvas;
     const r = (this.r3 = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }));
@@ -237,12 +257,7 @@ export class Renderer {
     this.fdLine = strip('#f5d33a', 0.9);
 
     // the ball: prolate spheroid
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 10), new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.55 }));
-    ball.scale.set(1.6, 1, 1);
-    const lace = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: '#f2efe6' }));
-    lace.position.set(0, 0.15, 0);
-    ball.add(lace);
-    ball.castShadow = true;
+    const ball = makeBall(ballSize === 'real' ? BALL_REAL : null);
     this.ball = new THREE.Group();
     this.ball.add(ball);
     this.ballMesh = ball;

@@ -39,13 +39,38 @@ canvas#field { position: fixed; inset: 0; width: 100vw; height: 100dvh; display:
   font: 800 24px var(--f-display); letter-spacing: .05em; touch-action: none; }
 .btn.down { background: rgba(245,211,58,.85); color: #111; }
 .btn[hidden] { display: none; }
-@media (max-width: 520px) { .top select { max-width: 30vw; } }
+@media (max-width: 520px) { .top select { max-width: 30vw; } .top #call { max-width: 62vw; } }
+[hidden] { display: none !important; }
+/* Full game: score bug, receiver buttons, switch, toast. */
+.bug { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 44px); transform: translateX(-50%); display: flex; gap: 10px;
+  align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font: 700 15px var(--f-display);
+  letter-spacing: .04em; white-space: nowrap; pointer-events: none; }
+.bug .team { display: flex; gap: 6px; align-items: center; padding: 0 4px; border-bottom: 2px solid transparent; }
+.bug .team.ball { border-bottom-color: var(--gold); }
+.bug .pts { font-size: 19px; }
+.bug .dim { color: rgba(255,255,255,.72); font-weight: 600; }
+.recv { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 150px; display: flex; flex-direction: column; gap: 8px; }
+.rbtn { width: 64px; height: 44px; border-radius: 22px; border: 2px solid #9cc7ff; background: rgba(23,78,140,.85); color: #fff; font: 800 18px var(--f-display); }
+.rbtn small { display: block; font: 600 10px var(--f-ui); }
+.btn.alt { min-width: 120px; height: 52px; font-size: 19px; background: #2d4f8a; border-color: #9cc7ff; margin-bottom: 10px; display: block; }
+.toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 14px; font: 600 14px var(--f-ui); opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; }
+.toast.on { opacity: 1; }
 </style>
 </head>
 <body>
-<canvas id="field" aria-label="Playable inside zone: you run the ball after the handoff"></canvas>
+<canvas id="field" aria-label="Gridiron Playable football field"></canvas>
 <div id="hud">
   <div class="top">
+    <select id="mode" aria-label="Mode">
+      <option value="single">Single play</option>
+      <option value="game">Full game</option>
+    </select>
+    <select id="qlen" aria-label="Quarter length" hidden>
+      <option value="60">1 min quarters</option><option value="120">2 min quarters</option>
+      <option value="240">4 min quarters</option><option value="480">8 min quarters</option>
+    </select>
+    <select id="call" aria-label="Play call" hidden></select>
     <select id="front" aria-label="Defensive front">
       <option value="base_43_over">4-3 over</option>
       <option value="base_43_under">4-3 under</option>
@@ -58,9 +83,16 @@ canvas#field { position: fixed; inset: 0; width: 100vw; height: 100dvh; display:
     </select>
     <select id="side" aria-label="Run side"><option value="right">Run right</option><option value="left">Run left</option></select>
   </div>
+  <div class="bug" id="bug" hidden>
+    <span class="team" id="bug-h"><span id="bug-hn"></span><span class="pts" id="bug-hs">0</span></span>
+    <span class="team" id="bug-a"><span id="bug-an"></span><span class="pts" id="bug-as">0</span></span>
+    <span id="bug-q">Q1</span><span id="bug-clock">4:00</span><span class="dim" id="bug-dd"></span>
+  </div>
   <div class="banner" id="banner"></div>
-  <div class="btns"><button class="btn" id="snap">SNAP</button></div>
-  <div class="status" id="status">Inside zone. Snap, then run with the stick after the handoff.</div>
+  <div class="toast" id="toast"></div>
+  <div class="recv" id="recv"></div>
+  <div class="btns"><button class="btn alt" id="switch" hidden>SWITCH</button><button class="btn" id="snap" hidden>SNAP</button><button class="btn" id="newgame" hidden>NEW GAME</button></div>
+  <div class="status" id="status">Lining up…</div>
 </div>
 <script type="module" src="web/playable/page.js"></script>
 </body>

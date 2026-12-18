@@ -101,11 +101,19 @@ jobs:
         with:
           node-version: 22
       - run: npm run test:mode:playable
+  # One job per browser test file, side by side. Each file serves the page on
+  # its own port. Keep this list in step with test:playable:browser in
+  # package.json, which runs the same files one after another locally.
   playable-browser:
     needs: changes
     if: needs.changes.outputs.playable == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [playable, play-full, play-mutation, play-gate-c, saturday-clock]
+    name: playable-browser (${{ matrix.test }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -113,9 +121,10 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:playable:browser
+      - run: node test/${{ matrix.test }}.browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playable-browser-screenshots
+          name: playable-browser-screenshots-${{ matrix.test }}
           path: audit-output/playable-browser
+          if-no-files-found: ignore

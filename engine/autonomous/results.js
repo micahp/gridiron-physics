@@ -14,11 +14,13 @@ export function toResultRecord(call, run) {
   const reason = run.terminal?.reason ?? null;
   const spot = run.terminal?.spot ?? null;
   const possessionTeam = run.possession_team === 'D' ? call.defense.team : call.offense.team;
-  const fumble = run.fumble ? {
-    ...run.fumble,
-    recovery_side: run.fumble.recovery_team,
-    recovery_team: run.fumble.recovery_team === 'D' ? call.defense.team : call.offense.team,
+  const mapFumble = fact => fact ? {
+    ...fact,
+    recovery_side: fact.recovery_team,
+    recovery_team: fact.recovery_team === 'D' ? call.defense.team :
+      fact.recovery_team === 'O' ? call.offense.team : null,
   } : null;
+  const fumble = mapFumble(run.fumble);
   const turnover = TURNOVER_EVENTS.has(reason) || (run.possession_team === 'D' && call.offense.family === 'pass')
     || fumble?.recovery_side === 'D' || (run.backward_pass?.recovery?.team==='D' && run.possession_team==='D') || reason==='touchback'&&!!run.backward_pass;
   const result = completed ? {
@@ -30,11 +32,10 @@ export function toResultRecord(call, run) {
     turnover,
     fumble,
     ...(run.loose_ball_ruling ? {loose_ball_ruling:run.loose_ball_ruling} : {}),
-    ...(run.backward_pass ? {backward_pass:run.backward_pass} : {}),
+    ...(run.backward_pass ? {backward_pass:{...run.backward_pass,
+      statistical_fumble:mapFumble(run.backward_pass.statistical_fumble)}} : {}),
     ...(call.assignments?.offense.QB.rpo_read ? {actual_family:run.events.some(e=>e.type==='handoff'&&e.kind==='rpo_give')?'run':'pass'} : {}),
-    final_ball_spot: call.situation.legal_placement_version === 'exact-legal-placement-v1'
-      ? {x_yards:spot.x,y_yards:spot.y}
-      : { x_yards: round(spot.x), y_yards: round(spot.y) },
+    final_ball_spot: { x_yards: spot.x, y_yards: spot.y },
     elapsed_seconds: round(run.terminal.time),
   } : null;
 
@@ -72,7 +73,8 @@ export function toResultRecord(call, run) {
       tacklers,
       blockers: (run.blockers ?? []).map((b) => b.player_id),
       carrier_id: run.carrier_id ?? null,
-      sackers: reason === 'sack' && run.sack_id ? [run.sack_id] : [],
+      // A strip sack keeps its sacker when the fumble changes the final reason.
+      sackers: run.sack_id ? [run.sack_id] : [],
       interceptor: run.interception_id ?? null,
     },
     events: run.events,
@@ -216,21 +218,52 @@ export function reconcileResult(record, call = null) {
     if(!b.recovery&&!b.boundary)problems.push('backward pass unresolved');
     if(b.recovery&&!events.some(e=>['pitch_acquisition','backward_pass_recovery'].includes(e.type)&&
        (e.player_id??e.recoverer_id)===b.recovery.player_id))problems.push('backward pass recovery lacks acquisition evidence');
+    const stats=b.statistical_fumble;
+    const reports=events.filter(e=>e.type==='fumble'&&e.ball_status==='backward_pass');
+    const recoveries=events.filter(e=>e.type==='fumble_recovery'&&e.ball_status==='backward_pass');
+    const ground=events.find(e=>e.type==='pitch_ground_contact');
+    const shouldReport=!!ground||events.some(e=>e.type==='pitch_loose_ball')||b.recovery?.team==='D';
+    if(!ground&&events.some(e=>e.type==='pitch_loose_ball'))
+      problems.push('backward pass ground contact evidence missing');
+    if(record.participants?.interceptor!=null)problems.push('backward pass incorrectly credited as an interception');
+    if(shouldReport!==!!stats||reports.length!==Number(shouldReport))
+      problems.push('backward pass statistical fumble missing or duplicated');
+    if(stats){
+      const report=reports[0], recovery=recoveries[0];
+      if(stats.fumbler_id!==b.passer_id||stats.forced_by_id!==null||
+        stats.ball_status!=='backward_pass'||stats.statistical_only!==true||
+        report?.fumbler_id!==stats.fumbler_id||report?.forced_by_id!==null||
+        report?.statistical_only!==true||report?.t!==stats.time||
+        stats.trigger!==(ground?'ground_contact':'opponent_acquisition')||
+        report?.trigger!==stats.trigger||(ground&&report?.t!==ground.t))
+        problems.push('backward pass statistical fumble attribution inconsistent');
+      const recovered=!!b.recovery;
+      if(recoveries.length!==Number(recovered)||stats.recoverer_id!==(b.recovery?.player_id??null)||
+        stats.recovery_side!==(b.recovery?.team??null)||
+        stats.recovery_team!==(b.recovery?.team==='D'?record.call.defense:b.recovery?.team==='O'?record.call.offense:null)||
+        stats.lost!==(recovered?b.recovery.team==='D':b.boundary?.reason==='touchback')||
+        (recovered&&(recovery?.recoverer_id!==stats.recoverer_id||recovery?.team!==stats.recovery_side||
+          recovery?.fumbler_id!==stats.fumbler_id||recovery?.t<stats.time)))
+        problems.push('backward pass statistical recovery inconsistent');
+      if(!result.fumble||(!events.some(e=>e.type==='fumble'&&!e.statistical_only)&&
+        JSON.stringify(result.fumble)!==JSON.stringify(stats)))
+        problems.push('backward pass fumble missing from result');
+    }else if(recoveries.length||result.fumble?.statistical_only)problems.push('successful backward pass incorrectly scored as a fumble');
     if(b.boundary&&(!events.some(e=>e.type==='backward_pass_boundary_ruling')||result.event!==b.boundary.reason))
       problems.push('backward pass boundary ruling inconsistent');
   }
   if(result?.loose_ball_ruling){
     const fact=result.loose_ball_ruling;
-    const releases=events.filter(e=>e.type==='fumble');
+    const releases=events.filter(e=>e.type==='fumble'&&!e.statistical_only);
     const rulings=events.filter(e=>e.type==='loose_ball_boundary_ruling');
-    if(result.event!=='fumble_out_of_bounds'||result.carrier_id!==null||result.fumble||
-       releases.length!==1||rulings.length!==1||events.some(e=>e.type==='fumble_recovery')||
+    if(result.event!=='fumble_out_of_bounds'||result.carrier_id!==null||(result.fumble&&!result.fumble.statistical_only)||
+       releases.length!==1||rulings.length!==1||events.some(e=>e.type==='fumble_recovery'&&!e.statistical_only)||
        releases[0].fumbler_id!==fact.fumbler_id||rulings[0].kind!==fact.kind)
       problems.push('loose fumble boundary evidence inconsistent');
   }
-  if (result?.fumble) {
-    const forced = events.find((e) => e.type === 'fumble');
-    const recovered = events.find((e) => e.type === 'fumble_recovery');
+  if (result?.fumble && !result.fumble.statistical_only) {
+    const forced = events.find((e) => e.type === 'fumble' && !e.statistical_only);
+    const recovered = events.find((e) => e.type === 'fumble_recovery' && !e.statistical_only);
     if (!forced || !recovered) problems.push('fumble result lacks live fumble and recovery events');
     if (forced && recovered && recovered.t < forced.t) problems.push('fumble recovery precedes the fumble');
     if (result.fumble.recovery_team !== result.possession_team) problems.push('fumble recovery team disagrees with possession');

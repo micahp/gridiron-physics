@@ -1,0 +1,290 @@
+{
+  "schema": "gridiron.execution-mode-differential.v1",
+  "revisions": {
+    "before": "ed9b6728bb9cbd643c00f016989a84a1f65e7dd9",
+    "after": "e4aacf92717bcf2e1ff29c975c019633a1db767b"
+  },
+  "runtime": {
+    "node": "v26.7.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "execution_count": 6,
+  "simulation_count": 6,
+  "wall_ms": 2014.8485509999998,
+  "comparisons": [
+    {
+      "mode": "playable-saturday",
+      "key": "29",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "events_changed": true,
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "O.C",
+            "before": [
+              "O.C",
+              22.603320812499998,
+              24.387048,
+              -0.0776625,
+              0,
+              0,
+              "stance",
+              false
+            ],
+            "after": [
+              "O.C",
+              22.603320812499998,
+              24.387048,
+              -0.0776625,
+              0,
+              0,
+              "stance",
+              true
+            ]
+          }
+        ]
+      },
+      "first_event_divergence": {
+        "index": 56,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "assigned",
+          "concept": "assigned",
+          "direction": "right",
+          "front": "base_43_over",
+          "coverage": "cover_1",
+          "to": "O.QB",
+          "reception_model": "swept_chest_v1"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "assigned",
+          "concept": "assigned",
+          "direction": "right",
+          "front": "base_43_over",
+          "coverage": "cover_1",
+          "to": "O.QB",
+          "snap_type": "shotgun",
+          "exchange_model": "center_hands_v1",
+          "reception_model": "swept_chest_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 135,
+        "snap_alignment": 1,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 4,
+        "block_engage": 4,
+        "hit": 10,
+        "route_break": 2,
+        "throw": 1,
+        "block_release": 4,
+        "shed": 1,
+        "protection_release": 1,
+        "catch_contest": 1,
+        "catch": 1,
+        "broken_tackle": 2,
+        "tackle": 1,
+        "tackle_attempt": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 182,
+        "snap_alignment": 1,
+        "snap": 1,
+        "snap_release": 1,
+        "snap_receive": 1,
+        "contact": 9,
+        "block_engage": 9,
+        "hit": 10,
+        "route_break": 2,
+        "throw": 1,
+        "protection_release": 1,
+        "block_release": 9,
+        "shed": 6,
+        "catch_contest": 1,
+        "catch": 1,
+        "broken_tackle": 7,
+        "touchdown": 1,
+        "whistle": 1
+      },
+      "newly_appearing_event_types": [
+        "snap_release",
+        "touchdown"
+      ],
+      "disappearing_event_types": [
+        "tackle",
+        "tackle_attempt"
+      ],
+      "trajectories_changed": true,
+      "rng_draw_count_before": 16,
+      "rng_draw_count_after": 34,
+      "rng_fingerprint_changed": true,
+      "classification": "behavior-changed"
+    },
+    {
+      "mode": "playable-saturday",
+      "key": "49",
+      "first_observed_tick_divergence": {
+        "index": 0,
+        "before_t": 0.008333333333333333,
+        "after_t": 0.008333333333333333
+      },
+      "events_changed": true,
+      "first_tick_changed_state": {
+        "ball_changed": true,
+        "changed_player_count": 1,
+        "first_changed_players": [
+          {
+            "id": "O.C",
+            "before": [
+              "O.C",
+              22.603320812499998,
+              24.387048,
+              -0.0776625,
+              0,
+              0,
+              "stance",
+              false
+            ],
+            "after": [
+              "O.C",
+              22.603320812499998,
+              24.387048,
+              -0.0776625,
+              0,
+              0,
+              "stance",
+              true
+            ]
+          }
+        ]
+      },
+      "first_event_divergence": {
+        "index": 56,
+        "before": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "assigned",
+          "concept": "assigned",
+          "direction": "right",
+          "front": "base_43_over",
+          "coverage": "cover_1",
+          "to": "O.QB",
+          "reception_model": "swept_chest_v1"
+        },
+        "after": {
+          "t": 0,
+          "type": "snap",
+          "play_call": "assigned",
+          "concept": "assigned",
+          "direction": "right",
+          "front": "base_43_over",
+          "coverage": "cover_1",
+          "to": "O.QB",
+          "snap_type": "shotgun",
+          "exchange_model": "center_hands_v1",
+          "reception_model": "swept_chest_v1"
+        }
+      },
+      "event_counts_before": {
+        "assignment_executed": 22,
+        "decision": 97,
+        "snap_alignment": 1,
+        "snap": 1,
+        "snap_receive": 1,
+        "contact": 4,
+        "block_engage": 4,
+        "hit": 9,
+        "route_break": 2,
+        "block_release": 4,
+        "shed": 4,
+        "throw": 1,
+        "protection_release": 1,
+        "incomplete": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "assignment_executed": 22,
+        "decision": 118,
+        "snap_alignment": 1,
+        "snap": 1,
+        "snap_release": 1,
+        "snap_receive": 1,
+        "contact": 5,
+        "block_engage": 5,
+        "hit": 8,
+        "route_break": 2,
+        "block_release": 5,
+        "shed": 3,
+        "throw": 1,
+        "protection_release": 1,
+        "catch_contest": 1,
+        "catch": 1,
+        "tackle": 1,
+        "tackle_attempt": 1,
+        "whistle": 1
+      },
+      "newly_appearing_event_types": [
+        "snap_release",
+        "catch_contest",
+        "catch",
+        "tackle",
+        "tackle_attempt"
+      ],
+      "disappearing_event_types": [
+        "incomplete"
+      ],
+      "trajectories_changed": true,
+      "rng_draw_count_before": 12,
+      "rng_draw_count_after": 15,
+      "rng_fingerprint_changed": true,
+      "classification": "behavior-changed"
+    },
+    {
+      "mode": "film-room",
+      "key": "4018729951469",
+      "first_observed_tick_divergence": null,
+      "events_changed": false,
+      "first_tick_changed_state": null,
+      "first_event_divergence": null,
+      "event_counts_before": {
+        "snap": 1,
+        "hit": 8,
+        "shed": 3,
+        "contact": 1,
+        "touchdown": 1,
+        "whistle": 1
+      },
+      "event_counts_after": {
+        "snap": 1,
+        "hit": 8,
+        "shed": 3,
+        "contact": 1,
+        "touchdown": 1,
+        "whistle": 1
+      },
+      "newly_appearing_event_types": [],
+      "disappearing_event_types": [],
+      "trajectories_changed": false,
+      "rng_draw_count_before": 1450,
+      "rng_draw_count_after": 1450,
+      "rng_fingerprint_changed": false,
+      "classification": "unchanged-negative-control"
+    }
+  ],
+  "fixture_policy": "Film Room uses the exact same game.json from the before revision on both engines.",
+  "scope": "Playable is represented by Saturday interactive scrimmage; Film Room by the named historical direct-snap play."
+}

@@ -178,6 +178,88 @@ export function examplePitchAssignments(direction = 'right') {
 }
 
 
+/** Outside zone (stretch): every lineman takes a play-side track, the
+ * play-side guard and tackle work a double team, and the back aims outside
+ * the tackle from a wider mesh. Where he cuts is his own daylight read. */
+export function exampleOutsideZoneAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const track = left
+    ? { LT: 'play_side_c', LG: 'play_side_b', C: 'play_side_a', RG: 'backside_a', RT: 'backside_b' }
+    : { LT: 'backside_b', LG: 'backside_a', C: 'play_side_a', RG: 'play_side_b', RT: 'play_side_c' };
+  for (const [slot, gap] of Object.entries(track)) a.offense[slot] = { kind: 'zone_block', track_gap: gap };
+  const [g, t] = left ? ['LG', 'LT'] : ['RG', 'RT'];
+  a.offense[g].combination_with = t; a.offense[t].combination_with = g;
+  a.offense.RB.aiming_gap = 'play_side_c';
+  return a;
+}
+
+/** Duo: two double teams (backside guard and center, play-side guard and
+ * tackle) climb to the linebackers; the back presses the play-side A gap. */
+export function exampleDuoAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const track = left
+    ? { LT: 'play_side_b', LG: 'play_side_a', C: 'backside_a', RG: 'backside_a', RT: 'backside_b' }
+    : { LT: 'backside_b', LG: 'backside_a', C: 'backside_a', RG: 'play_side_a', RT: 'play_side_b' };
+  for (const [slot, gap] of Object.entries(track)) a.offense[slot] = { kind: 'zone_block', track_gap: gap };
+  for (const [x, y] of left ? [['RG', 'C'], ['LG', 'LT']] : [['LG', 'C'], ['RG', 'RT']]) {
+    a.offense[x].combination_with = y; a.offense[y].combination_with = x;
+  }
+  a.offense.RB.aiming_gap = 'play_side_a';
+  return a;
+}
+
+/** Counter: the back jabs away, the backside guard pulls to kick out the
+ * play-side edge and the backside tackle wraps through the hole to a
+ * linebacker. The play side blocks down; the other tight end hinges. */
+export function exampleCounterAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const s = left ? 1 : -1;
+  const [guard, tackle] = left ? ['RG', 'RT'] : ['LG', 'LT'];
+  const targets = left ? { LT: 'WLB', LG: 'LDT', C: 'RDT' } : { RT: 'WLB', RG: 'RDT', C: 'LDT' };
+  for (const [slot, target_slot] of Object.entries(targets)) a.offense[slot] = { kind: 'block', target_slot };
+  a.offense[guard] = { kind: 'pull_block', target_slot: left ? 'LEDGE' : 'REDGE',
+    waypoints: [[-1.0, -s * 0.4], [-1.3, s * 2.0], [-0.3, s * 3.6]] };
+  a.offense[tackle] = { kind: 'pull_block', target_slot: 'MLB',
+    waypoints: [[-2.0, -s * 1.6], [-1.9, s * 1.2], [-0.3, s * 1.8]] };
+  a.offense.TE = { kind: 'block', target_slot: 'NB' };
+  a.offense.RB.aiming_gap = 'play_side_b';
+  return a;
+}
+
+/** Trap: the line lets the play-side defensive tackle in and blocks past
+ * him; the backside guard pulls flat to trap that tackle. Quick hitter. */
+export function exampleTrapAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const s = left ? 1 : -1;
+  const guard = left ? 'RG' : 'LG';
+  const targets = left ? { RT: 'REDGE', C: 'RDT', LG: 'MLB', LT: 'WLB' }
+                       : { LT: 'LEDGE', C: 'LDT', RG: 'MLB', RT: 'WLB' };
+  for (const [slot, target_slot] of Object.entries(targets)) a.offense[slot] = { kind: 'block', target_slot };
+  a.offense[guard] = { kind: 'pull_block', target_slot: left ? 'LDT' : 'RDT',
+    waypoints: [[-1.6, -s * 1.12], [-1.6, s * 0.3], [-0.3, s * 1.25]] };
+  a.offense.TE = { kind: 'block', target_slot: left ? 'LEDGE' : 'REDGE' };
+  a.offense.RB.aiming_gap = 'play_side_a';
+  return a;
+}
+
+/** Iso: the line blocks the four down linemen and the backside linebacker;
+ * a lead blocker (the fullback in WR3's slot) isolates the Mike. */
+export function exampleIsoAssignments(direction = 'right') {
+  const a = exampleRunAssignments(direction);
+  const left = direction === 'left';
+  const targets = left ? { RT: 'REDGE', RG: 'RDT', C: 'WLB', LG: 'LDT', LT: 'LEDGE' }
+                       : { LT: 'LEDGE', LG: 'LDT', C: 'WLB', RG: 'RDT', RT: 'REDGE' };
+  for (const [slot, target_slot] of Object.entries(targets)) a.offense[slot] = { kind: 'block', target_slot };
+  a.offense.TE = { kind: 'block', target_slot: 'NB' };
+  a.offense.WR3 = { kind: 'block', target_slot: 'MLB' };
+  a.offense.RB.aiming_gap = 'play_side_a';
+  return a;
+}
+
 /** Carry the declared pre-snap responsibility into the run-read phase.
  * No defender gets a privileged "run called" signal from this adapter. */
 export function withRunCoverage(assignments,coverage,direction='right'){

@@ -5,6 +5,7 @@
 // field that carries a realized outcome (yards gained, intended end spot,
 // credited tackler, completion flag) is rejected rather than ignored, so a
 // caller cannot smuggle a predetermined result into the engine.
+import { LEGAL_PLACEMENT_VERSION } from './placement-policy.js';
 import { validateAssignments } from './assignments.js';
 import {personnelPosition,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePersonnelPosition} from './formation-alignment.js';
 export const PLAY_SCHEMA = 'gridiron.autonomous-play.v1';
@@ -36,7 +37,10 @@ export const FRONT_MAP = {
   ...Object.fromEntries(Object.keys(LAB_DEFENSIVE_FRONTS).map(k=>[k,k])),
 };
 
-export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch']);
+export const RUN_CONCEPTS = new Set(['inside_zone', 'power_o', 'jet_sweep', 'pitch', 'outside_zone', 'duo', 'counter', 'trap', 'iso']);
+// Every run concept except the original inside zone is an assigned research
+// diagram: it needs explicit assignments and an under-center exchange.
+const ASSIGNED_RUN_CONCEPTS = ['power_o', 'jet_sweep', 'pitch', 'outside_zone', 'duo', 'counter', 'trap', 'iso'];
 export const PASS_CONCEPTS = new Set(['slant_flat', 'assigned']);
 export const COVERAGES = new Set(['cover_1', 'cover_3']);
 export const SNAP_TYPES = new Set(['under_center', 'shotgun']);
@@ -100,20 +104,18 @@ export function validatePlayInput(input) {
   }
   const clock = requireRange(situation.clock_seconds, 0, 3600, 'situation.clock_seconds');
   const down = requireRange(situation.down, 1, 4, 'situation.down');
-  // Additive, explicitly versioned candidate: v1's range is unchanged
-  // for callers without exact legal placement metadata.
+  // The optional version is descriptive metadata, never an execution switch.
   const placement = situation.legal_placement_version;
-  if (placement !== undefined && placement !== 'exact-legal-placement-v1') {
+  if (placement !== undefined && placement !== LEGAL_PLACEMENT_VERSION) {
     throw new RangeError('unsupported legal placement version');
   }
-  const exactPlacement = placement === 'exact-legal-placement-v1';
-  const toGo = requireRange(situation.yards_to_go, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yards_to_go');
+  const toGo = requireRange(situation.yards_to_go, 0, 100, 'situation.yards_to_go');
   // Autonomous-play v1 uses absolute field x for this historical field name.
-  const yardline = requireRange(situation.yardline_100, exactPlacement ? 0 : 1, exactPlacement ? 100 : 99, 'situation.yardline_100');
-  if (exactPlacement) {
+  const yardline = requireRange(situation.yardline_100, 0, 100, 'situation.yardline_100');
+  {
     const relative = situation.offense_direction === 1 ? 100-yardline : yardline;
     if (!(yardline > 0 && yardline < 100 && toGo > 0 && toGo <= relative)) {
-      throw new RangeError('exact legal snap/line-to-gain outside the playable field');
+      throw new RangeError('exact legal snap/line-to-gain outside the playable field (yardline_100, yards_to_go)');
     }
   }
   if (situation.offense_direction !== 1 && situation.offense_direction !== -1) {
@@ -157,11 +159,11 @@ export function validatePlayInput(input) {
   if (input.assignments && call.family === 'pass' && call.concept !== 'assigned') {
     throw new RangeError('custom passing assignments require the assigned concept');
   }
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
-  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front });
+  if (ASSIGNED_RUN_CONCEPTS.includes(call.concept) && !input.assignments) throw new RangeError('research run concept requires explicit assignments');
+  if (input.assignments) validateAssignments(input.assignments, { executable: true, family: call.family, concept: call.concept,front:defense.call?.front,direction:call.direction });
   const tasks=Object.values(input.assignments?.offense??{});
   const defenseTasks=Object.values(input.assignments?.defense??{});
-  const requiresExpandedPlay=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||['power_o','jet_sweep','pitch'].includes(call.concept)
+  const requiresExpandedPlay=Object.hasOwn(LAB_DEFENSIVE_FRONTS,defense.call?.front)||offense.formation!=='singleback_11'||ASSIGNED_RUN_CONCEPTS.includes(call.concept)
     ||tasks.some(t=>t.rpo_read||t.play_action||t.screen_release||t.rpo_track!=null||t.combination_with!=null||['pull_block','mesh_runner'].includes(t.kind)||
       ['rb_screen','hitch','corner','drag_low','drag_high','stick'].includes(t.route))
     ||defenseTasks.some(t=>t.pre_snap)||defenseTasks.filter(t=>t.kind==='rush').length>4;
@@ -169,12 +171,12 @@ export function validatePlayInput(input) {
   // inputs. The old marker is a compatibility spelling, not an admission gate.
   // Keep incomplete legacy profiles on their original path.
   const expandedPlay = requiresExpandedPlay || input.research_playbook_version === 'playbook-lab-v1'
-    || (input.assignments != null && exactPlacement && input.player_evaluation_mode === 'shared_snapshot'
+    || (input.assignments != null && input.player_evaluation_mode === 'shared_snapshot'
         && Object.entries(offense.lineup ?? {}).length === 11
         && Object.entries(offense.lineup ?? {}).every(([slot,id]) =>
           input.player_profiles?.[id]?.personnel_position === personnelPosition(offense.formation,slot)));
 
-  if (['power_o','jet_sweep','pitch'].includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
+  if (ASSIGNED_RUN_CONCEPTS.includes(call.concept) && call.snap_type !== 'under_center') throw new RangeError('research run concept uses under-center snap');
   if (input.behavior_mode != null && (call.concept !== 'assigned' || !['retro', 'detailed'].includes(input.behavior_mode))) {
     throw new RangeError('behavior_mode is supported for assigned calls: retro or detailed');
   }
@@ -232,7 +234,7 @@ export function validatePlayInput(input) {
     ...(expandedPlay?{research_playbook_version:'playbook-lab-v1'}:{}),
     situation: {
       quarter, period_type: periodType, clock_seconds: clock, down, yards_to_go: toGo,
-      ...(exactPlacement ? { legal_placement_version: placement } : {}),
+      legal_placement_version: LEGAL_PLACEMENT_VERSION,
       yardline_100: yardline, offense_direction: situation.offense_direction,
       ball_lateral_yards: lateral,
     },

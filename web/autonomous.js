@@ -233,7 +233,7 @@ function renderEventLog() {
     'shed', 'broken_tackle', 'tackle', 'touchdown', 'whistle', 'simulation_failure',
     'throw', 'catch', 'interception', 'incomplete', 'pass_deflected', 'catch_contest',
     'sack', 'qb_read', 'throw_away', 'tackle_attempt', 'tackle_contact', 'defensive_run_read',
-    'pitch_release','pitch_acquisition','pitch_deflection','backward_pass_recovery','backward_pass_boundary_ruling','rpo_read','jet_motion_start','jet_motion_snap','pull_complete','screen_release','fumble','fumble_recovery',
+    'pitch_release','pitch_acquisition','pitch_deflection','pitch_loose_ball','pitch_ground_contact','backward_pass_recovery','backward_pass_boundary_ruling','rpo_read','jet_motion_start','jet_motion_snap','pull_complete','screen_release','fumble','fumble_recovery',
   ].includes(event.type));
   const lines = eventRows.map((event) => {
     let detail = '';
@@ -253,6 +253,8 @@ function renderEventLog() {
     else if (event.type === 'catch') detail = `${roles.get(event.player_id)} secures the catch`;
     else if (event.type === 'interception') detail = `${roles.get(event.player_id)} intercepts`;
     else if (event.type === 'incomplete') detail = 'Pass falls incomplete';
+    else if (event.type === 'fumble' && event.statistical_only) detail = `Statistical fumble · ${roles.get(event.fumbler_id)??event.fumbler_id} · backward pass remains live`;
+    else if (event.type === 'fumble_recovery' && event.statistical_only) detail = `Statistical recovery · ${roles.get(event.recoverer_id)??event.recoverer_id}`;
     else if (event.type === 'pass_deflected') detail = `${roles.get(event.by)} breaks the pass up`;
     else if (event.type === 'catch_contest') detail = `${roles.get(event.player_id)} contests the ball · ${(event.chance * 100).toFixed(0)}%`;
     else if (event.type === 'sack') detail = `${roles.get(event.defender_id)} sacks ${roles.get(event.quarterback_id)}`;

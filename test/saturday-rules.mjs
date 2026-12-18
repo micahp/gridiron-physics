@@ -1,4 +1,4 @@
-import {match,settle,tickBetween,timeout,liveClock} from '../web/saturday/rules.js';
+import {match,settle,tickBetween,timeout,liveClock,overtime,engineQuarter} from '../web/saturday/rules.js';
 function checkRules() {
   let count=0;
   function eq(a,b,msg){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(msg+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;}
@@ -56,6 +56,17 @@ function checkRules() {
   eq([m.q,m.clock,m.break,m.pending],[5,15,'Overtime','kickoff'],"tied regulation enters overtime");
   m.pending=null;m.break='';m.clock=1;settle(m,snap('incomplete',35));
   eq([m.break,m.clock],['Final',0],"timed overtime ends");
+  // Quick play: one quarter, first down at the user's 25, no kickoff.
+  m=match(15,false,1);
+  eq([m.q,m.last,m.side,m.x,m.line,m.down,m.pending],[1,1,0,25,35,1,null],"quick play starts at the 25");
+  m=match(15,false,1);m.score=[7,0];m.clock=1;settle(m,snap('incomplete',25));
+  eq([m.break,m.q],['Final',1],"quick play ends after one quarter");
+  m=match(15,false,1);m.clock=1;settle(m,snap('incomplete',25));
+  eq([m.q,m.break,m.pending,m.side,m.timeouts,engineQuarter(m),overtime(m)],[2,'Overtime','kickoff',1,[2,2],5,true],"tied quick play goes to overtime");
+  m.pending=null;m.break='';m.clock=1;settle(m,snap('incomplete',35));
+  eq(m.break,'Final',"quick play overtime ends");
+  m=match(15,true);eq([engineQuarter(m),overtime(m)],[1,false],"full game regulation quarter");
+  let threw=false;try{match(15,false,2)}catch{threw=true}eq(threw,true,"only one- or four-quarter games");
   m=match(45);eq(liveClock(m,3),42,"live snap clock");
   eq(liveClock(m,3,'xp'),45,"untimed extra point");
   eq(liveClock(m,2,'kickoff',{start:3,runoff:5}),45,"kickoff flight before legal touch");

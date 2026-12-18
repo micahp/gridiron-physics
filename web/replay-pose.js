@@ -1,6 +1,7 @@
 // Historical replay pose sampling. No renderer state, random phase, or wall-clock time.
 const POSE = { STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9, WRAP: 10, KNEEL: 11, STUMBLE: 13 };
-function target(pose, speed, phase, carrying) {
+import { kickLeg, shoeBottom, KICK_PLANT_LEG } from '../engine/kick-motion.js';
+function target(pose, speed, phase, carrying, kickAge = 0) {
   const swing = Math.min(0.95, speed * 0.11);
   let lean = Math.min(0.38, speed * 0.04);
   let crouch = 0;
@@ -27,8 +28,13 @@ function target(pose, speed, phase, carrying) {
       armF = [-2.6, 0.6]; lean = 0.1; break;
     case POSE.CATCH:
       armF = [2.8, 2.8]; armOut = 0.25; lean = 0.05; break;
-    case POSE.KICK:
-      legA = [-1.3, 0.2]; kneeB = [0, 0.3]; lean = -0.2; armF = [0.6, -0.8]; armOut = 0.7; break;
+    case POSE.KICK: {
+      // Recorded KICK starts at foot contact and lasts the follow-through
+      // (KICK_POSE_SECONDS in the engine). kickAge is seconds from contact,
+      // negative during a recorded swing. The engine kicks with this same leg.
+      const k = kickLeg(kickAge);
+      legA = [k[0], KICK_PLANT_LEG[0]]; kneeB = [k[1], KICK_PLANT_LEG[1]]; lean = k[2]; armF = [0.6, -0.6]; armOut = 0.7; break;
+    }
     case POSE.HOLD:
     case POSE.KNEEL:
       crouch = 0.42; legA = [1.5, -0.2]; kneeB = [1.6, 2.2]; lean = 0.2; armF = [0.9, 0.9]; break;
@@ -56,23 +62,30 @@ function phases(rec) {
   phaseCache.set(rec,cached);return cached;
 }
 const mix=(a,b,t)=>a+(b-a)*t;
+// Seconds since player i entered the KICK pose, at frame k.
+function kickAge(rec,i,k) {
+  const b=i*6;if(rec.frames[k][b+4]!==POSE.KICK)return 0;
+  let j=k;while(j>0&&rec.frames[j-1][b+4]===POSE.KICK)j--;
+  return (k-j)/rec.hz;
+}
 export function sampleReplayPose(rec,i,t,{recover=false}={}) {
   const fi=Math.max(0,Math.min(rec.frames.length-1,(t-rec.t0)*rec.hz));
   const k=Math.floor(fi),next=Math.min(k+1,rec.frames.length-1),a=fi-k,b=i*6;
   const f=rec.frames[k],g=rec.frames[next],p=phases(rec);
   const speed=mix(f[b+3],g[b+3],a),phase=mix(p[k][i],p[next][i],a)+i*0.618;
-  const x=target(recover?POSE.RUN:f[b+4],speed,phase,!recover&&f[b+5]>0.5),y=target(recover?POSE.RUN:g[b+4],speed,phase,!recover&&g[b+5]>0.5);
+  // A recorded foot contact (field goal): draw the swing and follow-through on
+  // the contact clock, so the drawn foot meets the ball when the engine's did.
+  const kc=rec.kick_contact;
+  if(!recover&&kc?.player_index===i&&t>=kc.t-kc.swing_seconds&&(t<kc.t||f[b+4]===POSE.KICK))
+    return target(POSE.KICK,speed,phase,f[b+5]>0.5,t-kc.t);
+  const x=target(recover?POSE.RUN:f[b+4],speed,phase,!recover&&f[b+5]>0.5,kickAge(rec,i,k)),y=target(recover?POSE.RUN:g[b+4],speed,phase,!recover&&g[b+5]>0.5,kickAge(rec,i,next));
   // Do not start rising while the recorded body is still set before the snap.
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;
   return Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
 }
-// Analytic support point of the existing primitive leg/shoe geometry.
-// Same dimensions as buildPlayer: no IK, no physics input, no render-time state.
-// Translate the presentation body as a unit so the lowest shoe is on turf.
-function shoeBottom(hip,knee) {
-  const angle=hip-knee, c=Math.cos(angle), s=Math.sin(angle);
-  return .93-.46*Math.cos(hip)+.05*s-.45*c-.11*Math.abs(s)-.03*Math.abs(c);
-}
+// shoeBottom (kick-motion.js) is the analytic support point of the primitive
+// leg/shoe geometry in buildPlayer: no IK, no physics input, no render-time
+// state. Translate the presentation body as a unit so the lowest shoe is on turf.
 export function applyReplayPose(root,p) {
   const {legs,arms,torso,body,headPivot}=root.userData;
   // Reset every axis, since CMU motion also turns x and y. Plain objects work too.

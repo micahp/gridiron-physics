@@ -51,6 +51,8 @@ function execute(input, seed) {
 // Positive witnesses found in CI 46165530653 at 49e1cf21; preserve originals.
 // Catch seed 3 and interception seed 7 re-pinned after the QB read timing change
 // (ae6c8d4); the old seeds 33 and 170 no longer produce these events.
+// Interception seed 70 re-pinned from 7 after the center's hand exchange moved
+// snap timing.
 // The interception negative control is seed 84 after the full-flight throw lead;
 // seed 83 now has an interception.
 // The catch negative control is seed 10 after the route-aware lead; seed 0
@@ -60,11 +62,11 @@ const cases = [
     support: 'escort the carrier', pursue: 'pursue the carrier',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
-  { input: interceptionCall, original: 84, seed: 7, acquisition: 'interception', side: 'defense',
+  { input: interceptionCall, original: 84, seed: 70, acquisition: 'interception', side: 'defense',
     support: 'escort the carrier', pursue: 'pursue the returner',
     search: ['locate teammate carrier', 'locate the carrier', 'shed the block'],
     supportChannel: 'support:', pursueChannel: 'carrier:' },
-  { input: fumbleCall, original: 19, seed: 52, acquisition: 'fumble_recovery', side: 'defense',
+  { input: fumbleCall, original: 19, seed: 34, acquisition: 'fumble_recovery', side: 'defense',
     support: 'escort the fumble return', pursue: 'pursue the fumble returner',
     search: ['locate recovered carrier', 'shed return block'],
     supportChannel: 'recovered-carrier:', pursueChannel: 'recovered-carrier:' },
@@ -76,7 +78,7 @@ for (const spec of cases) {
   const { result, observations } = execute(spec.input, spec.seed);
   const acquisition = result.events.find(e => e.type === spec.acquisition);
   assert.ok(acquisition, `${spec.acquisition}: pinned positive witness`);
-  // Seed 52 is a defensive-recovery witness (48 until the 2026-12-13 zone blocking repair moved the draws). Seed 39 recovers on offense, so the
+  // Seed 34 is a defensive-recovery witness (48 until the 2026-12-13 zone blocking repair moved the draws, then 52 until the center's hand exchange moved snap timing). Seed 39 recovers on offense, so the
   // defense-side checks below apply only to this witness.
   if (spec.acquisition === 'fumble_recovery') assert.equal(acquisition.team, 'D', 'pinned witness: the defense recovers');
   const carrier = acquisition.recoverer_id ?? acquisition.player_id;

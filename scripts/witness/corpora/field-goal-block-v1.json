@@ -1,0 +1,57 @@
+{
+  "schema": "gridiron.behavior-corpus-definition.v1",
+  "id": "autonomous-field-goal-block-historical-witnesses-v1",
+  "purpose": "Keep the original blocked-field-goal witness seeds and what they did, after two kick changes moved the block onto other seeds.",
+  "source_test": ["test/autonomous-special-teams.mjs", "test/autonomous-special-order.mjs"],
+  "historical_change": [
+    {
+      "before": "523823a1858873cf4e4a0df190a3429b29f7d0aa",
+      "change_commit": "232714bc9235227d5f005b66a898b2a87fbfc4e9",
+      "change": "Field goals fly from a launch speed and angle, not a target height."
+    },
+    {
+      "before": "8b435be (origin/dev at merge)",
+      "change_commit": "961cfa6 plus the shared kick leg (kick-motion.js) on fix/field-goal-hold-and-foot-contact-2026-12-18",
+      "change": "The holder kneels and places the ball; the kicker plants and the ball leaves only when the kicking foot, drawn and simulated with one leg motion, meets it. Launch is from the held ball (0.14 m), 0.09 s later than before."
+    }
+  ],
+  "fixtures": [
+    {
+      "name": "long_block",
+      "test": "test/autonomous-special-teams.mjs longBlock",
+      "input": "specialCall field_goal kpw 1 kac 1 rush 99 protect 1, ratingOverrides coverage SPD 50 ACC 50 TAK 20; blocker and returner SPD/ACC/AGI/BSH 99 STR 90",
+      "fixed_seeds": [
+        { "seed": "58", "role": "original_test_seed", "at_523823a1": { "result": "blocked", "blocked_t": 1.725, "contact_height_m": 1.55, "recovery_team": "R", "dead_ball_yardline_100": 42 }, "at_dev_8b435be": { "result": "missed" }, "at_this_branch": { "result": "missed" } },
+        { "seed": "2", "role": "dev_seed_after_232714b", "at_dev_8b435be": { "result": "blocked", "blocked_t": 1.708, "contact_height_m": 1.818, "recovery_team": "R", "dead_ball_yardline_100": 43 }, "at_this_branch": { "result": "missed" } },
+        { "seed": "1", "role": "current_test_seed", "at_this_branch": { "result": "blocked", "blocked_t": 1.833, "contact_height_m": 1.597, "recovery_team": "K", "dead_ball_yardline_100": 43 } }
+      ]
+    },
+    {
+      "name": "blocked_recovery",
+      "test": "test/autonomous-special-teams.mjs blockedFieldGoal",
+      "input": "specialCall field_goal kpw 1 kac 1 rush 99 protect 1",
+      "fixed_seeds": [
+        { "seed": "4", "role": "original_test_seed", "at_523823a1": { "result": "blocked", "blocked_t": 1.692, "contact_height_m": 1.261, "recovery_team": "R", "dead_ball_yardline_100": 43 }, "at_dev_8b435be": { "result": "missed" }, "at_this_branch": { "result": "missed" } },
+        { "seed": "1", "role": "current_test_seed (dev seed after 232714b, unchanged here)", "at_dev_8b435be": { "result": "blocked", "blocked_t": 1.683, "contact_height_m": 1.406, "recovery_team": "R", "dead_ball_yardline_100": 43 }, "at_this_branch": { "result": "blocked", "blocked_t": 1.85, "contact_height_m": 1.736, "recovery_team": "K", "dead_ball_yardline_100": 43 } }
+      ]
+    },
+    {
+      "name": "order_blocked",
+      "test": "test/autonomous-special-order.mjs blocked",
+      "input": "specialCall field_goal kpw 1 kac 1 rush 99 protect 1, player_evaluation_mode shared_snapshot",
+      "fixed_seeds": [
+        { "seed": "5", "role": "original_test_seed", "at_523823a1": { "result": "blocked", "blocked_t": 1.758, "contact_height_m": 1.778, "recovery_team": "K", "dead_ball_yardline_100": 42 }, "at_dev_8b435be": { "result": "missed" }, "at_this_branch": { "result": "missed" } },
+        { "seed": "2", "role": "current_test_seed (dev seed after 232714b, unchanged here)", "at_dev_8b435be": { "result": "blocked", "blocked_t": 1.725, "contact_height_m": 1.949, "recovery_team": "R", "dead_ball_yardline_100": 43 }, "at_this_branch": { "result": "blocked", "blocked_t": 1.85, "contact_height_m": 1.951, "recovery_team": "K", "dead_ball_yardline_100": 44 } }
+      ]
+    }
+  ],
+  "eligibility_conditions": [
+    "A naturally emitted kick_blocked event after field_goal_kick, followed by kick_recovery."
+  ],
+  "correctness_assertions": [
+    "Every assertion in the source tests is kept; only the seed that still produces the block changed."
+  ],
+  "negative_control": "The original seeds are kept here with their recorded behavior. Their block is gone because the kick flight and timing changed, not because an assertion failed.",
+  "seed_selection": "A seed changes only when its block no longer happens; the lowest seed that meets every assertion of the test was taken.",
+  "runtime": { "node": "v22.22.0", "platform": "linux", "arch": "x64" }
+}

@@ -72,4 +72,17 @@ assert.throws(
   /passing concept|running concept/,
 );
 
+// Exact placement: the line to gain may not lie beyond the opponent goal in
+// either direction (2026-12-12: the check still used the pre-#36 mapping when
+// attacking +x). yardline_100 carries absolute field x (2026-12-15), so each
+// case is written as yards to the opponent goal and converted per direction.
+for (const direction of [1, -1]) {
+  const placed = (toGoal, yards_to_go) => ({ ...sample, situation: { ...sample.situation,
+    legal_placement_version: 'exact-legal-placement-v1', offense_direction: direction,
+    yardline_100: direction === 1 ? 100 - toGoal : toGoal, yards_to_go } });
+  assert.doesNotThrow(() => validatePlayInput(placed(95, 10)), `backed up at own 5, direction ${direction}`);
+  assert.doesNotThrow(() => validatePlayInput(placed(5, 5)), `goal to go at opponent 5, direction ${direction}`);
+  assert.throws(() => validatePlayInput(placed(5, 10)), /outside the playable field/, `line to gain past the goal, direction ${direction}`);
+}
+
 console.log('autonomous schema ok: 22 unique profiles, outcome fields refused at any depth, unsupported calls rejected');

@@ -34,9 +34,16 @@ function aim(m,origin,axis,target){
   const rotation=new Quaternion().setFromUnitVectors(axis.normalize(),target.clone().sub(origin).normalize());
   m.premultiply(new Matrix4().makeRotationFromQuaternion(rotation)).setPosition(origin);
 }
+// A falling player's feet have left the ground: contact moves his whole body.
+const FALLING=new Set(['fallFwd','fallBack','dive']);
 function load(a){
   const j=a.joints,root=a.root;
   const d=new Vector3(a.x,0,a.z).applyQuaternion(root.quaternion.clone().invert()).divide(root.userData.mesh.scale);
+  if(FALLING.has(root.userData.action)){
+    for(const m of Object.values(j))m.setPosition(point(m).add(d));
+    root.userData.contactShift=d.clone();
+    return;
+  }
   const legs=['L','R'].map(side=>{
     const thigh=j['hip'+side],shin=j['kn'+side],shoe=j['an'+side];
     const hip=point(thigh),knee=point(shin),ankle=point(shoe);
@@ -49,9 +56,24 @@ function load(a){
     const y=Math.sqrt(Math.max(0,reach**2-(hip.x+d.x-ankle.x)**2-(hip.z+d.z-ankle.z)**2));
     if(hip.y-ankle.y>.38)d.y=Math.max(-.26,Math.min(d.y,ankle.y+y-hip.y));
   }
+  // Never drag a planted shoe: shorten the horizontal shift until every
+  // ankle stays within its leg's reach of the moved hip.
+  for(const {hip,ankle,u,v} of legs){
+    const reach=u.length()+v.length(),dy=hip.y+d.y-ankle.y;
+    const room=Math.sqrt(Math.max(0,reach**2-dy*dy));
+    const ox=hip.x-ankle.x,oz=hip.z-ankle.z;
+    if(Math.hypot(ox+d.x,oz+d.z)<=room)continue;
+    // largest s in [0,1] with |o + s d| <= room
+    const A=d.x*d.x+d.z*d.z,B=2*(ox*d.x+oz*d.z),C=ox*ox+oz*oz-room*room;
+    const s=A>0&&C<=0?Math.max(0,Math.min(1,(-B+Math.sqrt(Math.max(0,B*B-4*A*C)))/(2*A))):0;
+    d.x*=s;d.z*=s;
+  }
   for(const [name,m] of Object.entries(j)){
     if(!/^(hip|kn|an)[RL]$/.test(name))m.setPosition(point(m).add(d));
   }
+  // The rigid upper-body shift, in rig space, for a hand that must stay on
+  // the ball (playback.js settleExchange).
+  root.userData.contactShift=d.clone();
   for(const {thigh,shin,shoe,hip,ankle,u,v} of legs){
     const original=ankle.clone().sub(hip).normalize();
     hip.add(d);
@@ -76,15 +98,27 @@ function load(a){
     aim(shin,knee,v,ankle);
   }
 }
+function underCenterPair(p,q){
+  const ids=[p.userData.id,q.userData.id];
+  const qb=ids[0]==='O.QB'?p:ids[1]==='O.QB'?q:null;
+  return !!qb&&ids.includes('O.C')&&qb.userData.action==='underCenter';
+}
 export function meet(view,rec){
   const bodies=new Map(),pairs=[];
   const players=rec.roster.map(({id})=>view.players.get(id));
+  for(const p of players)if(p)p.userData.contactShift=null;
   const get=p=>{
     if(!bodies.has(p))bodies.set(p,body(p));
     return bodies.get(p);
   };
   for(let i=0;i<players.length;i++)for(let k=i+1;k<players.length;k++){
     const p=players[i],q=players[k];
+    // A quarterback under the center puts his hands under the center's hips.
+    // Their equipment sits at different heights there, which one horizontal
+    // separating axis cannot see; pushing them apart would take the hands
+    // off the exchange. test/saturday-snap-hands.mjs measures the actual
+    // clearance between their equipment instead.
+    if(underCenterPair(p,q))continue;
     const dx=q.position.x-p.position.x,dz=q.position.z-p.position.z;
     const dist=Math.hypot(dx,dz);
     if(dist>2.6)continue;

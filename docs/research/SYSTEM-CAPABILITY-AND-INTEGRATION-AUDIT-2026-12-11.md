@@ -703,3 +703,11 @@ The owner defined two season outcomes: correctly predict the Super Bowl winner a
 ## Audit coverage and limitations
 
 Inspected the candidate simulator dispatch and admission, run/pass controller entry points and selected responsibility functions, World and shared helper imports, schema/result boundaries, role grader, native fixture definitions, viewer adapter/test, special-team test, prior reports, ordinary simulator and historical LP bridge/game boundary. This is a targeted source inventory, not a line-by-line adversarial audit of every controller or every possible call; statuses reflect that limitation. No native Node, browser, emulator, server or LP full-game execution in this review. No new runtime measurements. Prior test results are attributed to existing reports, not independent reruns. Current LP head, live production engine, actual saved host traces, complete playable-input path and all possible assignment cells remain unverified. No engine changes or production admission. Use the report to select the next bounded task, not to spawn seven new research projects.
+
+## Follow-up: full-game runtime coverage (2026-12-17)
+
+The capability inventory in
+[ENGINE-BENCHMARK.md, Full-game integration investigation](ENGINE-BENCHMARK.md#full-game-integration-investigation-2026-12-17)
+records, for each formation, concept, front, coverage and special-teams kind, whether it is implemented in the
+engine, sent by the LP bridge, chosen by the coach, seen in saved full games and validated end to end. It also
+records the executor, placement mode and policy flags that the Week 14 compare actually used.

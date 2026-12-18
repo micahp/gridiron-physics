@@ -25,7 +25,7 @@ function intersects(a,b){
   }
   return false;
 }
-function surface(root){
+function surface(root,legs=false){
   const {mesh,bones}=root.userData,g=mesh.geometry;
   const attr=g.attributes,groups={},verts=[];
   // Separate the connected primitives (including each face-cage bar).
@@ -40,12 +40,12 @@ function surface(root){
   const parts=new Map();
   for(let j=0;j<index.length;j+=3){
     const n=index[j],b=attr.skinIndex.getX(n),key=bones[b].name;
-    if(!['head','chest','spine','neck','pelvis','shR','shL'].includes(key))continue;
+    if(legs?!/^(hip|kn|an)[LR]$/.test(key):!['head','chest','spine','neck','pelvis','shR','shL'].includes(key))continue;
     const count=counts.get(find(n));
     if(key.startsWith('sh')&&count===36)continue;
     // athlete.js uses 6-sided open rods (12 vertices), 5 x 10
     // shoulder ovals, and a 4 x 9 uncovered arm below the sleeve.
-    const name=key==='head'?(count===12?'mask':'helmet'):
+    const name=legs?key:key==='head'?(count===12?'mask':'helmet'):
       (key==='chest'&&count===50)||key.startsWith('sh')?'pad':'torso';
     if(!parts.has(name))parts.set(name,{name,faces:[],box:new T.Box3()});
     const part=parts.get(name);
@@ -94,7 +94,7 @@ function inspect(concept,shell,dir){
     const data=info.find(o=>o.id===id),key=JSON.stringify([id,data.jersey,data.physics.mass,data.physics.height]);
     if(!models.has(key)){
       const o=athlete(data,{helmet:id.startsWith('O')?'#ac3414':'#1646ae'});
-      models.set(key,{o,read:surface(o)});
+      models.set(key,{o,read:surface(o),legs:id==='O.C'||id==='O.QB'?surface(o,true):null});
     }
     const model=models.get(key);
     players.set(id,model.o);
@@ -110,6 +110,7 @@ function inspect(concept,shell,dir){
     const before=actors.map(({o})=>o.userData.bones.map(b=>position(b.matrix)));
     // Optional only so the exact test can run on the pre-fix checkout.
     motion.meet?.(view,rec);
+    motion.settleExchange?.(view,rec);
     motion.heldProp(view,rec,t);
     for(const {o,id,i} of actors){
       const joints={};
@@ -118,7 +119,9 @@ function inspect(concept,shell,dir){
         joints[b.name]=v;
         const shift=v.distanceTo(before[i][index]);
         if(b.name==='pelvis')travel=Math.max(travel,shift);
-        if(b.name.startsWith('an')){
+        // A falling player's feet are off the ground; contact may move his
+        // whole body (motion/contact.js). Planted feet must stay put.
+        if(b.name.startsWith('an')&&!['fallFwd','fallBack','dive'].includes(o.userData.action)){
           feet=Math.max(feet,shift);
           if(k===0)readyFeet=Math.max(readyFeet,shift);
         }
@@ -127,7 +130,7 @@ function inspect(concept,shell,dir){
         assert.ok(Math.abs(joints['hip'+side].distanceTo(joints['kn'+side])-.45)<1e-6);
         assert.ok(Math.abs(joints['kn'+side].distanceTo(joints['an'+side])-.43)<1e-6);
       }
-      if(!k&&o.userData.action==='stance3'){
+      if(!k&&['stance3','snapStance'].includes(o.userData.action)){
         const sign=dir*(id.startsWith('O.')?1:-1);
         const x=o.localToWorld(joints.head.multiply(o.userData.mesh.scale)).x;
         front=Math.max(front,sign*(x-ready[132]));
@@ -145,7 +148,13 @@ function inspect(concept,shell,dir){
       stats.worst=Math.min(stats.worst,gap);
       if(gap < -1e-5)stats.negative++;
       const parts=[];
-      const left=cached[a.i]??=a.read(),right=cached[b.i]??=b.read();
+      let left=cached[a.i]??=a.read(),right=cached[b.i]??=b.read();
+      // Include thighs, shins and cleats in the entire snap, even while
+      // the QB is turning away from the center.
+      if(a.legs&&b.legs&&k<=15){
+        left=left.concat(a.legs());
+        right=right.concat(b.legs());
+      }
       for(const u of left)for(const v of right)if(intersects(u,v))parts.push(u.name+'/'+v.name);
       const pair=a.id==='O.LG'&&b.id==='D.LDT';
       const describe=({o,id})=>[id,o.userData.action,o.position.x,o.position.z,-o.rotation.y];

@@ -182,9 +182,12 @@ const fumbleOffenseRatings = (carrying) => Object.fromEntries(
 const fumbleScenario = (seed, carrying) => simulatePassPlay({ seed, front: 'nickel', coverage: 'cover_1',
   direction: 'right', dir: 1, los: 40, ballY: 26.67, resultOnly: true,
   ratingOverrides: { ...fumbleOffenseRatings(carrying), ...fumbleDefenseRatings } });
-// Preserve the original seed exactly. Audited shared draw 0.7090613486 is
-// above both chances (0.14 and 0.015117); forcing a fumble here is incorrect.
-const seed6Low = fumbleScenario(6, 1), seed6High = fumbleScenario(6, 99);
+// Witness seed with no fumble at either carrying rating. Seed 6 (audited
+// shared draw 0.7090613486) was the witness until the center's hand-to-hand
+// exchange moved snap timing; there the CAR fallback for CTH now changes the
+// catch contest, which the note below says can legitimately differ. Seed 1 is
+// the first seed where neither rating fumbles and the contact chain matches.
+const seed6Low = fumbleScenario(1, 1), seed6High = fumbleScenario(1, 99);
 assert.equal(seed6Low.fumble, null);
 assert.equal(seed6High.fumble, null);
 assert.deepEqual(seed6Low.terminal, seed6High.terminal);
@@ -194,10 +197,11 @@ assert.deepEqual(seed6Low.terminal, seed6High.terminal);
 const contactEvents = result => result.events.filter(e =>
   ['catch','tackle_attempt','broken_tackle','fumble','fumble_recovery','whistle'].includes(e.type));
 assert.deepEqual(contactEvents(seed6Low), contactEvents(seed6High));
-// Seed 27 no longer fumbles under the current engine. Seed 8 is a pinned
-// witness that does; its recovering side is checked against the recoverer.
-const forcedFumble=fumbleScenario(8,1), protectedBall=fumbleScenario(8,99);
-assert.ok(forcedFumble.fumble,'pinned seed 8 must produce a fumble');
+// Seed 27, then seed 8, stopped fumbling as the engine changed (seed 8 with
+// the center's exchange). Seed 7 is the pinned witness that does; its
+// recovering side is checked against the recoverer.
+const forcedFumble=fumbleScenario(7,1), protectedBall=fumbleScenario(7,99);
+assert.ok(forcedFumble.fumble,'pinned seed 7 must produce a fumble');
 assert.equal(forcedFumble.fumble.recoverer_id.split('.')[0], forcedFumble.fumble.recovery_team,
   'the recovery side matches the recovering player\'s team');
 assert.equal(forcedFumble.fumble.return_yards,
@@ -234,9 +238,11 @@ for (const physicsHz of [60, 120, 240]) {
 // Defensive return progress follows the returner's direction, independent of
 // which way the intercepted offense was attacking. The dead spot cannot be
 // placed behind the interception catch point by a carrier facing the other way.
+// Witness seeds that intercept (91 and 93 until the center's exchange moved
+// snap timing; 22 and 110 are the first that do now).
 for (const scenario of [
-  { seed: 91, label: 'turnover-direction--1', dir: -1 },
-  { seed: 93, label: 'turnover-direction-1', dir: 1 },
+  { seed: 22, label: 'turnover-direction--1', dir: -1 },
+  { seed: 110, label: 'turnover-direction-1', dir: 1 },
 ]) {
   const run = simulatePassPlay({ ...base, seed: scenario.seed, dir: scenario.dir, los: 50, resultOnly: true,
     ratingOverrides: Object.fromEntries(['LCB', 'RCB', 'NB', 'SS', 'FS', 'MLB', 'WILL']

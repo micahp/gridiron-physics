@@ -1,0 +1,33 @@
+{
+  "schema": "gridiron.benchmark-registry.v1",
+  "note": "Named engine snapshots. A label never moves: if main or dev moves, add a new row. Primary comparison pairs are reported first; every pair can be compared.",
+  "revisions": [
+    { "label": "A-original-candidate", "sha": "9eb885f94203b18b7aa9c7e92edddf9537756cdf", "role": "Original candidate (candidate/engine-changes)" },
+    { "label": "B-merged-candidate-pr40", "sha": "bc8b58a3e8b05591570271951bf6a17357259551", "role": "Actual merged candidate, PR #40" },
+    { "label": "C-previous-main", "sha": "79af4837ca87d6108dc4268afc3ee55f20aa587f", "role": "Previous main" },
+    { "label": "D-pre-pr37-dev", "sha": "523823a1858873cf4e4a0df190a3429b29f7d0aa", "role": "Dev before PR #37" },
+    { "label": "E-pr37-final", "sha": "447572e5105fd995b63e03bd4023320fe0dafbea", "role": "PR #37 final" },
+    { "label": "F-pr38-final", "sha": "469ff1d75432205ffc1944e36f85cfd254af165d", "role": "PR #38 final" },
+    { "label": "G-current-main-dev-2026-12-16", "sha": "c7c20056363d4637bd8f594980a157253d558652", "role": "Main and dev at planning time" },
+    { "label": "H1-ordinary-2e8b5a5c", "sha": "2e8b5a5c1ca52d3c2760295f9825272bbb1c5b19", "role": "Historical four-engine audit A: ordinary contact-stat baseline" },
+    { "label": "H2-exact-0fb22006", "sha": "0fb220068564f9397a96ea330df5d5eb43b6624f", "role": "Historical four-engine audit B: exact placement" },
+    { "label": "H3-contact-80f0f545", "sha": "80f0f54551ff4ad3bd57c27bcdf0af038b868049", "role": "Historical four-engine audit C: contact repair" },
+    { "label": "H4-main-992b2ace", "sha": "992b2ace402429f951ba49e589efce7fb99eb26b", "role": "Historical four-engine audit D: main checkpoint 12-01" },
+    { "label": "M1-mobile-candidate-07c2f44", "sha": "07c2f44e9a0037c93e86469ed3e7f6b3a387f1bb", "role": "Mobile release evaluation candidate (viewer call builder of the 2,016-call matrix)" },
+    { "label": "M2-mobile-dev-402de95", "sha": "402de9500fea56462d06e29c06d750498f9ee74e", "role": "Mobile release evaluation dev arm" },
+    { "label": "X-frozen-fixtures-1cb375c6", "sha": "1cb375c6d95bdb24caea263f5d41801016ef173f", "role": "Fixture checkout of the historical 1,000-call workload (V1 Complete pin)" },
+    { "label": "P1-pilot-before-ed9b6728", "sha": "ed9b6728bb9cbd643c00f016989a84a1f65e7dd9", "role": "Center-exchange pilot, before" },
+    { "label": "P2-pilot-after-e4aacf92", "sha": "e4aacf92717bcf2e1ff29c975c019633a1db767b", "role": "Center-exchange pilot, after" }
+  ],
+  "primary_pairs": [
+    ["A-original-candidate", "B-merged-candidate-pr40"],
+    ["B-merged-candidate-pr40", "C-previous-main"],
+    ["C-previous-main", "D-pre-pr37-dev"],
+    ["D-pre-pr37-dev", "E-pr37-final"],
+    ["E-pr37-final", "F-pr38-final"],
+    ["F-pr38-final", "G-current-main-dev-2026-12-16"],
+    ["B-merged-candidate-pr40", "G-current-main-dev-2026-12-16"]
+  ],
+  "engine_set": ["A-original-candidate", "B-merged-candidate-pr40", "C-previous-main", "D-pre-pr37-dev", "E-pr37-final", "F-pr38-final", "G-current-main-dev-2026-12-16"],
+  "historical_set": ["H1-ordinary-2e8b5a5c", "H2-exact-0fb22006", "H3-contact-80f0f545", "H4-main-992b2ace"]
+}
