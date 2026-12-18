@@ -94,11 +94,31 @@ assert.ok(['made', 'missed', 'blocked'].includes(fieldGoal.result.result));
 assert.ok(fieldGoal.events.some((event) => event.type === 'long_snap'));
 assert.ok(fieldGoal.events.some((event) => event.type === 'field_goal_made'
   || event.type === 'field_goal_missed' || event.type === 'kick_blocked'));
+// The holder kneels, places the caught ball on the spot, and is not moved by
+// the kicker. The ball leaves only on contact with the swung kicking foot.
+{
+  const at = type => fieldGoal.events.find(e => e.type === type);
+  const placedBall = at('ball_placed'), plant = at('kick_plant'), strike = at('kick_foot_contact');
+  const kick = at('field_goal_kick');
+  assert.ok(at('snap_catch').t < placedBall.t && placedBall.t < plant.t && plant.t < strike.t,
+    'catch, placement, plant and strike happen in order');
+  assert.equal(strike.t, kick.t, 'the kick launches on the foot-contact tick');
+  assert.ok(strike.ball.z < 0.3, 'the ball is struck on the ground, not from the hands');
+  assert.ok(plant.holder_clearance_m > 0, 'the kicker plants clear of the holder');
+  const { roster, frames, hz } = fieldGoal.trajectory;
+  const h = roster.findIndex(p => p.id === 'C1'), k = roster.findIndex(p => p.id === 'K');
+  const preKick = frames.slice(0, Math.floor(kick.t * hz));
+  assert.ok(preKick.every(f => f[h * 6 + 4] === 11), 'the holder kneels through the hold');
+  assert.ok(preKick.every(f => Math.hypot(f[h * 6] - frames[0][h * 6], f[h * 6 + 1] - frames[0][h * 6 + 1]) * YD < 0.05),
+    'the holder is not pushed off the spot');
+  assert.ok(preKick.every(f => Math.hypot(f[h * 6] - f[k * 6], f[h * 6 + 1] - f[k * 6 + 1]) * YD > 0.303 + 0.335),
+    'the kicker never overlaps the holder before the kick');
+}
 const originalAdverseKick = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:0,kpw:1,kac:1,rush:99,protect:1}));
 assert.equal(originalAdverseKick.result.result,'missed');
 assert.ok(!originalAdverseKick.events.some(e=>e.type==='kick_blocked'));
 const blockedFieldGoal = simulateAutonomousSpecialTeams(call({
-  kind: 'field_goal', seed: 4, kpw: 1, kac: 1, rush: 99, protect: 1,
+  kind: 'field_goal', seed: 16, kpw: 1, kac: 1, rush: 99, protect: 1,
 }));
 const launched=blockedFieldGoal.events.find(e=>e.type==='field_goal_kick');
 const blocked=blockedFieldGoal.events.find(e=>e.type==='kick_blocked');
