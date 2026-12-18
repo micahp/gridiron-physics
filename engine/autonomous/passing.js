@@ -22,6 +22,7 @@ import {perceivedPressure,pocketLandmark,escapeLandmark} from './qb-pocket.js';
 import {createQbThrowAction,advanceQbThrowAction,QB_ACTION_PROXY} from './qb-action.js';
 import { validateAssignments } from './assignments.js';
 import { engagementHazardUniform, hazardDeadline, footballAwareness, ratedReactionDelay, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './retro-cadence.js';
+import { recordPitchStatFumble, recordPitchStatRecovery, pitchStatFumble } from './backward-pass-reporting.js';
 import { serializeReturnGeometry } from './field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling,
   advanceMomentum, establishPossession, adjudicateOwnEndZone } from './carrier-rulings.js';
@@ -1667,6 +1668,8 @@ function* passTicks(options, control) {
       pitchRecovery={player_id:player.id,team:player.team,spot:{x:b.x/YD,y:b.y/YD},kind:'air_acquisition'};
       W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:player.id,team:player.team,
         recovery_spot:pitchRecovery.spot,kind:'air_acquisition'});
+      recordPitchStatFumble(W,qb.id,{x:pitchFlight.from.x/YD,y:pitchFlight.from.y/YD},pitchRecovery.spot,'opponent_acquisition');
+      recordPitchStatRecovery(W,qb.id,pitchRecovery);
     }else W.event(interception ? 'interception' : 'catch', {
       player_id: player.id, at: { x: b.x / YD, y: b.y / YD }, time: W.t,
     });
@@ -1703,6 +1706,7 @@ function* passTicks(options, control) {
       fumble={fumbler:qb,forcedBy:null,spot,backwardPass:true};
       W.ball.state='loose';W.ball.holder=null;W.ball.z=0;W.ball.vx*=.25;W.ball.vy*=.25;W.ball.vz=0;W.ball.tumble=true;
       W.event('pitch_loose_ball',{release_player_id:qb.id,spot:{x:spot.x/YD,y:spot.y/YD}});
+      recordPitchStatFumble(W,qb.id,{x:pitchFlight.from.x/YD,y:pitchFlight.from.y/YD},{x:spot.x/YD,y:spot.y/YD},'ground_contact');
       return;
     }
     W.event('incomplete', { thrown_at: W.ball.thrownAt, target_id: W.ball.target?.id ?? null, time: W.t });
@@ -1811,6 +1815,7 @@ function* passTicks(options, control) {
       pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'ground_recovery'};
       W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:p.id,team:p.team,
         recovery_spot:pitchRecovery.spot});
+      recordPitchStatRecovery(W,qb.id,pitchRecovery);
     }else W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
@@ -3226,7 +3231,7 @@ function* passTicks(options, control) {
     // Detect a loose-ball exit before any recovery attempt at the endpoint.
     if(pitchFlight&&!pitchRecovery&&!pitchBoundary){
       const ruling=backwardPassBoundaryRuling(previousLoose??priorAir??pitchFlight.from,W.ball,dir);
-      if(ruling){pitchBoundary=ruling;W.event('backward_pass_boundary_ruling',ruling);
+      if(ruling){pitchBoundary=ruling;if(ruling.reason==='touchback')possession='D';W.event('backward_pass_boundary_ruling',ruling);
         finish(ruling.reason,{x:ruling.spot.x*YD,y:ruling.spot.y*YD});W.ball.state='dead';}
     }
     if(!terminal && fumble && !fumble.backwardPass&&!fumbleRecovery &&
@@ -3325,6 +3330,7 @@ function* passTicks(options, control) {
   const topSpeed = W.players.reduce((best, p) => p.speed > best.topSpeed ? { player_id: p.id, topSpeed: p.speed } : best, { player_id: null, topSpeed: 0 });
   const throwEvent = W.events.find((e) => e.type === 'throw') ?? null;
 
+  const pitchStats=pitchStatFumble(W.events,pitchRecovery,terminal,carrier?.id,dir,possession);
   return {
     schema_version: 'gridiron.autonomous-pass.v1', mode: 'autonomous', play_call: cfg.concept,
     seed: String(cfg.seed), front: cfg.front, coverage: cfg.coverage, direction: cfg.direction, dir,
@@ -3352,9 +3358,9 @@ function* passTicks(options, control) {
       ...(terminal && carrier ? serializeReturnGeometry({ recoveryX: fumbleRecoverySpot.x / YD,
         deadBallX: terminal.spot.x, direction: dir, carrierTeam: carrier.team })
         : { return_yards: null, return_displacement_yards: null }),
-    } : null,
-    ...(pitchFlight?{backward_pass:{passer_id:qb.id,recovery:pitchRecovery,boundary:pitchBoundary}}:{}),
-    interception_id: catches.find((c) => c.team === 'D')?.player_id ?? null,
+    } : pitchStats,
+    ...(pitchFlight?{backward_pass:{passer_id:qb.id,recovery:pitchRecovery,boundary:pitchBoundary,statistical_fumble:pitchStats}}:{}),
+    interception_id: pitchFlight ? null : catches.find((c) => c.team === 'D')?.player_id ?? null,
     blockers, topSpeed,
     diagnostics: {
       ...(failureState ? { failure_state: failureState } : {}),

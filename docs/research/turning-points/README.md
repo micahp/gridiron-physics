@@ -26,6 +26,7 @@ A linked record of how our understanding of Gridiron Physics changed, why we zoo
 | 2026-12-11 | [Target choice → navigation through bodies](2026-12-11-08-target-choice-to-navigation.md) | A better target did not move the body; non-carriers have no path check, the same gap behind the NB pin and receiver release. |
 | 2026-12-12 | [Research cycles → bounded release evaluation](2026-12-12-09-research-cycles-to-release-evaluation.md) | Ship the mobile game: one evaluation of every exposed play; the first blockers are in the viewer, not the engine research. |
 | 2026-12-17 | [Legal route target → physical end-line control](2026-12-17-end-line-target-to-motion.md) | Legal waypoints and penalty spots do not prove physically coherent motion; constrain actual steering and keep exact placement mandatory. |
+| 2026-12-18 | [Live-ball ruling → statistical attribution](2026-12-18-backward-pass-statistical-fumble.md) | A grounded or opponent-acquired backward pass is a statistical fumble without changing its legal ball status. |
 
 ## Follow a thread
 

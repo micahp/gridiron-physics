@@ -5,6 +5,7 @@ import { DT, FIELD_W_YD, REC_HZ, YD } from './constants.js';
 import { rng } from './rng.js';
 import { AERO, solveLaunch } from './ball.js';
 import { Player, POSE, World, syncHeldBall } from './world.js';
+import { recordPitchStatFumble, recordPitchStatRecovery, pitchStatFumble } from './autonomous/backward-pass-reporting.js';
 import { serializeReturnGeometry } from './autonomous/field-geometry.js';
 import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBoundaryRuling, backwardPassBoundaryRuling,
   advanceMomentum, establishPossession, adjudicateOwnEndZone } from './autonomous/carrier-rulings.js';
@@ -873,7 +874,11 @@ export function startInsideZone(options = {}, control = null) {
     maxForward = { f: (W.ball.x / YD - cfg.los) * (p.team === 'O' ? dir : -dir),
       x: W.ball.x, y: W.ball.y, direction: p.team === 'O' ? dir : -dir };
     lastInBounds = { x: W.ball.x, y: W.ball.y };
-    if(backward) W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:p.id,team:p.team,recovery_spot:pitchRecovery.spot});
+    if(backward) {
+      if(p.team==='D') recordPitchStatFumble(W,qb.id,{x:pitchFlight.from.x/YD,y:pitchFlight.from.y/YD},pitchRecovery.spot,'opponent_acquisition');
+      W.event('backward_pass_recovery',{passer_id:qb.id,recoverer_id:p.id,team:p.team,recovery_spot:pitchRecovery.spot});
+      recordPitchStatRecovery(W,qb.id,pitchRecovery);
+    }
     else W.event('fumble_recovery', { fumbler_id: fumble.fumbler.id, recoverer_id: p.id,
       team: p.team, recovery_spot: { x: W.ball.x / YD, y: W.ball.y / YD } });
   }
@@ -1541,6 +1546,10 @@ export function startInsideZone(options = {}, control = null) {
     if(!terminal&&resolvePhysicalSnap(W,qb,beforeSnap)==='loose'){
       failureReason='unadjudicated_live_loose_snap';stopped=true;return false;
     }
+    if(pitchFlight&&!handed&&!terminal&&W.ball.state==='loose'&&W.ball.z<=.1+1e-9) {
+      recordPitchStatFumble(W,qb.id,{x:pitchFlight.from.x/YD,y:pitchFlight.from.y/YD},
+        {x:W.ball.x/YD,y:W.ball.y/YD},'ground_contact');
+    }
     if(previousPitch && !handed && !terminal){
       // Sensor measures contact with EVERY player, not just the intended receiver.
       const hits=W.players.filter(p=>p!==qb&&!p.down).map(p=>({p,
@@ -1580,6 +1589,10 @@ export function startInsideZone(options = {}, control = null) {
             pitchRecovery={player_id:p.id,team:p.team,spot:{x:W.ball.x/YD,y:W.ball.y/YD},kind:'air_acquisition'};
             W.event('pitch_acquisition',{player_id:p.id,from:qb.id,team:p.team,height_m:g.ball_z,
               contact_distance_m:g.planar*YD,reach_m:g.reach*YD,spot:pitchRecovery.spot,source:'memory'});
+            if(p.team==='D'){
+              recordPitchStatFumble(W,qb.id,{x:pitchFlight.from.x/YD,y:pitchFlight.from.y/YD},pitchRecovery.spot,'opponent_acquisition');
+              recordPitchStatRecovery(W,qb.id,pitchRecovery);
+            }
           }
         }
         if(!handed&&first){
@@ -1713,6 +1726,7 @@ export function startInsideZone(options = {}, control = null) {
   });
   const trajectories = Object.fromEntries([...samples].map(([id, path]) => [id, path]));
   const topSpeed = W.players.reduce((best, p) => p.topSpeed > best.speed ? { player_id: p.id, speed_mps: p.topSpeed } : best, { player_id: null, speed_mps: 0 });
+  const pitchStats=pitchStatFumble(W.events,pitchRecovery,terminal,carrier?.id,dir,possession);
   result = {
     schema_version: 'gridiron.autonomous-inside-zone.v1', mode: 'autonomous', play_call: cfg.runConcept,
     seed: String(cfg.seed), front: cfg.front, run_side: cfg.runSide, direction: dir,
@@ -1722,7 +1736,7 @@ export function startInsideZone(options = {}, control = null) {
     terminal: terminal ? { ...terminal, yards_gained: yardsGained, touchdown: terminal.reason === 'touchdown' } : null,
     resolved: !!terminal, carrier_id: carrier?.id ?? null, possession_team: possession,
     ...(looseBallRuling ? {loose_ball_ruling:looseBallRuling} : {}),
-    ...(pitchFlight ? {backward_pass:{passer_id:qb.id,recovery:pitchRecovery,boundary:pitchBoundary}} : {}),
+    ...(pitchFlight ? {backward_pass:{passer_id:qb.id,recovery:pitchRecovery,boundary:pitchBoundary,statistical_fumble:pitchStats}} : {}),
     fumble: fumble && fumbleRecovery ? {
       fumbler_id: fumble.fumbler.id, forced_by_id: fumble.forcedBy.id,
       fumble_spot: { x: fumble.spot.x / YD, y: fumble.spot.y / YD },
@@ -1733,7 +1747,7 @@ export function startInsideZone(options = {}, control = null) {
       ...(terminal && carrier ? serializeReturnGeometry({ recoveryX: fumbleRecoverySpot.x / YD,
         deadBallX: terminal.spot.x, direction: dir, carrierTeam: carrier.team })
         : { return_yards: null, return_displacement_yards: null }),
-    } : null,
+    } : pitchStats,
     failure: terminal ? null : { reason: failureReason ?? 'simulation_hard_time_cap',
       hard_time_limit_seconds: HARD_MAX_SECONDS,
       no_progress_limit_seconds: NO_PROGRESS_SECONDS },
