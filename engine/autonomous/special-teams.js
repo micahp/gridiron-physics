@@ -1023,8 +1023,8 @@ function simulateAutonomousFieldGoal(cfg) {
   const nearestPlayer = (from, list) => list.filter((p) => !p.down)
     .sort((a, b) => dist(a.p, from.p) - dist(b.p, from.p) || a.id.localeCompare(b.id))[0] ?? null;
   const add = (id, team, role, x, y, task, index = null) => {
-    const archetype = role === 'specialist' ? 'kicker' : role;
-    const p = W.add(new Player(infoFor(id, archetype, cfg.profiles), team, role));
+    // infoFor maps the role to its body type; 'specialist' is the kicker.
+    const p = W.add(new Player(infoFor(id, role, cfg.profiles), team, role));
     p.p = { x: x * YD, y };
     p.h = team === 'K' ? 0 : Math.PI;
     p.ai.assignment = task;
