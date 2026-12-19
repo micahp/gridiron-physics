@@ -19,22 +19,36 @@ export function foulsOf(events) {
   return fouls;
 }
 
-// Acceptance for the recorded fouls against one settled play result.
-// V1 (NFL Rule 8-5 spot enforcement, deterministic baseline): defensive pass
-// interference is accepted when the pass failed and the offense kept the
-// ball — first down at the foul spot, negating the play result. It is
-// declined when the play already produced a score, a touchback, or gave the
-// defense possession (a full accept/decline/offset engine is the next step;
-// declining there is the conservative baseline, not the final rule model).
+// Acceptance for the recorded fouls against one settled play result (NFL
+// Rule 8-5 spot enforcement, deterministic baseline). Defensive pass
+// interference is a spot foul: accepting it negates the play and gives the
+// offense a first down at the foul spot. The offense declines only when the
+// play already earned more:
+//  - a touchdown stands, whoever scored it — no field position beats points;
+//  - a completed pass kept the ball beyond the foul spot — the dead-ball
+//    spot (with the yards earned) is the better result.
+// Everything else accepts: an incompletion keeps the ball and erases the
+// down, a turnover gives the offense possession it did not have, and a
+// safety or touchback is superseded by a first down at the foul spot.
+// A foul in the end zone is enforced at the one-yard line; a spot foul
+// never places the ball inside the end zone.
 // dir is the offense's driving direction, matching the engine's spot frame.
 export function enforcementFor(r) {
   const fouls = r.fouls ?? foulsOf(r.events);
   const pi = fouls.find(f => f.kind === 'pass_interference');
   if (!pi) return null;
   const t = r.terminal;
-  if (!t || ['touchdown', 'safety', 'touchback'].includes(t.reason)) return null;
-  if (r.possession_team === 'D') return null;
-  const x = r.dir === 1 ? pi.spot.x : 100 - pi.spot.x;
-  return { kind: 'pass_interference', team: 'D',
-    firstDownAt: Math.max(.01, Math.min(99.99, x)), label: 'Pass interference' };
+  if (!t || !pi.spot) return null;
+  if (t.reason === 'touchdown') return null;
+  const foulX = r.dir === 1 ? pi.spot.x : 100 - pi.spot.x;
+  if (!Number.isFinite(foulX)) return null;
+  const spot = foulX >= 100 ? 1 : Math.max(.01, Math.min(99.99, foulX));
+  const retained = r.possession_team !== 'D';
+  if (retained && t.reason !== 'incomplete') {
+    // Completed pass: the offense declines a penalty that would move the
+    // ball backward from what the play already earned.
+    const playX = t.spot ? (r.dir === 1 ? t.spot.x : 100 - t.spot.x) : null;
+    if (!Number.isFinite(playX) || spot <= playX) return null;
+  }
+  return { kind: 'pass_interference', team: 'D', spot, label: 'Pass interference' };
 }

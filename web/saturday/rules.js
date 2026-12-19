@@ -155,7 +155,7 @@ function settleScrimmage(m,r) {
   else if(t.reason==='touchback')series(m,b,20);
   else if(enforcement){
     // Accepted pass interference (Rule 8-5): first down at the foul spot.
-    series(m,a,enforcement.firstDownAt);label+=' · First down';
+    series(m,a,enforcement.spot);label+=' · First down';
   }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));

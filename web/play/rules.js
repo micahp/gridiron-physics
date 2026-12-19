@@ -237,6 +237,10 @@ function settleSpecial(m,s) {
 
 function settleTwo(m,r) {
   const a=m.side,t=r.terminal,ret=r.possession_team==='D';
+  // Shared officiating: a defensive foul on a failed try negates the attempt
+  // and replays it from the enforcement spot. A scored try stands.
+  const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
+    possession_team:r.possession_team,dir:m.dir});
   let label='Two-point try no good',scored=null;
   m.break='';m.stats[a].snaps++;
   if(!ret&&t.reason==='touchdown'){scored=award(m,a,2,'two_point_conversion');label='Two-point conversion good';}
@@ -245,6 +249,11 @@ function settleTwo(m,r) {
     // A one-point safety (Rule 11-3-3): the defense takes the ball on the
     // try and is downed in its own end zone; the scoring team gets one point.
     scored=award(m,a,1,'one_point_safety');label='One-point safety';
+  }
+  else if(enforcement){
+    m.pending='two';m.x=enforcement.spot;m.line=100;m.down=1;m.playClock=25;
+    m.tryPenalty=0;m.dir=direction(m);
+    return enforcement.label+' · Replay the try';
   }
   setKick(m,'kickoff',a);overtime(m,scored);period(m);return label;
 }
@@ -291,7 +300,7 @@ function settleScrimmage(m,r) {
   else if(t.reason==='touchback')series(m,b,20);
   else if(enforcement){
     // Accepted pass interference (Rule 8-5): first down at the foul spot.
-    series(m,a,enforcement.firstDownAt);label+=' · First down';
+    series(m,a,enforcement.spot);label+=' · First down';
   }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
