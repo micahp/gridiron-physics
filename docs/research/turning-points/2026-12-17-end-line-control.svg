@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 960 576" role="img" aria-labelledby="title description">
+<title id="title">End-line control: target geometry is not movement geometry</title>
+<desc id="description">Before and after schematic: the receiver's route target was inside the end line but the physical path overshot. Using the athlete's braking envelope constrains desired motion instead of teleporting the body. Four saved calls show reduced maximum pre-release longitudinal boundary departures for offensive and defensive players. Body centres, not feet, are measured.</desc>
+<defs><marker id="redArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#b91c1c"/></marker><marker id="greenArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#15803d"/></marker></defs>
+<rect width="960" height="576" fill="#fff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#18242e">
+<text x="28" y="36" font-size="23" font-weight="700">End-line control: a legal route target is not enough</text>
+<text x="28" y="59" font-size="14" fill="#52616d">December 17, 2026 · Gridiron Physics · movement first, then officiating</text>
+<g transform="translate(28 84)">
+<text x="0" y="21" font-size="17" font-weight="700">Before — target inside, body outside</text>
+<rect x="0" y="35" width="438" height="164" rx="5" fill="#f7f9f8" stroke="#ccd5d0"/>
+<rect x="258" y="36" width="110" height="162" fill="#e7f1e9"/><rect x="368" y="36" width="69" height="162" fill="#fdf0ef"/>
+<path d="M258 36V199 M368 36V199" stroke="#46574c" stroke-width="2"/>
+<text x="258" y="216" text-anchor="middle" font-size="12">Goal line</text><text x="368" y="216" text-anchor="middle" font-size="12">End line</text>
+<text x="313" y="53" text-anchor="middle" font-size="12">End zone</text>
+<path d="M28 147L164 147Q250 147 357 101" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="357" cy="101" r="5" fill="#64748b"/><text x="347" y="87" text-anchor="end" font-size="12">Route target</text>
+<path d="M28 147Q190 147 281 113T414 101" fill="none" stroke="#b91c1c" stroke-width="3" marker-end="url(#redArrow)"/>
+<text x="419" y="125" text-anchor="end" font-size="12" fill="#b91c1c">Overshoot</text>
+<text x="0" y="247" font-size="13">Planned braking exceeded available physical braking.</text>
+</g>
+<g transform="translate(494 84)">
+<text x="0" y="21" font-size="17" font-weight="700">After — constrain desired speed</text>
+<rect x="0" y="35" width="438" height="164" rx="5" fill="#f7f9f8" stroke="#ccd5d0"/>
+<rect x="258" y="36" width="110" height="162" fill="#e7f1e9"/><rect x="368" y="36" width="69" height="162" fill="#fdf0ef"/>
+<path d="M258 36V199 M368 36V199" stroke="#46574c" stroke-width="2"/>
+<text x="258" y="216" text-anchor="middle" font-size="12">Goal line</text><text x="368" y="216" text-anchor="middle" font-size="12">End line</text>
+<text x="313" y="53" text-anchor="middle" font-size="12">End zone</text>
+<path d="M28 147L164 147Q250 147 357 101" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="357" cy="101" r="5" fill="#64748b"/>
+<path d="M28 147Q195 147 266 117T351 103" fill="none" stroke="#15803d" stroke-width="3" marker-end="url(#greenArrow)"/>
+<text x="279" y="87" text-anchor="middle" font-size="12" fill="#15803d">Brake before boundary</text>
+<text x="0" y="247" font-size="13">Use athlete limits; no position or velocity teleport.</text>
+</g>
+<path d="M28 349H932" stroke="#ccd5d0"/>
+<text x="28" y="374" font-size="16" font-weight="700">Four saved calls — deepest body centre before release (yards from end line)</text>
+<text x="28" y="397" font-size="12" fill="#52616d">Positive = outside; negative = inside. Values from the isolated repair investigation, not the new full-game merge.</text>
+<g font-size="13">
+<text x="28" y="424" font-weight="700">Witness</text><text x="353" y="424" text-anchor="middle" font-weight="700">Offense before → after</text><text x="659" y="424" text-anchor="middle" font-weight="700">Defense before → after</text>
+<path d="M28 433H932" stroke="#ccd5d0"/>
+<text x="28" y="452">CHI–DET · arm 2</text><text x="353" y="452" text-anchor="middle">+0.657 → −0.341</text><text x="659" y="452" text-anchor="middle">+1.195 → −1.000</text>
+<text x="28" y="473">DEN–PIT · arm 2</text><text x="353" y="473" text-anchor="middle">+0.465 → −0.296</text><text x="659" y="473" text-anchor="middle">+1.152 → −1.000</text>
+<text x="28" y="494">GB–LA · arm 2</text><text x="353" y="494" text-anchor="middle">+0.755 → −0.339</text><text x="659" y="494" text-anchor="middle">+2.356 → −1.000</text>
+<text x="28" y="515">GB–LA · arm 3</text><text x="353" y="515" text-anchor="middle">+1.484 → −0.698</text><text x="659" y="515" text-anchor="middle">+0.674 → −1.009</text>
+</g>
+<text x="28" y="544" font-size="12" fill="#52616d">Schematic paths, not recorded trajectories. Body-centre eligibility is not a grounded-feet catch rule.</text>
+<text x="28" y="561" font-size="12" fill="#52616d">Source: docs/evidence/2026-12-17-end-line-control.md · No scoring calibration or general movement certification.</text>
+</g></svg>

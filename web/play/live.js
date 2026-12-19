@@ -19,7 +19,7 @@ let speed = 1, budget = 10;
 // The rulings the view draws: the pair starts on a tackle (a sack, a return
 // tackle), a fumble ends it; the rest are logged for the presentation checks.
 const VIEW_EVENTS=new Set(['tackle','assist','broken_tackle','fumble','fumble_recovery','sack','return_tackle','whistle']);
-const viewEvents=list=>list.filter(e=>VIEW_EVENTS.has(e.type)).map(e=>({type:e.type,t:e.t,
+const viewEvents=list=>list.filter(e=>VIEW_EVENTS.has(e.type)&&!e.statistical_only).map(e=>({type:e.type,t:e.t,
   by:e.by??e.defender_id??e.tackler_id??e.forced_by_id??null,
   on:e.on??e.carrier_id??e.quarterback_id??e.returner_id??e.fumbler_id??null}));
 // Kicks the human receives are stepped live so the returner takes the stick.

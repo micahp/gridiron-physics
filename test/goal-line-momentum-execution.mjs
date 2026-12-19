@@ -106,6 +106,14 @@ function witness(spec, basis) {
     assert.ok(crossed.length > 1, label + ' play continued past the goal line');
     assert.ok(depthOf(ruling.physical_spot, r) <= 1e-9, label + ' died in the end zone');
     assert.equal(r.record.result.possession_team, 'D');
+    if(spec.kind==='pitch'){
+      const stats=r.record.result.backward_pass.statistical_fumble;
+      assert.equal(stats.fumbler_id,'O.QB');
+      assert.equal(stats.recoverer_id,'D.FS');
+      assert.equal(stats.lost,true);
+      assert.equal(stats.forced_by_id,null);
+      assert.equal(r.record.participants.interceptor,null);
+    }
     const m = match(1); m.side = 0; m.dir = spec.direction; m.x = 90;
     const before = [...m.score];
     settle(m, r.run);

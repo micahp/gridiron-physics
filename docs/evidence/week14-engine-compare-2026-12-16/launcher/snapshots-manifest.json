@@ -1,0 +1,108 @@
+{
+ "2026_14_ATL_CLE": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_ATL_CLE.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "24208522da8d71feb856b534099c13859d7bbbde29baf16ea5ce5ebf302ad4d4"
+ },
+ "2026_14_BUF_GB": {
+  "source": "/root/runs/week-14/snapshots/automatic/20261214T012000Z/attempt-20261213T233602520313Z/2026_14_BUF_GB.json",
+  "as_of": "2026-12-13T23:36:21Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "fbeaa8965f8a9a015dcfeced9e4b32b1da2b1eb0b283505134e50e5c31cb62a7",
+  "note": "roster_resolution re-frozen with model code origin/dev 3ac0f638: only player annotation flags differed, eligibility identical"
+ },
+ "2026_14_CHI_MIA": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_CHI_MIA.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "f61a329c39fff94a546450e29ea1e210a0fa5ccaa3fffe8d80fcddd905440816"
+ },
+ "2026_14_DEN_NYJ": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_DEN_NYJ.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "e49244e3186dbc08a0d025d5094daf6a78d190a029f2a59a6b93f42ee134308f"
+ },
+ "2026_14_HOU_WAS": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_HOU_WAS.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "4d734cd7383ecffe61dc61bba6174d5ba01a9847e59756b73d780997769748e8"
+ },
+ "2026_14_IND_PHI": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_IND_PHI.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "9366417dc2e3abdf1a4c4343efe3a0bc19bb17022b8859049d7f0eaba1b5afca"
+ },
+ "2026_14_KC_CIN": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_KC_CIN.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "ebff555c5604d21a97cf7f8c544b1360b53c27e2f3140623c22d63b13dd8f093"
+ },
+ "2026_14_LAC_LV": {
+  "source": "/root/runs/week-14/snapshots/rebuild-20261213T2030Z/2026_14_LAC_LV.json",
+  "as_of": "2026-12-13T20:19:04Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "341c4c4009cf1fe8db378e63b1178d20c91809c8301a1780841d125abfaa10e4"
+ },
+ "2026_14_LA_SF": {
+  "source": "/root/runs/week-14/snapshots/rebuild-20261213T2030Z/2026_14_LA_SF.json",
+  "as_of": "2026-12-13T20:19:04Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "92666bcb9d68d8baa730d31fcba2adb2e2f7020bbce9e7d5c37aec5a6d12c4df"
+ },
+ "2026_14_MIN_NE": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_MIN_NE.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "31ede81d3dc708acf92c697cf2c53e172e9e086872db7ddce07e35ba67a29ff9"
+ },
+ "2026_14_NO_CAR": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_NO_CAR.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "6ffbbfdcc2d978009ec8a338fc1182a81f4f56d069526737f6d99f6f20119a07"
+ },
+ "2026_14_NYG_SEA": {
+  "source": "/root/runs/week-14/snapshots/rebuild-20261213T2030Z/2026_14_NYG_SEA.json",
+  "as_of": "2026-12-13T20:19:04Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "55cd561f2a0bc4783e1ed84a514aefc37eb7601e0eec384e5fc2f30dda9b3008"
+ },
+ "2026_14_PIT_JAX": {
+  "source": "/root/runs/week-14/snapshots/automatic/20261215T011500Z/attempt-20261214T233101646632Z/2026_14_PIT_JAX.json",
+  "as_of": "2026-12-14T23:31:21Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "77bdbea2849c0d12aa200d56ba8c3cf04d1929e010408e57983f0b9ac84d8b4d"
+ },
+ "2026_14_TB_BAL": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_TB_BAL.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "bed0b05bf7669f7e138c24ade4c2825f364eab5d705172b9e4de6a298af58852"
+ },
+ "2026_14_TEN_DET": {
+  "source": "/root/runs/week-14/snapshots/build-20261209-dev337f34c0/2026_14_TEN_DET.json",
+  "as_of": "2026-12-09T21:42:53Z",
+  "verified": true,
+  "class": "prospective_forecast",
+  "sha256": "b6322e2e12d4b7f043658f21fbd4aeb143bf306ba606ecf06bdd5009c1553f6a"
+ }
+}

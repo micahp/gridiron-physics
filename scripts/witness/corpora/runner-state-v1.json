@@ -1,0 +1,36 @@
+{
+  "schema": "gridiron.behavior-corpus-definition.v1",
+  "id": "autonomous-runner-state-historical-witnesses-v1",
+  "purpose": "Compare the runner open-field state/gap-response behavior affected by the center-exchange change.",
+  "source_test": "test/autonomous-runner-state.mjs",
+  "historical_change": {
+    "before": "ed9b6728bb9cbd643c00f016989a84a1f65e7dd9",
+    "after": "e4aacf92717bcf2e1ff29c975c019633a1db767b",
+    "change_commit": "618bf4743c4563626b553faf21954522c3247a85",
+    "change": "Start every snap in the center's hands; creates a center-to-QB possession exchange before the run."
+  },
+  "fixed_seeds": [
+    { "seed": "5", "role": "original_test_seed_before_change" },
+    { "seed": "18", "role": "current_test_seed_after_change" }
+  ],
+  "scenario_dimensions": {
+    "family": "run",
+    "concept": "inside_zone",
+    "direction": "right",
+    "run_gap": ["play_side_a", "backside_c"],
+    "assignments": "exampleRunAssignments('right')",
+    "personnel_and_ratings": "repository test/autonomous-fixtures.mjs buildSampleCall defaults"
+  },
+  "eligibility_conditions": [
+    "Naturally emitted runner_state event with state=open_field in the play_side_a configuration."
+  ],
+  "correctness_assertions": [
+    "At 0.8 seconds the RB lateral trajectory differs between play_side_a and backside_c.",
+    "A run in open field decision follows the open_field transition.",
+    "Result reconciliation succeeds.",
+    "Outcome inputs are empty."
+  ],
+  "negative_control": "Same seed/configuration across both revisions; do not relabel a missing eligibility event as an assertion pass.",
+  "seed_selection": "fixed corpus only; no seed discovery or replacement",
+  "runtime": { "node": "v26.7.0", "platform": "linux", "arch": "x64" }
+}

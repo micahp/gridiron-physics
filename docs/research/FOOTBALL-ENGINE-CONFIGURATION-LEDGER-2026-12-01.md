@@ -650,3 +650,16 @@ Sources: [PFF inside-zone concept charting](https://www.pff.com/news/fantasy-foo
 The 2024 NFL recorded 306 defensive pass interference penalties across all regular-season games. This is not directly comparable to the broad engine event-name filter, especially D's 250/250 flagged four-verticals calls; verify actual event classification and accepted/declined/nullified play adjudication. PFF go-route target completion rate 29.4%, mean completed go-route gain 33.9 yards; engine four-verticals is a multi-route concept, not necessarily a go-route target. Do not treat either as a direct target. PFF charted drops vary by route; failed catch contests are not official drops.
 
 Interpretation: C/D are closest on inside-zone mean but fail to exhibit any stopped runs; D is closest on broad completion and sack reference rates, and WR share, but substitutes TE targets for RB targets and concentrates within WR3. A has much more plausible RB/TE allocation in this broad comparison, but severe run and passing problems. D is a useful development candidate, not a certified realism winner. Raw engine yards, TDs, first downs, fumbles and turnovers must be reduced with legal rules and compared on common situations before a numerical realism ranking. Existing fixed synthetic fixtures start at second-and-six, near midfield, singleback 11/nickel; a real benchmark should stratify by down, distance, field position, personnel/front/coverage where available, actual charted concept, and rating/assignment variation. Use nflverse historical play-by-play plus concept charting where available; no inference of exact route concepts from PBP text. Use no-play/accepted penalty and turnover-return accounting consistently. Keep this diagnostic separate from held-out winner/prop forecast grading and Madden-style gameplay quality. No engine pins changed.
+
+## Permanent engine benchmark (2026-12-16)
+
+The 1,000-call comparison above is now one workload of the permanent engine benchmark. The rerun reproduces this ledger's table exactly, 20 of 20 metrics for each of the four engines. See [ENGINE-BENCHMARK.md](ENGINE-BENCHMARK.md).
+
+## Full-game integration investigation (2026-12-17)
+
+The Week 14 compare and the benchmark's LP games ran every engine on the ordinary path with one pass call and one
+run call on every snap. The expanded pass and run policies tested on 2026-12-15 were off. The configuration
+reconstruction, capability inventory, saved-game statistics and the matched policy panel are in
+[ENGINE-BENCHMARK.md, Full-game integration investigation](ENGINE-BENCHMARK.md#full-game-integration-investigation-2026-12-17).
+Evidence: [Week 14 compare](../evidence/week14-engine-compare-2026-12-16/) and
+[integration evidence](../evidence/full-game-integration-2026-12-17/).
