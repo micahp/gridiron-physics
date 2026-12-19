@@ -16,10 +16,12 @@
 //   reducer (research/lp-bridge/scripts/nfl_sequence/penalty_enforcement.py) on
 //   five tested placement cases. Not a claim of acceptance, clock, statistics or
 //   full-game reducer parity.
-// - Eligibility: a foul behind the line of scrimmage, or in the offense's own end
-//   zone, is recorded but never classified as DPI.
-// - Rule 4-8-2: an accepted foul that expires the final timed down earns one
-//   untimed down before the game can end (Playable and Saturday).
+// - Eligibility: a foul not more than one yard beyond the line, or in the
+//   offense's own end zone, is recorded but never classified as DPI.
+// - Rule 4-8-2 Article 2: an accepted defensive foul on an expiring down earns an
+//   untimed down in any period; consecutive untimed downs are allowed (Playable
+//   and Saturday). The offense's election is taken automatically by policy.
+// - Rule 8-5-1: DPI is an act more than one yard beyond the line of scrimmage.
 // - P1 play clock, try penalty survival, one-point safety, Saturday atomicity.
 // - Natural detection: UNRESOLVED. A worker run with zero detected fouls is
 //   reported as UNEXERCISED, not as an end-to-end pass.
@@ -198,15 +200,15 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
 // --- Playable: try replay, try-type change and the enforced restart spot ----
 {
   for (const { q, dir } of DIRS) {
-    // Failed two-point try, defensive foul at progress 99: beyond the line of
-    // scrimmage (98) and inside the goal line. Replay from 99.
+    // Failed two-point try, defensive foul at progress 99.5 on a snap at 98:
+    // 1.5 yards beyond the line (more than one yard, Rule 8-5-1). Replay from 99.5.
     const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
     m.score = [6, 0];
-    const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99),
+    const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99.5),
       terminal: { reason: 'incomplete', spot: { x: engineX(dir, 98), y: 10 }, time: 4 }, possession_team: 'O' });
     assert.match(label, /Pass interference/);
     assert.equal(m.pending, 'two', 'the try is replayed');
-    assert.equal(m.x, 99, `dir ${dir}: from the enforcement spot`);
+    assert.equal(m.x, 99.5, `dir ${dir}: from the enforcement spot`);
     assert.equal(m.down, 1);
     assert.equal(m.playClock, 25);
     assert.deepEqual(m.score, [6, 0], 'no points from the failed attempt');
@@ -214,12 +216,12 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
     // half the distance from the alternate try spot (opponent's 15): opponent's
     // 7.5 (Rule 11-3-3, ruling 11.13), progress 92.5.
     chooseTry(m, 'two');
-    assert.equal(m.x, 99, 'two-point replay keeps the enforced spot');
+    assert.equal(m.x, 99.5, 'two-point replay keeps the enforced spot');
     chooseTry(m, 'kick');
     assert.equal(m.pending, 'xp');
     assert.equal(m.x, 92.5, 'kick after DPI is spotted at the opponent 7.5');
     chooseTry(m, 'two');
-    assert.equal(m.x, 99, 'switching back restores the enforced spot');
+    assert.equal(m.x, 99.5, 'switching back restores the enforced spot');
     assert.equal(m.pending, 'two');
     // The switch does not stack: a second kick is again at 7.5.
     chooseTry(m, 'kick');
@@ -241,10 +243,10 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
     assert.equal(m.x, 92.5, 'kick after end-zone DPI: opponent 7.5');
   }
   for (const { q, dir } of DIRS) {
-    // A good try stands with a foul beyond the line of scrimmage (99 > 98).
+    // A good try stands with a foul more than one yard beyond the line (99.5 on 98).
     const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
     m.score = [6, 0];
-    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99),
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99.5),
       terminal: { reason: 'touchdown', spot: { x: engineX(dir, 100), y: 10 }, time: 4 }, possession_team: 'O' });
     assert.deepEqual(m.score, [8, 0], 'scored try stands');
     assert.equal(m.pending, 'kickoff', 'play resumes with a kickoff');
@@ -253,21 +255,21 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
     // Defensive two-point return with DPI: the return is negated, the try replays.
     const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
     m.score = [6, 0];
-    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99),
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99.5),
       terminal: { reason: 'touchdown', spot: { x: engineX(dir, 0), y: 10 }, time: 4 }, possession_team: 'D' });
     assert.deepEqual(m.score, [6, 0], 'defensive two-point return negated');
     assert.equal(m.pending, 'two');
-    assert.equal(m.x, 99);
+    assert.equal(m.x, 99.5);
   }
   // Tries after a delay penalty and a DPI replay keep both penalties.
   const delayed = frame(1, 98, { line: 100, pending: 'two', down: 1 });
   delayed.score = [6, 0];
-  settle(delayed, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 99),
+  settle(delayed, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 99.5),
     terminal: { reason: 'incomplete', spot: { x: 98, y: 10 }, time: 4 }, possession_team: 'O' });
   assert.equal(tickBetween(delayed, 30), 'delay');
-  assert.equal(delayed.x, 94, 'delay from the enforced spot');
+  assert.equal(delayed.x, 94.5, 'delay from the enforced spot');
   chooseTry(delayed, 'two');
-  assert.equal(delayed.x, 94, 'two keeps the enforced spot less the delay');
+  assert.equal(delayed.x, 94.5, 'two keeps the enforced spot less the delay');
   console.log('playable: try replay from the enforced spot survives try-type changes, both directions');
 }
 
@@ -290,8 +292,34 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
   console.log('invalid foul facts (behind the line, own end zone) are recorded but not enforced');
 }
 
-// --- Rule 4-8-2: untimed down after an accepted foul on the final timed down -
+// --- Rule 8-5-1: DPI must be more than one yard beyond the line, both directions
 {
+  for (const { q, dir } of DIRS) {
+    // Exactly one yard beyond the line (progress 99 on a snap at 98): not DPI.
+    const at = frame(q, 98, { line: 100, pending: 'two', down: 1 });
+    at.score = [6, 0];
+    const labelAt = settle(at, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 99),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 98), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.doesNotMatch(labelAt, /Pass interference/, `dir ${dir}: exactly one yard is not DPI`);
+    assert.equal(enforcementFor({ fouls: dpi(dir, 99), dir, previous: 98, down: 1, line: 100,
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 98), y: 10 }, time: 4 }, possession_team: 'O' }), null,
+      `dir ${dir}: boundary at one yard is not enforced`);
+    // Just beyond one yard (99.01 on a snap at 98): DPI, enforced at the foul spot.
+    const beyond = enforcementFor({ fouls: dpi(dir, 99.01), dir, previous: 98, down: 1, line: 100,
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 98), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.ok(beyond && Math.abs(beyond.spot - 99.01) < 1e-9, `dir ${dir}: just beyond one yard is DPI, got ${beyond?.spot}`);
+    // Midfield snap: a foul at exactly 26 (one yard past 25) is not DPI; 26.01 is.
+    const mid = (p) => enforcementFor({ fouls: dpi(dir, p), dir, previous: 25, down: 1, line: 35,
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 25), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.equal(mid(26), null, `dir ${dir}: 26 on a snap at 25 is exactly one yard`);
+    assert.ok(mid(26.01), `dir ${dir}: 26.01 on a snap at 25 is DPI`);
+  }
+  console.log('DPI spatial eligibility: a foul at exactly one yard beyond the line is not DPI, both directions');
+}
+
+// --- Rule 4-8-2 Article 2: untimed downs in any period, consecutive ----------
+{
+  // Final period, offense losing 10-14, one second left, accepted DPI: an untimed down.
   const m = { ...frame(4, 25, { down: 4, line: 35, dir: 1 }), clock: 1, score: [10, 14] };
   const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 46.22),
     terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 1 }, possession_team: 'O' });
@@ -300,25 +328,29 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
   assert.notEqual(m.break, 'Final', 'the accepted foul earns an untimed down; no final');
   assert.equal(m.untimedDown, true);
   assert.equal(m.side, 0); assert.equal(m.down, 1); assert.ok(Math.abs(m.x - 46.22) < 1e-9);
-  // The untimed down is played; the period ends after it.
-  settle(m, { executorId: 'gridiron.autonomous-pass.v1',
+  // The untimed down draws another qualifying defensive foul: another untimed down.
+  settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 60),
     terminal: { reason: 'incomplete', spot: { x: m.x, y: 10 }, time: 0 }, possession_team: 'O' });
+  assert.equal(m.untimedDown, true, 'a consecutive untimed down is earned');
+  assert.notEqual(m.break, 'Final', 'no final while the extension is available');
+  assert.ok(Math.abs(m.x - 60) < 1e-9, 'second enforcement spot');
+  // An untimed down without a qualifying foul ends the period.
+  settle(m, { executorId: 'gridiron.autonomous-pass.v1', terminal: { reason: 'incomplete', spot: { x: m.x, y: 10 }, time: 0 }, possession_team: 'O' });
   assert.equal(m.untimedDown, false);
-  assert.equal(m.break, 'Final', 'the game ends after the untimed down');
-  // An untimed down never extends again.
-  const again = { ...frame(4, 25, { down: 4, line: 35, dir: 1 }), clock: 1, score: [10, 14] };
-  settle(again, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 46.22),
+  assert.equal(m.break, 'Final', 'the game ends after the last untimed down');
+  // Any period: an accepted DPI at the end of the first quarter extends it.
+  const q1 = { ...frame(1, 25, { down: 4, line: 35, dir: 1 }), clock: 1, score: [0, 0] };
+  settle(q1, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 46.22),
     terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 1 }, possession_team: 'O' });
-  again.untimedDown = true;
-  settle(again, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 60),
-    terminal: { reason: 'incomplete', spot: { x: again.x, y: 10 }, time: 0 }, possession_team: 'O' });
-  assert.equal(again.break, 'Final', 'the untimed down is not extended by a second foul');
-  // Not the final period: no untimed down at the end of the first half.
-  const half = { ...frame(2, 25, { down: 4, line: 35 }), clock: 1, score: [10, 14] };
-  settle(half, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(-1, 46.22),
+  assert.equal(q1.untimedDown, true, 'first quarter is extended');
+  assert.equal(q1.q, 1, 'still the first quarter during the untimed down');
+  // Any period: the end of the second quarter (halftime) is extended too.
+  const q2 = { ...frame(2, 25, { down: 4, line: 35, dir: -1 }), clock: 1, score: [10, 14] };
+  settle(q2, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(-1, 46.22),
     terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 1 }, possession_team: 'O' });
-  assert.notEqual(half.untimedDown, true, 'no untimed down outside the final period');
-  console.log('playable: accepted DPI on the final timed down earns one untimed down (Rule 4-8-2)');
+  assert.equal(q2.untimedDown, true, 'second quarter is extended');
+  assert.equal(q2.q, 2, 'no halftime until the untimed down is played');
+  console.log('playable: accepted DPI on an expiring down earns untimed downs in any period, consecutively (Rule 4-8-2 Article 2)');
 }
 
 // --- Playable: play clock after an incomplete pass (Rule 4-6) --------------
@@ -394,15 +426,19 @@ const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
 
 // --- Saturday: a malformed result settles whole or not at all --------------
 {
-  // Rule 4-8-2 in Saturday: accepted DPI on the final timed down earns one untimed down.
+  // Rule 4-8-2 Article 2 in Saturday: consecutive untimed downs in the final period.
   const m = { ...saturdayMatch(), q: 4, clock: 1, x: 25, line: 35, down: 4, dir: 1, score: [10, 14] };
   saturdaySettle(m, { fouls: dpi(1, 46.22),
     terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 1 }, possession_team: 'O' });
   assert.equal(m.untimedDown, true, 'saturday: untimed down earned');
   assert.notEqual(m.break, 'Final', 'saturday: no final on the accepted foul');
+  saturdaySettle(m, { fouls: dpi(1, 60),
+    terminal: { reason: 'incomplete', spot: { x: m.x, y: 10 }, time: 0 }, possession_team: 'O' });
+  assert.equal(m.untimedDown, true, 'saturday: consecutive untimed down earned');
+  assert.notEqual(m.break, 'Final', 'saturday: no final while extended');
   saturdaySettle(m, { terminal: { reason: 'incomplete', spot: { x: m.x, y: 10 }, time: 0 }, possession_team: 'O' });
-  assert.equal(m.break, 'Final', 'saturday: game ends after the untimed down');
-  console.log('saturday: accepted DPI on the final timed down earns one untimed down');
+  assert.equal(m.break, 'Final', 'saturday: game ends after the last untimed down');
+  console.log('saturday: accepted DPI earns consecutive untimed downs in the final period (Rule 4-8-2 Article 2)');
 }
 
 {

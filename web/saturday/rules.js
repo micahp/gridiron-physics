@@ -161,13 +161,12 @@ function settleScrimmage(m,r) {
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
-  // Rule 4-8-2: untimed down after an accepted foul expires the final period's
-  // clock (see web/play/rules.js). The untimed down itself earns no extension.
-  const before=m.clock;
-  const untimedDown=m.untimedDown===true;
+  // Rule 4-8-2 Article 2: an accepted live-ball defensive foul on a down during
+  // which time in any period expires, or on an untimed down, earns another
+  // untimed down. Offense's election taken automatically (policy document).
   m.untimedDown=false;
   m.clock=Math.max(0,m.clock-t.time);
-  if(enforcement&&!untimedDown&&before>0&&m.clock===0&&m.q===(m.last??4)&&!m.pending) m.untimedDown=true;
+  if(enforcement&&m.clock===0) m.untimedDown=true;
   m.clockRunning=!m.pending&&m.side===a&&!ret&&!enforcement&&['tackle','sack','down','slide','kneel'].includes(t.reason);
   // Rule 4-6: the play clock after an incompletion is 40 even though the game
   // clock stays stopped. An accepted penalty is administrative: 25.

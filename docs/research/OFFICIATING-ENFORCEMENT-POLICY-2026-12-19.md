@@ -9,11 +9,17 @@ work item and is not covered here.
 
 | Rule | Behaviour | Where |
 |---|---|---|
-| Eligibility (DPI is a foul beyond the line of scrimmage) | A foul at or behind the previous spot, or in the offense's own end zone, is recorded but never enforced. | `enforcementFor` |
+| Rule 8-5-1 (eligibility) | Pass interference is an act *more than one yard* beyond the line of scrimmage. A foul at or within one yard of the previous spot (including exactly one yard), or in the offense's own end zone, is recorded but never enforced. Boundary: a snap at 98 requires a foul beyond 99; 99 itself is not DPI, 99.01 is. | `enforcementFor` |
 | Rule 11-3-3 / approved ruling 11.13 (switch try type after DPI) | After an enforced DPI on a try, a kick is spotted half the distance from the alternate try spot: opponent's 15 becomes opponent's 7.5 (progress 92.5). A two-point replay stays at the enforced spot. | `chooseTry` in `web/play/rules.js` |
-| Rule 4-8-2 (untimed down) | An accepted foul that expires the clock on the final timed down of the game earns one untimed down. The period ends after that down. An untimed down never extends again. End of the first half is not extended. | `settleScrimmage` and `period` in both controllers |
+| Rule 4-8-2 Article 2 (untimed down) | An accepted live-ball defensive foul on a down during which time in *any* period expires earns one untimed down; the period cannot end until it is played. More than one untimed down is allowed: a further accepted defensive foul on an untimed down earns another. Offensive fouls give no extension. | `settleScrimmage` and `period` in both controllers |
 
 ## Team decision policy (not a mandatory rule)
+
+**Automatic election of an available untimed down.** Rule 4-8-2 Article 2(a)
+lets the offense elect the extension after an accepted live-ball defensive foul.
+This project always takes an available extension automatically; no election is
+offered. This is a deterministic coaching policy, not a mandatory rule.
+Consecutive extensions follow the same policy.
 
 **Automatic first down over a short-of-the-sticks completion.** When a completed
 pass is kept by the offense but falls short of the line to gain, the penalty

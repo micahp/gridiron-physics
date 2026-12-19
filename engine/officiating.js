@@ -82,9 +82,11 @@ export function enforcementFor(r) {
   const progress = x => (r.dir === 1 ? x : 100 - x);
   const foulX = progress(pi.spot.x);
   if (!Number.isFinite(foulX)) throw Error('Invalid pass interference spot');
-  // Eligibility: a foul at or behind the line of scrimmage, or in the offense's
-  // own end zone, is not defensive pass interference. It is not enforced.
-  if (foulX <= r.previous || foulX <= 0) return null;
+  // Eligibility (Rule 8-5-1): pass interference is an act "more than one yard
+  // beyond the line of scrimmage". A foul at exactly one yard beyond is not DPI.
+  // A foul at or behind the line, or in the offense's own end zone, is not
+  // enforced (enforcementFor returns null).
+  if (foulX <= r.previous + 1 || foulX <= 0) return null;
   const spot = dpiSpot(foulX, r.previous);
   const offenseKept = r.possession_team !== 'D';
   if (offenseKept && t.reason === 'touchdown') return null;

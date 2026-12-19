@@ -303,13 +303,13 @@ function settleScrimmage(m,r) {
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   // The clock runs before scoring so a score is logged at the time it happened.
   const before=m.clock;
-  // Rule 4-8-2: a play that is the untimed down earns no further extension and
-  // ends the period; an accepted foul that expires the clock on the final timed
-  // down of the game earns one untimed down before the game can end.
-  const untimedDown=m.untimedDown===true;
+  // Rule 4-8-2 Article 2: an accepted live-ball defensive foul on a down during
+  // which time in any period expires, or on an untimed down, earns another
+  // untimed down. The offense's election is taken automatically by policy (see
+  // docs/research/OFFICIATING-ENFORCEMENT-POLICY-2026-12-19.md).
   m.untimedDown=false;
   m.clock=Math.max(0,m.clock-t.time);
-  if(enforcement&&!untimedDown&&before>0&&m.clock===0&&m.q===4&&!m.pending) m.untimedDown=true;
+  if(enforcement&&m.clock===0) m.untimedDown=true;
   // Precedence: an accepted foul supersedes every dead-ball outcome, including
   // a defensive touchdown, a safety and a touchback.
   if(enforcement){
