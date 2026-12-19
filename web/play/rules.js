@@ -25,7 +25,7 @@ function series(m, side, x) {
 
 function setKick(m, kind, team) {
   series(m, team, kind==='xp'?85:kind==='safety_kick'?20:35);
-  m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null; m.tryPenalty=0;
+  m.pending=kind; m.clockRunning=false; m.playClock=kind==='xp'?25:null; m.tryPenalty=0; m.tryFrom=null;
 }
 
 function match(length=45, openingKick=false, toss={winner:0,choice:'receive'}) {
@@ -157,8 +157,13 @@ function score(m,team,points,cause) {
 function chooseTry(m,kind) {
   if(m.pending!=='xp'&&m.pending!=='two') throw Error('No try pending');
   const penalty=Math.min(15,Math.max(0,m.tryPenalty??0));
-  if(kind==='two'){m.pending='two';m.x=98-penalty;m.line=100;}
-  else if(kind==='kick'){m.pending='xp';m.x=85-penalty;m.line=95;}
+  // A try replayed after accepted pass interference keeps the enforced spot
+  // (m.tryFrom) as its two-point restart. A kick from there carries the yards
+  // the enforced spot lost against the two-point spot.
+  const from=m.tryFrom??98;
+  const lost=Math.max(0,98-from);
+  if(kind==='two'){m.pending='two';m.x=from-penalty;m.line=100;}
+  else if(kind==='kick'){m.pending='xp';m.x=85-Math.min(15,lost+penalty);m.line=95;}
   else throw Error('Unknown try '+kind);
   m.down=1;m.playClock=25;m.dir=direction(m);
 }
@@ -237,23 +242,24 @@ function settleSpecial(m,s) {
 
 function settleTwo(m,r) {
   const a=m.side,t=r.terminal,ret=r.possession_team==='D';
-  // Shared officiating: a defensive foul on a failed try negates the attempt
-  // and replays it from the enforcement spot. A scored try stands.
+  // Shared officiating: accepted pass interference on a try negates whatever
+  // the try produced, including a defensive two-point return or a safety, and
+  // replays the attempt from the enforced spot. A good try stands (declined).
   const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
-    possession_team:r.possession_team,dir:m.dir});
+    possession_team:r.possession_team,dir:m.dir,previous:m.x,down:m.down,line:m.line});
   let label='Two-point try no good',scored=null;
   m.break='';m.stats[a].snaps++;
+  if(enforcement){
+    m.pending='two';m.tryFrom=enforcement.spot;m.tryPenalty=0;
+    m.x=enforcement.spot;m.line=100;m.down=1;m.playClock=25;m.dir=direction(m);
+    return enforcement.label+' · Replay the try';
+  }
   if(!ret&&t.reason==='touchdown'){scored=award(m,a,2,'two_point_conversion');label='Two-point conversion good';}
   else if(ret&&t.reason==='touchdown'){scored=award(m,1-a,2,'defensive_two_point_return');label='Defensive two-point return';}
   else if(ret&&t.reason==='safety'){
     // A one-point safety (Rule 11-3-3): the defense takes the ball on the
     // try and is downed in its own end zone; the scoring team gets one point.
     scored=award(m,a,1,'one_point_safety');label='One-point safety';
-  }
-  else if(enforcement){
-    m.pending='two';m.x=enforcement.spot;m.line=100;m.down=1;m.playClock=25;
-    m.tryPenalty=0;m.dir=direction(m);
-    return enforcement.label+' · Replay the try';
   }
   setKick(m,'kickoff',a);overtime(m,scored);period(m);return label;
 }
@@ -278,34 +284,37 @@ function settleScrimmage(m,r) {
   // Shared officiating: the accepted-foul enforcement replaces the ordinary
   // dead-ball result. Declined or absent fouls settle the ordinary way.
   const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
-    possession_team:r.possession_team,dir:m.dir});
+    possession_team:r.possession_team,dir:m.dir,previous:m.x,down:m.down,line:m.line});
   let label=t.reason.replaceAll('_',' '),spot=m.dir===1?t.spot.x:100-t.spot.x,scored=null;
   m.break='';m.stats[a].snaps++;
-  if(ret)m.stats[b].takeaways++;
-  if(t.reason==='sack')m.stats[b].sacks++;
+  // An accepted penalty nullifies the play: a turnover, sack or yardage it
+  // produced is not recorded.
+  if(ret&&!enforcement)m.stats[b].takeaways++;
+  if(t.reason==='sack'&&!enforcement)m.stats[b].sacks++;
   if(t.reason==='incomplete')spot=m.x;
-  if(!ret){
-    if(enforcement){label=enforcement.label;}
-    else{
-      const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
-      if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
-    }
+  if(enforcement)label=enforcement.label;
+  else if(!ret){
+    const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
+    if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
   }else label='Turnover · '+label;
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   // The clock runs before scoring so a score is logged at the time it happened.
   const before=m.clock;
   m.clock=Math.max(0,m.clock-t.time);
-  if(t.reason==='touchdown')scored=score(m,owner,6,ret?'defensive_touchdown':'touchdown');
+  // Precedence: an accepted foul supersedes every dead-ball outcome, including
+  // a defensive touchdown, a safety and a touchback.
+  if(enforcement){
+    // Accepted pass interference (Rule 8-5): first down at the enforced spot.
+    m.stats[a].firsts++;series(m,a,enforcement.spot);label+=' · First down';
+  }
+  else if(t.reason==='touchdown')scored=score(m,owner,6,ret?'defensive_touchdown':'touchdown');
   else if(t.reason==='safety')scored=score(m,1-owner,2,'safety');
   else if(t.reason==='touchback')series(m,b,20);
-  else if(enforcement){
-    // Accepted pass interference (Rule 8-5): first down at the foul spot.
-    series(m,a,enforcement.spot);label+=' · First down';
-  }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
   const inBounds=['tackle','sack','down','slide','kneel'].includes(t.reason)||(t.reason==='out_of_bounds'&&!lateWindow(m));
-  m.clockRunning=!m.pending&&m.side===a&&!ret&&inBounds;
+  // An accepted penalty stops the clock.
+  m.clockRunning=!m.pending&&m.side===a&&!ret&&inBounds&&!enforcement;
   // Rule 4-6: the play clock after an incompletion is 40 even though the game
   // clock stays stopped — a stopped clock is not an administrative stoppage.
   // An accepted penalty is administrative: 25.

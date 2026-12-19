@@ -2,22 +2,38 @@
 // the engine detects, and must not settle a malformed result halfway.
 //
 // Covers (audit findings, Dec 2026):
-// - P0 pass interference: detected fouls produce an accepted enforcement
-//   (first down at the foul spot) in both Playable and Saturday, end to end
-//   through the real worker, and are declined where the play already earned
-//   more (score, touchback, defense possession).
-// - P1 play clock: after an ordinary incomplete pass the play clock is 40
-//   even though the game clock is stopped (Rule 4-6).
-// - P1 try penalty: a penalty enforced on a try keeps its yardage when the
-//   offense changes the try type (Rule 11).
-// - P1 one-point safety: a safety committed by the defense on a two-point
-//   try scores one point for the scoring team (Rule 11-3-3).
-// - P1 Saturday atomicity: an invalid result never leaves half a score.
+// - P0 pass interference: detected fouls produce an accepted enforcement in
+//   Playable and Saturday. Acceptance is decided on the complete resulting
+//   state (points, possession, down and line to gain), not field position.
+// - End-zone spot: a foul beyond the goal line is enforced at the opponent's
+//   one-yard line, progress x = 99, with the previous-spot half-distance
+//   exception from the LP reducer. Checked in both driving directions.
+// - Precedence: an accepted foul supersedes a defensive touchdown, a safety and
+//   a touchback, and a nullified turnover or sack is not counted.
+// - Try: a failed two-point try replays from the enforced spot; a try-type
+//   change keeps that spot; a good try stands.
+// - Parity: engine/officiating.js agrees with the Legendary Picks penalty
+//   reducer (research/lp-bridge/scripts/nfl_sequence/penalty_enforcement.py).
+// - P1 play clock, try penalty survival, one-point safety, Saturday atomicity.
+// - Natural detection: UNRESOLVED. A worker run with zero detected fouls is
+//   reported as UNEXERCISED, not as an end-to-end pass.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { match, settle, tickBetween, chooseTry } from '../web/play/rules.js';
 import { match as saturdayMatch, settle as saturdaySettle } from '../web/saturday/rules.js';
 import { foulsOf, enforcementFor } from '../engine/officiating.js';
+
+// Direction helpers. Progress x: 0 offense's goal, 100 opponent's goal. The
+// engine frame is mirrored for dir -1 (q2 with the offense on the left side).
+// The play controller derives dir from side and quarter: side 0, q1 -> dir 1,
+// side 0, q2 -> dir -1.
+const DIRS = [{ q: 1, dir: 1 }, { q: 2, dir: -1 }];
+const engineX = (dir, progress) => (dir === 1 ? progress : 100 - progress);
+const frame = (q, x, extra = {}) => ({ ...match(), q, clock: 300, x, line: Math.min(100, x + 10), down: 2, dir: q === 1 ? 1 : -1, ...extra });
+const dpi = (dir, progress) => foulsOf([{ type: 'pass_interference', t: 4.5, defender_id: 'D.NB', receiver_id: 'O.WR3', spot: { x: engineX(dir, progress), y: 10 } }]);
+const endEngine = dir => engineX(dir, 103); // a spot 3 yards past the goal line
 
 // --- shared officiating primitives -----------------------------------------
 {
@@ -28,52 +44,77 @@ import { foulsOf, enforcementFor } from '../engine/officiating.js';
   assert.equal(fouls.length, 1);
   assert.equal(fouls[0].kind, 'pass_interference');
   assert.equal(fouls[0].team, 'D');
-  // Accepted: incomplete pass, offense keeps the ball -> first down at the
-  // foul spot in the match frame.
-  const accepted = enforcementFor({ fouls, terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 });
+  const base = { fouls, dir: 1, previous: 25, down: 4, line: 35 };
+  // Accepted: incomplete pass, the offense keeps the ball -> first down at the spot.
+  const accepted = enforcementFor({ ...base, terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'O' });
   assert.ok(accepted && Math.abs(accepted.spot - 46.22) < 1e-9, 'foul spot carried');
-  // Declined: the play produced a touchdown, whoever scored it.
-  assert.equal(enforcementFor({ fouls, terminal: { reason: 'touchdown', spot: { x: 100, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 }), null, 'touchdown');
-  assert.equal(enforcementFor({ fouls, terminal: { reason: 'touchdown', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'D', dir: 1 }), null, 'defensive touchdown');
+  // Declined: an offensive touchdown stands, whoever the play was.
+  assert.equal(enforcementFor({ ...base, terminal: { reason: 'touchdown', spot: { x: 100, y: 10 }, time: 5 }, possession_team: 'O' }), null, 'offensive touchdown');
+  // Accepted: a defensive touchdown is negated by the penalty (no auto-decline).
+  const defTd = enforcementFor({ ...base, terminal: { reason: 'touchdown', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'D' });
+  assert.ok(defTd && Math.abs(defTd.spot - 46.22) < 1e-9, 'defensive touchdown negated by the foul');
   // Accepted on a turnover: the offense regains possession at the foul spot.
-  const onTurnover = enforcementFor({ fouls, terminal: { reason: 'interception', spot: { x: 60, y: 10 }, time: 5 }, possession_team: 'D', dir: 1 });
+  const onTurnover = enforcementFor({ ...base, terminal: { reason: 'interception', spot: { x: 60, y: 10 }, time: 5 }, possession_team: 'D' });
   assert.ok(onTurnover && Math.abs(onTurnover.spot - 46.22) < 1e-9, 'interception with DPI accepted');
-  // Declined on a completed pass kept beyond the foul spot: the dead-ball
-  // result is the better one, and a spot foul never moves the ball backward.
-  const behind = { ...fouls[0], spot: { x: 45, y: 10 } };
-  assert.equal(enforcementFor({ fouls: [behind], terminal: { reason: 'tackle', spot: { x: 75, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 }), null, 'catch beyond the foul spot declines');
-  // Accepted on a completed pass kept short of the foul spot.
-  const ahead = { ...fouls[0], spot: { x: 70, y: 10 } };
-  const kept = enforcementFor({ fouls: [ahead], terminal: { reason: 'tackle', spot: { x: 45, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 });
-  assert.ok(kept && Math.abs(kept.spot - 70) < 1e-9, 'catch short of the foul spot accepts');
-  // An end-zone foul is enforced at the one-yard line, not inside the end zone.
-  const endZone = { ...fouls[0], spot: { x: 103, y: 10 } };
-  const atOne = enforcementFor({ fouls: [endZone], terminal: { reason: 'incomplete', spot: { x: 99, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 });
-  assert.ok(atOne && atOne.spot === 1, 'end-zone DPI enforced at the one');
-  // Declined: nothing to accept when no foul was recorded.
-  assert.equal(enforcementFor({ fouls: [], terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'O', dir: 1 }), null);
+  // Declined: a completed pass kept at or beyond the foul spot is a first down
+  // that is at least as good as the penalty's first down.
+  const beyond = enforcementFor({ ...base, fouls: dpi(1, 45), terminal: { reason: 'tackle', spot: { x: 75, y: 10 }, time: 5 }, possession_team: 'O' });
+  assert.equal(beyond, null, 'first-down catch beyond the foul spot declines');
+  // Accepted on a completed pass short of the foul spot.
+  const short = enforcementFor({ ...base, fouls: dpi(1, 70), terminal: { reason: 'tackle', spot: { x: 45, y: 10 }, time: 5 }, possession_team: 'O' });
+  assert.ok(short && Math.abs(short.spot - 70) < 1e-9, 'catch short of the foul spot accepts');
+  // Accepted when the completed play is past the foul spot but not a first down:
+  // the automatic first down at the foul spot is the better down and distance.
+  const beyondNoFirst = enforcementFor({ ...base, fouls: dpi(1, 45), terminal: { reason: 'tackle', spot: { x: 55, y: 10 }, time: 5 }, possession_team: 'O', line: 70 });
+  assert.ok(beyondNoFirst && Math.abs(beyondNoFirst.spot - 45) < 1e-9, 'short-of-line play beyond the spot accepts');
+  // Missing controller state is an error, not a silent default.
+  assert.throws(() => enforcementFor({ fouls, dir: 1, terminal: { reason: 'incomplete', spot: { x: 30, y: 10 } }, possession_team: 'O' }), /requires previous/);
+  assert.equal(enforcementFor({ fouls: [], dir: 1, previous: 25, down: 1, line: 35, terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'O' }), null, 'no foul, no enforcement');
   console.log('foul extraction and acceptance decisions pass');
 }
 
-// --- Playable: enforcement through settle ----------------------------------
+// --- End-zone spot and previous-spot half-distance, both directions ---------
 {
-  const spot = { x: 46.22, y: 10 };
-  const result = {
-    executorId: 'gridiron.autonomous-pass.v1',
-    fouls: foulsOf([{ type: 'pass_interference', t: 4.583, defender_id: 'D.NB', receiver_id: 'O.WR3', spot }]),
-    terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 },
-    possession_team: 'O'
-  };
-  // Mirrored foul spot for a left-driving offense: 100 - 46.22.
-  for (const [dir, expected] of [[1, 46.22], [-1, 53.78]]) {
-    const m = { ...match(), x: 25, line: 35, down: 4, dir };
-    const label = settle(m, result);
+  for (const { q, dir } of DIRS) {
+    // Previous spot 10 yards out: the foul beyond the goal line is enforced at the one.
+    const m = frame(q, 90, { down: 2 });
+    const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 103),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 90), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.match(label, /Pass interference/);
+    assert.equal(m.x, 99, `dir ${dir}: next snap at the opponent's one-yard line (progress)`);
+    assert.equal(m.dir, dir, `dir ${dir}: driving direction after enforcement`);
+    assert.equal(engineX(m.dir, m.x), engineX(dir, 99), `dir ${dir}: next snap in engine coordinates`);
+    assert.equal(m.down, 1); assert.equal(m.line, 100);
+    assert.equal(m.side, 0); assert.equal(m.score[0] + m.score[1], 0);
+    assert.deepEqual(m.stats[0], { snaps: 1, yards: 0, takeaways: 0, firsts: 1, sacks: 0 }, `dir ${dir}: offense stats`);
+    assert.deepEqual(m.stats[1], { snaps: 0, yards: 0, takeaways: 0, firsts: 0, sacks: 0 }, `dir ${dir}: defense stats`);
+    assert.equal(m.clockRunning, false); assert.equal(m.playClock, 25);
+  }
+  // Previous spot inside the two: the ball goes half the distance to the goal.
+  for (const { q, dir } of DIRS) {
+    const m = frame(q, 99.5, { down: 3 });
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 101),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 99.5), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.ok(Math.abs(m.x - 99.75) < 1e-9, `dir ${dir}: half the distance from 99.5 is 99.75, got ${m.x}`);
+    assert.equal(m.down, 1);
+  }
+  console.log('end-zone DPI enforced at the one-yard line in both directions (half-distance inside the two)');
+}
+
+// --- Playable: enforcement through settle, both directions ------------------
+{
+  for (const { q, dir } of DIRS) {
+    const m = frame(q, 25, { down: 4, line: 35 });
+    const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 46.22),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 30), y: 10 }, time: 5 }, possession_team: 'O' });
     assert.match(label, /Pass interference/);
     assert.equal(m.side, 0, 'offense keeps possession');
     assert.equal(m.down, 1, 'first down enforced');
-    assert.ok(Math.abs(m.x - expected) < 1e-9, `ball at foul spot, dir ${dir}: ${m.x}`);
+    assert.ok(Math.abs(m.x - 46.22) < 1e-9, `ball at foul spot, dir ${dir}: ${m.x}`);
+    assert.equal(engineX(m.dir, m.x), engineX(dir, 46.22), 'next snap in engine coordinates');
     assert.equal(m.clockRunning, false, 'clock stopped');
     assert.equal(m.playClock, 25, 'accepted penalty is administrative');
+    assert.deepEqual(m.stats[0], { snaps: 1, yards: 0, takeaways: 0, firsts: 1, sacks: 0 });
   }
   // No foul: the ordinary settlement is untouched.
   const m = { ...match(), x: 25, line: 35, down: 4 };
@@ -86,7 +127,139 @@ import { foulsOf, enforcementFor } from '../engine/officiating.js';
   settle(early, { executorId: 'gridiron.autonomous-pass.v1',
     terminal: { reason: 'incomplete', spot: { x: 25, y: 10 }, time: 5 }, possession_team: 'O' });
   assert.equal(early.down, 2, 'ordinary incompletion');
-  console.log('playable: accepted pass interference enforces first down at the foul spot');
+  console.log('playable: accepted pass interference enforces first down at the foul spot, both directions');
+}
+
+// --- Acceptance and precedence through settle, both directions --------------
+{
+  for (const { q, dir } of DIRS) {
+    // Defensive touchdown with DPI: the touchdown is negated, no points.
+    const m = frame(q, 25, { down: 2 });
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 40),
+      terminal: { reason: 'touchdown', spot: { x: engineX(dir, 0), y: 10 }, time: 6 }, possession_team: 'D' });
+    assert.deepEqual(m.score, [0, 0], `dir ${dir}: defensive touchdown negated`);
+    assert.equal(m.pending, null, 'no kick pending');
+    assert.equal(m.side, 0, 'offense regains possession');
+    assert.ok(Math.abs(m.x - 40) < 1e-9, `dir ${dir}: first down at the foul spot`);
+    assert.deepEqual(m.scoring, [], 'no scoring entry');
+    assert.deepEqual(m.stats[1], { snaps: 0, yards: 0, takeaways: 0, firsts: 0, sacks: 0 }, 'nullified turnover is not a takeaway');
+  }
+  for (const { q, dir } of DIRS) {
+    // Interception with DPI: possession returns to the offense; no takeaway.
+    const m = frame(q, 25, { down: 2 });
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 40),
+      terminal: { reason: 'interception', spot: { x: engineX(dir, 60), y: 10 }, time: 5 }, possession_team: 'D' });
+    assert.equal(m.side, 0, 'offense keeps/regains the ball');
+    assert.ok(Math.abs(m.x - 40) < 1e-9, `dir ${dir}: first down at the foul spot`);
+    assert.equal(m.stats[1].takeaways, 0, 'nullified interception is not a takeaway');
+    assert.equal(m.stats[0].firsts, 1);
+  }
+  for (const { q, dir } of DIRS) {
+    // Offensive touchdown stands over the penalty.
+    const m = frame(q, 90, { down: 1 });
+    m.x = 90;
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 95),
+      terminal: { reason: 'touchdown', spot: { x: engineX(dir, 100), y: 10 }, time: 6 }, possession_team: 'O' });
+    assert.equal(m.pending, 'xp', `dir ${dir}: offensive touchdown stands`);
+    assert.equal(m.score[0], 6);
+  }
+  for (const { q, dir } of DIRS) {
+    // Safety and touchback by the offense are superseded by the accepted foul.
+    const safety = frame(q, 25, { down: 2 });
+    settle(safety, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 40),
+      terminal: { reason: 'safety', spot: { x: engineX(dir, 5), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.deepEqual(safety.score, [0, 0], `dir ${dir}: safety superseded`);
+    assert.ok(Math.abs(safety.x - 40) < 1e-9, 'first down at the foul spot');
+    const touchback = frame(q, 25, { down: 2 });
+    settle(touchback, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 40),
+      terminal: { reason: 'touchback', spot: { x: engineX(dir, 0), y: 10 }, time: 5 }, possession_team: 'D' });
+    assert.equal(touchback.side, 0, 'touchback superseded: offense keeps the ball');
+    assert.ok(Math.abs(touchback.x - 40) < 1e-9);
+  }
+  // Completed pass beyond the foul spot as a first down: declined, play stands.
+  for (const { q, dir } of DIRS) {
+    const m = frame(q, 25, { down: 3, line: 35 });
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 30),
+      terminal: { reason: 'tackle', spot: { x: engineX(dir, 45), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.ok(Math.abs(m.x - 45) < 1e-9, `dir ${dir}: play stands at its end spot`);
+    assert.equal(m.side, 0); assert.equal(m.down, 1, 'first down by the catch');
+    assert.equal(m.stats[0].yards, 20, 'yardage of the completed play');
+    assert.equal(m.stats[0].firsts, 1);
+  }
+  console.log('playable: acceptance decided on the resulting state; precedence over touchdown, safety, touchback, turnover');
+}
+
+// --- Playable: try replay, try-type change and the enforced restart spot ----
+{
+  for (const { q, dir } of DIRS) {
+    // Failed two-point try, defensive foul at progress 96: replay from 96.
+    const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
+    m.score = [6, 0];
+    const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 96),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 98), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.match(label, /Pass interference/);
+    assert.equal(m.pending, 'two', 'the try is replayed');
+    assert.equal(m.x, 96, `dir ${dir}: from the enforcement spot`);
+    assert.equal(m.down, 1);
+    assert.equal(m.playClock, 25);
+    assert.deepEqual(m.score, [6, 0], 'no points from the failed attempt');
+    // Try-type change keeps the enforced restart spot: two stays at 96; a kick
+    // from the 15 carries the two yards lost (85 - 2 = 83).
+    chooseTry(m, 'two');
+    assert.equal(m.x, 96, 'two-point replay keeps the enforced spot');
+    chooseTry(m, 'kick');
+    assert.equal(m.pending, 'xp');
+    assert.equal(m.x, 83, 'kick carries the enforced loss of two yards');
+    chooseTry(m, 'two');
+    assert.equal(m.x, 96, 'switching back restores the enforced spot');
+    assert.equal(m.pending, 'two');
+    // The try penalty does not stack with a second switch.
+    chooseTry(m, 'kick');
+    assert.equal(m.x, 83);
+  }
+  for (const { q, dir } of DIRS) {
+    // End-zone foul on a failed try: replay from the one-yard line; kick is at the 15.
+    const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
+    m.score = [6, 0];
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 101),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 99), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.equal(m.pending, 'two');
+    assert.equal(m.x, 99, `dir ${dir}: end-zone foul replays from the one`);
+    assert.equal(engineX(m.dir, m.x), engineX(dir, 99), 'engine coordinates of the replay');
+    chooseTry(m, 'two');
+    assert.equal(m.x, 99, 'two-point replay stays at the one');
+    chooseTry(m, 'kick');
+    assert.equal(m.x, 85, 'kick from the 15: no yards lost before the one');
+  }
+  for (const { q, dir } of DIRS) {
+    // A good try stands with a foul behind it.
+    const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
+    m.score = [6, 0];
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 90),
+      terminal: { reason: 'touchdown', spot: { x: engineX(dir, 100), y: 10 }, time: 4 }, possession_team: 'O' });
+    assert.deepEqual(m.score, [8, 0], 'scored try stands');
+    assert.equal(m.pending, 'kickoff', 'play resumes with a kickoff');
+  }
+  for (const { q, dir } of DIRS) {
+    // Defensive two-point return with DPI: the return is negated, the try replays.
+    const m = frame(q, 98, { line: 100, pending: 'two', down: 1 });
+    m.score = [6, 0];
+    settle(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(dir, 96),
+      terminal: { reason: 'touchdown', spot: { x: engineX(dir, 0), y: 10 }, time: 4 }, possession_team: 'D' });
+    assert.deepEqual(m.score, [6, 0], 'defensive two-point return negated');
+    assert.equal(m.pending, 'two');
+    assert.equal(m.x, 96);
+  }
+  // Tries after a delay penalty and a DPI replay keep both penalties.
+  const delayed = frame(1, 98, { line: 100, pending: 'two', down: 1 });
+  delayed.score = [6, 0];
+  settle(delayed, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 96),
+    terminal: { reason: 'incomplete', spot: { x: 98, y: 10 }, time: 4 }, possession_team: 'O' });
+  assert.equal(tickBetween(delayed, 30), 'delay');
+  assert.equal(delayed.x, 91, 'delay from the enforced spot');
+  chooseTry(delayed, 'two');
+  assert.equal(delayed.x, 91, 'two keeps the enforced spot less the delay');
+  console.log('playable: try replay from the enforced spot survives try-type changes, both directions');
 }
 
 // --- Playable: play clock after an incomplete pass (Rule 4-6) --------------
@@ -136,52 +309,28 @@ import { foulsOf, enforcementFor } from '../engine/officiating.js';
   console.log('playable: one-point safety scores for the team that scored the touchdown');
 }
 
-// --- Playable: a defensive foul on a failed try replays the try ------------
+// --- Saturday: same enforcement, both directions ----------------------------
 {
-  const m = { ...match(), x: 98, line: 100, pending: 'two' };
-  m.score = [6, 0];
-  const label = settle(m, { executorId: 'gridiron.autonomous-pass.v1',
-    fouls: [{ kind: 'pass_interference', team: 'D', spot: { x: 96, y: 10 } }],
-    terminal: { reason: 'incomplete', spot: { x: 96, y: 10 }, time: 4 }, possession_team: 'O' });
-  assert.match(label, /Pass interference/);
-  assert.equal(m.pending, 'two', 'the try is replayed');
-  assert.equal(m.x, 96, 'from the enforcement spot');
-  assert.equal(m.down, 1);
-  assert.equal(m.playClock, 25);
-  assert.deepEqual(m.score, [6, 0], 'no points from the failed attempt');
-  // A foul in the end zone replays from the one.
-  const m2 = { ...match(), x: 98, line: 100, pending: 'two' };
-  settle(m2, { executorId: 'gridiron.autonomous-pass.v1',
-    fouls: [{ kind: 'pass_interference', team: 'D', spot: { x: 101, y: 10 } }],
-    terminal: { reason: 'incomplete', spot: { x: 99, y: 10 }, time: 4 }, possession_team: 'O' });
-  assert.equal(m2.pending, 'two');
-  assert.equal(m2.x, 1, 'end-zone foul replays from the one');
-  // A good try with a foul behind it stands: the points are already earned.
-  const m3 = { ...match(), x: 98, line: 100, pending: 'two' };
-  m3.score = [6, 0];
-  settle(m3, { executorId: 'gridiron.autonomous-pass.v1',
-    fouls: [{ kind: 'pass_interference', team: 'D', spot: { x: 90, y: 10 } }],
-    terminal: { reason: 'touchdown', spot: { x: 100, y: 10 }, time: 4 }, possession_team: 'O' });
-  assert.deepEqual(m3.score, [8, 0], 'scored try stands');
-  assert.equal(m3.pending, 'kickoff', 'play resumes with a kickoff');
-  console.log('playable: defensive foul on a failed try replays the attempt from the spot');
-}
-
-// --- Saturday: same enforcement, same clocks -------------------------------
-{
-  const fouls = foulsOf([{ type: 'pass_interference', t: 4.583, defender_id: 'D.NB',
-    receiver_id: 'O.WR3', spot: { x: 46.22, y: 10 } }]);
-  const m = { ...saturdayMatch(), x: 25, line: 35, down: 4 };
-  const label = saturdaySettle(m, { fouls,
-    terminal: { reason: 'incomplete', spot: { x: 30, y: 10 }, time: 5 }, possession_team: 'O' });
-  assert.match(label, /Pass interference/);
-  assert.equal(m.down, 1);
-  assert.ok(Math.abs(m.x - 46.22) < 1e-9);
-  assert.equal(m.playClock, 25);
-  const inc = { ...saturdayMatch(), x: 25, line: 35 };
-  saturdaySettle(inc, { terminal: { reason: 'incomplete', spot: { x: 25, y: 10 }, time: 5 }, possession_team: 'O' });
-  assert.equal(inc.playClock, 40, 'saturday: 40 after incompletion');
-  console.log('saturday: pass interference enforcement and play clock match Playable');
+  for (const { q, dir } of DIRS) {
+    const m = { ...saturdayMatch(), q, clock: 300, x: 25, line: 35, down: 4, dir: q === 1 ? 1 : -1 };
+    const label = saturdaySettle(m, { fouls: dpi(dir, 46.22),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 30), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.match(label, /Pass interference/);
+    assert.equal(m.down, 1);
+    assert.ok(Math.abs(m.x - 46.22) < 1e-9, `dir ${dir}: foul spot`);
+    assert.equal(m.playClock, 25);
+    assert.equal(m.stats[0].firsts, 1);
+    const end = { ...saturdayMatch(), q, clock: 300, x: 90, line: 100, down: 2, dir: q === 1 ? 1 : -1 };
+    saturdaySettle(end, { fouls: dpi(dir, 103),
+      terminal: { reason: 'incomplete', spot: { x: engineX(dir, 90), y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.equal(end.x, 99, `dir ${dir}: Saturday end-zone DPI at the one`);
+    assert.equal(end.dir, dir, 'Saturday driving direction');
+    assert.equal(engineX(end.dir, end.x), engineX(dir, 99));
+    const inc = { ...saturdayMatch(), q, clock: 300, x: 25, line: 35, dir: q === 1 ? 1 : -1 };
+    saturdaySettle(inc, { terminal: { reason: 'incomplete', spot: { x: 25, y: 10 }, time: 5 }, possession_team: 'O' });
+    assert.equal(inc.playClock, 40, 'saturday: 40 after incompletion');
+  }
+  console.log('saturday: pass interference enforcement, end-zone spot and play clock match Playable in both directions');
 }
 
 // --- Saturday: a malformed result settles whole or not at all --------------
@@ -195,10 +344,51 @@ import { foulsOf, enforcementFor } from '../engine/officiating.js';
   console.log('saturday: invalid result rejected without mutating state');
 }
 
+// --- Parity with the Legendary Picks penalty reducer -------------------------
+// The reducer is the only source of penalty yardage in this repo. The shared
+// module must agree with it on every accepted DPI spot it covers.
+{
+  const reducerDir = fileURLToPath(new URL('../research/lp-bridge/scripts/nfl_sequence/', import.meta.url));
+  const py = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from penalty_enforcement import DownState, enforce
+out = []
+for c in json.loads(sys.argv[2]):
+    b = DownState(1, c['to_go'], c['yardline_100'], 'offense')
+    e = enforce(before=b, after_play=b, phase='live_ball', offender='defense',
+                foul='defensive_pass_interference', accepted=True,
+                foul_yardline_100=c['foul_yardline_100'], play_class='dropback')
+    out.append(e.state.yardline_100)
+print(json.dumps(out))`;
+  const cases = [
+    { previous: 25, foulProgress: 46.22 },   // field foul, previous spot 75 from goal
+    { previous: 90, foulProgress: 103 },     // end zone, previous 10 from goal -> one-yard line
+    { previous: 98, foulProgress: 101 },     // end zone, previous 2 from goal -> one-yard line
+    { previous: 99, foulProgress: 101 },     // end zone, previous 1 from goal -> half the distance
+    { previous: 99.5, foulProgress: 101 },   // end zone, half of a half
+  ].map(c => ({ ...c, yardline_100: 100 - c.previous, to_go: 10,
+    foul_yardline_100: c.foulProgress >= 100 ? 0 : 100 - c.foulProgress }));
+  let reducer;
+  try {
+    reducer = JSON.parse(execFileSync('python3', ['-c', py, reducerDir, JSON.stringify(cases)], { encoding: 'utf8' }));
+  } catch (e) {
+    throw Error('LP reducer parity check could not run: ' + (e.stderr?.toString() || e.message));
+  }
+  cases.forEach((c, i) => {
+    const ours = enforcementFor({ fouls: dpi(1, c.foulProgress), dir: 1, previous: c.previous, down: 1, line: c.previous + 10,
+      terminal: { reason: 'incomplete', spot: { x: c.previous, y: 10 }, time: 5 }, possession_team: 'O' });
+    const theirsProgress = 100 - reducer[i];
+    assert.ok(ours, `case ${i} accepted`);
+    assert.ok(Math.abs(ours.spot - theirsProgress) < 1e-9, `case ${i} (previous ${c.previous}): ours ${ours.spot}, LP reducer ${theirsProgress}`);
+  });
+  console.log(`parity: shared DPI spot agrees with the LP penalty reducer on ${cases.length} cases`);
+}
+
 // --- End to end through the real Playable worker ---------------------------
-// Any seed whose generated play records pass_interference must settle as an
-// enforced first down at the foul spot. Seeds found by the detection sweep
-// are pinned here; the loop accepts any additional seed that fires later.
+// Natural detection is UNRESOLVED. The pinned seeds below are the only evidence
+// of detection, and the detection sweep found none on this tree. A run with
+// zero detected fouls is UNEXERCISED coverage, not a passing officiating test.
 const host = new URL('./support/live-worker-host.mjs', import.meta.url);
 function throughWorker(job, input) {
   return new Promise((resolve, reject) => {
@@ -216,19 +406,17 @@ function throughWorker(job, input) {
     w.on('error', e => { clearTimeout(timer); reject(e); });
   });
 }
-// Witness seeds: plays the sweep observed recording pass_interference in the
-// Playable path. Seed 25 was the audit's original witness at 68595fa; at HEAD
-// the detection parameters reproduce under the seeds below (see the sweep).
 const WITNESS_SEEDS = process.env.PI_WITNESS_SEEDS ? process.env.PI_WITNESS_SEEDS.split(',').map(Number) : [];
+const REQUIRE_NATURAL = process.env.PI_REQUIRE_NATURAL === '1';
 let enforced = 0;
 for (const seed of WITNESS_SEEDS) {
   const m = { ...match(), x: 25, line: 35, down: 4 };
   const end = await throughWorker({ type: 'prepare', m, teams: [0, 1],
     concept: 'trips_verts', shell: 'base_c1', side: 'right', seed }, { target: 'O.WR3' });
   assert.equal(end.type, 'end', 'worker produced a terminal result');
-  assert.equal(requireSharedExecutorStamp(end), 'gridiron.autonomous-pass.v1', 'shared executor');
+  assert.equal(end.executorId, 'gridiron.autonomous-pass.v1', 'shared executor');
   const detected = end.fouls ?? [];
-  if (!detected.length) continue; // a witness seed stops firing if physics shifts; see sweep
+  if (!detected.length) continue;
   enforced++;
   const label = settle(m, end);
   assert.match(label, /Pass interference/, `seed ${seed} enforced`);
@@ -236,9 +424,9 @@ for (const seed of WITNESS_SEEDS) {
   assert.ok(m.x > 25 + 10, `seed ${seed} ball advanced to the foul spot`);
 }
 if (enforced) console.log(`worker witness: ${enforced} detected foul(s) enforced through the real worker`);
-else console.log('worker witness: no detected fouls in the pinned seeds (update PI_WITNESS_SEEDS from the sweep)');
-
-function requireSharedExecutorStamp(r) {
-  return r.executorId;
+else {
+  const msg = 'UNEXERCISED: natural detection produced no pass_interference in the pinned seeds; no end-to-end officiating pass is claimed.';
+  if (REQUIRE_NATURAL) assert.fail(msg);
+  console.log(msg);
 }
-console.log('pass-interference officiating witnesses pass');
+console.log('synthetic pass-interference officiating witnesses pass; natural detection UNRESOLVED');

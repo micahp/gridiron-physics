@@ -137,31 +137,32 @@ function settleScrimmage(m,r) {
   // Shared officiating: the accepted-foul enforcement replaces the ordinary
   // dead-ball result. Declined or absent fouls settle the ordinary way.
   const enforcement=enforcementFor({fouls:r.fouls,events:r.events,terminal:t,
-    possession_team:r.possession_team,dir:m.dir});
+    possession_team:r.possession_team,dir:m.dir,previous:m.x,down:m.down,line:m.line});
   let label=t.reason.replaceAll('_',' '),spot=m.dir===1?t.spot.x:100-t.spot.x;
   m.break='';m.stats[a].snaps++;
-  if(ret)m.stats[b].takeaways++;
-  if(t.reason==='sack')m.stats[b].sacks++;
+  // An accepted penalty nullifies the play: no takeaway, sack or yardage.
+  if(ret&&!enforcement)m.stats[b].takeaways++;
+  if(t.reason==='sack'&&!enforcement)m.stats[b].sacks++;
   if(t.reason==='incomplete')spot=m.x;
-  if(!ret){
-    if(enforcement)label=enforcement.label;
-    else{
-      const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
-      if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
-    }
+  if(enforcement)label=enforcement.label;
+  else if(!ret){
+    const gain=Math.min(100,Math.max(0,spot))-m.x;m.stats[a].yards+=gain;
+    if(t.reason!=='incomplete')label+='  '+(gain>=0?'+':'')+gain.toFixed(1)+' yd';
   }else label='Turnover · '+label;
-  if(t.reason==='touchdown')score(m,owner,6);
+  // Precedence: an accepted foul supersedes every dead-ball outcome, including
+  // a defensive touchdown, a safety and a touchback.
+  if(enforcement){
+    // Accepted pass interference (Rule 8-5): first down at the enforced spot.
+    m.stats[a].firsts++;series(m,a,enforcement.spot);label+=' · First down';
+  }
+  else if(t.reason==='touchdown')score(m,owner,6);
   else if(t.reason==='safety')score(m,1-owner,2);
   else if(t.reason==='touchback')series(m,b,20);
-  else if(enforcement){
-    // Accepted pass interference (Rule 8-5): first down at the foul spot.
-    series(m,a,enforcement.spot);label+=' · First down';
-  }
   else if(ret)series(m,b,100-spot);
   else label+=advance(m,a,Math.max(.01,Math.min(99.99,spot)));
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   m.clock=Math.max(0,m.clock-t.time);
-  m.clockRunning=!m.pending&&m.side===a&&!ret&&['tackle','sack','down','slide','kneel'].includes(t.reason);
+  m.clockRunning=!m.pending&&m.side===a&&!ret&&!enforcement&&['tackle','sack','down','slide','kneel'].includes(t.reason);
   // Rule 4-6: the play clock after an incompletion is 40 even though the game
   // clock stays stopped. An accepted penalty is administrative: 25.
   m.playClock=m.pending?(m.pending==='xp'?25:null)
