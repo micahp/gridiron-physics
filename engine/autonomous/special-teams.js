@@ -122,6 +122,9 @@ function validateInput(input) {
     if (profile.physics?.mass != null && (!Number.isFinite(profile.physics.mass) || profile.physics.mass < 50 || profile.physics.mass > 200)) {
       throw new RangeError(`${id}.physics.mass must be from 50 to 200 kg`);
     }
+    if (profile.physics?.height != null && (!Number.isFinite(profile.physics.height) || profile.physics.height < 1.5 || profile.physics.height > 2.2)) {
+      throw new RangeError(`${id}.physics.height must be from 1.5 to 2.2 m`);
+    }
   }
   return { ...input, seed: String(input.seed), ball_lateral_yards: lateral, lineups, profiles };
 }
@@ -133,6 +136,7 @@ function infoFor(id, role, profiles) {
   const physics = {
     ...base,
     mass: profiles[id].physics?.mass ?? base.mass,
+    height: profiles[id].physics?.height ?? base.height,
     vmax: base.vmax * (0.84 + 0.0032 * (ratings.SPD ?? 60)),
     f0: base.f0 * (0.80 + 0.0040 * (ratings.ACC ?? 60)),
     drive: base.drive * (0.78 + 0.0044 * (ratings.STR ?? 60)),
@@ -1099,7 +1103,9 @@ function simulateAutonomousFieldGoal(cfg) {
   const fwd = { x: Math.cos(aim), y: Math.sin(aim) };
   const along = (o, f, l) => ({ x: o.x + fwd.x * f - fwd.y * l, y: o.y + fwd.y * f + fwd.x * l });
   const spot = { x: (los - 7) * YD, y: ballY };
-  const kickerBody = { mass: kicker.m };
+  // The replay draws the kicker at this size, so the drawn leg is this leg.
+  const kickerBody = { height: kicker.info.physics.height, mass: kicker.m };
+  roster[W.players.indexOf(kicker)].physics = { ...kickerBody };
   const strike = kickFootLocal(0, kickerBody, YD);
   const plant = along(spot, -strike.forward, -strike.right);
   const holdHands = along(spot, 0.1, 0.25);
@@ -1332,8 +1338,14 @@ function simulateAutonomousFieldGoal(cfg) {
     }
     if (footContact) {
         kickLaunched = true;
-        kickContact = { player_index: W.players.indexOf(kicker), t: W.t, swing_seconds: KICK_SWING_SECONDS };
+        // The swept path usually meets the ball between ticks, so the leg is not
+        // at its nominal contact pose on this tick; the replay keys the swing to
+        // swing_start_t, not to t.
+        kickContact = { player_index: W.players.indexOf(kicker), t: W.t, swing_start_t: swingAt,
+          swing_seconds: KICK_SWING_SECONDS, body: { ...kickerBody } };
+        const tickFoot = kickingFoot();
         W.event('kick_foot_contact', { kicker_id: kicker.id, foot: { x: footContact.x / YD, y: footContact.y / YD, z: footContact.z },
+          tick_foot: { x: tickFoot.x / YD, y: tickFoot.y / YD, z: tickFoot.z },
           ball: { x: W.ball.x / YD, y: W.ball.y / YD, z: W.ball.z } });
         // The ball leaves from where the foot met it, on the hold.
         const from = { x: W.ball.x, y: W.ball.y, z: W.ball.z };

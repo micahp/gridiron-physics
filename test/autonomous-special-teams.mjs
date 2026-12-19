@@ -124,7 +124,9 @@ assert.ok(fieldGoal.events.some((event) => event.type === 'field_goal_made'
   const kc = fieldGoal.trajectory.kick_contact;
   assert.equal(kc?.player_index, k, 'the trajectory records the kicker foot contact');
   assert.equal(kc.t, strike.t, 'on the engine contact tick');
-  const mass = call({ kind: 'field_goal', seed: 42 }).player_profiles.K?.physics?.mass;
+  assert.equal(kc.swing_start_t, plant.t, 'the replay keys the swing to the engine plant');
+  assert.deepEqual(roster[k].physics, kc.body, 'the roster states the kicker body the engine kicked with');
+  const mass = kc.body.mass;
   const drawnFoot = (t, height = 1.88) => {
     const part = () => ({ rotation: {}, position: {} });
     const o = { userData: { legs: [0, 1].map(() => ({ hip: part(), knee: part(), foot: part() })),
@@ -146,9 +148,14 @@ assert.ok(fieldGoal.events.some((event) => event.type === 'field_goal_made'
     assert.ok(Math.hypot(f.x - ball.x, f.y - ball.y, f.z - ball.z) <= BALL_R + 0.05,
       `the drawn kicking foot is on the ball at contact (${height} m body)`);
   }
+  // At the kicker's own size the drawn shoe is the simulated shoe on the
+  // contact tick, not the nominal contact pose.
+  const tick = strike.tick_foot, drawn = drawnFoot(kc.t, kc.body.height);
+  assert.ok(Math.hypot(drawn.x - tick.x * YD, drawn.y - tick.y * YD, drawn.z - tick.z) < 0.005,
+    'the drawn kicking foot is the engine foot on the contact tick');
   for (let t = kc.t - kc.swing_seconds; t <= kc.t + 0.5; t += 1 / 120)
     assert.ok(drawnFoot(t).z >= LEG.footHalfH - 0.01, 'the drawn swing stays above the turf');
-  const far = drawnFoot(kc.t - kc.swing_seconds);
+  const far = drawnFoot(kc.swing_start_t);
   assert.ok(Math.hypot(far.x - ball.x, far.y - ball.y) > 0.5, 'the drawn foot starts the swing cocked behind the ball');
 }
 const originalAdverseKick = simulateAutonomousSpecialTeams(call({kind:'field_goal',seed:0,kpw:1,kac:1,rush:99,protect:1}));

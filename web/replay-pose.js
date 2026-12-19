@@ -75,9 +75,12 @@ export function sampleReplayPose(rec,i,t,{recover=false}={}) {
   const speed=mix(f[b+3],g[b+3],a),phase=mix(p[k][i],p[next][i],a)+i*0.618;
   // A recorded foot contact (field goal): draw the swing and follow-through on
   // the contact clock, so the drawn foot meets the ball when the engine's did.
-  const kc=rec.kick_contact;
-  if(!recover&&kc?.player_index===i&&t>=kc.t-kc.swing_seconds&&(t<kc.t||f[b+4]===POSE.KICK))
-    return target(POSE.KICK,speed,phase,f[b+5]>0.5,t-kc.t);
+  // The leg's clock starts at the engine's swing start, not at the contact tick.
+  const kc=rec.kick_contact,swing=kc&&(kc.swing_start_t??kc.t-kc.swing_seconds);
+  // Contact falls between recorded frames, so the frame before the first KICK
+  // frame can still be the run.
+  if(!recover&&kc?.player_index===i&&t>=swing&&(t<kc.t+1/rec.hz||f[b+4]===POSE.KICK))
+    return target(POSE.KICK,speed,phase,f[b+5]>0.5,t-swing-kc.swing_seconds);
   const x=target(recover?POSE.RUN:f[b+4],speed,phase,!recover&&f[b+5]>0.5,kickAge(rec,i,k)),y=target(recover?POSE.RUN:g[b+4],speed,phase,!recover&&g[b+5]>0.5,kickAge(rec,i,next));
   // Do not start rising while the recorded body is still set before the snap.
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;

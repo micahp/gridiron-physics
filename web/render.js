@@ -379,7 +379,10 @@ export class Renderer {
     this.players.clear();
     this.roster = roster;
     roster.forEach((r, i) => {
-      const info = this.game.players[r.id];
+      // A record that states a body's size (the field-goal kicker) wins, so the
+      // drawn leg is the simulated one.
+      const known = this.game.players[r.id];
+      const info = r.physics ? { ...known, physics: { ...known?.physics, ...r.physics } } : known;
       const o = (this.playerFactory || buildPlayer)(info, this.kits[r.team]);
       o.userData.index = i;
       this.players.set(r.id, o);
