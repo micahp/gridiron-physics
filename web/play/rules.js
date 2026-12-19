@@ -210,6 +210,7 @@ function settleSpecial(m,s) {
   const r=s.result, a=m.side,b=1-a, kind=s.kind, pending=m.pending;
   if(pending==='two'||(pending==='xp'&&kind!=='field_goal') || (['kickoff','safety_kick'].includes(pending)&&kind!=='kickoff') || (!pending&&kind==='kickoff')) throw Error('Special teams phase mismatch');
   if(m.q===5&&m.ot&&m.ot.first===null) m.ot.first=['kickoff','safety_kick'].includes(pending)?b:a;
+  m.untimedDown=false;
   m.break='';m.pending=null;
   const team=r.scoring_team==='receiving_team'?b:a;
   let label=r.result.replaceAll('_',' '),scored=null;

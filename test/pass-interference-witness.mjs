@@ -23,8 +23,8 @@
 //   and Saturday). The offense's election is taken automatically by policy.
 // - Rule 8-5-1: DPI is an act more than one yard beyond the line of scrimmage.
 // - P1 play clock, try penalty survival, one-point safety, Saturday atomicity.
-// - Natural detection: UNRESOLVED. A worker run with zero detected fouls is
-//   reported as UNEXERCISED, not as an end-to-end pass.
+// - Natural detection: the Playable worker must produce both an accepted
+//   and a declined DPI from timed quarterback inputs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -493,19 +493,22 @@ print(json.dumps(out))`;
 }
 
 // --- End to end through the real Playable worker ---------------------------
-// Natural detection is UNRESOLVED. The pinned seeds below are the only evidence
-// of detection, and the detection sweep found none on this tree. A run with
-// zero detected fouls is UNEXERCISED coverage, not a passing officiating test.
 const host = new URL('./support/live-worker-host.mjs', import.meta.url);
-function throughWorker(job, input) {
+function throughWorker(job, input, delayMs, saturday) {
   return new Promise((resolve, reject) => {
-    const w = new Worker(host, {});
-    const timer = setTimeout(() => { w.terminate(); reject(Error('worker timed out')); }, 120000);
+    let sent = false;
+    const w = new Worker(host, { workerData: { manualClock: true, saturday } });
+    const timer = setTimeout(() => { w.terminate(); reject(Error('worker timed out')); }, 10000);
     w.on('message', d => {
       if (d.type === 'host-ready') return w.postMessage(job);
       if (d.type === 'ready') {
         w.postMessage({ type: 'go', clock: Math.ceil(job.m.clock), power: .95 });
-        if (input) w.postMessage({ type: 'input', input, stamp: 1 });
+        w.postMessage({ type: 'advance-clock', ms: delayMs });
+      }
+      if (d.type === 'motion' && d.time >= delayMs / 1000 && !sent) {
+        sent = true;
+        w.postMessage({ type: 'input', input, stamp: 1 });
+        w.postMessage({ type: 'advance-clock', ms: 60000 });
       }
       if (d.type === 'end' || d.type === 'error')
         setTimeout(() => { clearTimeout(timer); w.terminate(); resolve(d); }, 250);
@@ -513,27 +516,54 @@ function throughWorker(job, input) {
     w.on('error', e => { clearTimeout(timer); reject(e); });
   });
 }
-const WITNESS_SEEDS = process.env.PI_WITNESS_SEEDS ? process.env.PI_WITNESS_SEEDS.split(',').map(Number) : [];
-const REQUIRE_NATURAL = process.env.PI_REQUIRE_NATURAL === '1';
-let enforced = 0;
-for (const seed of WITNESS_SEEDS) {
-  const m = { ...match(), x: 25, line: 35, down: 4 };
-  const end = await throughWorker({ type: 'prepare', m, teams: [0, 1],
-    concept: 'trips_verts', shell: 'base_c1', side: 'right', seed }, { target: 'O.WR3' });
-  assert.equal(end.type, 'end', 'worker produced a terminal result');
-  assert.equal(end.executorId, 'gridiron.autonomous-pass.v1', 'shared executor');
-  const detected = end.fouls ?? [];
-  if (!detected.length) continue;
-  enforced++;
-  const label = settle(m, end);
-  assert.match(label, /Pass interference/, `seed ${seed} enforced`);
-  assert.equal(m.down, 1, `seed ${seed} first down`);
-  assert.ok(m.x > 25 + 10, `seed ${seed} ball advanced to the foul spot`);
+// Freeze only the worker clock. Physics, contact, events and settlement run normally.
+for (const saturday of [false, true]) {
+  const init = saturday ? saturdayMatch : match;
+  const apply = saturday ? saturdaySettle : settle;
+  const mode = saturday ? 'Saturday' : 'Playable';
+  const job = { type: 'prepare', teams: [0, 1], side: 'right',
+    concept: saturday ? 'mesh' : 'trips_mesh', shell: saturday ? 'man' : 'base_c1' };
+  for (const [seed, accept] of [[8, true], [4, false], [8, null]]) {
+    const state = { ...init(), x: 25, line: 35, down: 4 };
+    const end = await throughWorker({ ...job, m: state, seed }, { target: 'O.WR3' }, accept === null ? 800 : 2000, saturday);
+    assert.equal(end.type, 'end', end.message);
+    assert.ok(end.terminal && !end.failure);
+    if (!saturday) assert.equal(end.executorId, 'gridiron.autonomous-pass.v1');
+    if (accept === null) {
+      assert.deepEqual(end.fouls, [], 'early throw control');
+      assert.doesNotMatch(apply(state, end), /Pass interference/);
+      continue;
+    }
+    assert.equal(end.fouls.length, 1, 'natural DPI required');
+    const [foul] = end.fouls;
+    assert.equal(foul.receiver_id, 'O.WR3');
+    assert.equal(foul.kind, 'pass_interference');
+    assert.ok(foul.t > 2 && foul.t < end.terminal.time);
+    assert.ok(foul.spot.x > 35 && foul.spot.x < 36);
+    assert.equal(end.terminal.reason, 'tackle');
+    assert.equal(end.terminal.spot.x < 35, accept);
+    const label = apply(state, end);
+    assert.equal(/Pass interference/.test(label), accept);
+    assert.equal(state.down, 1);
+    assert.equal(state.side, 0);
+    assert.equal(state.x, accept ? foul.spot.x : end.terminal.spot.x);
+    console.log(mode, 'natural DPI', seed, foul.spot.x, end.terminal.spot.x, accept ? 'accepted' : 'declined');
+  }
 }
-if (enforced) console.log(`worker witness: ${enforced} detected foul(s) enforced through the real worker`);
-else {
-  const msg = 'UNEXERCISED: natural detection produced no pass_interference in the pinned seeds; no end-to-end officiating pass is claimed.';
-  if (REQUIRE_NATURAL) assert.fail(msg);
-  console.log(msg);
+
+for (const [init, apply] of [[match, settle], [saturdayMatch, saturdaySettle]]) {
+  for (const [kind, result] of [['field_goal', 'made'], ['field_goal', 'missed'], ['punt', 'touchback']]) {
+    const m = { ...init(), q: 4, clock: 1, down: 4, score: [10, 12], dir: 1 };
+    apply(m, { executorId: 'gridiron.autonomous-pass.v1', fouls: dpi(1, 75),
+      terminal: { reason: 'incomplete', spot: { x: 25 }, time: 1 }, possession_team: 'O' });
+    assert.equal(m.untimedDown, true);
+    const kick = { executorId: 'gridiron.autonomous-special-teams.v1', special: { kind, status: 'stopped' } };
+    apply(m, kick);
+    assert.equal(m.untimedDown, true, 'retry preserves the untimed down');
+    apply(m, { ...kick, special: { kind, status: 'complete', result: { result, clock_runoff_seconds: 0 } } });
+    assert.equal(m.untimedDown, false, kind + ' consumes the untimed down');
+    assert.equal(m.break, 'Final');
+    assert.deepEqual(m.score, [result === 'made' ? 13 : 10, 12]);
+  }
 }
-console.log('synthetic pass-interference officiating witnesses pass; natural detection UNRESOLVED');
+console.log('untimed field goals and punts end regulation in both modes');

@@ -271,7 +271,7 @@ function board() {
   const html=teams.map((_,i)=>'<b class="team-score" style="background:'+club(i)[3]+'">'+(m.side===i?'● ':'')+club(i)[2]+' '+m.score[i]+'<small>TO '+m.timeouts[i]+'</small></b>').join('')+
     '<b class="game-time"><small>'+(practice?'PRACTICE':overtime(m)?'OT':'Q'+m.q)+'</small><strong id="game-clock">'+(practice?'DRILL':time)+'</strong></b>'+
     '<b class="play-time"><small>PLAY</small><strong id="play-clock" class="'+(Number(playClock)<=5?'urgent':'')+'">'+playClock+'</strong></b>'+
-    '<span class="down-info">'+(m.pending?kickLabel(m.pending):['','1st','2nd','3rd','4th'][m.down]+' & '+(m.line===100?'G':Math.ceil(m.line-m.x)))+'</span>';
+    '<span class="down-info">'+(m.untimedDown?'Untimed down':m.pending?kickLabel(m.pending):['','1st','2nd','3rd','4th'][m.down]+' & '+(m.line===100?'G':Math.ceil(m.line-m.x)))+'</span>';
   if(score.dataset.last!==html){score.innerHTML=html;score.dataset.last=html;}
 }
 function stopWorker(){

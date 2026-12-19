@@ -2,8 +2,8 @@
 
 Scope: defensive pass interference (DPI) enforcement in `engine/officiating.js`,
 and the Playable (`web/play/rules.js`) and Saturday (`web/saturday/rules.js`)
-controllers that call it. Natural foul detection is a separate, unresolved
-work item and is not covered here.
+controllers that call it. Natural detection is exercised in the two live
+workers for the cases described below.
 
 ## Mandatory rules implemented
 
@@ -40,10 +40,17 @@ placement cases (`test/pass-interference-witness.mjs`). That is the whole
 claim. It does not establish parity for acceptance, clock, statistics, or
 full-game reducer behaviour.
 
-## Unresolved
+## Verification and remaining limits
 
-- Natural foul detection. The pinned seeds produce no `pass_interference` on
-  this tree, so no end-to-end natural officiating pass is claimed.
-- UI indication of an untimed down. The controllers keep the game open at 0:00
-  with `break` empty. The Playable and Saturday screens do not yet label the
-  untimed down.
+The worker witnesses use Mesh against man coverage, with quarterback input at
+two seconds. Seed 8 produces an accepted DPI, and seed 4 produces a declined
+DPI after a longer catch. An earlier throw is a no-foul control. The test
+controls the worker clock while running the normal physics and settlement.
+Both Playable and Saturday display an untimed-down indicator. Completed
+special-teams plays consume the untimed down, while stopped attempts retain it.
+
+These witnesses exercise the split execution path. They do not establish
+natural detection in unified execution or estimate real-world foul rates.
+The shared contact detector still uses a five-yard threshold as an authored
+proxy, and its physical eligibility can be narrower than Rule 8-5-1.
+The LP reducer comparison remains limited to the five placement cases above.

@@ -89,6 +89,7 @@ function settleSpecial(m,s) {
   if(s.status!=='complete' || !s.result) return 'Special teams stopped · retry kick';
   const r=s.result, a=m.side,b=1-a, kind=s.kind, pending=m.pending;
   if((pending==='xp'&&kind!=='field_goal') || (['kickoff','safety_kick'].includes(pending)&&kind!=='kickoff') || (!pending&&kind==='kickoff')) throw Error('Special teams phase mismatch');
+  m.untimedDown=false;
   m.break='';m.pending=null;
   const team=r.scoring_team==='receiving_team'?b:a;
   let label=r.result.replaceAll('_',' ');

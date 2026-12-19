@@ -104,7 +104,7 @@ export class Game {
     $('game-clock').textContent=fmt(t);
     const play=!live&&!m.break&&m.playClock!==null?String(Math.ceil(m.playClock)).padStart(2,'0'):'—';
     $('play-clock').textContent=play;$('play-clock').classList.toggle('urgent',play!=='—'&&+play<=5);
-    $('dd').textContent=m.tossPending?'Coin toss':m.pending?KICK[m.pending]:ORD[m.down]+' & '+(m.line>=100?'Goal':Math.max(1,Math.ceil(m.line-m.x)));
+    $('dd').textContent=m.untimedDown?'Untimed down':m.tossPending?'Coin toss':m.pending?KICK[m.pending]:ORD[m.down]+' & '+(m.line>=100?'Goal':Math.max(1,Math.ceil(m.line-m.x)));
     $('bo').textContent=(m.x<50?'OWN ':m.x>50?'OPP ':'')+(m.x===50?'50':Math.round(Math.min(m.x,100-m.x)));
     $('bug').querySelector('.home').classList.toggle('possession',m.side===0);
     $('bug').querySelector('.away').classList.toggle('possession',m.side===1);
