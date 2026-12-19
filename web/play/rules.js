@@ -53,7 +53,7 @@ function resolveToss(m, winner, choice) {
 function final(m) { m.break='Final';m.pending=null;m.playClock=null;m.clockRunning=false; }
 
 function period(m) {
-  if(m.break==='Final' || m.clock>0 || m.pending==='xp' || m.pending==='two') return;
+  if(m.break==='Final' || m.clock>0 || m.untimedDown || m.pending==='xp' || m.pending==='two') return;
   m.clockRunning=false;
   if(m.q===5 || (m.q===4 && m.score[0]!==m.score[1])){ final(m); return; }
   m.q++;m.clock=m.q===5?overtimeLength(m.length):m.length;
@@ -154,16 +154,19 @@ function score(m,team,points,cause) {
 // The try after a touchdown: a kick (one point) or a scrimmage play from the
 // two (two points). Both are untimed. A penalty enforced on the try keeps its
 // yardage when the offense changes the try type (Rule 11).
+//
+// Switching try type after an enforced DPI (Rule 11-3-3, approved ruling 11.13):
+// the kick is spotted half the distance from the alternate try spot. The
+// alternate try spot is the opponent's 15 (progress 85), so the kick goes to the
+// opponent's 7.5 (progress 92.5). A two-point replay stays at the enforced spot.
 function chooseTry(m,kind) {
   if(m.pending!=='xp'&&m.pending!=='two') throw Error('No try pending');
   const penalty=Math.min(15,Math.max(0,m.tryPenalty??0));
-  // A try replayed after accepted pass interference keeps the enforced spot
-  // (m.tryFrom) as its two-point restart. A kick from there carries the yards
-  // the enforced spot lost against the two-point spot.
+  const enforcedDpi=m.tryFrom!=null;
   const from=m.tryFrom??98;
-  const lost=Math.max(0,98-from);
+  const kickSpot=enforcedDpi?(85+100)/2:85;
   if(kind==='two'){m.pending='two';m.x=from-penalty;m.line=100;}
-  else if(kind==='kick'){m.pending='xp';m.x=85-Math.min(15,lost+penalty);m.line=95;}
+  else if(kind==='kick'){m.pending='xp';m.x=kickSpot-penalty;m.line=95;}
   else throw Error('Unknown try '+kind);
   m.down=1;m.playClock=25;m.dir=direction(m);
 }
@@ -300,7 +303,13 @@ function settleScrimmage(m,r) {
   if(!Number.isFinite(t.time)||t.time<0)throw Error('Missing live play duration');
   // The clock runs before scoring so a score is logged at the time it happened.
   const before=m.clock;
+  // Rule 4-8-2: a play that is the untimed down earns no further extension and
+  // ends the period; an accepted foul that expires the clock on the final timed
+  // down of the game earns one untimed down before the game can end.
+  const untimedDown=m.untimedDown===true;
+  m.untimedDown=false;
   m.clock=Math.max(0,m.clock-t.time);
+  if(enforcement&&!untimedDown&&before>0&&m.clock===0&&m.q===4&&!m.pending) m.untimedDown=true;
   // Precedence: an accepted foul supersedes every dead-ball outcome, including
   // a defensive touchdown, a safety and a touchback.
   if(enforcement){

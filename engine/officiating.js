@@ -16,7 +16,14 @@
 // Parity: the goal-line spot follows the Legendary Picks reducer,
 // research/lp-bridge/scripts/nfl_sequence/penalty_enforcement.py (enforce, DPI
 // branch). test/pass-interference-witness.mjs checks this module against that
-// reducer; do not add a second table of penalty yardage here.
+// reducer on five tested placement cases only. That parity claim does not cover
+// acceptance, clock, statistics, or full-game reducer behaviour; do not add a
+// second table of penalty yardage here.
+//
+// Eligibility: defensive pass interference is a foul beyond the line of
+// scrimmage. A foul at or behind the previous spot, or in the offense's own end
+// zone, is not classified as DPI and is never enforced (enforcementFor returns
+// null), whatever the play produced.
 
 // Ordered foul candidates from an engine event log.
 export function foulsOf(events) {
@@ -57,8 +64,8 @@ function dpiSpot(foulX, previous) {
 //    down at or beyond the enforced spot, which is at least as good as the
 //    automatic first down at that spot. A play short of the line to gain is
 //    accepted: the automatic first down is the better down-and-distance.
-//    (Judgment call, flagged for review; mixed cases are not resolved by any
-//    source in the repo.)
+//    This is a deterministic team decision policy, not a mandatory rule of the
+//    NFL rulebook. Mixed cases are not resolved by any source in the repo.
 // dir is the offense's driving direction. previous, down and line are the
 // controller's state before the snap, in the same progress frame: previous is the
 // line of scrimmage, line is the line to gain.
@@ -75,6 +82,9 @@ export function enforcementFor(r) {
   const progress = x => (r.dir === 1 ? x : 100 - x);
   const foulX = progress(pi.spot.x);
   if (!Number.isFinite(foulX)) throw Error('Invalid pass interference spot');
+  // Eligibility: a foul at or behind the line of scrimmage, or in the offense's
+  // own end zone, is not defensive pass interference. It is not enforced.
+  if (foulX <= r.previous || foulX <= 0) return null;
   const spot = dpiSpot(foulX, r.previous);
   const offenseKept = r.possession_team !== 'D';
   if (offenseKept && t.reason === 'touchdown') return null;
