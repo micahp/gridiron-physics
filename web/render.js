@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import {sampleReplayPose,applyReplayPose} from './replay-pose.js';
+import { LEG, bodyScale, bodyBulk } from '../engine/kick-motion.js';
 import {applyCmuMotion} from './qb-cmu-motion.js';
 import {buildLiveQbTrack,sampleLiveQb} from './qb-live-replay.js';
 
@@ -123,8 +124,8 @@ export function buildPlayer(info, kit) {
   const root = new THREE.Group(); // positioned & yawed on the field
   const body = new THREE.Group(); // tipped over when down
   root.add(body);
-  const s = (info.physics?.height || 1.88) / 1.88;
-  const bulk = 0.82 + ((info.physics?.mass || 100) - 85) / 260;
+  const s = bodyScale(info.physics?.height);
+  const bulk = bodyBulk(info.physics?.mass);
   body.scale.set(s / YD, s / YD, s / YD);
 
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0.05 });
@@ -138,16 +139,17 @@ export function buildPlayer(info, kit) {
 
   const legs = [];
   for (const side of [1, -1]) {
+    // Leg dimensions are shared with the engine's kicking foot (kick-motion.js).
     const hip = new THREE.Group();
-    hip.position.set(0, 0.93, side * 0.11 * bulk);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * bulk, 0.07 * bulk, 0.46, 8), pants);
-    thigh.position.y = -0.23;
+    hip.position.set(0, LEG.hipY, side * LEG.hipSide * bulk);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * bulk, 0.07 * bulk, LEG.thigh, 8), pants);
+    thigh.position.y = -LEG.thigh / 2;
     const knee = new THREE.Group();
-    knee.position.y = -0.46;
+    knee.position.y = -LEG.thigh;
     const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * bulk, 0.045, 0.44, 8), sock);
     shin.position.y = -0.22;
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.1), mat('#111'));
-    foot.position.set(0.05, -0.45, 0);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(2 * LEG.footHalfL, 2 * LEG.footHalfH, 2 * LEG.footHalfW), mat('#111'));
+    foot.position.set(LEG.footX, LEG.footY, 0);
     knee.add(shin, foot);
     hip.add(thigh, knee);
     body.add(hip);
@@ -377,7 +379,10 @@ export class Renderer {
     this.players.clear();
     this.roster = roster;
     roster.forEach((r, i) => {
-      const info = this.game.players[r.id];
+      // A record that states a body's size (the field-goal kicker) wins, so the
+      // drawn leg is the simulated one.
+      const known = this.game.players[r.id];
+      const info = r.physics ? { ...known, physics: { ...known?.physics, ...r.physics } } : known;
       const o = (this.playerFactory || buildPlayer)(info, this.kits[r.team]);
       o.userData.index = i;
       this.players.set(r.id, o);

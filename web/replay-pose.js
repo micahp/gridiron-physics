@@ -1,15 +1,6 @@
 // Historical replay pose sampling. No renderer state, random phase, or wall-clock time.
 const POSE = { STANCE: 0, RUN: 1, BLOCK: 2, DOWN: 3, THROW: 4, CATCH: 5, KICK: 6, HOLD: 7, CELEBRATE: 8, BACKPEDAL: 9, WRAP: 10, KNEEL: 11, STUMBLE: 13 };
-// [kick-leg angle, kick-knee bend, lean] by seconds since contact
-const KICK_KEYS = [[0, -0.25, 0.9, -0.15], [0.15, -1.1, 0.35, -0.2], [0.35, -0.45, 1.0, 0], [0.5, 0.1, 0.6, 0.1]];
-function kickCurve(age) {
-  const t = Math.max(0, age);
-  for (let j = 1; j < KICK_KEYS.length; j++) if (t <= KICK_KEYS[j][0]) {
-    const a = KICK_KEYS[j - 1], b = KICK_KEYS[j], u = (t - a[0]) / (b[0] - a[0]), w = u * u * (3 - 2 * u);
-    return [1, 2, 3].map(c => a[c] + (b[c] - a[c]) * w);
-  }
-  return KICK_KEYS[KICK_KEYS.length - 1].slice(1);
-}
+import { kickLeg, shoeBottom, KICK_PLANT_LEG } from '../engine/kick-motion.js';
 function target(pose, speed, phase, carrying, kickAge = 0) {
   const swing = Math.min(0.95, speed * 0.11);
   let lean = Math.min(0.38, speed * 0.04);
@@ -39,10 +30,10 @@ function target(pose, speed, phase, carrying, kickAge = 0) {
       armF = [2.8, 2.8]; armOut = 0.25; lean = 0.05; break;
     case POSE.KICK: {
       // Recorded KICK starts at foot contact and lasts the follow-through
-      // (KICK_POSE_SECONDS in the engine): the leg rises across ~0.15 s to
-      // about 60 degrees with a soft knee, then comes back down to run.
-      const k = kickCurve(kickAge);
-      legA = [k[0], 0.15]; kneeB = [k[1], 0.3]; lean = k[2]; armF = [0.6, -0.6]; armOut = 0.7; break;
+      // (KICK_POSE_SECONDS in the engine). kickAge is seconds from contact,
+      // negative during a recorded swing. The engine kicks with this same leg.
+      const k = kickLeg(kickAge);
+      legA = [k[0], KICK_PLANT_LEG[0]]; kneeB = [k[1], KICK_PLANT_LEG[1]]; lean = k[2]; armF = [0.6, -0.6]; armOut = 0.7; break;
     }
     case POSE.HOLD:
     case POSE.KNEEL:
@@ -82,18 +73,22 @@ export function sampleReplayPose(rec,i,t,{recover=false}={}) {
   const k=Math.floor(fi),next=Math.min(k+1,rec.frames.length-1),a=fi-k,b=i*6;
   const f=rec.frames[k],g=rec.frames[next],p=phases(rec);
   const speed=mix(f[b+3],g[b+3],a),phase=mix(p[k][i],p[next][i],a)+i*0.618;
+  // A recorded foot contact (field goal): draw the swing and follow-through on
+  // the contact clock, so the drawn foot meets the ball when the engine's did.
+  // The leg's clock starts at the engine's swing start, not at the contact tick.
+  const kc=rec.kick_contact,swing=kc&&(kc.swing_start_t??kc.t-kc.swing_seconds);
+  // Contact falls between recorded frames, so the frame before the first KICK
+  // frame can still be the run.
+  if(!recover&&kc?.player_index===i&&t>=swing&&(t<kc.t+1/rec.hz||f[b+4]===POSE.KICK))
+    return target(POSE.KICK,speed,phase,f[b+5]>0.5,t-swing-kc.swing_seconds);
   const x=target(recover?POSE.RUN:f[b+4],speed,phase,!recover&&f[b+5]>0.5,kickAge(rec,i,k)),y=target(recover?POSE.RUN:g[b+4],speed,phase,!recover&&g[b+5]>0.5,kickAge(rec,i,next));
   // Do not start rising while the recorded body is still set before the snap.
   const blend=f[b+4]===POSE.STANCE && g[b+4]!==POSE.STANCE && t<0?0:a;
   return Object.fromEntries(Object.keys(x).map(key=>[key,Array.isArray(x[key])?x[key].map((v,j)=>mix(v,y[key][j],blend)):mix(x[key],y[key],blend)]));
 }
-// Analytic support point of the existing primitive leg/shoe geometry.
-// Same dimensions as buildPlayer: no IK, no physics input, no render-time state.
-// Translate the presentation body as a unit so the lowest shoe is on turf.
-function shoeBottom(hip,knee) {
-  const angle=hip-knee, c=Math.cos(angle), s=Math.sin(angle);
-  return .93-.46*Math.cos(hip)+.05*s-.45*c-.11*Math.abs(s)-.03*Math.abs(c);
-}
+// shoeBottom (kick-motion.js) is the analytic support point of the primitive
+// leg/shoe geometry in buildPlayer: no IK, no physics input, no render-time
+// state. Translate the presentation body as a unit so the lowest shoe is on turf.
 export function applyReplayPose(root,p) {
   const {legs,arms,torso,body,headPivot}=root.userData;
   // Reset every axis, since CMU motion also turns x and y. Plain objects work too.
