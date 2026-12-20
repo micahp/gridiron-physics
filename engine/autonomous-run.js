@@ -13,7 +13,7 @@ import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
 import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
-import { RoleMemory, leadEstimate, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
+import { RoleMemory, leadEstimate, pursuitLead, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
@@ -896,6 +896,7 @@ export function startInsideZone(options = {}, control = null) {
     W.event('tackle_contact', {
       defender_id: d.id, carrier_id: carrier.id, source: contactSource,
       distance_meters: d2(d, carrier),
+      carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD },
     });
     const kinematics=tackleContactKinematics(d,carrier,repairedContact?contactFact:null);
     const closing = kinematics.relative_mps / YD;
@@ -918,7 +919,7 @@ export function startInsideZone(options = {}, control = null) {
       d.stumble = 0.24;
       d.ai.missUntil = W.t + (repairedContact?d.stumble:1.0);
       carrier.stumble = 0.10;
-      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, closing_speed: closing });
+      W.event('broken_tackle', { defender_id: d.id, carrier_id: carrier.id, carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD }, closing_speed: closing });
       setIntent(d, 'recover pursuit angle', 'regain balance after the carrier escaped contact');
     }
   }
@@ -1163,7 +1164,7 @@ export function startInsideZone(options = {}, control = null) {
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
       if(cfg.assignments&&seen&&pursue){
-        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:seen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction});
+        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:seen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction,lead:pursuitLead(p.R.PUR)});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }
@@ -1315,7 +1316,7 @@ export function startInsideZone(options = {}, control = null) {
       }
       let target=at(targetF,targetL);
       if(cfg.assignments&&supportSeen){
-        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction,allowEarly:cfg.legalAlignment});
+        const read=runPursuitTarget({position:p.p,speed:p.vmax,estimate:supportSeen,los:cfg.los,direction:dir,leverageTarget:target,initialFraction:fraction,allowEarly:cfg.legalAlignment,lead:pursuitLead(p.R.PUR)});
         target=read.target;fraction=read.fraction;
         W.auditDecision?.('run_pursuit_geometry',{player_id:p.id,source:'delivered_memory',...read});
       }

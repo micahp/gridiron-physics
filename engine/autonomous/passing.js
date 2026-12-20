@@ -1058,12 +1058,20 @@ function* passTicks(options, control) {
       // The order describes priority, not an embargo on already-visible
       // routes. The shared drop/fake gate still applies to every throw.
       const observationBasedRead = cfg.localPossessionDispatch || !!order;
+      // A deep route needs an observed stem before it is a usable read.
+      // Use the actual called landmark (clipped at the end line), rather
+      // than another elapsed-time or fixed read-order embargo.
+      const stem=calledRoutes.get(rec.id)?.[1];
+      const stemForward=stem?(stem.x/YD-cfg.los)*dir:null;
+      const deepStem=stemForward!==null&&stemForward-rec.ai.routeStart.f>=10;
+      const developedForward=cfg.localPossessionDispatch&&deepStem
+        ?stemForward-.5:rec.ai.routeStart.f+.5;
       const readiness = observationBasedRead ? 0
         : cfg.assignments ? 0.5 + routeReceivers.indexOf(rec) * 0.15 : rec === z ? 0.35 : rec === slotRec ? 0.55 : 1.05;
       return [{ receiver: rec, aim, anticipation, flight, separation, lane, pressure, utility, readyAt: readiness,
         observationAge: receiver.ageSeconds, observationConfidence: receiver.confidence,
         observationUncertainty: receiver.uncertaintyMeters, observedForward, gazeHeading: gaze,
-        ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=rec.ai.routeStart.f+.5,releaseGeometry:releaseGeometry(aim)}: {}) }];
+        ...(observationBasedRead?{observedAt:receiver.observedAt,routeDeveloped:observedForward>=developedForward,route_window_forward_yards:developedForward,releaseGeometry:releaseGeometry(aim)}: {}) }];
     }).sort((a, b) => b.utility - a.utility || a.receiver.id.localeCompare(b.receiver.id));
   }
 
@@ -1832,7 +1840,7 @@ function* passTicks(options, control) {
       setIntent(d, 'assist tackle', 'join existing wrap through physical contact');
       return;
     }
-    if (repairedContact) W.event('tackle_contact', { defender_id: d.id, carrier_id: carrier.id, source: contactSource,
+    W.event('tackle_contact', { defender_id: d.id, carrier_id: carrier.id, source: contactSource,
       distance_meters: dist(d.p, carrier.p), carrier_spot: { x: carrier.p.x / YD, y: carrier.p.y / YD } });
     const kinematics = repairedContact ? tackleContactKinematics(d, carrier, contactFact) : null;
     const closing = kinematics ? kinematics.relative_mps / YD : Math.hypot(d.v.x - carrier.v.x, d.v.y - carrier.v.y) / YD;
