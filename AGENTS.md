@@ -4,6 +4,12 @@
 
 **Every commit is the owner's: `micahp <micahgp@gmail.com>`.** No AI author or committer, no `Co-Authored-By` trailer for any AI, no "Generated with/by" footer, and no agent session link (for example `claude.ai/code/session_…`) in commit messages, pull request titles or descriptions, or comments. `.claude/settings.json` turns Claude Code's own attribution off; `.github/workflows/no-ai-attribution.yml` fails any push or pull request that carries attribution. If a tool adds attribution on its own, remove it before pushing, or leave the text for the owner instead of posting it.
 
+## MECHANISM-FIRST FOOTBALL INVESTIGATION — owner direction (2026-12-20)
+
+Tune the things that create statistics, never tune the statistics themselves. In Autonomous and Playable, a sack, gain, completion, turnover or win must emerge from the player ratings, live Liquid AI decisions, assignments, physical interactions and legal state transitions. Film Room retains separate historical reconstruction authority.
+
+Before proposing an engine change, read the [mechanism-first, situation-conditioned evaluation protocol](docs/research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md#mechanism-first-situation-conditioned-evaluation--2026-12-20). Decompose aggregate differences into conditional situations (e.g. rushers versus protectors, position-group attrition, opponent matchup, down/distance, game state). Identify the actual local decision or contact defect and first divergent event using frozen calls and controls. Test counterplay and interacting factors; compare simpler alternatives, including removing outcome shortcuts. Do not add a global sack/gain probability, force a destination to engineer a play result, or adjust results to reach a desired winning team. Distinguish genuine tactical assignments and evidence-backed physical parameters from outcome controls. Use conditional and aggregate results only as downstream validation, preserve existing pace, mode, rating, rule and admission gates, and report unresolved or contradictory evidence. The catalog is not a mandate to launch new large experiments.
+
 ## Three execution modes: owner architecture decision (2026-12-12)
 
 **Gridiron keeps three football execution modes permanently, and all three are supported products:** Film Room (historical reconstruction), Autonomous (independently generated simulation) and Playable (human-controlled gameplay). Film Room is not deprecated; its historical reconstruction requirements stay.
