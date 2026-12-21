@@ -10,11 +10,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { registry, writeJson, readJsonl, CACHE } from './lib.mjs';
 import { reduce, RECORDED } from './reducers/four-engine-1000.mjs';
 import { listArms, loadArm, scenarios } from './analyze.mjs';
+import { footballImpact } from './football-impact.mjs';
 
 const [runDir, outDir] = process.argv.slice(2).map((p) => path.resolve(p));
 fs.mkdirSync(outDir, { recursive: true });
 const db = new DatabaseSync(path.join(runDir, 'benchmark.sqlite'), { readOnly: true });
-const reg = registry(), ORDER = reg.revisions.map((r) => r.label), short = (l) => l.split('-')[0];
+const reg = registry(), ORDER = reg.revisions.map((r) => r.label), short = (l) => l.startsWith('rev-') ? l.slice(0,16) : l.split('-')[0];
 const all = (sql, ...p) => db.prepare(sql).all(...p);
 const md = [], summary = {};
 const P = (...x) => md.push(...x);
@@ -62,7 +63,7 @@ P(mr.length ? `Executions that called Math.random: ${mr.map((r) => `${r.workload
 // 4. Historical reproduction
 P('## 4. Historical 1,000-call reproduction', '', 'The 2026-12-01 aggregation (`reducers/four-engine-1000.mjs`, verbatim from workflow `b6a86f03`) applied to the rerun, checked against the ledger table. Inputs are the recovered frozen calls (fixture sha256 `d774804b…`, verified).', '');
 const runs = listArms(runDir).filter((a) => a.workload === 'historical-1000-v1' && a.executor === 'dispatch' && !a.bare);
-const sc = scenarios('historical-1000-v1');
+const sc = runs.length ? scenarios('historical-1000-v1') : new Map();
 const hist = {};
 for (const a of runs.sort((x, y) => byOrder(x.label, y.label))) { const recs = [...loadArm(a).values()]; if (recs.length === 1000) hist[a.label] = reduce(recs, sc); }
 const metricsH = ['clean', 'mean_yards', 'off_td', 'def_td', 'loss', 'zero', 'positive', 'first_down_gain', 'penalty_flag', 'targets', 'catches', 'sacks', 'off_fumbles', 'off_fumbles_lost', 'interceptions', 'turnover', 'carry', 'failed_contests', 'failed_contest_incomplete_plays', 'unattributed_turnovers'];
@@ -155,6 +156,13 @@ P('### Paired yard differences (dispatch, matched scenarios, head minus base)', 
   P('Special teams uses return yards. A non-zero difference is a changed outcome on the same frozen input.', '');
 }
 
+// All explicit revision pairs and executors, grouped by frozen concept.
+P('### Matched downstream football impacts', '', 'Complete matched pairs only; excluded cases remain in execution accounting. Counts are paired event totals; timing and yards are paired means. Differences are review signals, not automatically regressions.', '');
+summary.football_impact = footballImpact(db);
+const fmtPair = m => m.n ? f3(m.base)+' → '+f3(m.head)+' (n='+m.n+')' : 'n/a';
+table(['Workload / executor','Pair','Concept','Pairs','Changed','Yards','Orbit episodes','Reach ticks','Off TD','Contacts','Broken tackles','Blocks','First contact s'], summary.football_impact.map(g=>[g.workload+' / '+g.executor,short(g.base)+' → '+short(g.head),g.concept,g.n,g.changed,...['yards','orbit_episodes','eligible_reach_ticks','offense_td','tackle_contacts','broken_tackles','blocks_engaged','first_contact_s'].map(k=>fmtPair(g.metrics[k]))]));
+P('#### Changed-outcome witnesses (up to three per concept and pair)', '', 'TD transitions first, then largest absolute yard change. Complete metrics and witness IDs are in summary.json; replay via benchmark:detail using the workload, executor, revisions and ID.', '');
+table(['Workload / executor','Pair','Concept / ID','Yards','TD','First contact role','First divergent tick block','RNG block'],summary.football_impact.flatMap(g=>g.witnesses.map(w=>[g.workload+' / '+g.executor,short(g.base)+' → '+short(g.head),g.concept+' / '+w.id.replaceAll('|','/'),w.yards.join(' → '),w.td.join(' → '),w.first_contact_role.join(' → '),w.first_tick_range?.join('–')??'n/a',w.first_rng_block??'n/a'])));
 // 7. Special teams
 P('## 7. Special teams by revision', '');
 {

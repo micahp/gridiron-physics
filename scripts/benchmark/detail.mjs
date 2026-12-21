@@ -19,15 +19,16 @@ const sc = readJsonl(path.join(CACHE, 'inputs', args.workload, 'scenarios.jsonl.
 if (!sc) throw new Error(`no scenario ${args.id} in ${args.workload}`);
 const sharedFile = path.join(CACHE, 'inputs', args.workload, 'shared.json.gz');
 const shared = fs.existsSync(sharedFile) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sharedFile))) : null;
-const FIELDS = ['x', 'y', 'vx', 'vy', 'heading', 'mode', 'hasBall', 'runnerState', 'ai_mode', 'assignment'];
+const FIELDS = ['x', 'y', 'vx', 'vy', 'heading', 'mode', 'hasBall', 'runnerState', 'ai_mode', 'assignment', 'desired_vx', 'desired_vy', 'miss_until', 'engaged'];
 
 async function trace(label) {
   const root = treeDir(revision(label).sha), imp = (f) => import(pathToFileURL(path.join(root, f)).href);
   const { World } = await imp('engine/world.js');
-  const ticks = [], step = World.prototype.step;
+  const ticks = [], audit = [], step = World.prototype.step, oldAudit = World.prototype.auditDecision;
+  World.prototype.auditDecision = function(kind, data) { if(/tackle_draw|catch|recovery|contest/.test(kind)) audit.push({t:this.t,kind,...structuredClone(data)}); oldAudit?.call(this,kind,data); };
   World.prototype.step = function (dt, ...rest) {
     const n = this.events.length, r = step.call(this, dt, ...rest);
-    ticks.push({ t: this.t, players: Object.fromEntries(this.players.map((p) => [p.id, [p.p.x, p.p.y, p.v.x, p.v.y, p.h, p.mode, p.hasBall, p.ai?.runnerState ?? null, p.ai?.mode ?? null, p.ai?.assignment ?? p.task?.kind ?? null]])),
+    ticks.push({ t: this.t, players: Object.fromEntries(this.players.map((p) => [p.id, [p.p.x, p.p.y, p.v.x, p.v.y, p.h, p.mode, p.hasBall, p.ai?.runnerState ?? null, p.ai?.mode ?? null, p.ai?.assignment ?? p.task?.kind ?? null,p.dv?.x??null,p.dv?.y??null,p.ai?.missUntil??null,p.engaged?.id??null]])),
       ball: [this.ball.state, this.ball.holder?.id ?? null, this.ball.x, this.ball.y, this.ball.z], events: this.events.slice(n).map((e) => ({ type: e.type, t: e.t })) });
     return r;
   };
@@ -46,15 +47,16 @@ async function trace(label) {
       const game = structuredClone(shared.game), p = game.plays.find((x) => x.id === input.play_id);
       record = (await imp('engine/play.js')).simulatePlay(game, p, { ballY: (await imp('engine/game.js')).nextBallY(null, p) });
     } else throw new Error(`detail does not support adapter ${sc.adapter}`);
-  } finally { World.prototype.step = step; }
+  } finally { World.prototype.step = step; if(oldAudit) World.prototype.auditDecision=oldAudit; else delete World.prototype.auditDecision; }
   const rng = [];
   for (let i = 0; i < globalThis.__gridironRngTrace.length; i += 2) rng.push([String(globalThis.__gridironRngTrace[i]), globalThis.__gridironRngTrace[i + 1]]);
-  return { ticks, rng, events: record?.events ?? [], result: record?.result ?? null };
+  return { ticks, rng, audit, events: record?.events ?? [], result: record?.result ?? null };
 }
 
 const a = await trace(revision(args.base).label), b = await trace(revision(args.head).label);
 const report = { workload: args.workload, id: args.id, executor, base: args.base, head: args.head, ticks: [a.ticks.length, b.ticks.length], scenario_meta: sc.meta };
-const ti = a.ticks.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(b.ticks[i] ?? null));
+const physical = x => x && {...x,players:Object.fromEntries(Object.entries(x.players).map(([id,p])=>[id,p.slice(0,10)]))};
+const ti = a.ticks.findIndex((x, i) => JSON.stringify(physical(x)) !== JSON.stringify(physical(b.ticks[i] ?? null)));
 if (ti >= 0) {
   const x = a.ticks[ti], y = b.ticks[ti] ?? { players: {}, ball: null, events: [] };
   const players = [];
@@ -75,4 +77,20 @@ report.first_differing_event = ei >= 0 ? { index: ei, base: a.events[ei] ?? null
 const di = a.events.findIndex((e, i) => e.type === 'decision' && JSON.stringify(e) !== JSON.stringify(b.events[i] ?? null));
 report.first_differing_decision = di >= 0 ? { index: di, base: a.events[di], head: b.events[di] ?? null } : null;
 report.final = { base: a.result, head: b.result };
+if(args.at && args.players) {
+  const ids=args.players.split(',');
+  const times=args.at.split(',').map(Number);
+  const checkpoint=(trace,t)=>{
+    const tick=trace.ticks.find(x=>x.t>=t-1e-8);
+    return tick ? {t:tick.t,players:Object.fromEntries(ids.filter(id=>tick.players[id]).map(id=>[id,Object.fromEntries(FIELDS.map((f,i)=>[f,tick.players[id][i]]))]))} : null;
+  };
+  report.checkpoints=times.map(t=>({requested_t:t,base:checkpoint(a,t),head:checkpoint(b,t)}));
+}
+
+// Preserve relevant opportunity and resolution evidence, not just positional
+// divergence or an event-list index (which can shift when an event is inserted).
+const relevant = e => /tackle|broken_tackle|block_engage|block_release|pull_complete|touchdown|fumble|sack|catch|throw/.test(e.type);
+report.interaction_events = {base:a.events.filter(relevant),head:b.events.filter(relevant)};
+report.resolution_audit = {base:a.audit.filter(e=>/tackle_draw|catch|recovery|contest/.test(e.kind)),head:b.audit.filter(e=>/tackle_draw|catch|recovery|contest/.test(e.kind))};
+
 if (args.out) writeJson(args.out, report); else console.log(JSON.stringify(report, null, 2));

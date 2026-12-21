@@ -24,6 +24,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
+      - name: Permanent pursuit interaction panel (both executors)
+        env:
+          BENCH_CACHE: ${{ runner.temp }}/bench
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+          HEAD_REF: ${{ github.event.pull_request.head.sha || inputs.head }}
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse "$BASE"); head=$(git rev-parse "$HEAD_REF")
+          node scripts/benchmark/bench.mjs compare "$base" "$head" --plan pursuit --out "$BENCH_CACHE/compare" --jobs 2
+          cat "$BENCH_CACHE/compare/report/REPORT.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Compare base and head (Tier 0, historical 1,000 calls, special teams)
         env:
           BENCH_CACHE: ${{ runner.temp }}/bench

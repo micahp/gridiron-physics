@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { canonical, sha256, readJsonl, writeJson, revision, treeDir, CACHE } from './lib.mjs';
 import { verify } from './snapshot.mjs';
+import { pursuitObserver } from './pursuit-observer.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]]] : a), []));
 const BARE = !!process.env.BENCH_BARE;
@@ -42,19 +43,21 @@ const h8 = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 
 // World observer: a chained hash of the full physical state after every tick,
 // kept every BLOCK ticks. Detail mode (detail.mjs) recomputes single ticks.
-function observe(block) {
+function observe(block, scenario) {
   const obs = { ticks: 0, chain: '', digest: [], decisions: 0 };
   if (BARE) return { obs, restore() {} };
+  const pursuit = workload==='pursuit-panel-v1' ? pursuitObserver(scenario.input.offense.lineup.QB) : null;
   const step = World.prototype.step;
   World.prototype.step = function (dt, ...rest) {
     const r = step.call(this, dt, ...rest);
+    pursuit?.step(this);
     const st = canonical([this.t, this.players.map((p) => [p.id, p.p.x, p.p.y, p.v.x, p.v.y, p.h, p.mode, p.hasBall, p.ai?.runnerState ?? null]),
       [this.ball.state, this.ball.holder?.id ?? null, this.ball.x, this.ball.y, this.ball.z, this.ball.vx, this.ball.vy, this.ball.vz], this.events.length]);
     obs.chain = h8(obs.chain + st); obs.ticks++;
     if (obs.ticks % block === 0) obs.digest.push(obs.chain);
     return r;
   };
-  return { obs, restore() { World.prototype.step = step; if (obs.ticks % block) obs.digest.push(obs.chain); } };
+  return { obs, restore() { World.prototype.step = step; if (obs.ticks % block) obs.digest.push(obs.chain); if(pursuit)obs.pursuit=pursuit.finish(); } };
 }
 
 function rngSummary(buf) {
@@ -161,7 +164,7 @@ for (const s of todo) {
   if (sha256({ adapter: s.adapter, input: s.input, shared: sharedSha }) !== s.scenario_sha256) row.input_mismatch = true;
   const once = async () => {
     globalThis.__gridironRngTrace.length = 0; globalThis.__benchMathRandom = 0;
-    const { obs, restore } = observe(DIGEST_BLOCK[s.adapter] ?? 6);
+    const { obs, restore } = observe(DIGEST_BLOCK[s.adapter] ?? 6, s);
     const t0 = performance.now();
     let out, error = null;
     try { out = await ADAPTERS[s.adapter](structuredClone(s.input)); }
@@ -187,6 +190,7 @@ for (const s of todo) {
     row.frames = rec.trajectory?.frames?.length ?? null;
     row.outcome_inputs = rec.diagnostics?.outcome_inputs ? (rec.diagnostics.outcome_inputs.length ?? null) : null;
   }
+  row.pursuit = a.obs.pursuit ?? null;
   row.ticks = a.obs.ticks; row.tick_digest = a.obs.digest; row.tick_block = DIGEST_BLOCK[s.adapter] ?? 6;
   row.rng = a.rng; row.math_random_calls = a.math_random;
   if (args.repeat && row.result_sha256) {

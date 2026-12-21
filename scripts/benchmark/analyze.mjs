@@ -103,7 +103,7 @@ export function compareArms(A, B) {
   return ids.map((id) => comparePair(A.get(id), B.get(id)));
 }
 
-function build(runDir) {
+function build(runDir, preferred = []) {
   const file = path.join(runDir, 'benchmark.sqlite');
   fs.rmSync(file, { force: true });
   const db = new DatabaseSync(file);
@@ -119,13 +119,13 @@ function build(runDir) {
   const J = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
   // One workload at a time, so only that workload's arms are held in memory.
   for (const wl of [...new Set(allArms.map((a) => a.workload))]) {
-    buildWorkload(allArms.filter((a) => a.workload === wl), { insA, insE, insC, J, get, db });
+    buildWorkload(allArms.filter((a) => a.workload === wl), { insA, insE, insC, J, get, db, preferred });
     loaded.clear(); inputsCache.delete(wl);
   }
   return db;
 }
 
-function buildWorkload(arms, { insA, insE, insC, J, get, db }) {
+function buildWorkload(arms, { insA, insE, insC, J, get, db, preferred }) {
   db.exec('BEGIN');
   for (const arm of arms) {
     const meta = fs.readdirSync(arm.dir).filter((f) => /^arm-\d+\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(arm.dir, f), 'utf8')));
@@ -138,7 +138,7 @@ function buildWorkload(arms, { insA, insE, insC, J, get, db }) {
         r.result_sha256 ?? null, r.tick_digest?.at(-1) ?? null, r.rng?.digest ?? null, r.repeat ? (r.repeat.identical ? 1 : 0) : null, r.error ?? null, r.unsupported ?? null, J(r.meta), J(r.derived.metrics), J(r.derived.conditions), J(r.derived.assertions));
   }
   // Every pair of registered revisions within (workload, executor), plus executor pairs per revision and bare-vs-instrumented.
-  const reg = registry(), order = reg.revisions.map((r) => r.label);
+  const reg = registry(), order = [...new Set([...preferred, ...reg.revisions.map((r) => r.label)])];
   const groups = new Map();
   for (const a of arms.filter((x) => !x.bare)) { const k = `${a.workload}|${a.executor}`; groups.set(k, [...(groups.get(k) ?? []), a]); }
   const write = (workload, executor, base, head, rows) => { for (const c of rows) insC.run(workload, executor, base, head, c.id, c.status, J(c.labels), c.executor_change ?? null, c.first_tick_block ?? null, J(c.first_tick_range),
@@ -170,7 +170,7 @@ function buildWorkload(arms, { insA, insE, insC, J, get, db }) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [runDir, base, head] = process.argv.slice(2);
-  const db = build(path.resolve(runDir));
+  const db = build(path.resolve(runDir), base && head ? [revision(base).label, revision(head).label] : []);
   const rows = db.prepare(`SELECT workload, executor, base, head, status, count(*) n FROM comparisons ${base ? 'WHERE base=? AND head=?' : ''} GROUP BY 1,2,3,4,5 ORDER BY 1,2,3,4,5`).all(...(base ? [revision(base).label, revision(head).label] : []));
   for (const r of rows) console.log([r.workload, r.executor, r.base, r.head, r.status, r.n].join('\t'));
 }

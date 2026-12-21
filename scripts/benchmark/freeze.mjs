@@ -9,14 +9,12 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { CACHE, canonical, sha256, writeJsonlGz, writeJson, readJson } from './lib.mjs';
 import { WORKLOADS } from './workloads.mjs';
-import { snapshot } from './snapshot.mjs';
 
 export const inputDir = (w) => path.join(CACHE, 'inputs', w);
 
 export async function freeze(name) {
   const w = WORKLOADS[name];
   if (!w) throw new Error(`unknown workload ${name}; known: ${Object.keys(WORKLOADS).join(', ')}`);
-  for (const l of ['X-frozen-fixtures-1cb375c6', 'M1-mobile-candidate-07c2f44', 'G-current-main-dev-2026-12-16', 'P1-pilot-before-ed9b6728', 'C-previous-main']) snapshot(l);
   const built = await w.build();
   const scenarios = built.scenarios.map((s) => ({ ...s, workload: name, scenario_sha256: sha256({ adapter: s.adapter, input: s.input, shared: built.shared ? sha256(built.shared) : null }) }));
   if (new Set(scenarios.map((s) => s.id)).size !== scenarios.length) throw new Error(`${name}: duplicate scenario ids`);
