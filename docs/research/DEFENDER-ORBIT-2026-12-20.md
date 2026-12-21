@@ -150,3 +150,31 @@ result and captured event sequence; in-memory direct probe reproduced the prior
 source-copy intervention's 55-yd touchdown. Added explicit body timestamp audit
 for the two unified witnesses after the main panels. This is a diagnostic, not
 a new runtime test suite or a validated fix. Production dev/main unchanged.
+
+## Evaluation-protocol review — 2026-12-21
+
+Retrospective assessment against the [active mechanism-first protocol](FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md#mechanism-first-situation-conditioned-evaluation--2026-12-20), not a preregistration or new experiment. See the [turning point](turning-points/2026-12-20-pursuit-intent-to-physical-approach.md).
+
+| Protocol step | Evidence and remaining gaps |
+|---|---|
+| Symptom and conditional decomposition | Run vs post-catch; concept, executor and direction/shell contrasts. No claim these represent NFL populations or the IND–TEN matchup. |
+| Falsifiable local cause and alternatives | Commanded versus actual closing speed supports approach as a candidate bottleneck; within-reach contact trace and advancing body sample times weaken two alternatives for the observed cases. Direct chase rejected; rate of orbiting alone is invalid as a success metric. Obstruction and first-divergence ordering remain open. |
+| Frozen paired evidence | Exact revisions, seed range, fixture constructor/settings and deterministic scripts recorded; actual serialized call bytes/hashes, initial-state hashes and individual ratings manifest were not archived. Do not describe the gap-fit branch comparison as isolated to one cause. Direct-chase probe is one intervention; instrumentation parity was checked on one witness only. |
+| End-to-end trace | Decision intent, movement, separation, contact and single-play result measured. No complete contact-to-resolution, rule/stat/LP bridge or game-state trace; no forecast attribution. |
+| Widening and decision | Preserve the negative findings; no adoption or repin. Full-game testing is premature until a local repair survives paired physical and counterplay controls. |
+
+### Bounded next investigation (proposed, not run)
+
+**Objective:** make legitimate pursuit physically achievable for the relevant athlete without eliminating legitimate evasion, leverage, role or coaching distinctions. Use the existing locomotion and perception contracts; don't rewrite the physics engine. First replay a failing witness and a matched control, logging observation capture/delivery time, chosen target, desired and actual velocity/acceleration, lateral/longitudinal limits, obstruction, engagement, and contact eligibility at the first divergence.
+
+| Contrast (freeze other inputs within each pair) | What must be distinguished |
+|---|---|
+| Stationary/straight runner vs lateral cut; shallow vs sharp approach; stationary vs moving defender | Available braking distance/turn radius, actual radial closure, time/distance to a reachable contact opportunity; a physically unreachable runner is a valid negative result. |
+| Free path vs occupied path, same target and approach | Physical obstruction vs a steering failure; do not steer through blockers or abandon force/cutback responsibility to chase a contact. |
+| Same geometry with one relevant rating changed at a time (PUR/read, speed, acceleration or change-of-direction using the existing mappings) | Appropriate aim/response or movement limit changes, genuine athletic separation; no universal improvement or forced contact. A stronger defender can still lose a contested play. |
+| Same athlete with different declared fit/coverage responsibility and opponent/blocker strengths | Legitimate tactical leverage and counterplay, not a generic sprint-to-ball rule. Keep the successful slant-flat and run-fit controls; include pitch, Power O and post-catch. |
+
+**Hypothesis:** under an unobstructed, physically reachable approach, a motion-aware interception/approach command using only delivered observations and existing individual motion limits will reduce infeasible command changes and enable appropriate legal contact. Compare current intercept and a minimal feasible steering/approach alternative (direct chase already failed). If discrepancy appears before pursuit or is explained by obstruction, route the finding to that earlier mechanism and stop the steering intervention. No new global coefficients or forced winners.
+
+Start with 1–4 matched native calls per arm and explicit reachable/unreachable negative controls; archive exact call bytes/hashes, initial state, ratings, seed, engine revision and timing. Freeze trace metrics and decision criteria before the change; keep every failed or blocked call. Retest instrumentation parity, deterministic replay, causal observation ownership, physical reach and legal tackle/attribution. Compare achieved vs feasible relative closure and contact timing, not a required tackle or yardage. Only widen to 8–16 targeted held-out calls if a trace-level improvement survives the paired controls; reject if it destroys meaningful ratings, legal evasion, assignments, contact opportunities or existing controls. Escalate to the LP bridge and matched full games only after a local repair survives applicable existing gates, then separately evaluate gameplay, rule/stat reconciliation and held-out prediction. No acceptance claim or execution authorization from this record.
+
