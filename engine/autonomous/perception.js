@@ -1,6 +1,7 @@
 import { AERO, dragK, flyStep } from '../ball.js';
 import { footballAwareness, ratedReactionDelay } from './retro-cadence.js';
 import {periodicDue} from './cognition-clock.js';
+import { G, MU } from '../constants.js';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -355,4 +356,52 @@ export function pursuitIntercept(position, speed, estimate, horizon = 1.5, lead 
 export function scanForObservation(player) {
   player.dv = { x: player.v.x * 0.35, y: player.v.y * 0.35 };
   player.face = player.h + 0.4;
+}
+
+
+// Close on a moving carrier in his reference frame instead of treating the
+// interception point as a stationary stop. The long-range tactical aim stays
+// intact. Only transition to a relative approach when the athlete is near
+// enough that braking/turning the current relative velocity matters.
+export function pursuitApproach(player, estimate, desired, fraction = .98) {
+  const dx=estimate.position.x-player.p.x, dy=estimate.position.y-player.p.y;
+  const distance=Math.hypot(dx,dy);
+  if(distance<1e-6) return desired;
+  const rvx=player.v.x-estimate.velocity.x, rvy=player.v.y-estimate.velocity.y;
+  const relativeSpeed=Math.hypot(rvx,rvy);
+  const brake=Math.min(G*MU,player.alat*1.2);
+  if(!(brake>0)) return desired;
+  const turn=Math.min(G*MU,player.alat*(player.speed>6?.8:1));
+  const limit=Math.min(brake,turn);
+  if(!(limit>0)) return desired;
+  // Same response constant as World.locomote; include the distance that
+  // relative momentum can carry the defender before he can redirect it.
+  const maneuverSpeed=relativeSpeed;
+  const envelope=player.r+maneuverSpeed*.12+maneuverSpeed*maneuverSpeed/(2*limit);
+  if(distance>=envelope+player.r)return desired;
+  const weight=clamp((envelope+player.r-distance)/Math.max(player.r,1e-6),0,1);
+  const closing=Math.min(Math.sqrt(2*brake*distance),distance/(.12+Math.sqrt(distance/limit)));
+  const x=estimate.velocity.x+dx/distance*closing;
+  const y=estimate.velocity.y+dy/distance*closing;
+  let vx=desired.x+(x-desired.x)*weight,vy=desired.y+(y-desired.y)*weight;
+  const speed=Math.hypot(vx,vy), cap=player.vmax*player.speedCap*fraction;
+  if(speed>cap){vx*=cap/speed;vy*=cap/speed;}
+  return {x:vx,y:vy};
+}
+
+// The tactical clock owns changes of target/assignment; motor feedback uses
+// only that decision's delivered estimate and the athlete's own body state.
+export function beginPursuitApproach(player,estimate,desired,fraction,now){
+  player.ai.pursuitApproach={estimate:{...estimate,position:{...estimate.position},velocity:{...estimate.velocity}},desired:{...desired},fraction,now};
+  return pursuitApproach(player,estimate,desired,fraction);
+}
+export function refreshPursuitApproach(player,now){
+  const plan=player.ai.pursuitApproach;
+  if(!plan||player.engaged||player.down||player.hasBall||player.stumble>0||
+      (player.ai.missUntil??0)>now)return;
+  // No new observation or extra strategic action. Preserve the existing
+  // bounded observation extrapolation across the motor feedback interval.
+  const elapsed=Math.min(Math.max(0,now-plan.now),Math.max(0,.35-(plan.estimate.ageSeconds??0)));
+  const estimate={...plan.estimate,position:leadEstimate(plan.estimate,elapsed)};
+  player.dv=pursuitApproach(player,estimate,plan.desired,plan.fraction);
 }

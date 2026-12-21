@@ -13,7 +13,7 @@ import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
 import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
-import { RoleMemory, leadEstimate, pursuitLead, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
+import { RoleMemory, leadEstimate, pursuitLead, beginPursuitApproach, refreshPursuitApproach, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
 import { engagementHazardUniform, hazardDeadline, ratedDecisionInterval, strategicDecisionDue, cadenceRecord } from './autonomous/retro-cadence.js';
 
@@ -1310,6 +1310,7 @@ export function startInsideZone(options = {}, control = null) {
         decision = 'collapse the leverage angle and make contact with the live carrier';
         const toward = unit(runnerPosition.x - p.p.x, runnerPosition.y - p.p.y);
         p.dv = { x: toward.x * p.vmax * 0.99, y: toward.y * p.vmax * 0.99 };
+        if(supportSeen)p.dv=beginPursuitApproach(p,supportSeen,p.dv,.99,W.t);
         p.face = Math.atan2(runnerPosition.y - p.p.y, runnerPosition.x - p.p.x);
         setIntent(p, assignment, decision);
         return;
@@ -1509,12 +1510,13 @@ export function startInsideZone(options = {}, control = null) {
           p.dv={...p.v};p.pose=POSE.WRAP;return;
         }
         if (control?.drive && !tackle && snapped && (handed || p.team === 'D') &&
-            control.drive(p, W, carrier)) return;
+            control.drive(p, W, carrier)) { delete p.ai.pursuitApproach; return; }
         if (humanDrive(p)) return;
         if (cfg.assignments) {
           if (p.down) { p.dv = { x: 0, y: 0 }; return; }
           const phase = `${snapped}:${handed}:${W.ball.state}:${carrier?.id ?? ''}:${!!fumble}:${!!fumbleRecovery}:${!!tackle}`;
-          if (!strategicDecisionDue(p, W.t, assignedInterval(p), phase)) return;
+          if (!strategicDecisionDue(p, W.t, assignedInterval(p), phase)){refreshPursuitApproach(p,W.t);return;}
+          delete p.ai.pursuitApproach;
         }
         p.team === 'O' ? offenseBrain(p) : defenseBrain(p);
       }
