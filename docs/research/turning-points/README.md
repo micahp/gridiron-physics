@@ -4,7 +4,7 @@ A linked record of how our understanding of Gridiron Physics changed, why we zoo
 
 ![Selected engineering turning points](../../diagrams/engineering-turning-points.svg)
 
-**Scope:** selected, retrospective entries recorded December 11, 2026. Dates refer to the documented turning point, not the start of the work or the exact moment someone first thought of it. This is not a complete project history. Existing reports remain the evidence authority; AGENTS.md and the active roadmap govern current work. These entries do not authorize a rerun or revive superseded instructions.
+**Scope:** selected entries initially recorded December 11, 2026, with subsequent dated additions. Dates refer to the documented turning point, not the start of the work or the exact moment someone first thought of it. This is not a complete project history. Existing reports remain the evidence authority; AGENTS.md and the active roadmap govern current work. These entries do not authorize a rerun or revive superseded instructions.
 
 ## Browse the cases
 
@@ -27,10 +27,11 @@ A linked record of how our understanding of Gridiron Physics changed, why we zoo
 | 2026-12-12 | [Research cycles → bounded release evaluation](2026-12-12-09-research-cycles-to-release-evaluation.md) | Ship the mobile game: one evaluation of every exposed play; the first blockers are in the viewer, not the engine research. |
 | 2026-12-17 | [Legal route target → physical end-line control](2026-12-17-end-line-target-to-motion.md) | Legal waypoints and penalty spots do not prove physically coherent motion; constrain actual steering and keep exact placement mandatory. |
 | 2026-12-18 | [Live-ball ruling → statistical attribution](2026-12-18-backward-pass-statistical-fumble.md) | A grounded or opponent-acquired backward pass is a statistical fumble without changing its legal ball status. |
+| 2026-12-21 | [QB tendencies → competitive differentiation](2026-12-21-qb-tendencies-to-competitive-differentiation.md) | Universal capabilities must preserve meaningful differences in coaching, collective execution, ratings and personal tendencies; opponent adjustments must carry real tradeoffs. |
 
 ## Follow a thread
 
-- **Are we solving the right problem?** [Physics to football](2026-10-23-physics-to-football-behavior.md) → [replay to autonomous](2026-10-25-replay-to-autonomous-football.md) → [game objective](2026-11-29-nfl-replica-to-football-game.md) → [QB to system](2026-12-11-01-qb-optimization-to-system-priority.md) → [whole-play audits](2026-12-11-04-role-audits-to-whole-play.md) → [release evaluation](2026-12-12-09-research-cycles-to-release-evaluation.md).
+- **Are we solving the right problem?** [Physics to football](2026-10-23-physics-to-football-behavior.md) → [replay to autonomous](2026-10-25-replay-to-autonomous-football.md) → [game objective](2026-11-29-nfl-replica-to-football-game.md) → [QB to system](2026-12-11-01-qb-optimization-to-system-priority.md) → [whole-play audits](2026-12-11-04-role-audits-to-whole-play.md) → [release evaluation](2026-12-12-09-research-cycles-to-release-evaluation.md) → [competitive differentiation](2026-12-21-qb-tendencies-to-competitive-differentiation.md).
 - **Does the metric mean what we think?** [Materiality](2026-10-24-statistical-significance-to-materiality.md) → [full-game quarantine](2026-12-01-component-passes-to-full-game-quarantine.md) → [QB responsibility](2026-12-11-01-qb-optimization-to-system-priority.md) → [ball spot](2026-12-11-02-ball-spot-metric-to-rule-correctness.md) → [frozen control](2026-12-11-07-frozen-control-to-configuration.md).
 - **Where is the true cause?** [Local cognition](2026-11-28-delayed-coordinates-to-local-cognition.md) → [pursuit and obstruction](2026-12-11-03-pursuit-to-cross-role-obstruction.md) → [whole-play audits](2026-12-11-04-role-audits-to-whole-play.md) → [possession transition](2026-12-11-05-support-role-to-possession-transition.md) → [play understanding](2026-12-11-06-ball-tracking-to-play-understanding.md) → [navigation through bodies](2026-12-11-08-target-choice-to-navigation.md).
 

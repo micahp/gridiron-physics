@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="650" viewBox="0 0 960 650" role="img" aria-labelledby="title desc">
+<title id="title">How quarterback mobility changes defensive strategy</title>
+<desc id="desc">Two illustrative field diagrams show an aggressive four-man rush with a coverage defender versus a containment rush with that defender assigned to spy a mobile quarterback. Actual assignments and execution may vary; neither strategy guarantees success.</desc>
+<defs><marker id="rush" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c74732"/></marker><marker id="escape" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#a77516"/></marker></defs>
+<rect width="960" height="650" fill="#fff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#202a2a">
+<text x="32" y="42" font-size="28" font-weight="700">How QB mobility changes defensive strategy</text>
+<text x="32" y="69" font-size="16" fill="#53615c">The same personnel can have different responsibilities. Both strategies have tradeoffs.</text>
+<g transform="translate(32,100)">
+<text x="0" y="20" font-size="22" font-weight="700">Aggressive pass rush</text>
+<rect x="0" y="38" width="428" height="350" rx="8" fill="#e3efe6" stroke="#a2bea7"/>
+<path d="M12 78H416" stroke="#c3d6c5"/>
+<path d="M12 128H416" stroke="#c3d6c5"/>
+<path d="M12 178H416" stroke="#c3d6c5"/>
+<path d="M12 228H416" stroke="#c3d6c5"/>
+<path d="M12 278H416" stroke="#c3d6c5"/>
+<path d="M12 328H416" stroke="#c3d6c5"/>
+<path d="M12 378H416" stroke="#c3d6c5"/>
+<path d="M12 220H416" stroke="#376f9c" stroke-width="2" stroke-dasharray="6 5"/><text x="17" y="211" font-size="12" fill="#376f9c">LOS</text>
+<circle cx="134" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="174" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="214" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="254" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="294" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="214" cy="330" r="17" fill="#f5ca66" stroke="#9b6d12" stroke-width="2"/><text x="214" y="335" text-anchor="middle" font-size="12" font-weight="700">QB</text>
+<circle cx="94" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M94 213 Q76 291 187 319" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="180" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M180 213 Q162 291 187 319" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="248" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M248 213 Q266 291 241 319" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="334" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M334 213 Q352 291 241 319" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="214" cy="151" r="14" fill="#e68d77" stroke="#a94231" stroke-width="2"/><text x="233" y="130" text-anchor="start" font-size="14" font-weight="700">Coverage defender</text><path d="M214 135L214 95" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#rush)"/>
+<text x="0" y="413" font-size="16">Prioritize reaching the passer while retaining</text>
+<text x="0" y="435" font-size="16">another downfield coverage assignment.</text>
+</g>
+<g transform="translate(500,100)">
+<text x="0" y="20" font-size="22" font-weight="700">Containment with a spy</text>
+<rect x="0" y="38" width="428" height="350" rx="8" fill="#e3efe6" stroke="#a2bea7"/>
+<path d="M12 78H416" stroke="#c3d6c5"/>
+<path d="M12 128H416" stroke="#c3d6c5"/>
+<path d="M12 178H416" stroke="#c3d6c5"/>
+<path d="M12 228H416" stroke="#c3d6c5"/>
+<path d="M12 278H416" stroke="#c3d6c5"/>
+<path d="M12 328H416" stroke="#c3d6c5"/>
+<path d="M12 378H416" stroke="#c3d6c5"/>
+<path d="M12 220H416" stroke="#376f9c" stroke-width="2" stroke-dasharray="6 5"/><text x="17" y="211" font-size="12" fill="#376f9c">LOS</text>
+<circle cx="134" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="174" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="214" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="254" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="294" cy="236" r="12" fill="#fff" stroke="#465856" stroke-width="2"/>
+<circle cx="214" cy="330" r="17" fill="#f5ca66" stroke="#9b6d12" stroke-width="2"/><text x="214" y="335" text-anchor="middle" font-size="12" font-weight="700">QB</text>
+<circle cx="94" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M94 213 Q94 270 102 305" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="180" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M180 213 Q180 270 188 305" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="248" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M248 213 Q248 270 240 305" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="334" cy="199" r="12" fill="#e68d77" stroke="#a94231" stroke-width="2"/>
+<path d="M334 213 Q334 270 326 305" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#rush)"/>
+<circle cx="214" cy="151" r="14" fill="#e68d77" stroke="#a94231" stroke-width="2"/><text x="214" y="130" text-anchor="middle" font-size="14" font-weight="700">Spy</text><path d="M214 168L214 194" stroke="#c74732" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#rush)"/><path d="M193 346Q132 352 128 297" stroke="#a77516" stroke-width="2.5" stroke-dasharray="6 4" fill="none" marker-end="url(#escape)"/><text x="15" y="365" font-size="12" fill="#755213">Potential escape</text>
+<text x="0" y="413" font-size="16">Restrict escape opportunities; a spy consumes</text>
+<text x="0" y="435" font-size="16">a real defender who could instead cover.</text>
+</g>
+<line x1="32" y1="558" x2="928" y2="558" stroke="#d4ded5"/>
+<circle cx="44" cy="584" r="9" fill="#fff" stroke="#465856" stroke-width="2"/><text x="60" y="589" font-size="14">Offensive line</text>
+<circle cx="219" cy="584" r="9" fill="#e68d77" stroke="#a94231" stroke-width="2"/><text x="235" y="589" font-size="14">Defender</text>
+<circle cx="341" cy="584" r="9" fill="#f5ca66" stroke="#9b6d12" stroke-width="2"/><text x="357" y="589" font-size="14">Quarterback</text>
+<text x="32" y="623" font-size="14" fill="#53615c">Illustrative assignments, not recorded Miami plays. Other players omitted for clarity; no outcome is guaranteed.</text>
+</g></svg>
