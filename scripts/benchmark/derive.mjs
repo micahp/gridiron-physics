@@ -46,10 +46,12 @@ function scrimmage(rec, input, meta) {
   const passPlay = !!(throwE || sack || away);
   const carrier = give?.to ?? pitchGot?.player_id ?? null;
   const metrics = {
+    orbit_episodes: rec.pursuit?.orbit_episodes ?? null, eligible_reach_ticks: rec.pursuit?.eligible_reach_ticks ?? null,
     yards, touchdown: r.is_touchdown === true, offense_td: r.is_touchdown === true && retained === true, defense_td: r.is_touchdown === true && retained === false,
     turnover: retained === false, result_event: r.event ?? null, end_t: first(ev, 'whistle')?.t ?? null,
     exchange_s: dt(snap, recv), handoff_s: dt(snap, give), pitch_release_s: dt(snap, pitch), pitch_acquired: pitch ? !!pitchGot : null,
     carrier_role: carrier ? role.get(carrier) ?? null : null, open_field_s: dt(snap, open), first_contact_s: dt(snap, firstContact),
+    tackle_contacts: count(ev, 'tackle_contact'), first_contact_role: firstContact ? role.get(firstContact.defender_id) ?? null : null,
     tackle_attempts: count(ev, 'tackle_attempt'), broken_tackles: count(ev, 'broken_tackle'), tackles: count(ev, 'tackle'), assists: count(ev, 'assist'),
     fumbles: count(ev, 'fumble'), fumbles_lost: ev.some((e) => e.type === 'fumble' && O.has(e.fumbler_id)) && retained === false ? 1 : 0,
     blocks_engaged: count(ev, 'block_engage'), sheds: count(ev, 'shed'), combination_blocks: count(ev, 'combination_block'), climbs: count(ev, 'combination_climb'),

@@ -16,9 +16,10 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const out = path.resolve(args.out), jobs = Number(args.jobs ?? 2);
 const reg = registry(), ENGINES = reg.engine_set, HIST = reg.historical_set;
 // Adapters whose execution loads only engine/ (verified per arm from loaded_engine_files).
-const ENGINE_ONLY = new Set(['historical-1000-v1', 'mobile-matrix-v1', 'mobile-matrix-current-v1', 'special-teams-v1', 'runner-state-witness-v1', 'film-room-controls-v1', 'test-scenarios-v1']);
+const ENGINE_ONLY = new Set(['pursuit-panel-v1', 'historical-1000-v1', 'mobile-matrix-v1', 'mobile-matrix-current-v1', 'special-teams-v1', 'runner-state-witness-v1', 'film-room-controls-v1', 'test-scenarios-v1']);
 const PLANS = {
   tier0: [
+    { workload: 'pursuit-panel-v1', revisions: ENGINES, executors: ['split','unified'], repeat: true },
     { workload: 'runner-state-witness-v1', revisions: [...ENGINES, 'P1-pilot-before-ed9b6728', 'P2-pilot-after-e4aacf92'], executors: ['dispatch'], repeat: true },
     { workload: 'saturday-controls-v1', revisions: ENGINES, executors: ['dispatch'], repeat: true },
     { workload: 'film-room-controls-v1', revisions: [...ENGINES, ...HIST], executors: ['dispatch'], repeat: true }],

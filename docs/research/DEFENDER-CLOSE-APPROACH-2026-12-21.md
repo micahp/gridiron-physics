@@ -84,3 +84,56 @@ Unified results unchanged in this panel (Pitch 22.85, Inside Zone 25.02, Power O
 ### Comparable-game context
 
 Under the existing [Madden 64 25-game CPU archive](https://github.com/micahp/legendarypicks/blob/madden-on-main/docs/research/MADDEN64-25-GAME-VALIDATION-AND-AI-INVESTIGATION-2026-11-26.md), rushing gains were 0.91 yd/carry over 609 candidate rush attempts and combined scoring 46.26 per 60 elapsed game-clock minutes across one SEA–GB matchup at mixed quarter lengths. The latest [Week 15 aggregate grades](https://github.com/micahp/legendarypicks/blob/e3c4016cc3ca963947336c7a41c46f13f1767258/docs/evaluation/week-15/REPORT.md) show combined points about 124.0 main / 192.5 dev over their common 13-game cohort at different pins. Neither is a matched benchmark for these 24 selected run plays. They raise a system question about play/drive opportunity, execution efficiency and scoring rather than a target for rushing or tackle rates. Use the [existing Madden play lifecycle comparison](https://github.com/micahp/legendarypicks/blob/a1e51103ff266c558abf5aff99ceddef38fecdf6/docs/research/MADDEN64-GRIDIRON-PLAY-LIFECYCLE-2026-11-29.md) and [updated system-impact protocol](https://github.com/micahp/gridiron-physics/blob/dev/docs/research/FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md#football-system-impact-and-comparable-games--owner-direction-2026-12-21) for matched gameplay/possession/clock evidence; no new emulator run or Madden-equivalence claim here. The remaining 21.44 yd/run in these selected fixtures is a downstream concern, not an NFL or Madden calibration target.
+
+## Power O 15007: benchmark-native investigation (2026-12-21)
+
+The original runtime comparison is now reproduced in the permanent
+`pursuit-panel-v1` workload (40 calls × both executors × both revisions).
+All 160 executions completed; all 160 repeats matched result, state and RNG.
+19 of 40 split calls changed (8 pitch, 7 Power O, 4 inside zone); all 40
+unified and 16 split pass calls were unchanged. The compact orbit observer
+reproduces the prior combined episode counts, 33 → 22 across 80 calls per arm.
+The 24 split run calls reproduce 25.40 → 21.44 yd/run and 4 → 1 TD.
+This is meaningful scoped improvement, not admission or NFL equivalence.
+
+For the new Power O TD, use the built-in benchmark detail command, not a
+new one-off test. Comparing baseline `7a2df96` and runtime-identical
+candidate documentation pin `6c1e8ae`:
+
+| Evidence | Baseline | Candidate |
+| --- | --- | --- |
+| NB first contact/broken tackle | 1.783s | same |
+| First physical divergence | tick 228 / 1.908s, NB | sub-mm position and velocity change |
+| First changed event: LG–NB hit | 2.425s | 2.433s |
+| First LCB contact | 4.333s | 4.342s |
+| Fourth failed LCB contact | 5.683s | 5.792s |
+| NB subsequent failed contact | 5.775s | 5.950s |
+| LCB next eligible contact | 5.925s, tackle | absent |
+| End | 32.375 yd tackle | 55 yd TD |
+
+The first four LCB tackle draws are identical (0.96885, 0.81779, 0.63734,
+0.71415); all fail in both arms. At the baseline's final successful contact,
+chance 0.39839 and draw 0.00140, the candidate LCB is still on its legitimate
+miss cooldown until 6.03167s (last attempt was later). At 5.925s the LCB is
+0.752m away versus baseline 0.715m. At the first post-cooldown sampled tick
+6.03333s it is 0.780m away; it does not recover another tackle opportunity.
+At 6.4s separation grows to 0.898m while desired velocity remains nearly
+straight downfield (10.168, -0.045 m/s), and the runner eventually scores.
+The same pulling RG reaches the same LDE at 3.658s in both versions; event
+index comparison alone can misleadingly suggest a different assignment.
+The first RNG stream divergence is an additional engagement-hazard draw,
+not evidence that changing tackle probability caused the touchdown.
+
+Source: `engine/autonomous-run.js` startTackle (around 882–925), support
+branch (around 1210–1320), cadence callback (around 1510–1525), and
+`engine/autonomous/perception.js` pursuitApproach/refreshPursuitApproach.
+The next issue to examine is **post-broken-tackle reacquisition**: the
+defender must recover balance, reacquire a delivered estimate and close
+relative to the moving runner. Do not shorten miss cooldown, grant contact,
+force tackles, inflate ratings or restore the old trajectory to get this
+seed's result. Test whether stale heading/motor feedback in the existing
+reacquire branch prevents legitimate counterplay; distinguish this from
+a rational evasion. The witness identifies a lost opportunity, not proof
+that the candidate should have won the tackle or that every late contact
+must occur. Keep the complete panel for any subsequent repair, plus
+the established broader and full-game gates. No runtime change here.

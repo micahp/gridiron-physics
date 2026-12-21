@@ -488,3 +488,38 @@ Same panel (LP `3ac0f638`, week 12, 5 games × seeds 300001 and 300002), rerun o
   - `autonomous-assignments` and `autonomous-qb-pocket` are real failures.
   - `e2-real-record-reconciliation` and `football-interaction-baseline` need setup.
   - `live-worker-host` is a helper that the inventory counts as a test.
+
+## Continuous interaction and downstream review — 2026-12-21
+
+The owner's goal for this benchmark is to replace repeated ad hoc engine test
+panels, not merely collect more tests. Keep frozen workloads and compare
+revisions through the existing matrix, database, report and detail commands.
+A newly discovered defect joins a versioned workload with its original calls,
+negative controls and seed range; do not cherry-pick favorable seeds. The
+pursuit panel is registered in tier 0 and in both CI/full revision comparisons.
+It explicitly runs split and unified, not dispatch alone.
+
+```sh
+npm run benchmark:compare -- BASE HEAD --plan pursuit --out /path/to/new-run
+npm run benchmark:detail -- --workload pursuit-panel-v1 --base BASE --head HEAD --executor split --id power_o-15007
+```
+
+The focused plan runs 40 frozen calls twice per engine/executor pair (80 per
+revision, plus determinism repeats). It is a fast subset of the same benchmark,
+not a new test harness. The report's matched football-impact section groups
+complete verified pairs by concept and executor, records event counts, yardage
+and timings with paired denominators, and lists up to three changed-outcome
+witnesses per concept (TD transition first, then absolute yard change).
+Missing metric evidence is null; failed and unsupported calls remain in
+accounting. The compact pursuit observer records orbit episodes and eligible
+reach ticks without storing trajectories. These are descriptive, not pass/fail
+targets. Detail can emit the interaction timeline, audited resolution draws and
+optional synchronized checkpoints (`--at 5.925,6.033333 --players chi-lcb,ne-rb`).
+Use full-game bridge and comparable Madden evidence for system conclusions;
+the small panel cannot establish scoring or winner forecast changes.
+
+Read [the pursuit candidate review](DEFENDER-CLOSE-APPROACH-2026-12-21.md) for
+the first registered regression witness and what it exposes. An unfavorable
+result is a prompt to inspect the mechanism, not a reason to reject every
+improvement or prescribe a different outcome. Keep the existing independent
+legal, deterministic, physical and full-game admission checks.

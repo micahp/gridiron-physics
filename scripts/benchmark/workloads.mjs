@@ -7,10 +7,11 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
+import { snapshot } from './snapshot.mjs';
 import { revision, treeDir, readJson, CACHE as CACHE_DIR } from './lib.mjs';
 
 const imp = (root, f) => import(pathToFileURL(path.join(root, f)).href);
-const root = (label) => treeDir(revision(label).sha);
+const root = (label) => { snapshot(label); return treeDir(revision(label).sha); };
 
 // Historical four-engine 1,000-call workload, verbatim from
 // .github/workflows/four-engine-1000-call.yml at b6a86f03 (2026-12-01).
@@ -191,7 +192,29 @@ async function lpWeek12(seeds = [300001]) {
       meta: { game: g, seed } }))) };
 }
 
+// Original 2026-12-21 pursuit comparison: retain the entire fixed seed range,
+ // including Power O 15007, not only the favorable outcomes.
+async function pursuitPanel() {
+  const pin = '7a2df96b78588e06f5e6a169db020cea68c173af', fx = root(pin);
+  const {buildSampleCall} = await imp(fx, 'test/autonomous-fixtures.mjs');
+  const {exampleAssignments, examplePitchAssignments, examplePowerAssignments, exampleRunAssignments} = await imp(fx, 'engine/autonomous/example-assignments.js');
+  const {personnelPosition} = await imp(fx, 'engine/autonomous/formation-alignment.js');
+  const runAssign = {pitch: examplePitchAssignments, power_o: examplePowerAssignments, inside_zone: exampleRunAssignments};
+  const scenarios = [];
+  for (const concept of ['pitch','power_o','inside_zone','four_verticals','slant_flat']) for (let i=0;i<8;i++) {
+    const run = !!runAssign[concept], side = i%2 ? 'left':'right', shell = i%4<2 ? 'zone':'man';
+    const call = buildSampleCall({family:run?'run':'pass',concept:run?concept:'assigned',direction:side,snap_type:run?'under_center':'shotgun',coverage:run||shell==='zone'?'cover_3':'cover_1'});
+    call.play_id='orbit-panel'; call.seed=String(15000+i); call.situation.legal_placement_version='exact-legal-placement-v1';
+    call.research_playbook_version='playbook-lab-v1'; call.player_evaluation_mode='shared_snapshot'; call.output_mode='result_only';
+    call.assignments=run?runAssign[concept](side):exampleAssignments(concept,shell,side);
+    for (const [slot,id] of Object.entries(call.offense.lineup)) call.player_profiles[id].personnel_position=personnelPosition(call.offense.formation,slot);
+    scenarios.push({id:concept+'-'+call.seed,adapter:'autonomous',input:call,meta:{concept,family:run?'run':'pass',seed:call.seed,side,shell,coverage:call.defense.coverage}});
+  }
+  return {verification:{fixture_revision:pin,source:'scripts/trace-defender-orbit.mjs',seeds:'15000–15007, no outcome selection'},scenarios};
+}
+
 export const WORKLOADS = {
+  'pursuit-panel-v1': {build:pursuitPanel,tier:0,description:'Matched split/unified pursuit panel, 40 frozen calls'},
   'lp-bridge-week12-v1': { build: () => lpWeek12(), tier: 4, description: 'Week 12 full games through the LP V1 Complete bridge (pin removed), rebuilt inputs' },
   'lp-bridge-week12-20seeds-v1': { build: () => lpWeek12(Array.from({ length: 20 }, (_, i) => 300001 + i)), tier: 4, description: 'Week 12 full games through the LP V1 Complete bridge, 20 seeds per game' },
   'test-scenarios-v1': { build: testScenarios, tier: 0, description: 'Every engine call captured from the test suite at G, replayed through its own entry' },
