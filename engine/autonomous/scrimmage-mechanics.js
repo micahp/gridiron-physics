@@ -161,6 +161,58 @@ export function transferHeldBall(world,from,to,maxReach=1.28,{syncPose=false}={}
   return true;
 }
 
+/** Named gap responsibility, not a field coordinate. Read the adjacent
+ * offensive bodies through the defender's own delayed observation memory.
+ * A single visible boundary supports shoulder leverage; no visible boundary
+ * gives no target. Contact clearance follows body radii, not an LOS depth.
+ * A/B/C pairs follow the authored offensive alignment (positive local left).
+ */
+export function observedFrontFit({player,gap,side,direction,get,roleMemory}){
+  const [half,letter]=gap.startsWith('backside_')?[-side,gap.slice(-1)]:[side,gap.slice(-1)];
+  const slots=half>0?['C','LG','LT']:['C','RG','RT'];
+  const index={a:0,b:1,c:2}[letter];
+  if(index==null)return null;
+  const inner=get('O.'+slots[index]);
+  const outer=index<2?get('O.'+slots[index+1]):half===side?get('O.TE'):(get('O.WR3')?.info.group==='TE'?get('O.WR3'):null);
+  const read=q=>{const e=roleMemory.read(player,q,'defensive-gap-boundary');return e&&!e.down?{...e,r:q.r}:null;};
+  const a=read(inner),b=read(outer),sign=half*direction;
+  if(!a&&!b)return null;
+  // When the two boundaries cross, the original gap is closed; use one
+  // observed shoulder instead of inventing an opening between swapped bodies.
+  const paired=a&&b&&(b.position.y-a.position.y)*sign>0;
+  let y=paired?(a.position.y+sign*a.r+b.position.y-sign*b.r)/2:
+    a?a.position.y+sign*(a.r+player.r):b.position.y-sign*(b.r+player.r);
+  const boundaries=paired?[a,b]:[a??b];
+  const front=Math.max(...boundaries.map(e=>e.position.x*direction));
+  // Single-gap linemen play the gap-side shoulder of an observed adjacent
+  // blocker; linebackers read the flow and preserve their own depth until
+  // the local runner threatens their fit. No prescribed field depth.
+  if(player.info.group==='DL'){
+    const key=boundaries.reduce((best,e)=>Math.hypot(e.position.x-player.p.x,e.position.y-player.p.y)<
+      Math.hypot(best.position.x-player.p.x,best.position.y-player.p.y)?e:best);
+    y=key.position.y+(key===a?sign:-sign)*key.r;
+  }
+  // Avoid placing our center inside an observed blocker. This is geometric
+  // clearance, not a depth or an instruction to stop physical block contact.
+  const x=Math.max(...boundaries.map(e=>e.position.x*direction+
+    Math.sqrt(Math.max(0,(e.r+player.r)**2-(y-e.position.y)**2))))*direction;
+  return {target:{x:player.info.group==='LB'?player.p.x:x,y},front:front*direction,source:paired?'observed_pair':'observed_shoulder',
+    boundary_ids:boundaries.map(e=>e.id),observed_at:Math.min(...boundaries.map(e=>e.observedAt)),
+    lateral_min:paired?Math.min(a.position.y,b.position.y):y-player.r,
+    lateral_max:paired?Math.max(a.position.y,b.position.y):y+player.r};
+}
+
+/** Pursue a locally recognized runner whose projected path crosses the
+ * observed gap or has cleared its moving front. No fixed lateral lane or
+ * depth is a decision input. The stationary-carrier safeguard is retained.
+ */
+export function observedFrontThreat({fit,projected,velocity,direction,los}){
+  if(velocity.x*direction<=.35*YD)return true;
+  if(!fit)return (projected.x/YD-los)*direction>=0;
+  return (projected.x-fit.front)*direction>=0||
+    projected.y>=fit.lateral_min&&projected.y<=fit.lateral_max;
+}
+
 /** Front gap fit, both executors: pursue the observed runner when his
  * projected path (yards past the line, lateral yards from the ball) is past
  * the line or within 1.12 yd of the fit's own gap; otherwise hold the gap.

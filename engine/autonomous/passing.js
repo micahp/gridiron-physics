@@ -14,7 +14,7 @@ import { createInsideZoneRoster,defensePosition,insideZoneInitialOffsets,RUN_GAP
 import { estimateBallCatchPoint, estimateBallLanding, ObservationMemory, RoleMemory, leadEstimate, pursuitIntercept, pursuitLead, scanForObservation, turnHeadingToward } from './perception.js';
 import { routeOffsets } from '../routes.js';
 import {legalLineOffsets,verifySnapAlignment,alternatePackageOffset,OFFENSE_FORMATIONS,LAB_DEFENSIVE_FRONTS,defensivePhysicalSlot} from './formation-alignment.js';
-import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,frontFitPursues,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
+import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,tackleContactKinematics,receiverRestrictionFact,observedFrontFit,observedFrontThreat,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease} from './scrimmage-mechanics.js';
 import {PERIMETER,perimeterTurn, createRunnerPolicy } from './runner-policy.js';
 import {createPossessionRecognizer,possessionRole} from './possession-recognition.js';
 import {periodicDue,localDecisionDue,elapsedSince} from './cognition-clock.js';
@@ -2503,6 +2503,11 @@ function* passTicks(options, control) {
     }
   }
 
+  const observeFit=(p,task)=>observedFrontFit({player:p,gap:task.gap,side,direction:dir,get,roleMemory});
+  const steerFit=(p,fit,fraction,decel)=>{
+    p.dv=fit?seek(p,fit.target,fraction,decel):{x:0,y:0};
+    p.face=dir>0?Math.PI:0;
+  };
   function defenseBrain(p, local=null) {
     if (!snapped) { p.dv = { x: 0, y: 0 }; p.face = dir > 0 ? Math.PI : 0; return; }
     if (!local && cfg.assignments && carrier && p.team === carrier.team) { fumbleReturnBrain(p, true); return; }
@@ -2538,13 +2543,13 @@ function* passTicks(options, control) {
     const defensiveTask=cfg.assignments?.defense[p.slot];
     const initialTask=cfg.unifiedScrimmage?(defensiveTask?.pre_snap??defensiveTask):defensiveTask;
     if(cfg.unifiedScrimmage&&initialTask?.kind==='gap_fit'){
-      if(p.engaged){tryShed(p);if(p.engaged){p.dv={x:-dir*1.7,y:0};return;}}
-      const target=at(-.8,RUN_GAP_LATERAL[initialTask.gap]*side);
-      p.dv=seek(p,target,.88,14);p.face=Math.atan2(target.y-p.p.y,target.x-p.p.x);
-      W.auditDecision?.('assigned_gap_fit',{player_id:p.id,gap:initialTask.gap,target_m:target,source:'assigned_landmark'});
+      const fit=observeFit(p,initialTask);
+      if(p.engaged){tryShed(p);if(p.engaged){steerFit(p,fit,.88,14);return;}}
+      steerFit(p,fit,.88,14);
+      W.auditDecision?.('assigned_gap_fit',{player_id:p.id,gap:initialTask.gap,target_m:fit?.target??null,source:fit?.source??'no_delivered_boundary',fit});
       // Physical contact is resolved after the shared controller pass.
       if((local||received&&W.ball.holder===qb)&&d2(p,qb)<p.r+qb.r+.2)pendingSackCandidates.add(p);
-      setIntent(p,'fit assigned gap','attack gap landmark without reading opponent play call');
+      setIntent(p,'fit assigned gap','control observed gap shoulders; hold and read when obscured');
       return;
     }
     if (initialTask?.kind === 'rush') {
@@ -2719,8 +2724,8 @@ function* passTicks(options, control) {
       tryShed(p);
       const task=p.team==='D'?cfg.assignments.defense[p.slot]:null;
       const attack=p.team==='D'?-dir:dir;
-      const gap=task?.kind==='gap_fit'?RUN_GAP_LATERAL[task.gap]*side:lOf(p);
-      const toward=unit(attack,dir*clamp(gap-lOf(p),-1,1));
+      const fit=task?.kind==='gap_fit'?observeFit(p,task):null;
+      const toward=fit?unit(fit.target.x-p.p.x,fit.target.y-p.p.y):unit(attack,0);
       p.dv={x:toward.x*1.65,y:toward.y*1.65};
       p.face=Math.atan2(toward.y,toward.x);p.pose=POSE.BLOCK;
       W.auditDecision?.('local_contact_shed',{player_id:p.id,opponent_id:incoming.a.id,known_kind:known.kind,role,source:'own_physical_engagement'});
@@ -2743,14 +2748,12 @@ function* passTicks(options, control) {
       const f=(e.position.x/YD-cfg.los)*dir;
       let target,fraction=.98;
       if(known.team==='O'&&f<3&&task?.kind==='gap_fit'){
-        const gap=RUN_GAP_LATERAL[task.gap]*side;
+        const fit=observeFit(p,task);
         const projected=leadEstimate(e,.32),pf=(projected.x/YD-cfg.los)*dir,pl=(projected.y/YD-cfg.ballY)*dir;
-        // Reuse the split front-fit criterion: attack a locally observed
-        // threatening path instead of freezing at a landmark until +3 yd.
-        const threatens=frontFitPursues({forward:pf,lateral:pl,gap,forwardSpeedYds:e.velocity.x*dir/YD});
-        target=threatens?projected:at(p.info.group==='DL'?.45:.85,gap);
+        const threatens=observedFrontThreat({fit,projected,velocity:e.velocity,direction:dir,los:cfg.los});
+        target=threatens?projected:fit?.target??p.p;
         fraction=threatens?.98:p.info.group==='DL'?.82:.60;
-        W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target});
+        W.auditDecision?.('local_front_fit',{player_id:p.id,gap:task.gap,observed_at_s:known.observedAt,projected_forward:pf,projected_lateral:pl,pursue:threatens,target_m:target,fit});
       }else if(known.team==='O'&&f<3&&task?.kind==='run_support'){
         const l=(e.position.y/YD-cfg.ballY)*dir;
         const outside=Math.sign(p.ai.routeStart.l)||1;

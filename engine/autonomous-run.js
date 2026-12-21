@@ -11,7 +11,7 @@ import { heldBallBoundaryRuling, establishedOffenseDeadBallRuling, looseFumbleBo
   advanceMomentum, establishPossession, adjudicateOwnEndZone } from './autonomous/carrier-rulings.js';
 import { makeLiveProgressTracker } from './autonomous/live-progress.js';
 import {legalLineOffsets,verifySnapAlignment,personnelPosition,alternatePackageOffset,OFFENSE_FORMATIONS} from './autonomous/formation-alignment.js';
-import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,frontFitPursues,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
+import {canCombineBlock,combinationClimb,transferHeldBall,runPursuitTarget,observedFrontFit,observedFrontThreat,carriedBallObservation,snapChestAnchor,snapStepBefore,resolvePhysicalSnap,createCenterExchange,beginCenterExchange,advanceCenterExchange,recordReturnBlock,recordReturnBlockRelease,tackleContactKinematics} from './autonomous/scrimmage-mechanics.js';
 import { nextRecoveryAttempt, sweptBodyBallContact, ballCatchGeometry, receiverAcquisitionChance } from './autonomous/contact-attempts.js';
 import { RoleMemory, leadEstimate, pursuitLead, scanForObservation, turnHeadingToward } from './autonomous/perception.js';
 import { createRunnerPolicy, RUN_GAP_LATERAL, auditGap } from './autonomous/runner-policy.js';
@@ -1099,12 +1099,13 @@ export function startInsideZone(options = {}, control = null) {
     const assignedFit = p.ai.playAssignment?.kind === 'gap_fit';
     const shell=p.ai.playAssignment?.pre_snap;
     const seen = assignedFit || shell ? observedFrontRunner(p) : null;
+    const fit=assignedFit?observedFrontFit({player:p,gap:p.ai.playAssignment.gap,side,direction:dir,get,roleMemory}):null;
     if (p.engaged) {
       const blocker = p.engaged;
       tryShed(p);
       if (p.engaged) {
         const target = carrier || qb;
-        const toward = cfg.assignments ? unit(-dir,dir*clamp((p.ai.gapL??lOf(p))-lOf(p),-1,1))
+        const toward = assignedFit&&fit?unit(fit.target.x-p.p.x,fit.target.y-p.p.y):cfg.assignments ? unit(-dir,0)
           : unit(target.p.x - p.p.x, target.p.y - p.p.y);
         p.dv = { x: toward.x * 1.65, y: toward.y * 1.65 };
         p.face = Math.atan2(toward.y, toward.x);
@@ -1156,11 +1157,11 @@ export function startInsideZone(options = {}, control = null) {
     }
     if (assignedFit) {
       const gap=p.ai.gapL, isDL=p.info.group==='DL';
-      const gapTarget=at(isDL?0.45:0.85,gap);
+      const gapTarget=fit?.target??p.p;
       const projected=seen?{x:seen.position.x+seen.velocity.x*0.32,y:seen.position.y+seen.velocity.y*0.32}:null;
       const projectedF=projected?(projected.x/YD-cfg.los)*dir:null;
       const projectedL=projected?(projected.y/YD-cfg.ballY)*dir:null;
-      const pursue=!!projected&&frontFitPursues({forward:projectedF,lateral:projectedL,gap,forwardSpeedYds:seen.velocity.x*dir/YD});
+      const pursue=!!projected&&observedFrontThreat({fit,projected,velocity:seen.velocity,direction:dir,los:cfg.los});
       let target=pursue?projected:gapTarget;
       let fraction=pursue?.98:isDL?.82:.60;
       if(cfg.assignments&&seen&&pursue){
@@ -1173,7 +1174,7 @@ export function startInsideZone(options = {}, control = null) {
       W.auditDecision?.('front_fit',{player_id:p.id,assigned_gap:p.ai.playAssignment.gap,
         recognized:!!p.ai.runRecognized,observation_age_s:seen?.ageSeconds??null,
         observed_at_s:seen?.observedAt??null,projected_local_yards:projected?{forward:projectedF,lateral:projectedL}:null,
-        pursuit:pursue,target_m:target});
+        pursuit:pursue,target_m:target,fit});
       setIntent(p,`${pursue?'pursue from':'fit'} ${auditGap(gap,side).replaceAll('_',' ')} gap`,
         pursue?'pursue delayed observed runner path':'control assigned gap until a runner threatens it');
       return;
