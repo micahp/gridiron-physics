@@ -28,6 +28,10 @@ The subsequent [competitive differentiation decision](2026-12-21-qb-tendencies-t
 
 The sample is fixture-based, on pinned revisions, not IND–TEN; orbit episodes are a diagnostic heuristic, not independent failures or NFL frequencies. The sampled contact match is not complete tackle-resolution validation. Neither first divergence for the forecast nor causality of a particular steering parameter is established. No held-out or rating-isolated validation, full-game bridge verification, or new runtime repair was performed.
 
+## Follow-up: football outcome is the evaluation — 2026-12-21
+
+The later [scoped pursuit candidate](../DEFENDER-CLOSE-APPROACH-2026-12-21.md#football-impact-review--2026-12-21) reduced orbiting but its affected split-run sample also changed gains (25.40 → 21.44 yd), touchdowns (4 → 1), block interactions, contact player and timing; Power O regressed, and unified/passing remained unchanged. The owner corrected the handoff: report the football effects first, not the proxy. Keep the original evidence above distinct from this non-admitted repair. The [active system-impact protocol](../FOOTBALL-EVALUATION-METHODOLOGY-2026-11-29.md#football-system-impact-and-comparable-games--owner-direction-2026-12-21) requires downstream context and actual comparable game references such as Madden, without making an emulator run a prerequisite or tuning to outcomes.
+
 ## Sources and related work
 
 - [Original investigation commit](https://github.com/micahp/gridiron-physics/commit/1d9cdbd5b2d454ee66cbb7197f1bee80801a19d2)
