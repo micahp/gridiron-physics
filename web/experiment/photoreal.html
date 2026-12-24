@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photoreal Player Experiment · Gridiron</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; height: 100dvh; overflow: hidden;
+    font-family: system-ui, sans-serif; background: #101418; color: #d7dde3;
+  }
+  #viewport { flex: 1; position: relative; min-width: 0; }
+  #viewport canvas { display: block; width: 100%; height: 100%; }
+  #drop {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; transition: background .15s;
+  }
+  #drop.active { background: rgba(40,120,220,.25); outline: 3px dashed #6ab0ff; outline-offset: -12px; }
+  #drop .hint {
+    background: rgba(16,20,24,.85); padding: 14px 22px; border-radius: 10px;
+    font-size: 15px; text-align: center; line-height: 1.5;
+  }
+  #panel {
+    width: 340px; overflow-y: auto; padding: 16px; box-sizing: border-box;
+    border-left: 1px solid #26303a; background: #0b0f13; font-size: 13px;
+  }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  .sub { color: #7d8894; margin: 0 0 14px; font-size: 12px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #8fa3b5; margin: 18px 0 8px; }
+  .file-card { border: 1px solid #26303a; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .file-card .name { font-weight: 600; word-break: break-all; }
+  .file-card table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .file-card td { padding: 2px 0; vertical-align: top; }
+  .file-card td:first-child { color: #7d8894; width: 45%; }
+  .warn { color: #e8b74a; }
+  .bad { color: #e86a5a; }
+  .ok { color: #6fcf7c; }
+  #controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+  button {
+    background: #1b2733; color: #d7dde3; border: 1px solid #2e3c4a; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  button:hover { background: #24313f; }
+  label.grid { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  #note { color: #7d8894; font-size: 11px; margin-top: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="drop"><div class="hint">Drop GLB files here<br>or use the buttons on the right</div></div>
+</div>
+<div id="panel">
+  <h1>Photoreal Player Experiment</h1>
+  <p class="sub">Isolated pipeline viewer · feat/photoreal-player · never loaded by week7 or autonomous</p>
+
+  <h2>Load</h2>
+  <div id="controls">
+    <button id="btn-files">Open GLB files…</button>
+    <button id="btn-clear">Clear scene</button>
+    <input type="file" id="file-input" accept=".glb,.gltf" multiple hidden>
+  </div>
+  <label class="grid" style="margin-top:10px"><input type="checkbox" id="chk-grid" checked> ground grid</label>
+  <label class="grid"><input type="checkbox" id="chk-shadow" checked> shadows</label>
+  <label class="grid"><input type="checkbox" id="chk-wire"> wireframe</label>
+  <label class="grid"><input type="checkbox" id="chk-hollow"> show interior (backfaces)</label>
+
+  <h2>Loaded meshes</h2>
+  <div id="stats">Nothing loaded. Drop a GLB or open files.</div>
+
+  <h2>Notes</h2>
+  <p id="note">
+    Stats assume 1 scene unit = 1 meter. Equipment targets (real-world):
+    helmet bounding box ≈ 0.18 m tall / 0.25 m deep, cleat ≈ 0.30 m long.
+    Large deviations mean the generator's scale is off and must be fixed before rigging.
+    Non-manifold warnings list edges shared by more than two triangles (generator artifacts).
+  </p>
+</div>
+<script type="module" src="./photoreal.js"></script>
+</body>
+</html>
