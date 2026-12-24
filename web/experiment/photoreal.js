@@ -137,6 +137,14 @@ scene.add(root);
 
 function fitCamera() {
   const box = new THREE.Box3().setFromObject(root);
+  // Skinned meshes report their *bind-pose* geometry bounds (tiny, near the
+  // origin); expand the box with the live skeleton bone positions instead.
+  root.traverse((o) => {
+    if (o.isSkinnedMesh && o.skeleton) {
+      const p = new THREE.Vector3();
+      o.skeleton.bones.forEach((b) => { b.getWorldPosition(p); box.expandByPoint(p); });
+    }
+  });
   if (box.isEmpty()) return;
   const center = new THREE.Vector3(); box.getCenter(center);
   const size = new THREE.Vector3(); box.getSize(size);

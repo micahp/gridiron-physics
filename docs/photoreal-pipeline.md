@@ -12,7 +12,7 @@ Three.js. No stadiums, no full gameplay, until that milestone is validated.
 | Component           | Original pipeline | Our implementation                          | Status |
 | ------------------- | ----------------- | --------------------------------------------- | ------ |
 | Body reconstruction | SAM 3D Body       | Evaluate SAM 3D Body                          | pending |
-| Human geometry      | MetaHuman         | MetaHuman                                     | pending (install) |
+| Human geometry      | MetaHuman         | MetaHuman Creator inside UE 5.9 (`E:/Epic Games/GridironMeta`) | done — rig + textures + build |
 | Reference imagery   | Nano Banana       | AI-generated equipment references             | helmet + cleat references done |
 | Equipment geometry  | Seed3D            | TRELLIS.2                                     | helmet, cleat generated |
 | Skin materials      | PBR textures      | MetaHuman textures                            | pending |
@@ -48,8 +48,48 @@ python -m http.server 8162 --bind 127.0.0.1
 | Cleat                 | 94,745    | Generated                            |
 | Padded jersey         | —         | Reference generated                  |
 | Football pants        | —         | Reference generated                  |
-| MetaHuman body        | —         | Pending                              |
-| Rigging and animation | —         | Pending                              |
+| MetaHuman body        | 124,910   | Built, rigged (341-body / 874-head bones), textured — `web/assets/photoreal/mh_player.glb` |
+| Rigging and animation | —         | Skeleton + skin weights done; no clips yet |
+
+## MetaHuman build (UE 5.9, local) — what was done
+
+Project `E:/Epic Games/GridironMeta`, asset `/Game/MetaHumans/MH_Player`
+(MetaHumanCharacter, default female preset — needs a custom wide-receiver sculpt).
+
+1. **Sign in** — Editor menu `MetaHuman Character > Authentication` → OK, then the
+   browser opens the Epic "Face Mesh Consent" page → ACCEPT → "Continue on this
+   device" → CONFIRM. Log shows `LogMetaHumanAuth: User name is gppls`. Without
+   this the cloud auto-rig (`mh-uemhc-autorig-service.../v1/autorigs`) 401s and
+   `request_auto_rigging` hangs forever.
+2. **Rig** — Creator panel `Create Joints Only Rig` → `Auto-Rigging finished in
+   145.8 seconds`. Then `Download Texture Sources` (body + face, 11 s).
+3. **Save** — `File > Save` (Ctrl+S via synthetic input did NOT save; the Slate
+   window ignores injected keystrokes → click the menu).
+4. **Build (headless Python)** — `build_mh11.py`:
+   `try_add_object_to_edit` → `can_build_meta_human` → `build_meta_human` with
+   `MetaHumanCharacterEditorBuildParameters(pipeline_type=CINEMATIC,
+   pipeline_quality=LOW, name_override="MH_Player")` → wait for
+   `/Game/MetaHumans/Unpacked/MH_Player/` → `export_geometry` → save every asset.
+   Do **not** set `absolute_build_path`: it trips "Root Directory in the Assembly
+   settings must be set to a valid directory". Output: `/Game/MetaHumans/Unpacked/`
+   (materials, baked VT textures, physics assets) + `/Game/MetaHumans/Export/`
+   `MH_Player_Body`, `MH_Player_Head`, `MH_Player_FullBody` skeletal meshes.
+5. **FBX + textures out** — `export_mh1.py` (`unreal.Exporter.run_asset_export_task`
+   with `FbxExportOption`; texture PNGs via the same task). → `Exports/*.fbx`,
+   `Exports/tex/*.png`. `MH_Player_FullBody.fbx` is ONE material slot (unusable
+   for texturing); use Body + Head separately. Head carries 15 material slots:
+   head, teeth, saliva, eyeLeft, eyeRight, eyeshell, eyelashes, eyeEdge, cartilage.
+6. **Blender GLB assembly** — import Body.fbx + Head.fbx, rebuild materials:
+   body BC/N, head BC/N, teeth, eyes = sclera+iris composited into one eye map
+   (both textures are circular planar maps 1:1), cornea alpha 0.08, eyelash
+   cards alpha 0.02 (UE hair-card shader not reproduced), export GLB.
+   Result: 124,910 tris, 66,959 verts, 10 meshes, 341-bone body skeleton +
+   874-bone head skeleton (share names, separate armatures).
+7. Textures for the GLB were downscaled to 2048 (originals 4k/8k at `Exports/tex`).
+
+Viewer notes: skinned meshes report bind-pose bounds (0.33 m), so `fitCamera`
+expands the Box3 with skeleton bone positions. Loading `mh_player.glb` via the
+file input works; the model is in A-pose with no animation clips yet.
 
 The generated GLBs currently live only in the ChatGPT library package. Put them
 in `web/assets/photoreal/` (gitignored until cleaned up — large generated
