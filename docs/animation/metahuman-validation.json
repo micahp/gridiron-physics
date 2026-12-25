@@ -1,0 +1,1763 @@
+{
+  "sourceSha256": "624f7065bddc8aff3a43a99e1443726c16408b3df8ca6cdd6172016d9e17d20d",
+  "sourceAnimations": 0,
+  "targetLegLengthM": 0.8106,
+  "clips": {
+    "neutral-idle": {
+      "samples": 101,
+      "durationS": 0.83333,
+      "groundOffsetM": -0.00398,
+      "displacementM": [
+        0.00047,
+        0,
+        -0.00761
+      ],
+      "meanPlanarSpeedMps": 0.00915,
+      "averagePathSpeedMps": 0.08286,
+      "peak100MsSpeedMps": 0.15227,
+      "incomingTravelHeadingDeg": -169.99719,
+      "outgoingTravelHeadingDeg": -11.20566,
+      "bodyHeadingChangeDeg": 0,
+      "loopStrideM": null,
+      "deepestSoleM": -0.00028,
+      "preCorrectionDeepestSoleM": -0.00107,
+      "maxAnkleCorrectionM": 0.00889,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 0,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            15.14437,
+            16.84129
+          ],
+          "elbowFlexionDeg": [
+            16.66121,
+            22.77369
+          ],
+          "shoulderRangeDeg": 10.1738,
+          "wristMaxSampleStepDeg": 2.13901,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                34,
+                68
+              ],
+              [
+                90,
+                100
+              ]
+            ],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": 0.00521,
+          "maxToeDriftM": null
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            5.69552,
+            8.59181
+          ],
+          "elbowFlexionDeg": [
+            22.05092,
+            25.90614
+          ],
+          "shoulderRangeDeg": 7.70651,
+          "wristMaxSampleStepDeg": 1.19964,
+          "kneeBehindHipFramesInHipHeading": 83,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                100
+              ]
+            ],
+            "toe": [
+              [
+                0,
+                100
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0,
+          "maxHeelDriftM": 0.00763,
+          "maxToeDriftM": 0.00763
+        }
+      },
+      "headMaxSampleStepDeg": 0.5626,
+      "chestLocalRangeDeg": 1.87658
+    },
+    "athletic-idle": {
+      "samples": 101,
+      "durationS": 0.83333,
+      "groundOffsetM": -0.0105,
+      "displacementM": [
+        -0.01594,
+        0,
+        0.00892
+      ],
+      "meanPlanarSpeedMps": 0.02192,
+      "averagePathSpeedMps": 0.25652,
+      "peak100MsSpeedMps": 0.33487,
+      "incomingTravelHeadingDeg": -82.96039,
+      "outgoingTravelHeadingDeg": 87.05912,
+      "bodyHeadingChangeDeg": 0,
+      "loopStrideM": null,
+      "deepestSoleM": -0.00007,
+      "preCorrectionDeepestSoleM": -0.00047,
+      "maxAnkleCorrectionM": 0.01194,
+      "maxFaceFollowerGapM": 0.00127,
+      "poseSeamMaxDeg": 0,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            46.40496,
+            55.03739
+          ],
+          "elbowFlexionDeg": [
+            71.9541,
+            75.67612
+          ],
+          "shoulderRangeDeg": 4.1072,
+          "wristMaxSampleStepDeg": 0.65346,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            46.39801,
+            54.26094
+          ],
+          "elbowFlexionDeg": [
+            76.79432,
+            77.97395
+          ],
+          "shoulderRangeDeg": 1.90468,
+          "wristMaxSampleStepDeg": 0.34992,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                100
+              ]
+            ],
+            "toe": [
+              [
+                0,
+                100
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0,
+          "maxHeelDriftM": 0.0184,
+          "maxToeDriftM": 0.01844
+        }
+      },
+      "headMaxSampleStepDeg": 0.49814,
+      "chestLocalRangeDeg": 1.58843
+    },
+    "walk": {
+      "samples": 129,
+      "durationS": 1.06667,
+      "groundOffsetM": 0.01387,
+      "displacementM": [
+        -0.00241,
+        0,
+        0.95849
+      ],
+      "meanPlanarSpeedMps": 0.89859,
+      "averagePathSpeedMps": 0.90327,
+      "peak100MsSpeedMps": 1.0989,
+      "incomingTravelHeadingDeg": -6.48954,
+      "outgoingTravelHeadingDeg": -4.71774,
+      "bodyHeadingChangeDeg": 0,
+      "loopStrideM": 0.95849,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.01156,
+      "maxAnkleCorrectionM": 0.01221,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 0,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            10.71895,
+            59.91487
+          ],
+          "elbowFlexionDeg": [
+            24.82212,
+            38.0269
+          ],
+          "shoulderRangeDeg": 18.68854,
+          "wristMaxSampleStepDeg": 1.18948,
+          "kneeBehindHipFramesInHipHeading": 26,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                25
+              ],
+              [
+                82,
+                128
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.13972
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            22.50774,
+            73.95948
+          ],
+          "elbowFlexionDeg": [
+            26.59507,
+            41.16482
+          ],
+          "shoulderRangeDeg": 9.27528,
+          "wristMaxSampleStepDeg": 0.66244,
+          "kneeBehindHipFramesInHipHeading": 21,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                82,
+                89
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.01702
+        }
+      },
+      "headMaxSampleStepDeg": 0.23157,
+      "chestLocalRangeDeg": 6.18125
+    },
+    "jog": {
+      "samples": 98,
+      "durationS": 0.80833,
+      "groundOffsetM": 0.01586,
+      "displacementM": [
+        -0.08511,
+        0,
+        2.19665
+      ],
+      "meanPlanarSpeedMps": 2.71954,
+      "averagePathSpeedMps": 2.72027,
+      "peak100MsSpeedMps": 3.00247,
+      "incomingTravelHeadingDeg": -3.01079,
+      "outgoingTravelHeadingDeg": -2.2265,
+      "bodyHeadingChangeDeg": 0,
+      "loopStrideM": 2.1983,
+      "deepestSoleM": -0.00004,
+      "preCorrectionDeepestSoleM": -0.00293,
+      "maxAnkleCorrectionM": 0.01418,
+      "maxFaceFollowerGapM": 0.00131,
+      "poseSeamMaxDeg": 0,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            24.1974,
+            103.74801
+          ],
+          "elbowFlexionDeg": [
+            94.33728,
+            118.35997
+          ],
+          "shoulderRangeDeg": 31.00085,
+          "wristMaxSampleStepDeg": 2.2938,
+          "kneeBehindHipFramesInHipHeading": 29,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                84,
+                97
+              ]
+            ],
+            "toe": [
+              [
+                0,
+                17
+              ],
+              [
+                80,
+                97
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.7,
+          "maxHeelDriftM": 0.04341,
+          "maxToeDriftM": 0.03742
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            15.4571,
+            105.22272
+          ],
+          "elbowFlexionDeg": [
+            104.88173,
+            124.91017
+          ],
+          "shoulderRangeDeg": 17.36362,
+          "wristMaxSampleStepDeg": 1.49363,
+          "kneeBehindHipFramesInHipHeading": 32,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                36,
+                40
+              ]
+            ],
+            "toe": [
+              [
+                31,
+                63
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.04167,
+          "maxHeelDriftM": 0.02197,
+          "maxToeDriftM": 0.02242
+        }
+      },
+      "headMaxSampleStepDeg": 2.17137,
+      "chestLocalRangeDeg": 7.32938
+    },
+    "sprint": {
+      "samples": 70,
+      "durationS": 0.575,
+      "groundOffsetM": -0.0428,
+      "displacementM": [
+        0.07521,
+        -0.01516,
+        2.73183
+      ],
+      "meanPlanarSpeedMps": 4.75281,
+      "averagePathSpeedMps": 4.75337,
+      "peak100MsSpeedMps": 5.30423,
+      "incomingTravelHeadingDeg": 2.08999,
+      "outgoingTravelHeadingDeg": 0.26075,
+      "bodyHeadingChangeDeg": 10.38091,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.0016,
+      "maxAnkleCorrectionM": 0.00628,
+      "maxFaceFollowerGapM": 0.00132,
+      "poseSeamMaxDeg": 39.42061,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            12.85824,
+            82.97147
+          ],
+          "elbowFlexionDeg": [
+            92.25598,
+            134.32898
+          ],
+          "shoulderRangeDeg": 48.50606,
+          "wristMaxSampleStepDeg": 1.89915,
+          "kneeBehindHipFramesInHipHeading": 15,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                11,
+                18
+              ],
+              [
+                57,
+                64
+              ]
+            ],
+            "toe": [
+              [
+                12,
+                25
+              ],
+              [
+                59,
+                69
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.00833,
+          "maxHeelDriftM": 0.02084,
+          "maxToeDriftM": 0.01157
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            18.89238,
+            91.10167
+          ],
+          "elbowFlexionDeg": [
+            93.14186,
+            115.59729
+          ],
+          "shoulderRangeDeg": 56.81946,
+          "wristMaxSampleStepDeg": 2.07461,
+          "kneeBehindHipFramesInHipHeading": 25,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                36,
+                40
+              ]
+            ],
+            "toe": [
+              [
+                37,
+                44
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.00833,
+          "maxHeelDriftM": 0.01457,
+          "maxToeDriftM": 0.00683
+        }
+      },
+      "headMaxSampleStepDeg": 0.53244,
+      "chestLocalRangeDeg": 9.46656
+    },
+    "accelerate": {
+      "samples": 154,
+      "durationS": 1.275,
+      "groundOffsetM": -0.03414,
+      "displacementM": [
+        0.23097,
+        0.00488,
+        3.5618
+      ],
+      "meanPlanarSpeedMps": 2.79944,
+      "averagePathSpeedMps": 2.80901,
+      "peak100MsSpeedMps": 6.3066,
+      "incomingTravelHeadingDeg": 8.99401,
+      "outgoingTravelHeadingDeg": 3.63014,
+      "bodyHeadingChangeDeg": 7.56872,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.0006,
+      "maxAnkleCorrectionM": 0.00943,
+      "maxFaceFollowerGapM": 0.00133,
+      "poseSeamMaxDeg": 77.66597,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            0,
+            93.54586
+          ],
+          "elbowFlexionDeg": [
+            30.25402,
+            133.10408
+          ],
+          "shoulderRangeDeg": 54.5727,
+          "wristMaxSampleStepDeg": 4.15804,
+          "kneeBehindHipFramesInHipHeading": 42,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                72
+              ]
+            ],
+            "toe": [
+              [
+                20,
+                25
+              ],
+              [
+                63,
+                73
+              ],
+              [
+                113,
+                123
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.16667,
+          "maxHeelDriftM": 0.01636,
+          "maxToeDriftM": 0.0311
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            0,
+            97.29751
+          ],
+          "elbowFlexionDeg": [
+            29.86931,
+            112.02423
+          ],
+          "shoulderRangeDeg": 46.50615,
+          "wristMaxSampleStepDeg": 5.12319,
+          "kneeBehindHipFramesInHipHeading": 29,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                53
+              ]
+            ],
+            "toe": [
+              [
+                89,
+                97
+              ],
+              [
+                134,
+                139
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.74167,
+          "maxHeelDriftM": 0.02109,
+          "maxToeDriftM": 0.01319
+        }
+      },
+      "headMaxSampleStepDeg": 0.83124,
+      "chestLocalRangeDeg": 6.25585
+    },
+    "decelerate": {
+      "samples": 185,
+      "durationS": 1.53333,
+      "groundOffsetM": -0.02403,
+      "displacementM": [
+        -0.41923,
+        0.00274,
+        3.93987
+      ],
+      "meanPlanarSpeedMps": 2.58399,
+      "averagePathSpeedMps": 2.6194,
+      "peak100MsSpeedMps": 6.01665,
+      "incomingTravelHeadingDeg": -5.24535,
+      "outgoingTravelHeadingDeg": 76.9496,
+      "bodyHeadingChangeDeg": 11.23521,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.01864,
+      "maxAnkleCorrectionM": 0.01864,
+      "maxFaceFollowerGapM": 0.0013,
+      "poseSeamMaxDeg": 75.30327,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            21.63564,
+            87.15028
+          ],
+          "elbowFlexionDeg": [
+            19.27188,
+            133.21111
+          ],
+          "shoulderRangeDeg": 57.91589,
+          "wristMaxSampleStepDeg": 4.37678,
+          "kneeBehindHipFramesInHipHeading": 13,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                11
+              ],
+              [
+                43,
+                52
+              ],
+              [
+                82,
+                98
+              ],
+              [
+                100,
+                184
+              ]
+            ],
+            "toe": [
+              [
+                3,
+                15
+              ],
+              [
+                45,
+                57
+              ],
+              [
+                85,
+                109
+              ],
+              [
+                132,
+                164
+              ],
+              [
+                179,
+                184
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.025,
+          "maxHeelDriftM": 0.05566,
+          "maxToeDriftM": 0.02968
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            24.90607,
+            92.99372
+          ],
+          "elbowFlexionDeg": [
+            46.42894,
+            113.1352
+          ],
+          "shoulderRangeDeg": 38.44208,
+          "wristMaxSampleStepDeg": 6.83323,
+          "kneeBehindHipFramesInHipHeading": 17,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                21,
+                31
+              ],
+              [
+                63,
+                72
+              ],
+              [
+                88,
+                96
+              ],
+              [
+                104,
+                110
+              ],
+              [
+                113,
+                184
+              ]
+            ],
+            "toe": [
+              [
+                25,
+                34
+              ],
+              [
+                66,
+                76
+              ],
+              [
+                90,
+                96
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.03333,
+          "maxHeelDriftM": 0.052,
+          "maxToeDriftM": 0.02872
+        }
+      },
+      "headMaxSampleStepDeg": 2.20255,
+      "chestLocalRangeDeg": 9.75225
+    },
+    "backpedal": {
+      "samples": 265,
+      "durationS": 2.2,
+      "groundOffsetM": -0.0116,
+      "displacementM": [
+        0.58466,
+        -0.01025,
+        -1.91353
+      ],
+      "meanPlanarSpeedMps": 0.90948,
+      "averagePathSpeedMps": 0.96455,
+      "peak100MsSpeedMps": 1.44682,
+      "incomingTravelHeadingDeg": 123.02481,
+      "outgoingTravelHeadingDeg": -169.82443,
+      "bodyHeadingChangeDeg": -48.82937,
+      "loopStrideM": null,
+      "deepestSoleM": -0.0021,
+      "preCorrectionDeepestSoleM": -0.018,
+      "maxAnkleCorrectionM": 0.035,
+      "maxFaceFollowerGapM": 0.00133,
+      "poseSeamMaxDeg": 49.17498,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            20.33042,
+            71.98876
+          ],
+          "elbowFlexionDeg": [
+            69.6476,
+            100.19505
+          ],
+          "shoulderRangeDeg": 43.0123,
+          "wristMaxSampleStepDeg": 1.82303,
+          "kneeBehindHipFramesInHipHeading": 48,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                91,
+                112
+              ]
+            ],
+            "toe": [
+              [
+                11,
+                119
+              ],
+              [
+                168,
+                264
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.66667,
+          "maxHeelDriftM": 0.0184,
+          "maxToeDriftM": 0.08803
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            19.16042,
+            45.56681
+          ],
+          "elbowFlexionDeg": [
+            53.1196,
+            83.84237
+          ],
+          "shoulderRangeDeg": 28.95198,
+          "wristMaxSampleStepDeg": 0.82169,
+          "kneeBehindHipFramesInHipHeading": 85,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                34
+              ]
+            ],
+            "toe": [
+              [
+                0,
+                34
+              ],
+              [
+                64,
+                73
+              ],
+              [
+                97,
+                180
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0,
+          "maxHeelDriftM": 0.00366,
+          "maxToeDriftM": 0.24639
+        }
+      },
+      "headMaxSampleStepDeg": 1.4049,
+      "chestLocalRangeDeg": 5.46965
+    },
+    "shuffle-left": {
+      "samples": 158,
+      "durationS": 1.30833,
+      "groundOffsetM": -0.05102,
+      "displacementM": [
+        3.05881,
+        -0.03294,
+        -0.03309
+      ],
+      "meanPlanarSpeedMps": 2.33808,
+      "averagePathSpeedMps": 2.34462,
+      "peak100MsSpeedMps": 3.31081,
+      "incomingTravelHeadingDeg": 103.52487,
+      "outgoingTravelHeadingDeg": 93.44605,
+      "bodyHeadingChangeDeg": 15.02194,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.03136,
+      "maxAnkleCorrectionM": 0.03136,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 53.1172,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            47.54274,
+            101.63497
+          ],
+          "elbowFlexionDeg": [
+            62.67871,
+            89.3813
+          ],
+          "shoulderRangeDeg": 68.40695,
+          "wristMaxSampleStepDeg": 7.67765,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            24.96258,
+            101.62987
+          ],
+          "elbowFlexionDeg": [
+            48.69854,
+            87.64641
+          ],
+          "shoulderRangeDeg": 61.1255,
+          "wristMaxSampleStepDeg": 2.54231,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                27
+              ],
+              [
+                31,
+                36
+              ],
+              [
+                78,
+                95
+              ],
+              [
+                129,
+                149
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.05437
+        }
+      },
+      "headMaxSampleStepDeg": 8.25155,
+      "chestLocalRangeDeg": 14.51643
+    },
+    "shuffle-right": {
+      "samples": 158,
+      "durationS": 1.30833,
+      "groundOffsetM": -0.05102,
+      "displacementM": [
+        -3.05881,
+        -0.03294,
+        -0.03309
+      ],
+      "meanPlanarSpeedMps": 2.33808,
+      "averagePathSpeedMps": 2.34462,
+      "peak100MsSpeedMps": 3.31081,
+      "incomingTravelHeadingDeg": -103.52487,
+      "outgoingTravelHeadingDeg": -93.44605,
+      "bodyHeadingChangeDeg": -15.02194,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.03136,
+      "maxAnkleCorrectionM": 0.03136,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 53.1172,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            24.96258,
+            101.62987
+          ],
+          "elbowFlexionDeg": [
+            48.69841,
+            87.64641
+          ],
+          "shoulderRangeDeg": 61.1255,
+          "wristMaxSampleStepDeg": 2.5423,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                27
+              ],
+              [
+                31,
+                36
+              ],
+              [
+                78,
+                95
+              ],
+              [
+                129,
+                149
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.05437
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            47.54273,
+            101.63497
+          ],
+          "elbowFlexionDeg": [
+            62.67883,
+            89.381
+          ],
+          "shoulderRangeDeg": 68.40695,
+          "wristMaxSampleStepDeg": 7.67763,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        }
+      },
+      "headMaxSampleStepDeg": 8.25155,
+      "chestLocalRangeDeg": 14.51643
+    },
+    "cut-left-45": {
+      "samples": 128,
+      "durationS": 1.05833,
+      "groundOffsetM": -0.03943,
+      "displacementM": [
+        2.10677,
+        0.00251,
+        3.44509
+      ],
+      "meanPlanarSpeedMps": 3.81563,
+      "averagePathSpeedMps": 3.887,
+      "peak100MsSpeedMps": 4.19375,
+      "incomingTravelHeadingDeg": 18.17815,
+      "outgoingTravelHeadingDeg": 45.87642,
+      "bodyHeadingChangeDeg": 49.12114,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00893,
+      "maxAnkleCorrectionM": 0.00917,
+      "maxFaceFollowerGapM": 0.00129,
+      "poseSeamMaxDeg": 49.39172,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            23.71317,
+            98.55917
+          ],
+          "elbowFlexionDeg": [
+            82.05026,
+            126.26596
+          ],
+          "shoulderRangeDeg": 20.02662,
+          "wristMaxSampleStepDeg": 3.17127,
+          "kneeBehindHipFramesInHipHeading": 19,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                83,
+                107
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.02992
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            19.49454,
+            90.967
+          ],
+          "elbowFlexionDeg": [
+            98.64804,
+            116.9413
+          ],
+          "shoulderRangeDeg": 34.92734,
+          "wristMaxSampleStepDeg": 2.52513,
+          "kneeBehindHipFramesInHipHeading": 37,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        }
+      },
+      "headMaxSampleStepDeg": 2.75626,
+      "chestLocalRangeDeg": 12.57829
+    },
+    "cut-right-45": {
+      "samples": 166,
+      "durationS": 1.375,
+      "groundOffsetM": -0.0554,
+      "displacementM": [
+        -2.21092,
+        -0.05274,
+        3.60951
+      ],
+      "meanPlanarSpeedMps": 3.07841,
+      "averagePathSpeedMps": 3.15931,
+      "peak100MsSpeedMps": 3.73781,
+      "incomingTravelHeadingDeg": -11.23159,
+      "outgoingTravelHeadingDeg": -46.61754,
+      "bodyHeadingChangeDeg": -36.6863,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.0143,
+      "maxAnkleCorrectionM": 0.01818,
+      "maxFaceFollowerGapM": 0.00135,
+      "poseSeamMaxDeg": 56.67267,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            31.82702,
+            97.88824
+          ],
+          "elbowFlexionDeg": [
+            84.65909,
+            137.76996
+          ],
+          "shoulderRangeDeg": 57.39342,
+          "wristMaxSampleStepDeg": 1.89488,
+          "kneeBehindHipFramesInHipHeading": 38,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                125,
+                146
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.07084
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            28.47218,
+            100.04091
+          ],
+          "elbowFlexionDeg": [
+            54.22976,
+            124.56829
+          ],
+          "shoulderRangeDeg": 40.71817,
+          "wristMaxSampleStepDeg": 2.02886,
+          "kneeBehindHipFramesInHipHeading": 6,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                144,
+                165
+              ]
+            ],
+            "toe": [
+              [
+                12,
+                29
+              ],
+              [
+                78,
+                105
+              ],
+              [
+                150,
+                165
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -1.1,
+          "maxHeelDriftM": 0.05614,
+          "maxToeDriftM": 0.03438
+        }
+      },
+      "headMaxSampleStepDeg": 0.4421,
+      "chestLocalRangeDeg": 5.62375
+    },
+    "cut-left-90": {
+      "samples": 178,
+      "durationS": 1.475,
+      "groundOffsetM": -0.02481,
+      "displacementM": [
+        1.79312,
+        -0.03965,
+        2.70669
+      ],
+      "meanPlanarSpeedMps": 2.20119,
+      "averagePathSpeedMps": 2.61686,
+      "peak100MsSpeedMps": 3.66592,
+      "incomingTravelHeadingDeg": 3.00559,
+      "outgoingTravelHeadingDeg": 94.11966,
+      "bodyHeadingChangeDeg": 87.13313,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00753,
+      "maxAnkleCorrectionM": 0.01283,
+      "maxFaceFollowerGapM": 0.00127,
+      "poseSeamMaxDeg": 87.29966,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            22.02885,
+            93.88635
+          ],
+          "elbowFlexionDeg": [
+            76.02731,
+            121.46694
+          ],
+          "shoulderRangeDeg": 33.3932,
+          "wristMaxSampleStepDeg": 2.91808,
+          "kneeBehindHipFramesInHipHeading": 7,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                54,
+                64
+              ],
+              [
+                95,
+                127
+              ],
+              [
+                162,
+                177
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.08271
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            15.63724,
+            89.76657
+          ],
+          "elbowFlexionDeg": [
+            87.5111,
+            122.4843
+          ],
+          "shoulderRangeDeg": 24.0902,
+          "wristMaxSampleStepDeg": 8.12313,
+          "kneeBehindHipFramesInHipHeading": 31,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        }
+      },
+      "headMaxSampleStepDeg": 2.21726,
+      "chestLocalRangeDeg": 9.85836
+    },
+    "cut-right-90": {
+      "samples": 178,
+      "durationS": 1.475,
+      "groundOffsetM": -0.02481,
+      "displacementM": [
+        -1.79312,
+        -0.03965,
+        2.70669
+      ],
+      "meanPlanarSpeedMps": 2.20119,
+      "averagePathSpeedMps": 2.61686,
+      "peak100MsSpeedMps": 3.66592,
+      "incomingTravelHeadingDeg": -3.00559,
+      "outgoingTravelHeadingDeg": -94.11966,
+      "bodyHeadingChangeDeg": -87.13313,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00753,
+      "maxAnkleCorrectionM": 0.01283,
+      "maxFaceFollowerGapM": 0.00127,
+      "poseSeamMaxDeg": 87.29966,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            15.63725,
+            89.76657
+          ],
+          "elbowFlexionDeg": [
+            87.51088,
+            122.48402
+          ],
+          "shoulderRangeDeg": 24.0902,
+          "wristMaxSampleStepDeg": 8.12314,
+          "kneeBehindHipFramesInHipHeading": 31,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": []
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": null
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            22.02884,
+            93.88635
+          ],
+          "elbowFlexionDeg": [
+            76.02744,
+            121.46728
+          ],
+          "shoulderRangeDeg": 33.3932,
+          "wristMaxSampleStepDeg": 2.91808,
+          "kneeBehindHipFramesInHipHeading": 7,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                54,
+                64
+              ],
+              [
+                95,
+                127
+              ],
+              [
+                162,
+                177
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.08271
+        }
+      },
+      "headMaxSampleStepDeg": 2.21726,
+      "chestLocalRangeDeg": 9.85836
+    },
+    "reverse": {
+      "samples": 158,
+      "durationS": 1.30833,
+      "groundOffsetM": -0.03809,
+      "displacementM": [
+        0.21439,
+        -0.06583,
+        -0.53838
+      ],
+      "meanPlanarSpeedMps": 0.44292,
+      "averagePathSpeedMps": 2.87333,
+      "peak100MsSpeedMps": 5.10234,
+      "incomingTravelHeadingDeg": -5.27372,
+      "outgoingTravelHeadingDeg": 176.54304,
+      "bodyHeadingChangeDeg": -174.64851,
+      "loopStrideM": null,
+      "deepestSoleM": -0.0012,
+      "preCorrectionDeepestSoleM": -0.03165,
+      "maxAnkleCorrectionM": 0.035,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 174.76902,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            15.44527,
+            84.91483
+          ],
+          "elbowFlexionDeg": [
+            73.7217,
+            129.08803
+          ],
+          "shoulderRangeDeg": 73.06666,
+          "wristMaxSampleStepDeg": 1.89909,
+          "kneeBehindHipFramesInHipHeading": 14,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                36,
+                57
+              ]
+            ],
+            "toe": [
+              [
+                5,
+                15
+              ],
+              [
+                34,
+                65
+              ],
+              [
+                99,
+                120
+              ],
+              [
+                153,
+                157
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.25833,
+          "maxHeelDriftM": 0.02703,
+          "maxToeDriftM": 0.04085
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            20.06614,
+            92.88016
+          ],
+          "elbowFlexionDeg": [
+            84.0927,
+            116.26632
+          ],
+          "shoulderRangeDeg": 35.22941,
+          "wristMaxSampleStepDeg": 2.00167,
+          "kneeBehindHipFramesInHipHeading": 25,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                21,
+                29
+              ],
+              [
+                45,
+                75
+              ]
+            ],
+            "toe": [
+              [
+                26,
+                32
+              ],
+              [
+                47,
+                66
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.04167,
+          "maxHeelDriftM": 0.0693,
+          "maxToeDriftM": 0.03056
+        }
+      },
+      "headMaxSampleStepDeg": 0.92462,
+      "chestLocalRangeDeg": 8.25993
+    },
+    "jump": {
+      "samples": 42,
+      "durationS": 0.34167,
+      "groundOffsetM": -0.01164,
+      "displacementM": [
+        -0.07089,
+        0.33158,
+        0.12633
+      ],
+      "meanPlanarSpeedMps": 0.42399,
+      "averagePathSpeedMps": 0.57501,
+      "peak100MsSpeedMps": 1.22134,
+      "incomingTravelHeadingDeg": -6.97248,
+      "outgoingTravelHeadingDeg": -129.27084,
+      "bodyHeadingChangeDeg": -2.01897,
+      "loopStrideM": null,
+      "deepestSoleM": 0.00663,
+      "preCorrectionDeepestSoleM": 0.00663,
+      "maxAnkleCorrectionM": 0.00121,
+      "maxFaceFollowerGapM": 0.0013,
+      "poseSeamMaxDeg": 66.12808,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            0,
+            82.62552
+          ],
+          "elbowFlexionDeg": [
+            54.53578,
+            118.9209
+          ],
+          "shoulderRangeDeg": 40.98605,
+          "wristMaxSampleStepDeg": 2.06931,
+          "kneeBehindHipFramesInHipHeading": 22,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                9
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.03287
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            24.01676,
+            80.28125
+          ],
+          "elbowFlexionDeg": [
+            61.1115,
+            117.75459
+          ],
+          "shoulderRangeDeg": 70.10877,
+          "wristMaxSampleStepDeg": 1.39463,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                2,
+                8
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.02848
+        }
+      },
+      "headMaxSampleStepDeg": 1.00197,
+      "chestLocalRangeDeg": 4.56101
+    },
+    "land": {
+      "samples": 61,
+      "durationS": 0.5,
+      "groundOffsetM": -0.01164,
+      "displacementM": [
+        -0.02223,
+        -0.17845,
+        -0.00864
+      ],
+      "meanPlanarSpeedMps": 0.04769,
+      "averagePathSpeedMps": 0.15683,
+      "peak100MsSpeedMps": 0.33753,
+      "incomingTravelHeadingDeg": -137.54221,
+      "outgoingTravelHeadingDeg": -3.84319,
+      "bodyHeadingChangeDeg": 0.76225,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00096,
+      "maxAnkleCorrectionM": 0.01611,
+      "maxFaceFollowerGapM": 0.00129,
+      "poseSeamMaxDeg": 33.09284,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            16.47712,
+            66.33456
+          ],
+          "elbowFlexionDeg": [
+            32.5177,
+            55.16552
+          ],
+          "shoulderRangeDeg": 18.23396,
+          "wristMaxSampleStepDeg": 3.97035,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                6,
+                15
+              ],
+              [
+                24,
+                60
+              ]
+            ],
+            "toe": [
+              [
+                5,
+                20
+              ],
+              [
+                28,
+                53
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.00833,
+          "maxHeelDriftM": 0.01735,
+          "maxToeDriftM": 0.02244
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            20.43098,
+            60.64681
+          ],
+          "elbowFlexionDeg": [
+            42.01977,
+            78.25077
+          ],
+          "shoulderRangeDeg": 20.13378,
+          "wristMaxSampleStepDeg": 1.68652,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                7,
+                14
+              ],
+              [
+                26,
+                60
+              ]
+            ],
+            "toe": [
+              [
+                8,
+                16
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0.00833,
+          "maxHeelDriftM": 0.01726,
+          "maxToeDriftM": 0.00469
+        }
+      },
+      "headMaxSampleStepDeg": 0.53553,
+      "chestLocalRangeDeg": 3.78075
+    },
+    "crouch": {
+      "samples": 201,
+      "durationS": 1.66667,
+      "groundOffsetM": -0.04573,
+      "displacementM": [
+        0.00803,
+        -0.33739,
+        -0.02685
+      ],
+      "meanPlanarSpeedMps": 0.01682,
+      "averagePathSpeedMps": 0.18819,
+      "peak100MsSpeedMps": 0.57701,
+      "incomingTravelHeadingDeg": 64.12863,
+      "outgoingTravelHeadingDeg": -78.91939,
+      "bodyHeadingChangeDeg": -19.4242,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00301,
+      "maxAnkleCorrectionM": 0.02327,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 74.73121,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            60.14004,
+            129.183
+          ],
+          "elbowFlexionDeg": [
+            72.77892,
+            131.45208
+          ],
+          "shoulderRangeDeg": 77.52954,
+          "wristMaxSampleStepDeg": 5.55644,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                68
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.0051
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            55.56378,
+            124.03393
+          ],
+          "elbowFlexionDeg": [
+            77.13903,
+            134.4914
+          ],
+          "shoulderRangeDeg": 78.31186,
+          "wristMaxSampleStepDeg": 5.88755,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                0,
+                141
+              ]
+            ],
+            "toe": [
+              [
+                0,
+                74
+              ],
+              [
+                76,
+                156
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": 0,
+          "maxHeelDriftM": 0.0247,
+          "maxToeDriftM": 0.03661
+        }
+      },
+      "headMaxSampleStepDeg": 4.70905,
+      "chestLocalRangeDeg": 10.83823
+    },
+    "turn-in-place": {
+      "samples": 179,
+      "durationS": 1.48333,
+      "groundOffsetM": 0.01288,
+      "displacementM": [
+        0.16884,
+        -0.00214,
+        0.1402
+      ],
+      "meanPlanarSpeedMps": 0.14795,
+      "averagePathSpeedMps": 0.16408,
+      "peak100MsSpeedMps": 0.28714,
+      "incomingTravelHeadingDeg": -14.07531,
+      "outgoingTravelHeadingDeg": -14.28603,
+      "bodyHeadingChangeDeg": 72.62594,
+      "loopStrideM": null,
+      "deepestSoleM": 0,
+      "preCorrectionDeepestSoleM": -0.00211,
+      "maxAnkleCorrectionM": 0.03495,
+      "maxFaceFollowerGapM": 0.00128,
+      "poseSeamMaxDeg": 72.68785,
+      "side": {
+        "left": {
+          "kneeFlexionDeg": [
+            5.69552,
+            27.28015
+          ],
+          "elbowFlexionDeg": [
+            28.60772,
+            40.03532
+          ],
+          "shoulderRangeDeg": 9.38072,
+          "wristMaxSampleStepDeg": 2.7428,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [
+              [
+                54,
+                75
+              ],
+              [
+                96,
+                178
+              ]
+            ],
+            "toe": [
+              [
+                25,
+                178
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": -0.24167,
+          "maxHeelDriftM": 0.0177,
+          "maxToeDriftM": 0.02277
+        },
+        "right": {
+          "kneeFlexionDeg": [
+            12.37584,
+            51.44995
+          ],
+          "elbowFlexionDeg": [
+            25.68069,
+            34.6475
+          ],
+          "shoulderRangeDeg": 6.9682,
+          "wristMaxSampleStepDeg": 1.10433,
+          "kneeBehindHipFramesInHipHeading": 0,
+          "bindAnkleY": 0.08053,
+          "contactWindows": {
+            "heel": [],
+            "toe": [
+              [
+                0,
+                95
+              ],
+              [
+                122,
+                178
+              ]
+            ]
+          },
+          "heelToToeFirstContactS": null,
+          "maxHeelDriftM": null,
+          "maxToeDriftM": 0.1605
+        }
+      },
+      "headMaxSampleStepDeg": 0.8093,
+      "chestLocalRangeDeg": 1.70499
+    }
+  },
+  "sharedJumpLandingSourceFrame": 273,
+  "walkToJogInPlaceCrossfade": {
+    "unmatched": {
+      "durationS": 0.2,
+      "outgoingStartS": 0.57,
+      "incomingStartS": 0,
+      "samples": 25,
+      "maxJointStepDeg": 12.62829,
+      "deepestSoleM": -0.04415,
+      "maxLowestSoleM": 0.06475
+    },
+    "phaseMatched": {
+      "durationS": 0.2,
+      "outgoingStartS": 0.75,
+      "incomingStartS": 0.55833,
+      "samples": 25,
+      "maxJointStepDeg": 4.74889,
+      "deepestSoleM": 0.00065,
+      "maxLowestSoleM": 0.02135
+    }
+  }
+}

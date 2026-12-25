@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "coordinateSystem": "right-handed, +Y up, +Z forward, +X character left",
+  "body": "MH_Player_Body",
+  "face": "MH_Player_Head",
+  "bodyRoot": "root",
+  "faceRoot": "root.001",
+  "joints": {
+    "hips": ["Hips", "pelvis"],
+    "lowerSpine": ["LowerBack", "spine_01"],
+    "spine": ["Spine", "spine_03"],
+    "chest": ["Spine1", "spine_05"],
+    "neck": ["Neck", "neck_01"],
+    "upperNeck": ["Neck1", "neck_02"],
+    "head": ["Head", "head"],
+    "leftShoulder": ["LeftShoulder", "clavicle_l"],
+    "leftUpperArm": ["LeftArm", "upperarm_l"],
+    "leftLowerArm": ["LeftForeArm", "lowerarm_l"],
+    "leftHand": ["LeftHand", "hand_l"],
+    "rightShoulder": ["RightShoulder", "clavicle_r"],
+    "rightUpperArm": ["RightArm", "upperarm_r"],
+    "rightLowerArm": ["RightForeArm", "lowerarm_r"],
+    "rightHand": ["RightHand", "hand_r"],
+    "leftUpperLeg": ["LeftUpLeg", "thigh_l"],
+    "leftLowerLeg": ["LeftLeg", "calf_l"],
+    "leftFoot": ["LeftFoot", "foot_l"],
+    "leftToes": ["LeftToeBase", "ball_l"],
+    "rightUpperLeg": ["RightUpLeg", "thigh_r"],
+    "rightLowerLeg": ["RightLeg", "calf_r"],
+    "rightFoot": ["RightFoot", "foot_r"],
+    "rightToes": ["RightToeBase", "ball_r"]
+  },
+  "attachments": {
+    "leftWrist": "hand_l",
+    "rightWrist": "hand_r",
+    "leftAnkle": "foot_l",
+    "rightAnkle": "foot_r",
+    "leftForefoot": "ball_l",
+    "rightForefoot": "ball_r",
+    "head": "head"
+  },
+  "faceFollowers": ["pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"]
+}

@@ -1,5 +1,7 @@
 # Saturday character ownership
 
+The isolated [MetaHuman motion library](METAHUMAN.md) has its own contract below. Saturday uses the separate rig and playback paths described in the following sections.
+
 Saturday uses the football action library from the rigged animation branch at b7d750b845064833c4e718b0f0368282725f00c4. The athlete mesh is original. No stock character or external mocap is needed. This path is opt-in. Film Room and Autonomous retain their current models, pose sampler and CMU options.
 
 | Stage | Authority | Limits |
@@ -52,3 +54,16 @@ Austin vs Houston, seed 21, no user input. For all 6 calls against 4 defenses bo
 The 59,139 nearby pair samples include 486 block/block and 28 protect/wrap samples within one yard. Both runs hash to `59f517e749858be81822f660b63f191a79091a4e4f40ab019d0f7293516508da` over recorded frames, terminal results and events. The largest contact adjustment at an ankle was 0.00277 m in unscaled rig space and zero while set. This measures the adjustment to a sampled clip, not how far the clip steps.
 
 Separately, 546 pair samples had circle clearance below −0.00001 yd. The deepest was O.C vs D.RDT, reversed Inside Zone/Man frame 21, −0.004075 yd. These samples include repeated poses at the same simulation time. No radius or shared physics change. Projecting equipment onto a horizontal separating axis is conservative. Crowded and downed players can brace farther apart than necessary. This sweep does not certify other seeds, continuous time between samples, hand placement, or lower-limb clearance.
+
+## MetaHuman body and face ownership
+
+All current MetaHuman actions use this order. The name map resolves original names within each armature. Blender/glTF names may repeat and Three.js sanitizes some loaded names.
+
+| Stage | Owner and writes |
+| --- | --- |
+| Character | Source GLB supplies hierarchy, rest translations, scales, inverse binds and skin weights. Both armature wrapper transforms stay at bind. |
+| Recorded clip | CMU supplies canonical joint rotations and pelvis translation. Import calibration, optional mirroring and loop seam closing run offline in canonical space. |
+| Retarget | Body writes local rotations for the 23 mapped joints and the pelvis translation. Unmapped spine links inherit motion from their parents at fixed local rest rotations. Face copies rigid motion for the pelvis and applies bind-relative orientation offsets for 13 body followers. Facial expression bones, fingers, twists and corrective children retain bind-local transforms and inherit their parents. |
+| Ground and contact | One vertical registration per clip family. Per-foot correction takes a root-motion-space heel/toe trace and can adjust thigh, calf and ankle local rotations. It preserves the sampled global ankle orientation and observed knee pole. Requested ankle displacement is bounded by 35 mm and each thigh/calf swing by 12°. No other chain is written. |
+| Playback | Three.js mixes the resulting local tracks in the inspection viewer. In-place retains pelvis height and removes recorded horizontal travel. Clip yaw is retained. The phase-matched walk-to-jog preview has a 200 ms fade. |
+| Simulation | Any game adapter owns entity position, facing, physics contacts, events, and outcomes. Root-motion preview is a visual diagnostic. A game using in-place motion supplies its own translation and reconciles entity heading with clip yaw. |

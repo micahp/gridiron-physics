@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetaHuman Motion Inspector</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; display: grid; min-height: 100vh; grid-template-rows: auto minmax(300px, 1fr) auto; color: #e7edf2; background: #17212a; font: 15px/1.4 "Segoe UI", sans-serif; }
+  header, footer { padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #1e2e3a; }
+  h1 { font-size: 1rem; margin: 0 12px 0 0; }
+  button, select { font: inherit; color: inherit; background: #0e1b25; border: 1px solid #5b7486; border-radius: 4px; padding: 6px 10px; }
+  label { display: inline-flex; align-items: center; gap: 6px; }
+  main { min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+  input[type=range] { flex: 1; min-width: 160px; }
+  output { font-variant-numeric: tabular-nums; min-width: 100px; }
+  #status { flex: 1 0 100%; color: #bdd5e6; }
+</style>
+<script type="module" src="animation-inspector.js"></script>
+</head>
+<body>
+<header>
+  <h1>MetaHuman Motion Inspector</h1>
+  <label>Clip <select id="clip" disabled></select></label>
+  <label>Root <select id="mode"><option value="root">Root motion</option><option value="inPlace">In place</option></select></label>
+  <label>Speed <select id="rate"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></label>
+  <label>View <select id="view"><option>All</option><option>Front</option><option>Side</option><option>Rear</option></select></label>
+</header>
+<main id="stage" aria-label="Front, side and rear render of the animated MetaHuman"></main>
+<footer>
+  <button id="play" disabled>Pause</button>
+  <label><input id="blend" type="checkbox"> Preview an in-place crossfade</label>
+  <input id="seek" type="range" aria-label="Animation time" min="0" value="0" step=".001">
+  <output id="time"></output>
+  <div id="status" role="status">Loading source character and motion library…</div>
+</footer>
+</body>
+</html>
