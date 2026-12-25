@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma • Character Studio</title><link rel="stylesheet" href="studio.css"></head>
+<body>
+<header><strong><i></i>Forma</strong><span class="divider"></span><span class="subtitle">Character Studio</span><div class="grow"></div><button id="open">Import</button><input id="file" hidden type="file" accept=".json"><button class="primary" id="save">Save profile</button></header>
+<main><aside>
+<div class="title"><h1>Customize</h1><button id="reset">Reset</button></div>
+<nav id="tabs"></nav><section id="panel"></section>
+</aside>
+<article>
+<div id="stage"></div>
+<section class="identity"><small>METAHUMAN</small><label><input id="name" maxlength="24" aria-label="Character name" value="Maya"><span id="pen"></span></label></section>
+<div id="tools"></div>
+<div id="height"><b></b><div></div></div>
+<div id="views"></div>
+<div id="loading" role="status">Loading MetaHuman…</div>
+<div id="notice" role="status"></div>
+</article>
+</main><script type="module" src="studio.js"></script></body></html>
