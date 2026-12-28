@@ -1,4 +1,5 @@
 // Long-lived newline-delimited JSON boundary. One response per request.
+import {compileStaffCall,catalog} from './staff-call.js';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { simulateAutonomousPlay, simulateLocalPossessionScrimmage, simulateSplitScrimmage, simulateFrozenUnifiedScrimmage, simulatePhysicalActionScrimmage } from './simulator.js';
@@ -19,6 +20,8 @@ for await (const line of input) {
       else if (request.executor === 'unified') value = simulateLocalPossessionScrimmage(request.call);
       else throw new RangeError('unsupported scrimmage executor');
     }
+    else if(request.op==='staff_catalog')value=catalog;
+    else if(request.op==='staff_assignments')value=compileStaffCall(request.attack,request.defense);
     else if(request.op==='lab_play_physical_qb'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulatePhysicalActionScrimmage(request.call);
     else if(request.op==='lab_play_unified_v0'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateFrozenUnifiedScrimmage(request.call);
     else if(request.op==='lab_play_split'&&request.call?.research_playbook_version==='playbook-lab-v1')value=simulateSplitScrimmage(request.call);
