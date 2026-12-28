@@ -40,6 +40,7 @@ function execute(decision){
       : compileStaffCall(attack,defense);
     const c=buildViewerCall({custom:compiled,personnel:'11',front:catalog.front,
       side:attack.side,direction:m.dir,seed:id,rb:a[5],tha:a[6],ol:a[7],dl:b[8]});
+    if(!decision.ordinary)c.offense.call.cadence=decision.cadence;
     Object.assign(c.situation,{quarter:m.q,period_type:m.q===5?'overtime':'regulation',
       clock_seconds:Math.ceil(m.clock),down:m.down,yards_to_go:m.line-m.x,
       yardline_100:m.dir>0?m.x:100-m.x});
@@ -50,7 +51,8 @@ function execute(decision){
     raw.executorId=raw.schema_version;
     const pass=raw.events.find(e=>e.type==='throw');
     const run=raw.events.find(e=>['handoff','pitch_release'].includes(e.type));
-    seen={target:pass?.target_id?.replace(/^O\./,'')??null,
+    const signal=raw.events.find(e=>e.type==='snap_signal');
+    seen={...(signal?{signal}:{}),target:pass?.target_id?.replace(/^O\./,'')??null,
       pressure:pass?pass.pressure_yards<2:raw.terminal.reason==='sack',
       action:pass?'pass':run?'run':raw.terminal.reason==='sack'?'pass':'unknown',
       possession_changed:raw.possession_team==='D',interception:!!raw.interception_id,

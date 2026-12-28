@@ -181,7 +181,9 @@ function unifiedConfig(call,localPossessionDispatch=true,qbPhysicalAction=false)
     throw new RangeError('unified experiment accepts implemented assigned run or pass concepts only');
   // Reuse the contract-slot scenario conversion, never dispatch to run loop.
   const scenario=scenarioFromCall({...call,offense:{...call.offense,family:'pass',concept:'assigned'}});
-  return {...scenario.config,runConcept:call.offense.family==='run'?call.offense.concept:null,
+  return {...scenario.config,
+    ...(call.offense.cadence ? {snapCadence:call.offense.cadence} : {}),
+    runConcept:call.offense.family==='run'?call.offense.concept:null,
     unifiedScrimmage:true,snapType:call.offense.snap_type,localPossessionDispatch,qbPhysicalAction};
 }
 

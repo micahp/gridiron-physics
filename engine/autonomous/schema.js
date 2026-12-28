@@ -147,6 +147,8 @@ export function validatePlayInput(input) {
     throw new RangeError(`${call.concept} is a running concept; set family to run`);
   }
   if (call.direction !== 'left' && call.direction !== 'right') throw new RangeError('offense.call.direction must be left or right');
+  if (call.cadence !== undefined && !['silent','verbal'].includes(call.cadence))
+    throw new RangeError('unsupported snap cadence');
   if (!SNAP_TYPES.has(call.snap_type)) throw new RangeError(`unsupported snap type: ${call.snap_type}`);
   if (call.family === 'pass' && call.snap_type !== 'shotgun') throw new RangeError('quick passing is implemented from the shotgun only');
   if (offense.formation !== 'singleback_11' && (!input.assignments || call.concept==='jet_sweep' || input.assignments.offense?.QB?.rpo_read))
@@ -240,6 +242,7 @@ export function validatePlayInput(input) {
     },
     offense: {
       team: offense.team, formation: offense.formation,
+      ...(call.cadence ? {cadence:call.cadence} : {}),
       family: call.family, concept: call.concept, direction: call.direction, snap_type: call.snap_type,
       lineup: lineups.offense,
     },

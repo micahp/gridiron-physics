@@ -73,11 +73,8 @@ export function compileStaffCall(attack, defense){
       o.RB={kind:'block'};
       o.QB.read_order=o.QB.read_order.filter(s=>s!=='RB');
     }
-    // The legacy validator requires man targets to release. Defenders whose
-    // man stays in retain responsibility for his area, never reroll a shell.
-    const fallback=exampleAssignments('mesh','zone',side).defense;
-    for(const [slot,t] of Object.entries(tasks))
-      if(t.kind==='man'&&o[t.target_slot].kind!=='route')tasks[slot]=fallback[slot];
+    // Match eligible people, including those who stay in protection.
+    // The defender tracks observed movement after the snap.
     diagram.defense=tasks;
   }
   const family=run?'run':'pass';

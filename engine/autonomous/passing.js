@@ -105,7 +105,7 @@ const FRONT_TO_ROSTER = { nickel_over: 'nickel', nickel_under: 'nickel', nickel:
 const ALLOWED = new Set([
   'seed', 'los', 'dir', 'ballY', 'concept', 'direction', 'front', 'coverage', 'formation', 'legalAlignment',
   'ratingOverrides', 'playerIds', 'massOverrides', 'offenseTeam', 'defenseTeam',
-  'assignments', 'behaviorMode', 'playerEvaluationMode', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction','runConcept',
+  'assignments', 'behaviorMode', 'playerEvaluationMode', 'resultOnly', 'contestDiagnostics', 'physicsHz', 'unifiedScrimmage', 'snapCadence', 'snapType', 'localPossessionDispatch', 'qbPhysicalAction','runConcept',
 ]);
 
 function validateConfig(input) {
@@ -113,7 +113,10 @@ function validateConfig(input) {
   for (const key of Object.keys(input)) {
     if (!ALLOWED.has(key)) throw new TypeError(`unsupported scenario input: ${key}; autonomous plays accept no realized outcome fields`);
   }
+  if(input.snapCadence!==undefined&&!['silent','verbal'].includes(input.snapCadence))
+    throw new RangeError('invalid snap cadence');
   const cfg = {
+    ...(input.snapCadence ? {snapCadence:input.snapCadence} : {}),
     seed: input.seed ?? 'slant-flat-demo-1',
     los: input.los ?? 35,
     dir: input.dir ?? 1,
@@ -1281,7 +1284,10 @@ function* passTicks(options, control) {
       if(pressureCue.level==='contact'||pressure<1.1){
         const target=legalThrowawayTarget();
         if(target){pendingThrowaway=true;return;}
-        qb.ai.escapeTarget=escapeLandmark({position:qb.p,at,direction:dir,side,pressure:pressureCue});
+        // Finish the lateral escape before resetting. Recomputing the side
+        // on every contact can reverse course as the same rusher crosses.
+        if(!qb.ai.escape)
+          qb.ai.escapeTarget=escapeLandmark({position:qb.p,at,direction:dir,side,pressure:pressureCue});
         qb.ai.escape=unit(qb.ai.escapeTarget.x-qb.p.x,qb.ai.escapeTarget.y-qb.p.y);
         qb.ai.escapeReason='local_pressure';
         if(qb.ai.quarterbackState!=='escape'){
@@ -3094,6 +3100,9 @@ function* passTicks(options, control) {
         W.event('snap_alignment',alignment);
         if(!alignment.legal){failureReason='illegal_offensive_snap_alignment';break;}
       }
+      // Signal the center before the exchange. No synthetic delay or noise bonus.
+      if(cfg.snapCadence) W.event('snap_signal',{from:qb.id,to:center.id,
+        cadence:cfg.snapCadence,channel:cfg.snapCadence==='silent'?'visual':'voice'});
       snapped = true;
       for (const p of W.players) if (p.pose === POSE.STANCE) p.pose = POSE.RUN;
       beginCenterExchange(centerExchange,W);
