@@ -16,6 +16,7 @@ import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { ensureController, isLocomotionClip } from './rigged-animation-controller.js';
+import { wr84Material } from './wr84-kit.js';
 import { teamLogoUrl } from './team-logo.js';
 
 import { POSE } from './pose-codes.js';
@@ -432,7 +433,13 @@ function applyRiggedKit(clone, kit, info) {
     }
     const apply = (source) => {
       const name = String(source.name || '').toUpperCase();
-      if (name === 'HELMET.001') return helmetMaterial(source, kit);
+      if (name === 'HELMET.001' || name === 'CANDY CRIMSON') return helmetMaterial(source, kit);
+      const modular = wr84Material(source, kit, info?.jersey);
+      if (modular) {
+        const stripe = kit.stripe ?? kit.trim;
+        if (name.startsWith('PANTS') && stripe && colorDistance(stripe, kit.pants) > 0.3) addPantsStripe(modular, stripe);
+        return modular;
+      }
       const detail = name === 'CORPO_MAT' || name === 'LUVA_PARTE_BRILHANTE' ? skinTexture(source.map, kit)
         : name === 'CHUTEIRA_MAT' ? cleatTexture(source.map, kit) : null;
       if (detail) {
@@ -448,7 +455,7 @@ function applyRiggedKit(clone, kit, info) {
   });
 }
 
-export const BUILD_ID = 'motion-2026-11-10e';
+export const BUILD_ID = 'wr84-modular-1';
 let loaderPromise = null;
 export function loadRiggedPlayer() {
   if (!loaderPromise) {

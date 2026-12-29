@@ -40,11 +40,18 @@ function readGlbJson(file) {
   throw new Error('GLB has no JSON chunk');
 }
 
-test('animated player GLB preserves textured 56-bone rig and all 49 imported clips', () => {
+test('animated player GLB preserves textured 56-bone rig and all imported and authored clips', () => {
   const gltf = readGlbJson(assetPath);
   assert.equal(gltf.skins?.[0]?.joints?.length, 56);
   assert.ok(gltf.images?.length >= 9, 'team-tintable player textures must survive export');
-  assert.equal(gltf.animations?.length, 49);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, '../web/assets/football-player-build.manifest.json'), 'utf8'));
+  const expected = [...manifest.stock_clips, ...Object.keys(manifest.authored_clips)].sort();
+  assert.equal(expected.length, 78);
+  assert.deepEqual(gltf.animations.map(clip => clip.name).sort(), expected);
+  const helmet = gltf.nodes.findIndex(n => n.name === 'Helmet');
+  assert.ok(helmet >= 0 && gltf.nodes[helmet].mesh !== undefined);
+  assert.equal(gltf.nodes[helmet].skin, undefined);
+  assert.ok(gltf.nodes.find(n => n.name === 'spine.006').children.includes(helmet));
   const names = new Set(gltf.animations.map((clip) => clip.name));
   for (const clipName of required) assert.ok(names.has(clipName), `missing runtime clip: ${clipName}`);
   assert.ok(gltf.animations.every((clip) => clip.channels.length > 0), 'every FBX must yield animation channels');
